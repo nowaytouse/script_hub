@@ -109,7 +109,10 @@ impl InteractiveCLI {
         println!("\nSing-box 核心:");
         println!("  启用自动更新: {}", if config.singbox_core_update.enabled { "是" } else { "否" });
         println!("  检查预发布版本: {}", if config.singbox_core_update.check_prerelease { "是" } else { "否" });
-        println!("  安装路径: {}", config.singbox_core_update.install_path.display());
+        println!("  安装路径:");
+        for path in &config.singbox_core_update.install_paths {
+            println!("    - {}", path.display());
+        }
 
         if let Some(mihomo_config) = &config.mihomo_core_update {
             println!("\nMihomo 核心:");
@@ -333,16 +336,58 @@ impl InteractiveCLI {
             config.singbox_core_update.check_prerelease
         };
 
-        let install_path = read_input(&format!("安装路径 (当前: {})", config.singbox_core_update.install_path.display()))?;
+        println!("\n当前安装路径:");
+        for (i, path) in config.singbox_core_update.install_paths.iter().enumerate() {
+            println!("  [{}] {}", i + 1, path.display());
+        }
+
+        let mut install_paths = config.singbox_core_update.install_paths.clone();
+        
+        loop {
+            println!("\n路径管理:");
+            let options = vec!["添加路径", "删除路径", "完成配置"];
+            let choice = show_menu(&options)?;
+
+            match choice {
+                0 => {
+                    let path = read_input("新的安装路径")?;
+                    if !path.is_empty() {
+                        install_paths.push(PathBuf::from(path));
+                        println!("✓ 路径已添加");
+                    }
+                }
+                1 => {
+                    if install_paths.is_empty() {
+                        println!("⚠ 没有可删除的路径");
+                        continue;
+                    }
+                    let path_strs: Vec<String> = install_paths.iter()
+                        .map(|p| p.display().to_string())
+                        .collect();
+                    let path_refs: Vec<&str> = path_strs.iter().map(|s| s.as_str()).collect();
+                    println!("\n选择要删除的路径:");
+                    let idx = show_menu(&path_refs)?;
+                    install_paths.remove(idx);
+                    println!("✓ 路径已删除");
+                }
+                2 => break,
+                _ => {}
+            }
+        }
+
+        if install_paths.is_empty() {
+            println!("⚠ 至少需要一个安装路径");
+            install_paths.push(PathBuf::from(if cfg!(windows) {
+                "C:\\Program Files\\sing-box\\sing-box.exe"
+            } else {
+                "/usr/local/bin/sing-box"
+            }));
+        }
 
         config.singbox_core_update = SingboxCoreUpdate {
             enabled,
             check_prerelease,
-            install_path: PathBuf::from(if install_path.is_empty() { 
-                config.singbox_core_update.install_path.display().to_string() 
-            } else { 
-                install_path 
-            }),
+            install_paths,
         };
 
         save_config_sync(&self.config_path, &config)?;

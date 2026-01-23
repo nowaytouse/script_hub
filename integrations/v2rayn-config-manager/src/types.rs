@@ -33,8 +33,8 @@ pub struct SingboxCoreUpdate {
     pub enabled: bool,
     /// 是否检查预发布版本
     pub check_prerelease: bool,
-    /// 安装路径
-    pub install_path: PathBuf,
+    /// 安装路径列表
+    pub install_paths: Vec<PathBuf>,
 }
 
 /// Mihomo 核心更新配置
@@ -53,10 +53,10 @@ pub struct MihomoCoreUpdate {
 impl Config {
     /// 创建默认配置
     pub fn default() -> Self {
-        let singbox_install_path = if cfg!(windows) {
-            PathBuf::from("C:\\Program Files\\sing-box\\sing-box.exe")
+        let singbox_install_paths = if cfg!(windows) {
+            vec![PathBuf::from("C:\\Program Files\\sing-box\\sing-box.exe")]
         } else {
-            PathBuf::from("/usr/local/bin/sing-box")
+            vec![PathBuf::from("/usr/local/bin/sing-box")]
         };
 
         let mihomo_install_paths = if cfg!(windows) {
@@ -78,7 +78,7 @@ impl Config {
             singbox_core_update: SingboxCoreUpdate {
                 enabled: true,
                 check_prerelease: false,
-                install_path: singbox_install_path,
+                install_paths: singbox_install_paths,
             },
             mihomo_core_update: Some(MihomoCoreUpdate {
                 enabled: false, // 默认禁用，用户需要手动启用

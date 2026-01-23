@@ -222,8 +222,11 @@ impl CoreUpdater {
 
         let temp_binary_path = self.download_and_extract(config.singbox_core_update.check_prerelease).await?;
 
-        self.install_file(&temp_binary_path, &config.singbox_core_update.install_path)
-            .await?;
+        // Install to all configured paths
+        for install_path in &config.singbox_core_update.install_paths {
+            println!("\n📍 Installing to: {}", install_path.display());
+            self.install_file(&temp_binary_path, install_path).await?;
+        }
 
         // Clean up temporary files
         if let Some(temp_dir) = temp_binary_path.parent() {
@@ -292,10 +295,30 @@ impl MihomoUpdater {
             }
             anyhow::bail!("No matching mihomo prerelease asset found for {}-{}", os, arch)
         } else {
-            // Stable: use latest tag (will redirect to actual version)
+            // Get stable version via redirect to get the tag name
+            let client = reqwest::Client::builder()
+                .user_agent("config-manager/2.0")
+                .redirect(reqwest::redirect::Policy::none())
+                .build()?;
+
+            let response = client
+                .get("https://github.com/MetaCubeX/mihomo/releases/latest")
+                .send()
+                .await
+                .context("Failed to get latest mihomo version")?;
+
+            let tag = if let Some(location) = response.headers().get("location") {
+                location.to_str()?.split('/').last().unwrap_or("latest").to_string()
+            } else {
+                "latest".to_string()
+            };
+
+            println!("✅ Found latest mihomo version: {}", tag);
+
+            // Format: mihomo-darwin-arm64-v1.19.19.gz
             Ok(format!(
-                "https://github.com/MetaCubeX/mihomo/releases/latest/download/mihomo-{}-{}.gz",
-                os, arch
+                "https://github.com/MetaCubeX/mihomo/releases/download/{}/mihomo-{}-{}-{}.gz",
+                tag, os, arch, tag
             ))
         }
     }
