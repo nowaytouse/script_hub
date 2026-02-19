@@ -3,8 +3,7 @@ use std::io::{self, Write};
 use std::path::PathBuf;
 
 use crate::config::{load_config_sync, save_config_sync};
-use crate::subscription::SubscriptionManager;
-use crate::types::{Config, MihomoCoreUpdate, Subscription, SingboxCoreUpdate};
+use crate::types::{Config, MihomoCoreUpdate, SingboxCoreUpdate};
 use crate::updater::{CoreUpdater, MihomoUpdater};
 
 fn read_input(prompt: &str) -> io::Result<String> {
@@ -64,8 +63,6 @@ impl InteractiveCLI {
             println!("\n主菜单:");
             let items = vec![
                 "查看配置",
-                "管理订阅",
-                "更新订阅",
                 "更新 Sing-box 核心",
                 "更新 Mihomo 核心",
                 "执行所有更新",
@@ -76,13 +73,11 @@ impl InteractiveCLI {
 
             match choice {
                 0 => self.show_config().await?,
-                1 => self.manage_subscriptions().await?,
-                2 => self.update_subscriptions().await?,
-                3 => self.update_singbox_core().await?,
-                4 => self.update_mihomo_core().await?,
-                5 => self.run_all_updates().await?,
-                6 => self.settings_menu().await?,
-                7 => {
+                1 => self.update_singbox_core().await?,
+                2 => self.update_mihomo_core().await?,
+                3 => self.run_all_updates().await?,
+                4 => self.settings_menu().await?,
+                5 => {
                     println!("再见！");
                     break;
                 }
@@ -95,13 +90,6 @@ impl InteractiveCLI {
     async fn show_config(&self) -> Result<()> {
         println!("\n═ 当前配置 ═");
         let config = load_config_sync(&self.config_path)?;
-
-        println!("\n订阅源:");
-        for (i, sub) in config.subscriptions.iter().enumerate() {
-            println!("  [{}] {}", i + 1, sub.name);
-            println!("      URL: {}", sub.url);
-            println!("      保存路径: {}", sub.save_path.display());
-        }
 
         println!("\n更新设置:");
         println!("  更新间隔: {} 小时", config.update_interval_hours);
@@ -125,97 +113,6 @@ impl InteractiveCLI {
         }
 
         println!();
-        Ok(())
-    }
-
-    async fn manage_subscriptions(&self) -> Result<()> {
-        loop {
-            println!("\n═ 订阅管理 ═");
-            let mut config = load_config_sync(&self.config_path)?;
-
-            let options: Vec<String> = config
-                .subscriptions
-                .iter()
-                .map(|s| format!("{} ({})", s.name, s.url))
-                .collect();
-
-            let mut menu_items: Vec<&str> = options.iter().map(|s| s.as_str()).collect();
-            menu_items.push("添加新订阅");
-            menu_items.push("返回主菜单");
-
-            let choice = show_menu(&menu_items)?;
-
-            if choice == menu_items.len() - 1 {
-                break;
-            } else if choice == menu_items.len() - 2 {
-                self.add_subscription(&mut config).await?;
-            } else {
-                self.edit_subscription(&mut config, choice).await?;
-            }
-        }
-        Ok(())
-    }
-
-    async fn add_subscription(&self, config: &mut Config) -> Result<()> {
-        println!("\n添加新订阅");
-        let name = read_input("订阅名称")?;
-        let url = read_input("订阅 URL")?;
-        let save_path = read_input("保存路径 (默认: ./singbox_config.json)")?;
-        let save_path = if save_path.is_empty() { "./singbox_config.json".to_string() } else { save_path };
-
-        config.subscriptions.push(Subscription {
-            name,
-            url,
-            save_path: PathBuf::from(save_path),
-        });
-
-        save_config_sync(&self.config_path, config)?;
-        println!("✓ 订阅已添加");
-        Ok(())
-    }
-
-    async fn edit_subscription(&self, config: &mut Config, index: usize) -> Result<()> {
-        println!("\n编辑订阅");
-        let sub = &config.subscriptions[index];
-        println!("当前订阅: {}", sub.name);
-
-        let options = vec!["编辑", "删除", "返回"];
-        let choice = show_menu(&options)?;
-
-        match choice {
-            0 => {
-                let name = read_input(&format!("新名称 (当前: {})", sub.name))?;
-                let url = read_input(&format!("新 URL (当前: {})", sub.url))?;
-                let save_path = read_input(&format!("新保存路径 (当前: {})", sub.save_path.display()))?;
-
-                config.subscriptions[index] = Subscription {
-                    name: if name.is_empty() { sub.name.clone() } else { name },
-                    url: if url.is_empty() { sub.url.clone() } else { url },
-                    save_path: PathBuf::from(if save_path.is_empty() { sub.save_path.display().to_string() } else { save_path }),
-                };
-
-                save_config_sync(&self.config_path, config)?;
-                println!("✓ 订阅已更新");
-            }
-            1 => {
-                if read_confirm("确认删除此订阅?", false)? {
-                    config.subscriptions.remove(index);
-                    save_config_sync(&self.config_path, config)?;
-                    println!("✓ 订阅已删除");
-                }
-            }
-            _ => {}
-        }
-        Ok(())
-    }
-
-    async fn update_subscriptions(&self) -> Result<()> {
-        println!("\n═ 更新订阅 ═");
-        let config = load_config_sync(&self.config_path)?;
-        let manager = SubscriptionManager::new();
-        println!("开始下载所有订阅...");
-        manager.run_all(&config).await?;
-        println!("✓ 所有订阅更新完成\n");
         Ok(())
     }
 
@@ -263,28 +160,24 @@ impl InteractiveCLI {
         println!("\n═ 执行所有更新 ═");
         let config = load_config_sync(&self.config_path)?;
 
-        println!("1. 更新订阅...");
-        let sub_manager = SubscriptionManager::new();
-        sub_manager.run_all(&config).await?;
-
         if config.singbox_core_update.enabled {
-            println!("2. 更新 Sing-box 核心...");
+            println!("1. 更新 Sing-box 核心...");
             let updater = CoreUpdater::new();
             updater.run_all(&config).await?;
         } else {
-            println!("2. Sing-box 核心更新已禁用，跳过");
+            println!("1. Sing-box 核心更新已禁用，跳过");
         }
 
         if let Some(mihomo_config) = &config.mihomo_core_update {
             if mihomo_config.enabled {
-                println!("3. 更新 Mihomo 核心...");
+                println!("2. 更新 Mihomo 核心...");
                 let mihomo_updater = MihomoUpdater::new();
                 mihomo_updater.run_all(mihomo_config).await?;
             } else {
-                println!("3. Mihomo 核心更新已禁用，跳过");
+                println!("2. Mihomo 核心更新已禁用，跳过");
             }
         } else {
-            println!("3. Mihomo 核心未配置，跳过");
+            println!("2. Mihomo 核心未配置，跳过");
         }
 
         println!("✓ 所有更新完成\n");
