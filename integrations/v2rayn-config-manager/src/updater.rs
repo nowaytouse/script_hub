@@ -87,8 +87,8 @@ impl CoreUpdater {
         )
     }
 
-    pub async fn download_and_extract(&self, check_prerelease: bool) -> Result<PathBuf> {
-        let version = self.get_latest_version(check_prerelease).await?;
+    pub async fn download_and_extract(&self) -> Result<PathBuf> {
+        let version = self.get_latest_version(true).await?;
         let download_url = self.get_download_url(&version);
         println!("📥 Downloading sing-box from: {}", download_url);
 
@@ -149,7 +149,7 @@ impl CoreUpdater {
 
     pub async fn run_all(&self, config: &Config) -> Result<()> {
         if !config.singbox_core_update.enabled { return Ok(()); }
-        let temp_binary = self.download_and_extract(config.singbox_core_update.check_prerelease).await?;
+        let temp_binary = self.download_and_extract().await?;
         for path in &config.singbox_core_update.install_paths {
             self.install_file(&temp_binary, path).await?;
         }
@@ -204,8 +204,8 @@ impl MihomoUpdater {
         Ok(format!("https://github.com/MetaCubeX/mihomo/releases/download/{}/mihomo-{}-{}-{}.gz", tag, os, arch, tag))
     }
 
-    pub async fn download_and_extract(&self, check_prerelease: bool) -> Result<PathBuf> {
-        let url = self.get_download_url(check_prerelease).await?;
+    pub async fn download_and_extract(&self) -> Result<PathBuf> {
+        let url = self.get_download_url(true).await?;
         println!("📥 Downloading mihomo from: {}", url);
         let resp = reqwest::get(&url).await?;
         if !resp.status().is_success() { anyhow::bail!("Download failed: {}", resp.status()); }
@@ -237,7 +237,7 @@ impl MihomoUpdater {
 
     pub async fn run_all(&self, config: &MihomoCoreUpdate) -> Result<()> {
         if !config.enabled { return Ok(()); }
-        let temp = self.download_and_extract(config.check_prerelease).await?;
+        let temp = self.download_and_extract().await?;
         for path in &config.install_paths {
             if let Some(parent) = path.parent() { fs::create_dir_all(parent).await?; }
             if path.exists() {
