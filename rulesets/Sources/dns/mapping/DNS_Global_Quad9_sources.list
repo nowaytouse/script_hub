@@ -1,0 +1,6 @@
+# DNS分流: Quad9 DoH (https://dns11.quad9.net/dns-query)
+# 适用于: Telegram、AI服务、NSFW
+
+https://ruleset.skk.moe/List/non_ip/telegram.conf
+https://ruleset.skk.moe/List/non_ip/ai.conf
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-porn.list
