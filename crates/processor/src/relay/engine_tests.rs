@@ -2,6 +2,26 @@ use super::*;
 use serde_json::json;
 
 #[test]
+fn engine_lookup_ignores_relative_directories_and_preserves_order() {
+    let root = std::env::temp_dir().join(format!("engine-discovery-{}", std::process::id()));
+    std::fs::create_dir(&root).unwrap();
+    let first = root.join("first");
+    let second = root.join("second");
+    std::fs::create_dir(&first).unwrap();
+    std::fs::create_dir(&second).unwrap();
+    std::fs::write(first.join("sing-box"), []).unwrap();
+    std::fs::write(second.join("sing-box"), []).unwrap();
+    assert_eq!(
+        find_in_directories(
+            "sing-box".as_ref(),
+            [PathBuf::from("."), second.clone(), first]
+        ),
+        Some(second.join("sing-box").canonicalize().unwrap())
+    );
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn one_verified_https_success_wins_over_an_unavailable_target() {
     assert_eq!(
         classify(
@@ -286,18 +306,21 @@ fn listener_requires_rfc1929_and_rejects_a_wrong_password() {
 #[ignore = "requires an installed sing-box; validates synthetic configuration only"]
 fn installed_engine_accepts_synthetic_config_without_network() {
     let engine = executable(Path::new("sing-box")).unwrap();
-    let subscription = Subscription::parse(
+    for source in [
         "A = anytls, node.example.invalid, 443, password=synthetic, alpn=\"h2,http/1.1\"\n",
-    )
-    .unwrap();
-    let outbound = subscription.nodes()[0].to_sing_box(false).unwrap();
-    for doh in [false, true] {
-        let config = SecretJson(
-            isolated_config(&outbound, 12345, "synthetic-user", "synthetic-auth", doh).unwrap(),
-        );
-        let mut process = Process::spawn(&engine, "check", &config.0).unwrap();
-        assert!(process.checked(&AtomicBool::new(false)).unwrap());
-        assert!(process.child.try_wait().unwrap().is_some());
+        r#"[{"name":"A","type":"ss","server":"node.example.invalid","port":443,"cipher":"aes-128-gcm","password":"synthetic","udp":false}]"#,
+        r#"[{"name":"A","type":"trojan","server":"node.example.invalid","port":443,"password":"synthetic","udp":true}]"#,
+    ] {
+        let subscription = Subscription::parse(source).unwrap();
+        let outbound = subscription.nodes()[0].to_sing_box(false).unwrap();
+        for doh in [false, true] {
+            let config = SecretJson(
+                isolated_config(&outbound, 12345, "synthetic-user", "synthetic-auth", doh).unwrap(),
+            );
+            let mut process = Process::spawn(&engine, "check", &config.0).unwrap();
+            assert!(process.checked(&AtomicBool::new(false)).unwrap());
+            assert!(process.child.try_wait().unwrap().is_some());
+        }
     }
 }
 

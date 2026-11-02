@@ -11,6 +11,11 @@ use serde::{
 use serde_json::{Map, Value, json};
 use zeroize::{Zeroize, Zeroizing};
 
+mod mihomo;
+mod uri;
+
+const MAX_CONTENT: usize = 4 * 1024 * 1024;
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Health {
     Healthy { latency_ms: u64 },
@@ -58,6 +63,9 @@ pub struct Node {
 enum NodeSource {
     Surge(SurgeNode),
     Native(PrivateJson),
+    SubStore(PrivateJson),
+    Mihomo(PrivateJson),
+    Uri(uri::UriNode),
 }
 
 struct SurgeNode {
@@ -102,7 +110,7 @@ impl Node {
     }
 
     pub fn to_sing_box(&self, compatibility: bool) -> Result<Value, ModelError> {
-        if self.dependency.is_some() {
+        if self.protocol() == "external" || self.dependency.is_some() {
             return Err(ModelError::Unsupported);
         }
         match &self.source {
@@ -111,7 +119,14 @@ impl Node {
                 validate_native(&source.0, compatibility)?;
                 Ok(source.0.clone())
             }
+            NodeSource::SubStore(source) => self.project_substore(&source.0, compatibility),
+            NodeSource::Mihomo(source) => mihomo::project(self, &source.0, compatibility, true),
+            NodeSource::Uri(source) => source.project(compatibility),
         }
+    }
+
+    fn project_substore(&self, source: &Value, compatibility: bool) -> Result<Value, ModelError> {
+        mihomo::project(self, source, compatibility, false)
     }
 
     fn project_surge(&self, source: &SurgeNode, compatibility: bool) -> Result<Value, ModelError> {
@@ -248,12 +263,37 @@ pub struct Subscription {
     original: Zeroizing<String>,
     nodes: Vec<Node>,
     dialect: Dialect,
+    encoding: Option<SubscriptionEncoding>,
 }
 
 enum Dialect {
     Surge(Vec<Line>),
     NativeArray,
-    NativeObject,
+    NativeObject { endpoints: bool },
+    SubStoreArray,
+    Proxies { yaml: bool },
+    YamlArray,
+    Uri(Vec<Line>),
+}
+
+#[derive(Clone, Copy)]
+enum SubscriptionEncoding {
+    Standard,
+    StandardNoPad,
+    UrlSafe,
+    UrlSafeNoPad,
+}
+
+impl SubscriptionEncoding {
+    fn engine(self) -> base64::engine::GeneralPurpose {
+        use base64::engine::general_purpose::*;
+        match self {
+            Self::Standard => STANDARD,
+            Self::StandardNoPad => STANDARD_NO_PAD,
+            Self::UrlSafe => URL_SAFE,
+            Self::UrlSafeNoPad => URL_SAFE_NO_PAD,
+        }
+    }
 }
 
 enum Line {
@@ -263,17 +303,36 @@ enum Line {
 
 impl Subscription {
     pub fn parse(input: &str) -> Result<Self, ModelError> {
+        use base64::Engine as _;
+        if input.len() > MAX_CONTENT {
+            return Err(ModelError::InvalidInput);
+        }
         let trimmed = input.trim_start_matches('\u{feff}').trim_start();
-        let proxy_header = trimmed
-            .lines()
-            .next()
-            .is_some_and(|line| line.trim().eq_ignore_ascii_case("[Proxy]"));
-        let (nodes, dialect) =
-            if trimmed.starts_with('{') || trimmed.starts_with('[') && !proxy_header {
-                parse_native(trimmed)?
-            } else {
-                parse_surge(input)?
-            };
+        let (nodes, dialect, encoding) = if let Ok((nodes, dialect)) = parse_plain(input) {
+            (nodes, dialect, None)
+        } else {
+            let compact = Zeroizing::new(trimmed.split_ascii_whitespace().collect::<String>());
+            let mut decoded = None;
+            for encoding in [
+                SubscriptionEncoding::Standard,
+                SubscriptionEncoding::StandardNoPad,
+                SubscriptionEncoding::UrlSafe,
+                SubscriptionEncoding::UrlSafeNoPad,
+            ] {
+                let Ok(bytes) = encoding.engine().decode(compact.as_bytes()) else {
+                    continue;
+                };
+                let bytes = Zeroizing::new(bytes);
+                let Ok(text) = std::str::from_utf8(&bytes) else {
+                    continue;
+                };
+                if let Ok((nodes, dialect)) = parse_uri(text) {
+                    decoded = Some((nodes, dialect, Some(encoding)));
+                    break;
+                }
+            }
+            decoded.ok_or(ModelError::InvalidInput)?
+        };
         let mut names = HashSet::new();
         if nodes.is_empty() || nodes.iter().any(|node| !names.insert(node.name())) {
             return Err(ModelError::InvalidInput);
@@ -282,11 +341,24 @@ impl Subscription {
             original: Zeroizing::new(input.to_owned()),
             nodes,
             dialect,
+            encoding,
         })
     }
 
     pub fn nodes(&self) -> &[Node] {
         &self.nodes
+    }
+
+    pub fn format_label(&self) -> &'static str {
+        match self.dialect {
+            Dialect::Surge(_) => "Surge",
+            Dialect::NativeArray | Dialect::NativeObject { .. } => "sing-box JSON",
+            Dialect::SubStoreArray => "Sub-Store JSON",
+            Dialect::Proxies { yaml: false } => "mihomo / Shadowrocket JSON",
+            Dialect::Proxies { yaml: true } | Dialect::YamlArray => "mihomo / Shadowrocket YAML",
+            Dialect::Uri(_) if self.encoding.is_some() => "Base64 URI subscription",
+            Dialect::Uri(_) => "URI subscription",
+        }
     }
 
     pub fn render(
@@ -382,7 +454,7 @@ impl Subscription {
         {
             return Ok(self.original.clone());
         }
-        match &self.dialect {
+        let output = match &self.dialect {
             Dialect::Surge(lines) => {
                 let mut output = Zeroizing::new(String::new());
                 let mut order = order.into_iter();
@@ -429,29 +501,102 @@ impl Subscription {
                 }
                 Ok(output)
             }
-            Dialect::NativeArray | Dialect::NativeObject => {
+            Dialect::Uri(lines) => {
+                let mut output = Zeroizing::new(String::new());
+                let mut order = order.into_iter();
+                for line in lines {
+                    match line {
+                        Line::Literal(value) => output.push_str(value),
+                        Line::Node => {
+                            if let Some(index) = order.next() {
+                                let NodeSource::Uri(source) = &self.nodes[index].source else {
+                                    return Err(ModelError::Render);
+                                };
+                                if names[index].as_str() == self.nodes[index].name() {
+                                    output.push_str(source.original());
+                                } else {
+                                    output.push_str(&source.render_name(&names[index])?);
+                                }
+                                output.push('\n');
+                            }
+                        }
+                    }
+                }
+                Ok(output)
+            }
+            Dialect::NativeArray
+            | Dialect::NativeObject { .. }
+            | Dialect::SubStoreArray
+            | Dialect::Proxies { .. }
+            | Dialect::YamlArray => {
                 let mut values = Vec::with_capacity(order.len());
                 for index in order {
-                    let NodeSource::Native(source) = &self.nodes[index].source else {
-                        return Err(ModelError::Render);
+                    let source = match &self.nodes[index].source {
+                        NodeSource::Native(source)
+                        | NodeSource::SubStore(source)
+                        | NodeSource::Mihomo(source) => source,
+                        _ => return Err(ModelError::Render),
                     };
                     let mut value = source.0.clone();
-                    value["tag"] = names[index].as_str().into();
+                    value[if matches!(
+                        self.nodes[index].source,
+                        NodeSource::SubStore(_) | NodeSource::Mihomo(_)
+                    ) {
+                        "name"
+                    } else {
+                        "tag"
+                    }] = names[index].as_str().into();
                     if let Some(dependency) = dependencies[index] {
-                        value["detour"] = names[dependency].as_str().into();
+                        let key = if matches!(
+                            self.nodes[index].source,
+                            NodeSource::SubStore(_) | NodeSource::Mihomo(_)
+                        ) {
+                            ["dialer-proxy", "detour", "underlying-proxy"]
+                                .into_iter()
+                                .find(|key| value.get(*key).is_some())
+                                .ok_or(ModelError::InvalidDependency)?
+                        } else {
+                            "detour"
+                        };
+                        value[key] = names[dependency].as_str().into();
                     }
                     values.push(value);
                 }
-                let output = PrivateJson(if matches!(self.dialect, Dialect::NativeArray) {
-                    Value::Array(values)
+                let output = PrivateJson(
+                    if matches!(
+                        self.dialect,
+                        Dialect::NativeArray | Dialect::SubStoreArray | Dialect::YamlArray
+                    ) {
+                        Value::Array(values)
+                    } else if matches!(self.dialect, Dialect::Proxies { .. }) {
+                        json!({"proxies":values})
+                    } else if matches!(self.dialect, Dialect::NativeObject { endpoints: true }) {
+                        json!({"outbounds":values,"endpoints":[]})
+                    } else {
+                        json!({"outbounds":values})
+                    },
+                );
+                if matches!(
+                    self.dialect,
+                    Dialect::YamlArray | Dialect::Proxies { yaml: true }
+                ) {
+                    mihomo::render(&output.0)
                 } else {
-                    json!({"outbounds":values})
-                });
-                serde_json::to_string_pretty(&output.0)
-                    .map(Zeroizing::new)
-                    .map_err(|_| ModelError::Render)
+                    serde_json::to_string_pretty(&output.0)
+                        .map(Zeroizing::new)
+                        .map_err(|_| ModelError::Render)
+                }
             }
+        }?;
+        use base64::Engine as _;
+        let output = match self.encoding {
+            Some(encoding) => Zeroizing::new(encoding.engine().encode(output.as_bytes())),
+            None => output,
+        };
+        if output.len() > MAX_CONTENT {
+            return Err(ModelError::Render);
         }
+        Ok(output)
     }
 
     fn dependencies(&self) -> Result<Vec<Option<usize>>, ModelError> {
@@ -576,6 +721,12 @@ pub fn semantic_equal(left: &str, right: &str) -> bool {
     {
         return false;
     }
+    if let (Dialect::NativeObject { endpoints: a }, Dialect::NativeObject { endpoints: b }) =
+        (&left.dialect, &right.dialect)
+        && a != b
+    {
+        return false;
+    }
     left.nodes.iter().zip(&right.nodes).all(|(left, right)| {
         if left.name() != right.name()
             || left.server() != right.server()
@@ -584,9 +735,16 @@ pub fn semantic_equal(left: &str, right: &str) -> bool {
         {
             return false;
         }
+        let external = left.protocol() == "external";
         match (&left.source, &right.source) {
-            (NodeSource::Native(left), NodeSource::Native(right)) => left.0 == right.0,
+            (NodeSource::Native(left), NodeSource::Native(right))
+            | (NodeSource::SubStore(left), NodeSource::SubStore(right))
+            | (NodeSource::Mihomo(left), NodeSource::Mihomo(right)) => left.0 == right.0,
+            (NodeSource::Uri(left), NodeSource::Uri(right)) => left.original() == right.original(),
             (NodeSource::Surge(left), NodeSource::Surge(right)) => {
+                if external {
+                    return left.raw == right.raw;
+                }
                 uncertain_identity(left) == uncertain_identity(right)
                     && semantic_fields(left) == semantic_fields(right)
             }
@@ -805,25 +963,23 @@ fn parse_surge(input: &str) -> Result<(Vec<Node>, Dialect), ModelError> {
             return Err(ModelError::InvalidInput);
         }
         let protocol_range = ranges[0].clone();
-        let server_range = ranges[1].clone();
         let protocol = Zeroizing::new(decode_surge(&line[protocol_range.clone()])?.to_lowercase());
-        let server = decode_surge(&line[ranges[1].clone()])?;
-        let port = decode_surge(&line[ranges[2].clone()])?
-            .parse::<u16>()
-            .map_err(|_| ModelError::InvalidInput)?;
-        if !valid_label(&name) || !valid_label(&protocol) || !valid_label(&server) || port == 0 {
-            return Err(ModelError::InvalidInput);
-        }
+        let external = protocol.as_str() == "external";
+        let server_range = if external {
+            protocol_range.clone()
+        } else {
+            ranges[1].clone()
+        };
         let mut fields = Vec::new();
         let mut keys = HashSet::new();
-        for range in ranges.into_iter().skip(3) {
+        for range in ranges.iter().skip(if external { 1 } else { 3 }).cloned() {
             let relative = unquoted_positions(&line[range.clone()], '=')?
                 .into_iter()
                 .next()
                 .ok_or(ModelError::InvalidInput)?;
             let equal = range.start + relative;
             let key = line[range.start..equal].trim().to_lowercase();
-            if !valid_label(&key) || !keys.insert(key.clone()) {
+            if !valid_label(&key) || (!keys.insert(key.clone()) && !(external && key == "args")) {
                 return Err(ModelError::InvalidInput);
             }
             let value_range = trimmed_range(line, equal + 1..range.end);
@@ -832,6 +988,33 @@ fn parse_surge(input: &str) -> Result<(Vec<Node>, Dialect), ModelError> {
                 value: decode_surge(&line[value_range.clone()])?,
                 value_range,
             });
+        }
+        let (server, port) = if external {
+            let exec = fields
+                .iter()
+                .find(|field| field.key == "exec")
+                .ok_or(ModelError::InvalidInput)?;
+            if !valid_label(exec.value.trim()) {
+                return Err(ModelError::InvalidInput);
+            }
+            let port = fields
+                .iter()
+                .find(|field| field.key == "local-port")
+                .ok_or(ModelError::InvalidInput)?
+                .value
+                .parse::<u16>()
+                .map_err(|_| ModelError::InvalidInput)?;
+            (Zeroizing::new("127.0.0.1".to_owned()), port)
+        } else {
+            (
+                decode_surge(&line[ranges[1].clone()])?,
+                decode_surge(&line[ranges[2].clone()])?
+                    .parse::<u16>()
+                    .map_err(|_| ModelError::InvalidInput)?,
+            )
+        };
+        if !valid_label(&name) || !valid_label(&protocol) || !valid_label(&server) || port == 0 {
+            return Err(ModelError::InvalidInput);
         }
         let dependency = fields
             .iter()
@@ -856,20 +1039,119 @@ fn parse_surge(input: &str) -> Result<(Vec<Node>, Dialect), ModelError> {
     Ok((nodes, Dialect::Surge(lines)))
 }
 
+fn parse_plain(input: &str) -> Result<(Vec<Node>, Dialect), ModelError> {
+    let trimmed = input.trim_start_matches('\u{feff}').trim_start();
+    let first = trimmed
+        .lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty() && !line.starts_with('#') && !line.starts_with(';'))
+        .ok_or(ModelError::InvalidInput)?;
+    if first.split_once("://").is_some_and(|(scheme, _)| {
+        scheme.starts_with(|c: char| c.is_ascii_alphabetic())
+            && scheme
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
+    }) {
+        return parse_uri(input);
+    }
+    if first.eq_ignore_ascii_case("[Proxy]") {
+        return parse_surge(input);
+    }
+    if (trimmed.starts_with('{') || trimmed.starts_with('['))
+        && let Ok(result) = parse_native(trimmed)
+    {
+        return Ok(result);
+    }
+    if let Ok(result) = parse_surge(input) {
+        return Ok(result);
+    }
+    parse_structured(mihomo::parse_yaml(trimmed)?, true)
+}
+
+fn parse_uri(input: &str) -> Result<(Vec<Node>, Dialect), ModelError> {
+    let mut nodes = Vec::new();
+    let mut lines = Vec::new();
+    if input.starts_with('\u{feff}') {
+        lines.push(Line::Literal(Zeroizing::new("\u{feff}".into())));
+    }
+    let input = input.trim_start_matches('\u{feff}');
+    for line in input.split_inclusive('\n') {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') || trimmed.starts_with(';') {
+            lines.push(Line::Literal(Zeroizing::new(line.to_owned())));
+            continue;
+        }
+        let source = uri::parse(trimmed, nodes.len())?;
+        nodes.push(Node {
+            name: source.name.clone(),
+            server: source.server.clone(),
+            protocol: source.protocol.clone(),
+            port: source.port,
+            dependency: None,
+            source: NodeSource::Uri(source),
+        });
+        lines.push(Line::Node);
+    }
+    if nodes.is_empty() {
+        return Err(ModelError::InvalidInput);
+    }
+    Ok((nodes, Dialect::Uri(lines)))
+}
+
 fn parse_native(input: &str) -> Result<(Vec<Node>, Dialect), ModelError> {
-    let mut root = PrivateJson(
+    let root = PrivateJson(
         serde_json::from_str::<UniqueValue>(input)
             .map_err(|_| ModelError::InvalidInput)?
             .0,
     );
+    parse_structured(root, false)
+}
+
+fn parse_structured(mut root: PrivateJson, yaml: bool) -> Result<(Vec<Node>, Dialect), ModelError> {
     let (outbounds, dialect) = match &mut root.0 {
-        Value::Array(values) => (values, Dialect::NativeArray),
-        Value::Object(object) if object.len() == 1 && object.contains_key("outbounds") => (
+        Value::Array(values) => {
+            let substore = values
+                .first()
+                .and_then(Value::as_object)
+                .is_some_and(|v| v.contains_key("name"));
+            (
+                values,
+                if yaml && substore {
+                    Dialect::YamlArray
+                } else if yaml {
+                    return Err(ModelError::InvalidInput);
+                } else if substore {
+                    Dialect::SubStoreArray
+                } else {
+                    Dialect::NativeArray
+                },
+            )
+        }
+        Value::Object(object)
+            if !yaml
+                && object.contains_key("outbounds")
+                && object
+                    .keys()
+                    .all(|key| key == "outbounds" || key == "endpoints")
+                && object
+                    .get("endpoints")
+                    .is_none_or(|v| v.as_array().is_some_and(Vec::is_empty)) =>
+        {
+            let endpoints = object.contains_key("endpoints");
+            (
+                object
+                    .get_mut("outbounds")
+                    .and_then(Value::as_array_mut)
+                    .ok_or(ModelError::InvalidInput)?,
+                Dialect::NativeObject { endpoints },
+            )
+        }
+        Value::Object(object) if object.len() == 1 && object.contains_key("proxies") => (
             object
-                .get_mut("outbounds")
+                .get_mut("proxies")
                 .and_then(Value::as_array_mut)
                 .ok_or(ModelError::InvalidInput)?,
-            Dialect::NativeObject,
+            Dialect::Proxies { yaml },
         ),
         _ => return Err(ModelError::InvalidInput),
     };
@@ -877,6 +1159,17 @@ fn parse_native(input: &str) -> Result<(Vec<Node>, Dialect), ModelError> {
     for value in outbounds.drain(..) {
         let source = PrivateJson(value);
         let object = source.0.as_object().ok_or(ModelError::InvalidInput)?;
+        let substore = matches!(
+            dialect,
+            Dialect::SubStoreArray | Dialect::YamlArray | Dialect::Proxies { .. }
+        );
+        if if substore {
+            object.contains_key("tag") || object.contains_key("server_port")
+        } else {
+            object.contains_key("name") || object.contains_key("port")
+        } {
+            return Err(ModelError::InvalidInput);
+        }
         let text = |key: &str| -> Result<Zeroizing<String>, ModelError> {
             object
                 .get(key)
@@ -885,7 +1178,7 @@ fn parse_native(input: &str) -> Result<(Vec<Node>, Dialect), ModelError> {
                 .map(|value| Zeroizing::new(value.to_owned()))
                 .ok_or(ModelError::InvalidInput)
         };
-        let name = text("tag")?;
+        let name = text(if substore { "name" } else { "tag" })?;
         let server = text("server")?;
         let protocol = text("type")?;
         if matches!(
@@ -895,13 +1188,19 @@ fn parse_native(input: &str) -> Result<(Vec<Node>, Dialect), ModelError> {
             return Err(ModelError::InvalidInput);
         }
         let port = object
-            .get("server_port")
+            .get(if substore { "port" } else { "server_port" })
             .and_then(Value::as_u64)
             .and_then(|port| u16::try_from(port).ok())
             .filter(|port| *port > 0)
             .ok_or(ModelError::InvalidInput)?;
-        let dependency = object
-            .get("detour")
+        let keys: &[&str] = if substore {
+            &["dialer-proxy", "detour", "underlying-proxy"]
+        } else {
+            &["detour"]
+        };
+        let mut found = keys.iter().filter_map(|key| object.get(*key));
+        let dependency = found
+            .next()
             .map(|value| {
                 value
                     .as_str()
@@ -910,13 +1209,22 @@ fn parse_native(input: &str) -> Result<(Vec<Node>, Dialect), ModelError> {
                     .ok_or(ModelError::InvalidInput)
             })
             .transpose()?;
+        if found.next().is_some() {
+            return Err(ModelError::InvalidInput);
+        }
         nodes.push(Node {
             name,
             server,
             protocol,
             port,
             dependency,
-            source: NodeSource::Native(source),
+            source: if matches!(dialect, Dialect::YamlArray | Dialect::Proxies { .. }) {
+                NodeSource::Mihomo(source)
+            } else if substore {
+                NodeSource::SubStore(source)
+            } else {
+                NodeSource::Native(source)
+            },
         });
     }
     Ok((nodes, dialect))
@@ -1025,6 +1333,12 @@ fn validate_native(value: &Value, compatibility: bool) -> Result<(), ModelError>
         }
         if let Some(reality) = tls.get("reality") {
             only_keys(reality, &["enabled", "public_key", "short_id"])?;
+            if reality.get("enabled") == Some(&Value::Bool(true))
+                && (tls.get("enabled") != Some(&Value::Bool(true))
+                    || tls.get("utls").and_then(|v| v.get("enabled")) != Some(&Value::Bool(true)))
+            {
+                return Err(ModelError::Unsupported);
+            }
         }
     }
     if let Some(transport) = value.get("transport") {

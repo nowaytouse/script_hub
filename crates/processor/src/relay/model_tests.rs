@@ -1,11 +1,387 @@
 use super::*;
 use serde_json::json;
 
+#[test]
+fn substore_dependency_aliases_rename_and_cascade() {
+    for key in ["dialer-proxy", "detour", "underlying-proxy"] {
+        let source = format!(
+            r#"[{{"name":"Base","type":"socks5","server":"base.invalid","port":1080}},{{"name":"Child","type":"socks5","server":"child.invalid","port":1080,"{key}":"Base","future":{{"keep":true}}}}]"#
+        );
+        let sub = Subscription::parse(&source).unwrap();
+        assert_eq!(
+            sub.nodes()[1].to_sing_box(true).err(),
+            Some(ModelError::Unsupported)
+        );
+        let renamed = sub
+            .render(
+                &[Health::Unknown; 2],
+                &EnhanceOptions {
+                    rename: true,
+                    sort: false,
+                },
+            )
+            .unwrap();
+        let output: Value = serde_json::from_str(&renamed).unwrap();
+        assert_eq!(output[1][key], output[0]["name"]);
+        assert_eq!(output[1]["future"]["keep"], true);
+        let removed = sub
+            .render(&[Health::Failed, Health::Unknown], &unchanged())
+            .unwrap();
+        assert_eq!(serde_json::from_str::<Value>(&removed).unwrap(), json!([]));
+    }
+    assert!(Subscription::parse(r#"[{"name":"A","type":"socks5","server":"a.invalid","port":1080,"detour":"B","dialer-proxy":"B"}]"#).is_err());
+}
+
+#[test]
+fn substore_udp_projection_is_limited_to_supported_protocols() {
+    for (protocol, fields) in [
+        ("ss", r#", "cipher":"aes-128-gcm","password":"synthetic""#),
+        ("trojan", r#", "password":"synthetic""#),
+    ] {
+        for udp in [true, false] {
+            let source = format!(
+                r#"[{{"name":"A","type":"{protocol}","server":"a.invalid","port":443,"udp":{udp}{fields}}}]"#
+            );
+            let sub = Subscription::parse(&source).unwrap();
+            let projected = sub.nodes()[0].to_sing_box(false).unwrap();
+            assert_eq!(
+                projected.get("network").and_then(Value::as_str),
+                if udp { None } else { Some("tcp") }
+            );
+        }
+    }
+    let sub = Subscription::parse(
+        r#"[{"name":"A","type":"socks5","server":"a.invalid","port":1080,"udp":true}]"#,
+    )
+    .unwrap();
+    assert_eq!(sub.nodes()[0].to_sing_box(false).unwrap()["version"], "5");
+    let sub = Subscription::parse(r#"[{"name":"A","type":"ss","server":"a.invalid","port":443,"cipher":"aes-128-gcm","password":"synthetic","udp":"false"}]"#).unwrap();
+    assert_eq!(
+        sub.nodes()[0].to_sing_box(false).err(),
+        Some(ModelError::Unsupported)
+    );
+}
+
+#[test]
+fn substore_json_preserves_unknown_nodes_and_projects_only_known_fields() {
+    let source = r#"[{"name":"A","type":"trojan","server":"a.example.invalid","port":443,"password":"synthetic","sni":"identity.example.invalid","skip-cert-verify":true},{"name":"B","type":"future","server":"b.example.invalid","port":1234,"future":{"keep":true}},{"name":"C","type":"socks5","server":"c.example.invalid","port":1080}]"#;
+    let sub = Subscription::parse(source).unwrap();
+    assert_eq!(sub.format_label(), "Sub-Store JSON");
+    assert_eq!(
+        sub.nodes()[0].to_sing_box(false).err(),
+        Some(ModelError::SecurityBlocked)
+    );
+    assert_eq!(
+        sub.nodes()[0].to_sing_box(true).unwrap()["tls"]["insecure"],
+        true
+    );
+    assert_eq!(
+        sub.nodes()[1].to_sing_box(true).err(),
+        Some(ModelError::Unsupported)
+    );
+    let rendered = sub
+        .render(
+            &[Health::SecurityBlocked, Health::Unknown, Health::Failed],
+            &EnhanceOptions::default(),
+        )
+        .unwrap();
+    let output: Value = serde_json::from_str(&rendered).unwrap();
+    assert_eq!(output.as_array().unwrap().len(), 2);
+    let retained = output
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|node| node.get("future").is_some())
+        .unwrap();
+    assert_eq!(retained["future"]["keep"], true);
+    assert!(retained["name"].as_str().unwrap().contains('B'));
+    assert!(semantic_equal(&rendered, &rendered));
+}
+
+#[test]
+fn substore_json_rejects_ambiguous_and_invalid_input() {
+    for source in [
+        r#"[{"name":"A","tag":"A","type":"socks5","server":"a.invalid","port":1}]"#,
+        r#"[{"name":"A","type":"socks5","server":"a.invalid","port":1,"server_port":1}]"#,
+        r#"[{"name":"A","name":"B","type":"socks5","server":"a.invalid","port":1}]"#,
+        r#"[{"name":"","type":"socks5","server":"a.invalid","port":1}]"#,
+        r#"[{"name":"A","type":"socks5","server":"a.invalid","port":0}]"#,
+        r#"{"subscriptions":[],"settings":{}}"#,
+    ] {
+        assert!(Subscription::parse(source).is_err());
+    }
+}
+
 fn unchanged() -> EnhanceOptions {
     EnhanceOptions {
         rename: false,
         sort: false,
     }
+}
+
+#[test]
+fn producer_node_containers_roundtrip_without_losing_fields() {
+    for source in [
+        "proxies:\n  - {name: B, type: trojan, server: b.invalid, port: 443, password: synthetic, future: {keep: true}}\n  - {name: A, type: http, server: a.invalid, port: 80}\n",
+        r#"{"proxies":[{"name":"B","type":"trojan","server":"b.invalid","port":443,"password":"synthetic","future":{"keep":true,"url":"https://docs.invalid"}},{"name":"A","type":"http","server":"a.invalid","port":80}]}"#,
+        "- name: B\n  type: http\n  server: b.invalid\n  port: 80\n  future: {keep: true}\n- name: A\n  type: http\n  server: a.invalid\n  port: 80\n",
+        r#"{"outbounds":[{"tag":"B","type":"http","server":"b.invalid","server_port":80,"future":{"keep":true}},{"tag":"A","type":"http","server":"a.invalid","server_port":80}],"endpoints":[]}"#,
+    ] {
+        let sub = Subscription::parse(source).unwrap();
+        assert_eq!(
+            &*sub.render(&[Health::Unknown; 2], &unchanged()).unwrap(),
+            source
+        );
+        assert_eq!(
+            sub.nodes()[0].to_sing_box(false).err(),
+            Some(ModelError::Unsupported)
+        );
+        let rendered = sub
+            .render(&[Health::Unknown; 2], &EnhanceOptions::default())
+            .unwrap();
+        let parsed = Subscription::parse(&rendered).unwrap();
+        assert_eq!(parsed.nodes().len(), 2);
+        assert!(rendered.contains("keep"));
+        if source.contains("endpoints") {
+            assert_eq!(
+                serde_json::from_str::<Value>(&rendered).unwrap()["endpoints"],
+                json!([])
+            );
+        }
+        assert!(semantic_equal(&rendered, &rendered));
+        assert!(!semantic_equal(source, &rendered));
+        let removed = sub
+            .render(&[Health::Unknown, Health::Failed], &unchanged())
+            .unwrap();
+        assert_eq!(Subscription::parse(&removed).unwrap().nodes().len(), 1);
+    }
+}
+
+#[test]
+fn uri_and_base64_subscriptions_keep_encoding_unknown_nodes_and_credentials() {
+    use base64::{Engine as _, engine::general_purpose::*};
+    let source = "# nodes\ntrojan://synthetic@b.invalid:443?sni=identity.invalid#B\nfuture://opaque@a.invalid:1234?keep=value#A\n";
+    for encoding in [
+        None,
+        Some(STANDARD),
+        Some(STANDARD_NO_PAD),
+        Some(URL_SAFE),
+        Some(URL_SAFE_NO_PAD),
+    ] {
+        let input = encoding
+            .as_ref()
+            .map_or_else(|| source.to_owned(), |engine| engine.encode(source));
+        let sub = Subscription::parse(&input).unwrap();
+        assert_eq!(sub.nodes().len(), 2);
+        assert_eq!(
+            sub.nodes()[0].to_sing_box(false).unwrap()["tls"]["server_name"],
+            "identity.invalid"
+        );
+        assert_eq!(
+            sub.nodes()[1].to_sing_box(false).err(),
+            Some(ModelError::Unsupported)
+        );
+        assert_eq!(
+            &*sub.render(&[Health::Unknown; 2], &unchanged()).unwrap(),
+            &input
+        );
+        let rendered = sub
+            .render(&[Health::Unknown; 2], &EnhanceOptions::default())
+            .unwrap();
+        let parsed = Subscription::parse(&rendered).unwrap();
+        assert_eq!(parsed.nodes().len(), 2);
+        let decoded = match encoding {
+            Some(_) => String::from_utf8(
+                [STANDARD, STANDARD_NO_PAD, URL_SAFE, URL_SAFE_NO_PAD]
+                    .iter()
+                    .find_map(|engine| engine.decode(rendered.as_bytes()).ok())
+                    .unwrap(),
+            )
+            .unwrap(),
+            None => rendered.to_string(),
+        };
+        assert!(decoded.contains("opaque@a.invalid:1234?keep=value"));
+        assert!(decoded.contains("synthetic@b.invalid:443?sni=identity.invalid"));
+        assert!(semantic_equal(&rendered, &rendered));
+        let removed = sub
+            .render(&[Health::Failed, Health::Unknown], &unchanged())
+            .unwrap();
+        assert_eq!(Subscription::parse(&removed).unwrap().nodes().len(), 1);
+    }
+}
+
+#[test]
+fn structured_nodes_reject_full_configs_nonempty_endpoints_and_ambiguous_names() {
+    for input in [
+        r#"{"outbounds":[],"endpoints":[{"type":"wireguard"}]}"#,
+        r#"{"outbounds":[],"route":{}}"#,
+        "proxies: []\nproxy-groups: []",
+        "proxies:\n - {name: duplicate, type: http, server: a.invalid, port: 80}\n - {name: duplicate, type: http, server: b.invalid, port: 80}",
+        "trojan://p@a.invalid:443#duplicate\ntrojan://p@b.invalid:443#duplicate",
+    ] {
+        assert!(Subscription::parse(input).is_err());
+    }
+    assert!(Subscription::parse(&"a".repeat(4 * 1024 * 1024 + 1)).is_err());
+}
+
+#[test]
+fn yaml_dependencies_and_comments_only_noop_are_preserved() {
+    let source = "# retained on no-op\nproxies:\n - {name: Base, type: http, server: a.invalid, port: 80}\n - {name: Child, type: http, server: b.invalid, port: 80, dialer-proxy: Base}\n";
+    let sub = Subscription::parse(source).unwrap();
+    assert_eq!(
+        &*sub.render(&[Health::Unknown; 2], &unchanged()).unwrap(),
+        source
+    );
+    let renamed = sub
+        .render(&[Health::Unknown; 2], &EnhanceOptions::default())
+        .unwrap();
+    let parsed = Subscription::parse(&renamed).unwrap();
+    assert!(
+        parsed
+            .render(&[Health::Unknown; 2], &EnhanceOptions::default())
+            .is_ok()
+    );
+    assert!(semantic_equal(
+        source,
+        &source.replace("# retained on no-op", "# another comment")
+    ));
+}
+
+#[test]
+fn reality_requires_explicit_utls_and_compact_surge_is_not_a_uri() {
+    let source =
+        "n=trojan, example.invalid, 443, password=synthetic, test-url=https://example.invalid/";
+    assert_eq!(Subscription::parse(source).unwrap().format_label(), "Surge");
+    for source in [
+        "vless://id@node.invalid:443?security=reality&pbk=synthetic#A",
+        r#"{"outbounds":[{"type":"vless","tag":"A","server":"node.invalid","server_port":443,"uuid":"id","tls":{"enabled":true,"reality":{"enabled":true,"public_key":"synthetic"}}}]}"#,
+        "proxies:\n - {name: A, type: vless, server: node.invalid, port: 443, uuid: id, tls: true, reality-opts: {public-key: synthetic}}",
+    ] {
+        let sub = Subscription::parse(source).unwrap();
+        assert_eq!(
+            sub.nodes()[0].to_sing_box(false).err(),
+            Some(ModelError::Unsupported)
+        );
+        assert_eq!(
+            &*sub.render(&[Health::Unknown], &unchanged()).unwrap(),
+            source
+        );
+    }
+    let source = "vless://id@node.invalid:443?security=reality&pbk=synthetic&fp=chrome#A";
+    assert!(
+        Subscription::parse(source).unwrap().nodes()[0]
+            .to_sing_box(false)
+            .is_ok()
+    );
+}
+
+#[test]
+fn common_mihomo_protocols_project_without_losing_transport_identity() {
+    for (protocol, expected, fields) in [
+        ("socks5", "socks", json!({})),
+        ("http", "http", json!({})),
+        (
+            "ss",
+            "shadowsocks",
+            json!({"cipher":"aes-128-gcm","password":"synthetic"}),
+        ),
+        ("trojan", "trojan", json!({"password":"synthetic"})),
+        (
+            "anytls",
+            "anytls",
+            json!({"password":"synthetic","udp":true}),
+        ),
+        (
+            "vmess",
+            "vmess",
+            json!({"uuid":"123e4567-e89b-12d3-a456-426614174000","cipher":"auto","alterId":0}),
+        ),
+        (
+            "vless",
+            "vless",
+            json!({"uuid":"123e4567-e89b-12d3-a456-426614174000"}),
+        ),
+        ("hysteria2", "hysteria2", json!({"password":"synthetic"})),
+        (
+            "tuic",
+            "tuic",
+            json!({"uuid":"123e4567-e89b-12d3-a456-426614174000","password":"synthetic","congestion-controller":"cubic","udp-relay-mode":"native"}),
+        ),
+    ] {
+        let mut value = json!({"name":"A","type":protocol,"server":"node.invalid","port":443,"_subName":"subscription"});
+        value
+            .as_object_mut()
+            .unwrap()
+            .extend(fields.as_object().unwrap().clone());
+        let input = json!({"proxies":[value]}).to_string();
+        let sub = Subscription::parse(&input).unwrap();
+        let projected = sub.nodes()[0].to_sing_box(false).unwrap();
+        assert_eq!(projected["type"], expected);
+        assert_eq!(projected["server"], "node.invalid");
+        assert_eq!(projected["server_port"], 443);
+        assert!(projected.get("_subName").is_none());
+    }
+}
+
+#[test]
+fn external_surge_is_retained_but_never_projected() {
+    let external = "External = external, exec=/synthetic/tool, local-port=1234, args=first, args=\"second,value\", udp-relay=true\n";
+    let source = format!(
+        "A = anytls, a.invalid, 443, password=synthetic\nB = anytls, b.invalid, 443, password=synthetic\n{external}"
+    );
+    let subscription = Subscription::parse(&source).unwrap();
+    assert_eq!(subscription.nodes().len(), 3);
+    for compatibility in [false, true] {
+        assert_eq!(
+            subscription.nodes()[2].to_sing_box(compatibility).err(),
+            Some(ModelError::Unsupported)
+        );
+    }
+    let rendered = subscription
+        .render(
+            &[Health::Failed, Health::Unknown, Health::Unknown],
+            &unchanged(),
+        )
+        .unwrap();
+    assert!(rendered.contains(external));
+    assert!(!semantic_equal(
+        &source,
+        &source.replace("args=first", "args=changed")
+    ));
+    assert!(semantic_equal(&source, &source));
+    let renamed = subscription
+        .render(&[Health::Unknown; 3], &EnhanceOptions::default())
+        .unwrap();
+    assert!(
+        renamed
+            .contains("exec=/synthetic/tool, local-port=1234, args=first, args=\"second,value\"")
+    );
+}
+
+#[test]
+fn external_surge_requires_unambiguous_exec_and_port() {
+    for source in [
+        "X = external, local-port=1, args=a",
+        "X = external, exec=, local-port=1",
+        "X = external, exec=\"   \", local-port=1",
+        "X = external, exec=tool, args=a",
+        "X = external, exec=tool, local-port=0",
+        "X = external, exec=tool, local-port=65536",
+        "X = external, exec=tool, local-port=1, exec=other",
+        "X = anytls, a.invalid, 443, args=a, args=b",
+    ] {
+        assert!(Subscription::parse(source).is_err(), "{source}");
+    }
+}
+
+#[test]
+fn external_reference_is_updated_on_rename() {
+    let source = "Base = anytls, a.invalid, 443, password=synthetic\nX = external, exec=tool, local-port=1234, args=a, args=b, underlying-proxy=Base\n";
+    let subscription = Subscription::parse(source).unwrap();
+    let output = subscription
+        .render(&[Health::Unknown; 2], &EnhanceOptions::default())
+        .unwrap();
+    assert!(output.contains("args=a, args=b, underlying-proxy=\"ANYTLS | Base\""));
 }
 
 #[test]

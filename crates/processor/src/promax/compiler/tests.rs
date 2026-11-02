@@ -4,6 +4,226 @@ use std::fs;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 #[test]
+fn published_promax_keeps_one_ip_fallback_without_external_ip_shards() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for mirror in ["", "github/"] {
+        let path = root.join(format!("modules/surge/head_expanse/{mirror}🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).sgmodule"));
+        let content = fs::read_to_string(path).unwrap();
+        let mut section = "";
+        let mut seen = HashSet::new();
+        let mut rewrites = 0;
+        let mut subscriptions = 0;
+        for line in content.lines().map(str::trim) {
+            if line.starts_with('[') && line.ends_with(']') {
+                section = line;
+                continue;
+            }
+            if section == "[IP Rewrite]" && line.contains('=') {
+                rewrites += 1;
+            }
+            if section != "[Rule]" || line.starts_with('#') || line.is_empty() {
+                continue;
+            }
+            if line.starts_with("RULE-SET,") {
+                subscriptions += 1;
+                let file = line.split(',').nth(1).unwrap().rsplit('/').next().unwrap();
+                assert!(
+                    !file.ends_with("_ip.list") && !file.contains("_ip_"),
+                    "{line}"
+                );
+            } else if let Ok(rule) = crate::promax::rule::SurgeRule::parse(line)
+                && matches!(
+                    rule.kind,
+                    crate::promax::rule::RuleKind::IpCidr
+                        | crate::promax::rule::RuleKind::IpCidr6
+                        | crate::promax::rule::RuleKind::IpAsn
+                        | crate::promax::rule::RuleKind::GeoIp
+                )
+            {
+                let target = rule
+                    .ip_rewrite_target()
+                    .unwrap_or_else(|| rule.payload.clone());
+                let mut options = rule.options.clone();
+                options.sort_unstable();
+                assert!(
+                    seen.insert((rule.kind.as_str(), target, rule.policy, options)),
+                    "duplicate IP fallback: {line}"
+                );
+            }
+        }
+        assert!(rewrites > 0 && subscriptions > 0 && !seen.is_empty());
+        let shadowrocket = root.join(format!("modules/shadowrocket/head_expanse/{mirror}🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).module"));
+        assert_eq!(
+            crate::promax::artifact::convert_surge_to_shadowrocket(&content),
+            fs::read_to_string(shadowrocket).unwrap()
+        );
+        eprintln!(
+            "published PROMAX {mirror}: IP rewrites={rewrites}, unique inline IP rules={}, external non-IP shards={subscriptions}",
+            seen.len()
+        );
+    }
+}
+
+#[test]
+fn reviewed_mainland_module_is_discovered_and_keeps_only_precise_ad_handlers() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut manager = AdBlockManager::new(root.clone());
+    manager.load_whitelist().unwrap();
+    let path = root.join("rulesets/Sources/LocalModules/Mainland_Ads_Reviewed.sgmodule");
+    assert_eq!(manager.resolve_module_ingest_mode(&path, false), "full");
+    let text = fs::read_to_string(path).unwrap();
+    manager.extract_from_text(&text, "REJECT", "Local", true, false, "reviewed-mainland");
+    assert!(
+        manager.sections["Map Local"]
+            .iter()
+            .any(|line| line.contains("queryWechatAdvertisement(?:\\?|$)")),
+        "kept={:?}, quarantined={:?}",
+        manager.sections["Map Local"],
+        manager.quarantine
+    );
+    assert!(manager.quarantine.is_empty());
+    manager.retain_referenced_mitm_hosts();
+    assert_eq!(
+        manager
+            .mitm_hosts
+            .iter()
+            .filter(|host| !host.starts_with('-'))
+            .cloned()
+            .collect::<HashSet<_>>(),
+        HashSet::from(["rms.meituan.com".to_string()])
+    );
+    assert!(manager.mitm_hosts.contains("-account.apple.com"));
+}
+
+#[test]
+fn staged_ip_shards_are_inlined_without_losing_nonidentical_rules() {
+    use crate::promax::artifact::{ArtifactKind, GeneratedArtifact};
+    let unique = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let root = std::env::temp_dir().join(format!(
+        "promax-staged-ip-inline-{}-{unique}",
+        std::process::id()
+    ));
+    fs::create_dir(&root).unwrap();
+    let manager = AdBlockManager::new(root.clone());
+    let path = "rulesets/AdBlock/AdBlock_Advertising_ip.list".to_string();
+    let content = "IP-ASN,13335\nIP-CIDR,198.51.100.1/24\nIP-CIDR,198.51.100.0/24\nIP-CIDR,198.51.100.0/25\nIP-CIDR6,2001:db8::1/128\n";
+    let artifacts = vec![GeneratedArtifact {
+        target: manager.root_dir.join(&path),
+        content: content.to_string(),
+        kind: ArtifactKind::ExternalRuleset,
+    }];
+    for mirror in ["cdn", "github"] {
+        let module = manager
+            .generate_module_with_artifacts(std::slice::from_ref(&path), &artifacts, mirror)
+            .unwrap()
+            .content;
+        assert!(
+            !module
+                .lines()
+                .any(|line| line.starts_with("RULE-SET,") && line.contains(&path))
+        );
+        assert!(
+            module.contains("IP-ASN,13335,REJECT,no-resolve,pre-matching")
+                || module.contains("IP-ASN,13335,REJECT,pre-matching,no-resolve")
+        );
+        assert_eq!(
+            module.matches("198.51.100.1/24").count() + module.matches("198.51.100.0/24").count(),
+            1
+        );
+        assert!(module.contains("198.51.100.0/25"));
+        assert!(module.contains("2001:db8::1/128"));
+        assert!(crate::promax::validation::validate_surge_module(&module).is_empty());
+        let sr = crate::promax::artifact::convert_surge_to_shadowrocket(&module);
+        assert!(!sr.contains("pre-matching"));
+        assert!(sr.contains("IP-ASN,13335,REJECT,no-resolve"));
+        assert!(crate::promax::validation::validate_shadowrocket_module(&sr).is_empty());
+    }
+    assert_eq!(artifacts[0].content, content);
+    assert!(
+        manager
+            .generate_module_with_artifacts(std::slice::from_ref(&path), &[], "cdn")
+            .is_err()
+    );
+    let invalid = GeneratedArtifact {
+        target: manager.root_dir.join(&path),
+        content: "DOMAIN,invalid.example\n".to_string(),
+        kind: ArtifactKind::ExternalRuleset,
+    };
+    assert!(
+        manager
+            .generate_module_with_artifacts(std::slice::from_ref(&path), &[invalid], "cdn")
+            .is_err()
+    );
+    let empty = GeneratedArtifact {
+        target: manager.root_dir.join(&path),
+        content: "# empty\n".to_string(),
+        kind: ArtifactKind::ExternalRuleset,
+    };
+    assert!(
+        manager
+            .generate_module_with_artifacts(std::slice::from_ref(&path), &[empty], "cdn")
+            .is_err()
+    );
+    assert!(
+        manager
+            .generate_module_with_artifacts(
+                &[path],
+                &[artifacts[0].clone(), artifacts[0].clone()],
+                "cdn"
+            )
+            .is_err()
+    );
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn inlined_reject_keeps_distinct_drop_fallback() {
+    use crate::promax::artifact::{ArtifactKind, GeneratedArtifact};
+    let unique = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let root = std::env::temp_dir().join(format!(
+        "promax-ip-inline-conflict-{}-{unique}",
+        std::process::id()
+    ));
+    fs::create_dir(&root).unwrap();
+    let mut manager = AdBlockManager::new(root.clone());
+    manager.extract_from_text(
+        "IP-CIDR,198.51.100.0/24,REJECT\nIP-CIDR,198.51.100.0/24,REJECT-DROP\n",
+        "REJECT",
+        "Security",
+        false,
+        false,
+        "fixture",
+    );
+    let path = "rulesets/AdBlock/AdBlock_Security_ip.list".to_string();
+    let artifact = GeneratedArtifact {
+        target: manager.root_dir.join(&path),
+        content: "IP-CIDR,198.51.100.0/24\n".to_string(),
+        kind: ArtifactKind::ExternalRuleset,
+    };
+    let module = manager
+        .generate_module_with_artifacts(&[path], &[artifact], "cdn")
+        .unwrap()
+        .content;
+    assert!(
+        module
+            .lines()
+            .any(|line| line.starts_with("IP-CIDR,198.51.100.0/24,REJECT,")
+                && line.contains("pre-matching"))
+    );
+    assert!(module.contains("IP-CIDR,198.51.100.0/24,REJECT-DROP,no-resolve"));
+    assert!(crate::promax::validation::validate_surge_module(&module).is_empty());
+    let sr = crate::promax::artifact::convert_surge_to_shadowrocket(&module);
+    assert!(crate::promax::validation::validate_shadowrocket_module(&sr).is_empty());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn authored_source_identity_is_root_relative_and_portable() {
     let root = std::env::temp_dir().join("promax-source-identity");
     let entry = super::SourceEntry {
@@ -304,7 +524,50 @@ fn mainland_override_keeps_common_splash_prefix_and_dedicated_telemetry_host() {
 }
 
 #[test]
-fn reviewed_exact_ip_drops_get_vif_drop_and_proxy_server_rule_fallback() {
+fn compiled_ip_networks_keep_reject_and_drop_actions_in_vif_and_proxy_paths() {
+    let unique = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let root = std::env::temp_dir().join(format!("promax-ip-actions-{unique}"));
+    let mut manager = AdBlockManager::new(root.clone());
+    manager.extract_from_text(
+        "IP-CIDR,198.51.100.0/24,REJECT\nIP-CIDR,203.0.113.64/26,REJECT-DROP\n",
+        "REJECT",
+        "Security",
+        false,
+        false,
+        "fixture",
+    );
+    let module = manager.generate_module(&[], "cdn").content;
+    let rewrites = module
+        .split_once("[IP Rewrite]\n")
+        .unwrap()
+        .1
+        .split('[')
+        .next()
+        .unwrap();
+    let rules: Vec<_> = rewrites
+        .lines()
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .collect();
+    assert_eq!(
+        rules,
+        ["198.51.100.0/24 = reject", "203.0.113.64/26 = drop"]
+    );
+    assert!(module.contains("IP-CIDR,198.51.100.0/24,REJECT,no-resolve"));
+    assert!(module.contains("IP-CIDR,203.0.113.64/26,REJECT-DROP,no-resolve"));
+    assert!(crate::promax::validation::validate_surge_module(&module).is_empty());
+    let converted = crate::promax::artifact::convert_surge_to_shadowrocket(&module);
+    assert!(!converted.contains("[IP Rewrite]"));
+    assert!(converted.contains("IP-CIDR,198.51.100.0/24,REJECT,no-resolve"));
+    assert!(converted.contains("IP-CIDR,203.0.113.64/26,REJECT,no-resolve"));
+    assert!(crate::promax::validation::validate_shadowrocket_module(&converted).is_empty());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn reviewed_exact_ip_drops_keep_priority_with_other_accepted_networks() {
     let unique = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap()
@@ -329,31 +592,37 @@ fn reviewed_exact_ip_drops_get_vif_drop_and_proxy_server_rule_fallback() {
         .lines()
         .filter(|line| !line.is_empty() && !line.starts_with('#'))
         .collect();
-    assert_eq!(drops, ["180.76.76.200 = drop"]);
+    assert_eq!(
+        drops,
+        [
+            "180.76.76.200 = drop",
+            "180.76.76.0/24 = drop",
+            "47.106.88.76 = drop",
+            "8.8.8.8 = drop"
+        ]
+    );
     assert!(module.contains("IP-CIDR,180.76.76.200/32,REJECT-DROP,no-resolve"));
     assert!(crate::promax::validation::validate_surge_module(&module).is_empty());
     manager.safety = crate::promax::safety::SafetyPolicy::from_lines(["IP-CIDR,180.76.76.0/24"]);
+    let protected_module = manager.generate_module(&[], "cdn").content;
     assert!(
-        !manager
-            .generate_module(&[], "cdn")
-            .content
-            .contains("[IP Rewrite]")
+        compiled_ip_rewrite_lines(&protected_module)
+            .iter()
+            .all(|line| !line.starts_with("180.76.76."))
     );
+    assert!(protected_module.contains("47.106.88.76 = drop"));
     let mut unreviewed = AdBlockManager::new(root.clone());
     unreviewed.extract_from_text(
-        "IP-CIDR,180.76.76.200/32",
+        "IP-CIDR,180.76.76.200/32,REJECT",
         "REJECT-DROP",
         "Advertising",
         false,
         false,
         "unknown-source",
     );
-    assert!(
-        !unreviewed
-            .generate_module(&[], "cdn")
-            .content
-            .contains("[IP Rewrite]")
-    );
+    let unreviewed_module = unreviewed.generate_module(&[], "cdn").content;
+    assert!(unreviewed_module.contains("180.76.76.200 = reject"));
+    assert!(!unreviewed_module.contains("180.76.76.200 = drop"));
     let mut protected = AdBlockManager::new(root.clone());
     protected.safety = crate::promax::safety::SafetyPolicy::from_lines(["IP-CIDR,180.76.76.0/24"]);
     protected.extract_from_text(
@@ -370,6 +639,180 @@ fn reviewed_exact_ip_drops_get_vif_drop_and_proxy_server_rule_fallback() {
             .content
             .contains("[IP Rewrite]")
     );
+    fs::remove_dir_all(root).unwrap();
+}
+
+fn compiled_ip_rewrite_lines(module: &str) -> Vec<&str> {
+    module
+        .split_once("[IP Rewrite]\n")
+        .map(|(_, section)| section.split('[').next().unwrap())
+        .unwrap_or("")
+        .lines()
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .collect()
+}
+
+#[test]
+fn compiled_ip_rewrites_normalize_ipv6_and_host_bits_without_widening_prefixes() {
+    let root = std::env::temp_dir().join(format!(
+        "promax-ip-v6-{}",
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let mut manager = AdBlockManager::new(root.clone());
+    manager.extract_from_text(
+        "IP-CIDR6,2001:db8::1/128,REJECT\nIP-CIDR6,2001:0db8:0:0:0:0:0:1/128,REJECT\nIP-CIDR6,2001:db8:1::a/48,REJECT-DROP\nIP-CIDR,203.107.1.1/24,REJECT\nIP-CIDR,203.107.1.0/24,REJECT\n",
+        "REJECT", "Security", false, false, "fixture",
+    );
+    let module = manager.generate_module(&[], "cdn").content;
+    assert_eq!(
+        compiled_ip_rewrite_lines(&module),
+        [
+            "2001:db8::1 = reject",
+            "203.107.1.0/24 = reject",
+            "2001:db8:1::/48 = drop"
+        ]
+    );
+    assert!(module.contains("IP-CIDR6,2001:db8:1::a/48,REJECT-DROP,no-resolve"));
+    assert!(crate::promax::validation::validate_surge_module(&module).is_empty());
+    let converted = crate::promax::artifact::convert_surge_to_shadowrocket(&module);
+    assert!(!converted.contains("[IP Rewrite]"));
+    assert!(converted.contains("IP-CIDR6,2001:db8:1::a/48,REJECT,no-resolve"));
+    assert!(crate::promax::validation::validate_shadowrocket_module(&converted).is_empty());
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn compiled_ip_rewrites_preserve_policy_priority_and_ignore_source_order() {
+    let root = std::env::temp_dir().join(format!(
+        "promax-ip-order-{}",
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let rows = [
+        "IP-CIDR,180.76.76.200/32,REJECT",
+        "IP-CIDR,198.51.100.0/24,REJECT-DROP",
+        "IP-CIDR,198.51.100.7/32,REJECT",
+        "IP-CIDR,203.0.113.0/24,REJECT",
+        "IP-CIDR,203.0.113.7/32,REJECT-DROP",
+    ];
+    let mut outputs = Vec::new();
+    for reverse in [false, true] {
+        let mut manager = AdBlockManager::new(root.clone());
+        manager.extract_from_text(
+            "IP-CIDR,180.76.76.200/32",
+            "REJECT-DROP",
+            "Local",
+            false,
+            false,
+            "https://raw.githubusercontent.com/app2smile/rules/master/rule/tieba-ad.list",
+        );
+        let mut input = rows.to_vec();
+        if reverse {
+            input.reverse();
+        }
+        manager.extract_from_text(
+            &input.join("\n"),
+            "REJECT",
+            "Security",
+            false,
+            false,
+            "fixture",
+        );
+        let module = manager.generate_module(&[], "cdn").content;
+        assert_eq!(
+            compiled_ip_rewrite_lines(&module),
+            [
+                "180.76.76.200 = drop",
+                "198.51.100.7 = reject",
+                "203.0.113.0/24 = reject",
+                "198.51.100.0/24 = drop",
+                "203.0.113.7 = drop"
+            ]
+        );
+        assert!(crate::promax::validation::validate_surge_module(&module).is_empty());
+        outputs.push(module);
+    }
+    assert_eq!(outputs[0], outputs[1]);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn compiled_ip_rewrites_use_only_unconditional_fallbacks_for_a_shared_network() {
+    let root = std::env::temp_dir().join(format!(
+        "promax-ip-shared-options-{}",
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let mut outputs = Vec::new();
+    for input in [
+        "IP-CIDR,198.51.100.0/24,REJECT,extended-matching\nIP-CIDR,198.51.100.7/24,REJECT\n",
+        "IP-CIDR,198.51.100.7/24,REJECT\nIP-CIDR,198.51.100.0/24,REJECT,extended-matching\n",
+    ] {
+        let mut manager = AdBlockManager::new(root.clone());
+        manager.extract_from_text(input, "REJECT", "Security", false, false, "fixture");
+        let module = manager.generate_module(&[], "cdn").content;
+        assert!(module.contains("IP-CIDR,198.51.100.7/24,REJECT,no-resolve\n"));
+        assert!(!module.contains("IP-CIDR,198.51.100.0/24,REJECT,extended-matching"));
+        assert_eq!(
+            compiled_ip_rewrite_lines(&module),
+            ["198.51.100.0/24 = reject"]
+        );
+        outputs.push(module);
+    }
+    assert_eq!(outputs[0], outputs[1]);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn compiled_ip_rewrites_do_not_erase_source_network_requirements() {
+    let root = std::env::temp_dir().join(format!(
+        "promax-ip-conditions-{}",
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let mut manager = AdBlockManager::new(root.clone());
+    manager.extract_from_text(
+        "IP-CIDR,198.51.100.0/24,REJECT,force-cellular\nIP-CIDR6,2001:db8::1/128,REJECT\n",
+        "REJECT",
+        "Security",
+        false,
+        false,
+        "fixture",
+    );
+    let module = manager.generate_module(&[], "cdn").content;
+    assert_eq!(compiled_ip_rewrite_lines(&module), ["2001:db8::1 = reject"]);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn compiled_ip_rewrites_respect_protected_direct_and_no_drop_intersections() {
+    let root = std::env::temp_dir().join(format!(
+        "promax-ip-exclusions-{}",
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let mut manager = AdBlockManager::new(root.clone());
+    manager.safety = crate::promax::safety::SafetyPolicy::from_lines(["IP-CIDR,198.51.100.1/32"]);
+    manager.extract_from_text(
+        "IP-CIDR,198.51.100.0/24,REJECT\nIP-CIDR,203.0.113.0/24,REJECT\nIP-CIDR,203.0.113.7/32,DIRECT\nIP-CIDR,192.0.2.0/24,REJECT-DROP\nIP-CIDR,192.0.2.7/32,REJECT-NO-DROP\nIP-CIDR6,2001:db8::1/128,REJECT\nIP-ASN,64512,REJECT\nGEOIP,CN,REJECT\nDOMAIN,ads.example.test,REJECT\n",
+        "REJECT", "Security", false, false, "fixture",
+    );
+    let module = manager.generate_module(&[], "cdn").content;
+    assert_eq!(compiled_ip_rewrite_lines(&module), ["2001:db8::1 = reject"]);
+    assert!(module.contains("IP-CIDR,192.0.2.0/24,REJECT-DROP,no-resolve"));
+    assert!(module.contains("IP-CIDR,192.0.2.7/32,REJECT-NO-DROP,no-resolve"));
+    assert!(crate::promax::validation::validate_surge_module(&module).is_empty());
     fs::remove_dir_all(root).unwrap();
 }
 
@@ -767,8 +1210,11 @@ fn reviewed_privacy_sources_survive_safety_filter_and_keep_suffixes_protected() 
     );
 
     let privacy_rules = manager.rules["REJECT"]["Privacy"].clone();
-    let filtered = manager.filter_rules(&privacy_rules).unwrap();
-    let rendered_hosts: HashSet<String> = filtered
+    let parts = AdBlockManager::partition_rules(
+        &privacy_rules,
+        &manager.source_exception_matcher().unwrap(),
+    );
+    let rendered_hosts: HashSet<String> = parts[0]
         .iter()
         .filter_map(|line| crate::promax::rule::SurgeRule::parse(line).ok())
         .filter(|rule| rule.kind == crate::promax::rule::RuleKind::Domain)
@@ -1274,7 +1720,11 @@ fn adguard_domain_exception_removes_a_merged_block_rule() {
         "fixture",
     );
     let rules = &manager.rules["REJECT"]["Advertising"];
-    assert!(manager.filter_rules(rules).unwrap().is_empty());
+    assert!(
+        AdBlockManager::partition_rules(rules, &manager.source_exception_matcher().unwrap())
+            .iter()
+            .all(Vec::is_empty)
+    );
 }
 
 #[test]
@@ -1285,14 +1735,87 @@ fn adguard_wildcard_exceptions_preserve_domain_boundaries_and_case() {
         "REJECT", "Advertising", false, false, "fixture",
     );
     assert_eq!(
-        manager
-            .filter_rules(&manager.rules["REJECT"]["Advertising"])
-            .unwrap(),
+        AdBlockManager::partition_rules(
+            &manager.rules["REJECT"]["Advertising"],
+            &manager.source_exception_matcher().unwrap(),
+        )[0],
         vec![
             "DOMAIN,ads.example.test".to_string(),
             "DOMAIN,unsafe1.ads.example.test".to_string(),
         ]
     );
+}
+
+#[test]
+fn rule_partition_preserves_exception_scope_order_and_invalid_fallbacks() {
+    let mut manager = AdBlockManager::new(std::env::temp_dir());
+    manager
+        .source_exceptions
+        .insert("safe*.ads.example.test".to_string());
+    let rules: HashSet<String> = [
+        "DOMAIN,Safe1.ads.example.test",
+        "DOMAIN-SUFFIX,media.safe2.ads.example.test",
+        "DOMAIN-WILDCARD,*.safe3.ads.example.test",
+        "DOMAIN,ads.example.test",
+        "DOMAIN-KEYWORD,safe1.ads.example.test",
+        r"DOMAIN-REGEX,safe1\.ads\.example\.test",
+        "IP-CIDR,192.0.2.0/24,no-resolve",
+        "IP-CIDR6,2001:db8::/32,no-resolve",
+        "IP-ASN,64496,no-resolve",
+        "GEOIP,CN",
+        "PROCESS-NAME,ad-app",
+        r"URL-REGEX,^https://safe1\.ads\.example\.test/",
+        "DOMAIN,safe1.ads.example.test,invalid-option",
+    ]
+    .into_iter()
+    .map(str::to_string)
+    .collect();
+
+    assert_eq!(
+        AdBlockManager::partition_rules(&rules, &manager.source_exception_matcher().unwrap()),
+        [
+            vec![
+                "DOMAIN,ads.example.test",
+                "DOMAIN-KEYWORD,safe1.ads.example.test",
+                r"DOMAIN-REGEX,safe1\.ads\.example\.test"
+            ],
+            vec![
+                "GEOIP,CN",
+                "IP-ASN,64496,no-resolve",
+                "IP-CIDR,192.0.2.0/24,no-resolve",
+                "IP-CIDR6,2001:db8::/32,no-resolve"
+            ],
+            vec![
+                "DOMAIN,safe1.ads.example.test,invalid-option",
+                "PROCESS-NAME,ad-app",
+                r"URL-REGEX,^https://safe1\.ads\.example\.test/"
+            ],
+        ],
+    );
+}
+
+#[test]
+fn fully_excepted_categories_emit_no_empty_shards() {
+    let unique = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let root = std::env::temp_dir().join(format!("promax-empty-shards-{unique}"));
+    let mut manager = AdBlockManager::new(root.clone());
+    manager
+        .source_exceptions
+        .insert("safe.ads.example.test".to_string());
+    manager
+        .rules
+        .get_mut("REJECT")
+        .unwrap()
+        .get_mut("Advertising")
+        .unwrap()
+        .insert("DOMAIN,safe.ads.example.test".to_string());
+
+    let (paths, artifacts) = manager.generate_ruleset().unwrap();
+    assert!(paths.is_empty() && artifacts.is_empty());
+    fs::remove_dir_all(root).unwrap();
 }
 
 #[test]
@@ -1448,6 +1971,107 @@ fn rule_ingestion_preserves_quarantine_provenance_and_tinygif_normalization() {
         manager.quarantine[2].risk,
         crate::promax::safety::RiskClass::ProtectedService
     );
+}
+
+#[test]
+#[ignore = "offline release diagnostic; run with --release --ignored --nocapture"]
+fn benchmark_published_shard_generation() {
+    use std::hint::black_box;
+    use std::time::Instant;
+
+    let repo = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let unique = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let root = std::env::temp_dir().join(format!("promax-shard-benchmark-{unique}"));
+    let mut manager = AdBlockManager::new(root.clone());
+    let mut expected = HashMap::new();
+    for entry in fs::read_dir(repo.join("rulesets/AdBlock")).unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().is_none_or(|ext| ext != "list")
+            || !path
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("AdBlock_")
+        {
+            continue;
+        }
+        let content = fs::read_to_string(&path).unwrap();
+        let category = content
+            .lines()
+            .find_map(|line| line.strip_prefix("# Category-Key: "))
+            .unwrap();
+        manager
+            .rules
+            .get_mut("REJECT")
+            .unwrap()
+            .get_mut(category)
+            .unwrap()
+            .extend(
+                content
+                    .lines()
+                    .filter(|line| !line.is_empty() && !line.starts_with('#'))
+                    .map(str::to_string),
+            );
+        expected.insert(path.file_name().unwrap().to_owned(), content);
+    }
+    assert!(!expected.is_empty());
+    let count: usize = manager.rules["REJECT"].values().map(HashSet::len).sum();
+    for exception_count in [0, 128] {
+        manager.source_exceptions = (0..exception_count)
+            .map(|index| format!("safe{index}?.benchmark.example"))
+            .collect();
+        let mut elapsed = Vec::new();
+        let mut module_elapsed = Vec::new();
+        let mut module_digest = None;
+        for _ in 0..3 {
+            let start = Instant::now();
+            let (paths, artifacts) = black_box(&manager).generate_ruleset().unwrap();
+            elapsed.push(start.elapsed());
+            assert_eq!(paths.len(), expected.len());
+            assert_eq!(artifacts.len(), expected.len());
+            for artifact in &artifacts {
+                assert_eq!(
+                    artifact.content,
+                    expected[artifact.target.file_name().unwrap()],
+                    "{}",
+                    artifact.target.display()
+                );
+            }
+            let start = Instant::now();
+            let module = manager
+                .generate_module_with_artifacts(&paths, &artifacts, "github")
+                .unwrap();
+            module_elapsed.push(start.elapsed());
+            let stable_content = module
+                .content
+                .lines()
+                .filter(|line| !line.starts_with("#!date="))
+                .collect::<Vec<_>>()
+                .join("\n");
+            let digest = format!("{:x}", md5::compute(stable_content.as_bytes()));
+            if let Some(previous) = &module_digest {
+                assert_eq!(&digest, previous);
+            }
+            module_digest = Some(digest);
+            black_box((artifacts, module));
+        }
+        elapsed.sort_unstable();
+        module_elapsed.sort_unstable();
+        eprintln!(
+            "published shard generation: rules={count}, shards={}, exceptions={exception_count}, rounds=3, median={:?}",
+            expected.len(),
+            elapsed[1]
+        );
+        eprintln!(
+            "published module generation: rules={count}, exceptions={exception_count}, rounds=3, median={:?}, digest={}",
+            module_elapsed[1],
+            module_digest.unwrap()
+        );
+    }
+    fs::remove_dir_all(root).unwrap();
 }
 
 #[test]

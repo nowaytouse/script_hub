@@ -2,6 +2,30 @@
 
 [English](CHANGELOG.md) · [简体中文](CHANGELOG.zh-CN.md)
 
+## Unreleased
+
+- Recognize URI/Base64 subscriptions and Shadowrocket/mihomo node YAML/JSON; preserve Sub-Store sing-box export containers, metadata and unsupported nodes through cleanup and backup.
+- Use the supplied Script Hub mark for the desktop window, About page and macOS application bundle.
+- Isolate the writer-lock regression test from unrelated parallel process launches.
+- Read explicit Gist raw links directly; respect rate-limit cooldowns and upload prepared results without repeated node checks.
+- Focus relay on one step at a time; discover the connection checker automatically and replace path entry with a native picker.
+- Preserve unsupported Surge external definitions without running their programs or discarding the rest of the subscription.
+- Guide relay import, cleanup and Gist publication through three steps, with automatic file discovery and Sub-Store Plain JSON recognition.
+- Add native node-file and relay-backup import/export without storing GitHub tokens or restoring unsafe permissions.
+- Preserve Sub-Store proxy dependencies, unknown nodes and explicit TLS checks during cleanup.
+- Reuse exception matching and parse rules once when generating ad-block shards; avoid intermediate rule-string copies.
+- Select module-only rules before collecting them, without cloning complete rule categories.
+- Keep one IP fallback per equivalent rule in PROMAX and stop loading redundant IP shards; standalone lists remain available. Embedded IP updates follow module refreshes.
+- Preserve supported inline pre-matching and no-resolve options across validation and client conversion.
+- Protect narrowly identified commerce compatibility and shared-image hosts; quarantine a broad business-response replacement.
+- Restore a reviewed Weibo ad host and a bounded Meituan advertising endpoint without widening platform blocks.
+
+## 0.3.2 · 2026-11-01
+
+- Compile accepted IPv4/IPv6 reject and drop networks into Surge's early IP path.
+- Preserve IP policy priority, protected networks and no-resolve client fallbacks.
+- Skip timestamp-only writes of the generated catalog documentation.
+
 ## 0.3.1 · 2026-11-01
 
 - Add four device-confirmed exact IP drops; preserve Shadowrocket DNS-resolution controls.

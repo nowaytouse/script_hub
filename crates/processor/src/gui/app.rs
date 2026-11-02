@@ -326,6 +326,18 @@ impl HubApp {
         if self.active() || paths.is_empty() {
             return;
         }
+        if self.page == Page::Relay {
+            if paths.len() == 1 {
+                self.relay.file_action(
+                    super::file_dialog::FileAction::Import,
+                    paths.into_iter().next(),
+                    self.loaded_root.as_deref(),
+                );
+            } else {
+                self.relay.error = Some(super::relay::Failure::Validation(Text::RelayOneFile));
+            }
+            return;
+        }
         let template_drop = (self.page == Page::Catalog
             && self.catalog_tab == CatalogTab::Templates)
             || paths.iter().any(|path| {
@@ -605,11 +617,23 @@ impl HubApp {
         if self.active() || self.pending.is_some() {
             return;
         }
-        self.relay.start_with(
-            mode,
-            Path::new(self.draft.singbox.trim()),
-            crate::relay::run,
-        );
+        let engine = self.relay.engine_path().to_owned();
+        if mode == crate::relay::RunMode::Publish {
+            let Some(prepared) = self.relay.result.take() else {
+                return;
+            };
+            let mut upload = prepared.clone();
+            upload.published = false;
+            upload.created = None;
+            upload.unchanged = false;
+            self.relay
+                .start_with(mode, &engine, move |config, token, _, cancel, progress| {
+                    crate::relay::upload_prepared(config, token, upload, cancel, progress)
+                });
+            self.relay.result = Some(prepared);
+        } else {
+            self.relay.start_with(mode, &engine, crate::relay::run);
+        }
     }
 
     fn start(&mut self, kind: JobKind, options: JobOptions) {
@@ -1083,10 +1107,18 @@ pub fn run(mut args: impl Iterator<Item = String>) -> ExitCode {
         // Explicit template setup never opens a remembered protected workspace.
         preferences.reopen_workspace = false;
     }
+    let icon = match eframe::icon_data::from_png_bytes(include_bytes!("../../assets/logo.png")) {
+        Ok(icon) => icon,
+        Err(error) => {
+            eprintln!("Cannot load Script Hub icon: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size(preferences.window.dimensions())
-            .with_min_inner_size([740.0, 540.0]),
+            .with_min_inner_size([740.0, 540.0])
+            .with_icon(icon.clone()),
         renderer: eframe::Renderer::Glow,
         ..Default::default()
     };
@@ -1094,6 +1126,15 @@ pub fn run(mut args: impl Iterator<Item = String>) -> ExitCode {
         "Script Hub",
         options,
         Box::new(move |cc| {
+            let image = egui::ColorImage::from_rgba_unmultiplied(
+                [icon.width as usize, icon.height as usize],
+                &icon.rgba,
+            );
+            let texture = cc
+                .egui_ctx
+                .load_texture("script-hub-logo", image, Default::default());
+            cc.egui_ctx
+                .data_mut(|data| data.insert_temp(egui::Id::unique("script-hub-logo"), texture));
             theme::apply(&cc.egui_ctx, &preferences);
             let mut app = HubApp::new(explicit, preferences, path, error);
             if let Some((sources, public, backup)) = template_setup {
@@ -1150,6 +1191,12 @@ fn usage(success: bool) -> ExitCode {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn bundled_logo_decodes() {
+        let icon =
+            eframe::icon_data::from_png_bytes(include_bytes!("../../assets/logo.png")).unwrap();
+        assert_eq!((icon.width, icon.height), (256, 256));
+    }
     use super::*;
     use std::fs;
     use std::sync::mpsc::RecvTimeoutError;
@@ -1257,7 +1304,7 @@ mod tests {
                 update
                     .nodes
                     .iter()
-                    .any(|(_, node)| node.label() == Some("Preview without upload"))
+                    .any(|(_, node)| node.label() == Some(app.tr(Text::RelayImportGist)))
             });
         let accessible = format!("{:?}", output.platform_output.accesskit_update);
         output.drop_without_applying_deltas();
@@ -1268,7 +1315,7 @@ mod tests {
     }
 
     #[test]
-    fn relay_engine_controls_are_shown_only_for_explicit_connectivity_checks() {
+    fn relay_engine_controls_are_hidden_in_the_beginner_view() {
         for enabled in [false, true] {
             let ctx = egui::Context::default();
             ctx.enable_accesskit();
@@ -1296,12 +1343,15 @@ mod tests {
                     })
                 });
             output.drop_without_applying_deltas();
-            assert_eq!(engine_control_present, enabled);
+            assert!(
+                !engine_control_present,
+                "engine paths belong in advanced settings, even when checks are enabled"
+            );
         }
     }
 
     #[test]
-    fn relay_explains_why_upload_is_disabled_when_preview_is_ready() {
+    fn relay_publish_step_explains_missing_upload_permissions() {
         for (missing, expected) in [
             ("token", Text::RelayTokenInvalid),
             ("consent", Text::RelayConsentRequired),
@@ -1309,6 +1359,7 @@ mod tests {
             let ctx = egui::Context::default();
             ctx.enable_accesskit();
             let mut app = relay_app();
+            app.relay.step = super::super::relay::RelayStep::Publish;
             if missing == "token" {
                 app.relay.token.clear();
             }
@@ -1344,7 +1395,7 @@ mod tests {
             assert!(
                 accessible_text
                     .iter()
-                    .any(|text| text == app.tr(Text::RelayPreview))
+                    .any(|text| text == app.tr(Text::RelayPublish))
             );
             assert!(
                 accessible_text.iter().any(|text| text == app.tr(expected)),

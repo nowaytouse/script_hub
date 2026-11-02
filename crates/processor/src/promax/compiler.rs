@@ -315,6 +315,7 @@ pub struct AdBlockManager {
     seen_suffixes: HashMap<String, HashSet<String>>,          // policy -> suffixes
     source_exceptions: HashSet<String>,                       // AdGuard/ABP @@ domain exceptions
     reviewed_ip_drops: HashSet<String>,
+    ip_rewrite_candidates: HashMap<String, HashSet<String>>,
     verified_rolling_feeds: BTreeMap<String, super::feed::VerifiedFeed>,
     sections: HashMap<String, Vec<String>>, // section_name -> lines
     section_seen: HashMap<String, HashSet<String>>, // section_name -> seen keys
@@ -366,6 +367,7 @@ impl AdBlockManager {
             seen_suffixes,
             source_exceptions: HashSet::new(),
             reviewed_ip_drops: HashSet::new(),
+            ip_rewrite_candidates: HashMap::new(),
             verified_rolling_feeds: BTreeMap::new(),
             sections,
             section_seen,
@@ -930,7 +932,20 @@ impl AdBlockManager {
 
         let rendered = parsed.render_external();
 
+        // External rulesets cannot retain module-only network requirements.
+        let unconditional = parsed.options.iter().all(|option| option == "NO-RESOLVE");
+        if unconditional
+            && matches!(policy, "REJECT" | "REJECT-DROP")
+            && let Some(target) = parsed.ip_rewrite_target()
+        {
+            self.ip_rewrite_candidates
+                .entry(policy.to_string())
+                .or_default()
+                .insert(target);
+        }
+
         if policy == "REJECT-DROP"
+            && unconditional
             && category == "Local"
             && parsed.kind == crate::promax::rule::RuleKind::IpCidr
             && let Some((address, _)) =
@@ -1012,7 +1027,10 @@ impl AdBlockManager {
         if let crate::promax::safety::SafetyDecision::Quarantine(reason) =
             self.safety.functional_decision(stripped)
         {
-            let risk = if reason == "protected-functional-intersection" {
+            let risk = if matches!(
+                reason,
+                "protected-functional-intersection" | "broad-commerce-handler"
+            ) {
                 crate::promax::safety::RiskClass::ProtectedService
             } else {
                 crate::promax::safety::RiskClass::BroadMedia
@@ -1408,31 +1426,54 @@ impl AdBlockManager {
         failures
     }
 
-    fn filter_rules(&self, rules: &HashSet<String>) -> Result<Vec<String>, String> {
-        let exceptions = regex::RegexSet::new(self.source_exceptions.iter().map(|domain| {
+    fn source_exception_matcher(&self) -> Result<regex::RegexSet, String> {
+        regex::RegexSet::new(self.source_exceptions.iter().map(|domain| {
             let pattern = regex::escape(domain)
                 .replace("\\*", ".*")
                 .replace("\\?", ".");
             format!("(?i)(?:^|\\.){pattern}$")
         }))
-        .map_err(|error| format!("cannot compile AdGuard domain exceptions: {error}"))?;
-        let mut filtered = Vec::new();
+        .map_err(|error| format!("cannot compile AdGuard domain exceptions: {error}"))
+    }
+
+    fn partition_rules<'a>(
+        rules: &'a HashSet<String>,
+        exceptions: &regex::RegexSet,
+    ) -> [Vec<&'a str>; 3] {
+        use crate::promax::rule::{RuleKind, SurgeRule};
+
+        let mut parts = [Vec::new(), Vec::new(), Vec::new()];
         for rule in rules {
-            if let Ok(parsed) = crate::promax::rule::SurgeRule::parse(rule)
-                && matches!(
-                    parsed.kind,
-                    crate::promax::rule::RuleKind::Domain
-                        | crate::promax::rule::RuleKind::DomainSuffix
-                        | crate::promax::rule::RuleKind::DomainWildcard
-                )
-                && exceptions.is_match(&parsed.payload)
-            {
-                continue;
-            }
-            filtered.push(rule.clone());
+            let part = match SurgeRule::parse(rule) {
+                Ok(parsed) => {
+                    if matches!(
+                        parsed.kind,
+                        RuleKind::Domain | RuleKind::DomainSuffix | RuleKind::DomainWildcard
+                    ) && exceptions.is_match(&parsed.payload)
+                    {
+                        continue;
+                    }
+                    match parsed.kind {
+                        RuleKind::Domain
+                        | RuleKind::DomainSuffix
+                        | RuleKind::DomainKeyword
+                        | RuleKind::DomainWildcard
+                        | RuleKind::DomainRegex => 0,
+                        RuleKind::IpCidr
+                        | RuleKind::IpCidr6
+                        | RuleKind::IpAsn
+                        | RuleKind::GeoIp => 1,
+                        _ => 2,
+                    }
+                }
+                Err(_) => 2,
+            };
+            parts[part].push(rule.as_str());
         }
-        filtered.sort();
-        Ok(filtered)
+        for part in &mut parts {
+            part.sort_unstable();
+        }
+        parts
     }
 
     fn generate_ruleset(
@@ -1450,6 +1491,7 @@ impl AdBlockManager {
             RULES_PER_SHARD
         );
 
+        let exceptions = self.source_exception_matcher()?;
         for category in CATEGORIES {
             let empty_set = HashSet::new();
             let rules_in_cat = self
@@ -1458,9 +1500,9 @@ impl AdBlockManager {
                 .unwrap()
                 .get(*category)
                 .unwrap_or(&empty_set);
-            let rules = self.filter_rules(rules_in_cat)?;
+            let [domains, ips, other] = Self::partition_rules(rules_in_cat, &exceptions);
 
-            if rules.is_empty() {
+            if domains.is_empty() && ips.is_empty() && other.is_empty() {
                 println!(
                     "\x1b[0;32m[INFO]\x1b[0m   ⊘ Skip shard for {}: no unique rules",
                     category
@@ -1469,28 +1511,6 @@ impl AdBlockManager {
             }
 
             let meta = CATEGORY_META.get(category).unwrap();
-            let mut domains = Vec::new();
-            let mut ips = Vec::new();
-            let mut other = Vec::new();
-            for rule in rules {
-                match crate::promax::rule::SurgeRule::parse(&rule).map(|parsed| parsed.kind) {
-                    Ok(
-                        crate::promax::rule::RuleKind::Domain
-                        | crate::promax::rule::RuleKind::DomainSuffix
-                        | crate::promax::rule::RuleKind::DomainKeyword
-                        | crate::promax::rule::RuleKind::DomainWildcard
-                        | crate::promax::rule::RuleKind::DomainRegex,
-                    ) => domains.push(rule),
-                    Ok(
-                        crate::promax::rule::RuleKind::IpCidr
-                        | crate::promax::rule::RuleKind::IpCidr6
-                        | crate::promax::rule::RuleKind::IpAsn
-                        | crate::promax::rule::RuleKind::GeoIp,
-                    ) => ips.push(rule),
-                    _ => other.push(rule),
-                }
-            }
-
             for (suffix, part_rules) in [("", domains), ("_ip", ips), ("_other_extra", other)] {
                 let chunk_count = part_rules.len().div_ceil(RULES_PER_SHARD);
                 for (idx, chunk) in part_rules.chunks(RULES_PER_SHARD).enumerate() {
@@ -1511,16 +1531,18 @@ impl AdBlockManager {
                         format!("{}/{}", idx + 1, chunk_count)
                     };
 
-                    let mut content = Vec::new();
-                    content.push(format!("# Ruleset: AdBlock · {}", meta.label_zh));
-                    content.push(format!("# Purpose: {}", meta.desc));
-                    content.push(format!("# Category-Key: {}", category));
-                    content.push(format!("# Shard: {}", shard_label));
-                    content.push(format!("# Total Rules: {}", chunk.len()));
-                    content.extend(chunk.iter().cloned());
-
-                    let mut out_str = content.join("\n");
-                    out_str.push('\n');
+                    let mut out_str = format!(
+                        "# Ruleset: AdBlock · {}\n# Purpose: {}\n# Category-Key: {}\n# Shard: {}\n# Total Rules: {}\n",
+                        meta.label_zh,
+                        meta.desc,
+                        category,
+                        shard_label,
+                        chunk.len()
+                    );
+                    for rule in chunk {
+                        out_str.push_str(rule);
+                        out_str.push('\n');
+                    }
                     let rel_path = format!("rulesets/AdBlock/{filename}");
                     artifacts.push(crate::promax::artifact::GeneratedArtifact {
                         target: adblock_dir.join(&filename),
@@ -1874,7 +1896,7 @@ impl AdBlockManager {
             self.safety.functional_decision(line)
         };
         if let crate::promax::safety::SafetyDecision::Quarantine(reason) = decision {
-            let risk = if reason.contains("protected") {
+            let risk = if reason.contains("protected") || reason == "broad-commerce-handler" {
                 crate::promax::safety::RiskClass::ProtectedService
             } else {
                 crate::promax::safety::RiskClass::BroadMedia
@@ -2324,11 +2346,84 @@ impl AdBlockManager {
         ]
     }
 
+    fn ip_rewrite_rules(&self) -> Vec<(u8, String, crate::promax::rule::SurgeRule)> {
+        use crate::promax::rule::SurgeRule;
+        use crate::promax::safety::{IpNetwork, SafetyDecision};
+
+        let exceptions: Vec<_> = ["DIRECT", "REJECT-NO-DROP"]
+            .iter()
+            .flat_map(|policy| self.rules[*policy].values())
+            .flatten()
+            .filter_map(|raw| SurgeRule::parse(raw).ok())
+            .filter(|rule| rule.ip_rewrite_target().is_some())
+            .filter_map(|rule| IpNetwork::parse(&rule.payload))
+            .collect();
+        let mut candidates = Vec::new();
+        for (policy, priority) in [("REJECT", 1), ("REJECT-DROP", 2)] {
+            for raw in self.rules[policy].values().flatten() {
+                if !raw.starts_with("IP-CIDR,") && !raw.starts_with("IP-CIDR6,") {
+                    continue;
+                }
+                let Ok(mut rule) = SurgeRule::parse(raw) else {
+                    continue;
+                };
+                if rule.options.iter().any(|option| option != "NO-RESOLVE") {
+                    continue;
+                }
+                let Some(target) = rule.ip_rewrite_target() else {
+                    continue;
+                };
+                if !self
+                    .ip_rewrite_candidates
+                    .get(policy)
+                    .is_some_and(|targets| targets.contains(&target))
+                {
+                    continue;
+                }
+                if self.safety.decision(&rule) != SafetyDecision::Keep {
+                    continue;
+                }
+                let reviewed = policy == "REJECT-DROP" && self.reviewed_ip_drops.contains(&target);
+                if !reviewed
+                    && IpNetwork::parse(&rule.payload).is_some_and(|network| {
+                        exceptions
+                            .iter()
+                            .any(|exception| exception.overlaps(network))
+                    })
+                {
+                    continue;
+                }
+                // Match the existing IP policy order, not longest-prefix or blanket DROP precedence.
+                let priority = if reviewed { 0 } else { priority };
+                rule.policy = Some(policy.to_string());
+                rule.prevent_dns_resolution();
+                candidates.push((priority, target, rule));
+            }
+        }
+        candidates.sort_by(|left, right| {
+            (&left.0, &left.1, &left.2.payload).cmp(&(&right.0, &right.1, &right.2.payload))
+        });
+        let mut seen = HashSet::new();
+        candidates.retain(|(_, target, _)| seen.insert(target.clone()));
+        candidates
+    }
+
+    #[cfg(test)]
     fn generate_module(
         &self,
         generated_rulesets: &[String],
         url_source: &str,
     ) -> crate::promax::artifact::GeneratedArtifact {
+        self.generate_module_with_artifacts(generated_rulesets, &[], url_source)
+            .unwrap()
+    }
+
+    fn generate_module_with_artifacts(
+        &self,
+        generated_rulesets: &[String],
+        artifacts: &[crate::promax::artifact::GeneratedArtifact],
+        url_source: &str,
+    ) -> Result<crate::promax::artifact::GeneratedArtifact, String> {
         let current_date = crate::publication_now().format("%Y-%m-%d").to_string();
         let complex_prefixes = ["URL-REGEX,", "USER-AGENT,", "PROCESS-NAME,", "DEST-PORT,"];
 
@@ -2347,34 +2442,77 @@ impl AdBlockManager {
         let base_filename =
             "🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style)";
         let target_path = out_dir.join(format!("{}.sgmodule", base_filename));
-        let shard_count = generated_rulesets.len();
 
-        let mut ip_drops: Vec<String> = self
-            .reviewed_ip_drops
-            .iter()
-            .filter(|address| {
-                self.rules["REJECT-DROP"].values().any(|rules| {
-                    rules.iter().any(|raw| {
-                        crate::promax::rule::SurgeRule::parse(raw).is_ok_and(|rule| {
-                            rule.kind == crate::promax::rule::RuleKind::IpCidr
-                                && rule.payload == format!("{address}/32")
-                                && self.safety.decision(&rule)
-                                    == crate::promax::safety::SafetyDecision::Keep
-                        })
+        let ip_rewrites = self.ip_rewrite_rules();
+
+        let mut inline_shards = HashMap::new();
+        let mut inline_targets = HashSet::new();
+        for path in generated_rulesets {
+            let name = path.rsplit('/').next().unwrap_or(path);
+            let is_ip = name.ends_with("_ip.list")
+                || name.rsplit_once("_ip_").is_some_and(|(_, suffix)| {
+                    suffix.strip_suffix(".list").is_some_and(|index| {
+                        !index.is_empty() && index.bytes().all(|b| b.is_ascii_digit())
                     })
-                })
-            })
-            .cloned()
-            .collect();
-        ip_drops.sort();
+                });
+            if !is_ip {
+                continue;
+            }
+            let mut matches = artifacts
+                .iter()
+                .filter(|artifact| artifact.target == self.root_dir.join(path));
+            let artifact = matches
+                .next()
+                .ok_or_else(|| format!("missing staged IP ruleset: {path}"))?;
+            if matches.next().is_some()
+                || artifact.kind != crate::promax::artifact::ArtifactKind::ExternalRuleset
+            {
+                return Err(format!("ambiguous or invalid staged IP ruleset: {path}"));
+            }
+            let mut rows = Vec::new();
+            for line in artifact
+                .content
+                .lines()
+                .map(str::trim)
+                .filter(|line| !line.is_empty() && !line.starts_with('#'))
+            {
+                let mut rule = crate::promax::rule::SurgeRule::parse(line)
+                    .map_err(|error| format!("invalid staged IP ruleset {path}: {error}"))?;
+                if !matches!(
+                    rule.kind,
+                    crate::promax::rule::RuleKind::IpCidr
+                        | crate::promax::rule::RuleKind::IpCidr6
+                        | crate::promax::rule::RuleKind::IpAsn
+                        | crate::promax::rule::RuleKind::GeoIp
+                ) || rule.policy.is_some()
+                    || rule.options.iter().any(|option| option != "NO-RESOLVE")
+                {
+                    return Err(format!("invalid staged IP ruleset entry in {path}: {line}"));
+                }
+                let target = rule.ip_rewrite_target();
+                if let Some(target) = &target {
+                    inline_targets.insert(target.clone());
+                }
+                rule.prevent_dns_resolution();
+                rule.options.push("PRE-MATCHING".to_string());
+                let key = target.unwrap_or_else(|| format!("{:?},{}", rule.kind, rule.payload));
+                rows.push((key, rule.render_module("REJECT")));
+            }
+            if rows.is_empty() {
+                return Err(format!("empty staged IP ruleset: {path}"));
+            }
+            inline_shards.insert(path.clone(), rows);
+        }
 
+        let shard_count = generated_rulesets.len() - inline_shards.len();
         let mut rule_lines = Vec::new();
-        if !ip_drops.is_empty() {
+        if !ip_rewrites.is_empty() {
             rule_lines.push("# IP Rewrite is VIF-only; proxy-server requests still need these no-resolve rules.".to_string());
             rule_lines.extend(
-                ip_drops
+                ip_rewrites
                     .iter()
-                    .map(|address| format!("IP-CIDR,{address}/32,REJECT-DROP,no-resolve")),
+                    .filter(|(priority, _, _)| *priority == 0)
+                    .map(|(_, _, rule)| rule.render_module("REJECT-DROP")),
             );
         }
         rule_lines.push("# --- SYNCED PORT RULES START ---".to_string());
@@ -2399,6 +2537,13 @@ impl AdBlockManager {
             "# Split REJECT Rulesets (purpose-grouped; see rulesets/AdBlock/README.md)".to_string(),
         ]);
 
+        rule_lines.extend(
+            ip_rewrites
+                .iter()
+                .filter(|(priority, target, _)| *priority == 1 && !inline_targets.contains(target))
+                .map(|(_, _, rule)| rule.render_module("REJECT")),
+        );
+
         let mut shards_by_category: HashMap<String, Vec<String>> = HashMap::new();
         for rs_path in generated_rulesets {
             let cat = self.category_from_filename(rs_path.split('/').next_back().unwrap());
@@ -2408,6 +2553,7 @@ impl AdBlockManager {
                 .push(rs_path.clone());
         }
 
+        let mut seen_inline = HashSet::new();
         for category in CATEGORIES {
             if let Some(paths) = shards_by_category.get_mut(*category) {
                 if paths.is_empty() {
@@ -2424,10 +2570,29 @@ impl AdBlockManager {
                     (shard_index, name.to_string())
                 });
                 for rs_path in paths {
-                    rule_lines.push(format!("RULE-SET,{}{},REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve", base_url, rs_path));
+                    if let Some(rows) = inline_shards.get(rs_path) {
+                        for (key, line) in rows {
+                            if seen_inline.insert(key.clone()) {
+                                rule_lines.push(line.clone());
+                            }
+                        }
+                    } else {
+                        rule_lines.push(format!("RULE-SET,{}{},REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve", base_url, rs_path));
+                    }
                 }
             }
         }
+
+        rule_lines.extend(
+            ip_rewrites
+                .iter()
+                .filter(|(priority, _, _)| *priority == 2)
+                .map(|(_, _, rule)| rule.render_module("REJECT-DROP")),
+        );
+        let promoted: HashSet<_> = ip_rewrites
+            .iter()
+            .map(|(_, target, rule)| (rule.policy.as_deref().unwrap(), target.as_str()))
+            .collect();
 
         // Every upstream, including DROP/NO-DROP lists, must pass the same
         // whitelist and safety checks before its rules reach the module.
@@ -2437,37 +2602,30 @@ impl AdBlockManager {
         for policy in &["REJECT", "REJECT-DROP", "REJECT-NO-DROP"] {
             let mut pool = HashSet::new();
             for cat in &active_cats {
-                let empty_set = HashSet::new();
-                let rules_in_cat = self
-                    .rules
-                    .get(*policy)
-                    .unwrap()
-                    .get(*cat)
-                    .unwrap_or(&empty_set);
-                pool.extend(rules_in_cat.clone());
+                let Some(rules_in_cat) = self.rules.get(*policy).unwrap().get(*cat) else {
+                    continue;
+                };
+                pool.extend(rules_in_cat.iter().map(String::as_str).filter(|rule| {
+                    *policy != "REJECT"
+                        || complex_prefixes
+                            .iter()
+                            .any(|prefix| rule.starts_with(prefix))
+                }));
             }
             if pool.is_empty() {
                 continue;
             }
             let mut candidates = Vec::new();
             for r in pool {
-                if *policy == "REJECT-DROP"
-                    && crate::promax::rule::SurgeRule::parse(&r).is_ok_and(|rule| {
-                        rule.kind == crate::promax::rule::RuleKind::IpCidr
-                            && ip_drops
-                                .iter()
-                                .any(|address| rule.payload == format!("{address}/32"))
+                if *policy != "REJECT"
+                    && crate::promax::rule::SurgeRule::parse(r).is_ok_and(|rule| {
+                        rule.ip_rewrite_target()
+                            .is_some_and(|target| promoted.contains(&(*policy, target.as_str())))
                     })
                 {
                     continue;
                 }
-                if *policy == "REJECT" {
-                    if complex_prefixes.iter().any(|p| r.starts_with(p)) {
-                        candidates.push(r);
-                    }
-                } else {
-                    candidates.push(r);
-                }
+                candidates.push(r);
             }
             if candidates.is_empty() {
                 continue;
@@ -2479,7 +2637,7 @@ impl AdBlockManager {
             ));
             candidates.sort();
             for raw in candidates {
-                if let Some(line) = self.attach_policy(&raw, policy)
+                if let Some(line) = self.attach_policy(raw, policy)
                     && complex_seen.insert(line.clone())
                 {
                     rule_lines.push(line);
@@ -2490,15 +2648,24 @@ impl AdBlockManager {
 
         let mut functional_sections = Vec::new();
         let mut func_counts = Vec::new();
-        if !ip_drops.is_empty() {
+        if !ip_rewrites.is_empty() {
             functional_sections.push(crate::smart_cleanup::ModuleSectionPub {
                 name: "IP Rewrite".to_string(),
-                lines: ip_drops
+                lines: ip_rewrites
                     .iter()
-                    .map(|address| format!("{address} = drop"))
+                    .map(|(_, target, rule)| {
+                        format!(
+                            "{target} = {}",
+                            if rule.policy.as_deref() == Some("REJECT-DROP") {
+                                "drop"
+                            } else {
+                                "reject"
+                            }
+                        )
+                    })
                     .collect(),
             });
-            func_counts.push(format!("IP Rewrite={}", ip_drops.len()));
+            func_counts.push(format!("IP Rewrite={}", ip_rewrites.len()));
         }
         for sec_name in SECTION_ORDER {
             if *sec_name == "Rule"
@@ -2573,7 +2740,7 @@ impl AdBlockManager {
         );
 
         let mut header_lines = crate::smart_cleanup::format_header_pub(&header_meta);
-        if !ip_drops.is_empty() {
+        if !ip_rewrites.is_empty() {
             header_lines.push("#!requirement=CORE_VERSION>=6010000".to_string());
         }
         header_lines.push(
@@ -2602,11 +2769,11 @@ impl AdBlockManager {
             module_content = lines_out.join("\n") + "\n";
         }
 
-        crate::promax::artifact::GeneratedArtifact {
+        Ok(crate::promax::artifact::GeneratedArtifact {
             target: target_path,
             content: module_content,
             kind: crate::promax::artifact::ArtifactKind::Surge,
-        }
+        })
     }
 
     fn attach_policy(&self, rule: &str, policy: &str) -> Option<String> {
@@ -2755,8 +2922,25 @@ impl AdBlockManager {
             println!(
                 "\x1b[0;32m[INFO]\x1b[0m Rendering PROMAX Surge and Shadowrocket artifacts..."
             );
-            let surge_cdn = self.generate_module(&generated_rulesets, "cdn");
-            let surge_github = self.generate_module(&generated_rulesets, "github");
+            let surge_cdn =
+                match self.generate_module_with_artifacts(&generated_rulesets, &artifacts, "cdn") {
+                    Ok(module) => module,
+                    Err(error) => {
+                        eprintln!("[ERROR] Refusing PROMAX generation: {error}");
+                        return false;
+                    }
+                };
+            let surge_github = match self.generate_module_with_artifacts(
+                &generated_rulesets,
+                &artifacts,
+                "github",
+            ) {
+                Ok(module) => module,
+                Err(error) => {
+                    eprintln!("[ERROR] Refusing PROMAX generation: {error}");
+                    return false;
+                }
+            };
             let shadowrocket_cdn =
                 match crate::promax::artifact::shadowrocket_variant(&self.root_dir, &surge_cdn) {
                     Ok(artifact) => artifact,

@@ -82,6 +82,22 @@ impl RuleKind {
     fn requires_regex_validation(self) -> bool {
         matches!(self, Self::DomainRegex | Self::UrlRegex)
     }
+
+    pub(crate) fn supports_pre_matching(self) -> bool {
+        matches!(
+            self,
+            Self::Domain
+                | Self::DomainSuffix
+                | Self::DomainKeyword
+                | Self::DomainWildcard
+                | Self::IpCidr
+                | Self::IpCidr6
+                | Self::IpAsn
+                | Self::GeoIp
+                | Self::DestPort
+                | Self::SrcPort
+        )
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -156,6 +172,36 @@ impl SurgeRule {
         self.render(true, default_policy, false)
     }
 
+    pub(crate) fn ip_rewrite_target(&self) -> Option<String> {
+        if !matches!(self.kind, RuleKind::IpCidr | RuleKind::IpCidr6) {
+            return None;
+        }
+        let (address, prefix) = self.payload.split_once('/')?;
+        let prefix: u8 = prefix.parse().ok()?;
+        let (address, bits) = match address.parse::<IpAddr>().ok()? {
+            IpAddr::V4(address) if prefix <= 32 => {
+                let mask = u32::MAX.checked_shl(u32::from(32 - prefix)).unwrap_or(0);
+                (
+                    IpAddr::V4(std::net::Ipv4Addr::from(u32::from(address) & mask)),
+                    32,
+                )
+            }
+            IpAddr::V6(address) if prefix <= 128 => {
+                let mask = u128::MAX.checked_shl(u32::from(128 - prefix)).unwrap_or(0);
+                (
+                    IpAddr::V6(std::net::Ipv6Addr::from(u128::from(address) & mask)),
+                    128,
+                )
+            }
+            _ => return None,
+        };
+        Some(if prefix == bits {
+            address.to_string()
+        } else {
+            format!("{address}/{prefix}")
+        })
+    }
+
     pub(crate) fn prevent_dns_resolution(&mut self) {
         if matches!(
             self.kind,
@@ -211,6 +257,7 @@ fn option_allowed(kind: RuleKind, option: &str, external: bool) -> bool {
             RuleKind::IpCidr | RuleKind::IpCidr6 | RuleKind::GeoIp | RuleKind::IpAsn
         ),
         "EXTENDED-MATCHING" => true,
+        "PRE-MATCHING" => !external && kind.supports_pre_matching(),
         "FORCE-CELLULAR" => !external,
         _ => false,
     }

@@ -123,11 +123,117 @@ impl Drop for Fixture {
     }
 }
 
-fn response(status: u16, headers: &str, body: &str) -> String {
+pub(in crate::relay) fn response(status: u16, headers: &str, body: &str) -> String {
     format!(
         "HTTP/1.1 {status} Fixture\r\nContent-Length: {}\r\nConnection: close\r\n{headers}\r\n{body}",
         body.len()
     )
+}
+
+#[test]
+fn latest_raw_source_is_fetched_directly_without_credentials() {
+    let fixture = Fixture::new(vec![Some(response(
+        200,
+        "Content-Type: text/plain\r\n",
+        "hello",
+    ))]);
+    let input = format!("https://gist.githubusercontent.com/example/{ID}/raw/nodes.txt");
+    let source = fixture
+        .client()
+        .read_source(&input, "", &AtomicBool::new(false))
+        .unwrap();
+    assert_eq!(source.content.as_str(), "hello");
+    let requests = fixture.requests.lock().unwrap();
+    assert_eq!(requests.len(), 1);
+    assert!(
+        requests[0]
+            .head
+            .starts_with(&format!("GET /example/{ID}/raw/nodes.txt "))
+    );
+    assert!(
+        !requests[0]
+            .head
+            .to_ascii_lowercase()
+            .contains("authorization:")
+    );
+}
+
+#[test]
+fn raw_source_rejects_redirect_html_and_oversized_content() {
+    let input = format!("https://gist.githubusercontent.com/example/{ID}/raw/nodes.txt");
+    for (reply, expected) in [
+        (
+            response(302, "Location: https://example.com/\r\n", ""),
+            GistError::HttpStatus(302),
+        ),
+        (
+            response(200, "Content-Type: text/html; charset=utf-8\r\n", "<html>"),
+            GistError::InvalidResponse,
+        ),
+        (
+            response(200, "", &"x".repeat(MAX_CONTENT_BYTES + 1)),
+            GistError::TooLarge,
+        ),
+    ] {
+        let fixture = Fixture::new(vec![Some(reply)]);
+        assert!(
+            matches!(fixture.client().read_source(&input, "", &AtomicBool::new(false)), Err(error) if error == expected)
+        );
+        assert_eq!(fixture.request_methods(), vec!["GET"]);
+    }
+}
+
+#[test]
+fn rate_limits_are_typed_without_retry_and_plain_forbidden_is_not() {
+    let input = format!("https://gist.githubusercontent.com/example/{ID}/raw/nodes.txt");
+    for (status, headers, expected) in [
+        (
+            429,
+            "Retry-After: 12\r\n",
+            GistError::RateLimited {
+                retry_after_seconds: Some(12),
+            },
+        ),
+        (
+            403,
+            "X-RateLimit-Remaining: 0\r\n",
+            GistError::RateLimited {
+                retry_after_seconds: None,
+            },
+        ),
+        (403, "", GistError::HttpStatus(403)),
+        (
+            403,
+            "Retry-After: 12\r\n",
+            GistError::RateLimited {
+                retry_after_seconds: Some(12),
+            },
+        ),
+    ] {
+        let fixture = Fixture::new(vec![Some(response(status, headers, "secret response"))]);
+        assert!(
+            matches!(fixture.client().read_source(&input, "", &AtomicBool::new(false)), Err(error) if error == expected)
+        );
+        assert_eq!(fixture.request_methods(), vec!["GET"]);
+    }
+}
+
+#[test]
+fn rate_limit_uses_later_reset_without_shortening_wait() {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    let headers = format!(
+        "Retry-After: 1\r\nX-RateLimit-Remaining: 0\r\nX-RateLimit-Reset: {}\r\n",
+        now + 600
+    );
+    let fixture = Fixture::new(vec![Some(response(403, &headers, ""))]);
+    let input = format!("https://gist.githubusercontent.com/example/{ID}/raw/nodes.txt");
+    assert!(
+        matches!(fixture.client().read_source(&input, "", &AtomicBool::new(false)), Err(GistError::RateLimited { retry_after_seconds: Some(seconds) }) if (590..=600).contains(&seconds))
+    );
+    assert_eq!(fixture.request_methods(), ["GET"]);
 }
 
 pub(in crate::relay) fn document(content: &str) -> Value {
@@ -310,6 +416,76 @@ fn accepts_explicit_gist_and_raw_file_targets() {
     )
     .unwrap();
     assert_eq!(file.filename, "节.txt");
+}
+
+#[test]
+fn source_resolution_infers_raw_and_single_file_without_changing_strict_parse() {
+    assert!(GistFile::parse(ID, "").is_err());
+    assert!(GistFile::parse_source(ID, "").unwrap().filename.is_empty());
+    let fixture = Fixture::new(vec![api(document("private"))]);
+    let cancel = AtomicBool::new(false);
+    let raw = format!("https://gist.githubusercontent.com/example/{ID}/raw/nodes.txt");
+    assert_eq!(
+        fixture
+            .client()
+            .resolve_source(&raw, "", &cancel)
+            .unwrap()
+            .filename,
+        "nodes.txt"
+    );
+    assert_eq!(
+        fixture
+            .client()
+            .resolve_source(ID, "", &cancel)
+            .unwrap()
+            .filename,
+        "nodes.txt"
+    );
+    assert_eq!(fixture.request_methods(), vec!["GET"]);
+}
+
+#[test]
+fn source_resolution_requires_complete_valid_unambiguous_file_list() {
+    let mut multiple = document("private");
+    multiple["files"]["other.txt"] = multiple["files"]["nodes.txt"].clone();
+    multiple["files"]["other.txt"]["filename"] = json!("other.txt");
+    let mut empty = document("private");
+    empty["files"] = json!({});
+    let mut truncated = document("private");
+    truncated["truncated"] = json!(true);
+    let mut bad = document("private");
+    bad["files"] = json!({"../bad": {"filename":"../bad", "size":0, "truncated":false}});
+    let mut mismatch = document("private");
+    mismatch["files"]["nodes.txt"]["filename"] = json!("other.txt");
+    let mut invalid_metadata = document("private");
+    invalid_metadata["history"] = json!([]);
+    let fixture = Fixture::new(vec![
+        api(multiple),
+        api(empty),
+        api(truncated),
+        api(bad),
+        api(mismatch),
+        api(invalid_metadata),
+    ]);
+    let client = fixture.client();
+    let cancel = AtomicBool::new(false);
+    assert!(
+        matches!(client.resolve_source(ID, "", &cancel), Err(GistError::SelectFile(names)) if names == ["nodes.txt", "other.txt"])
+    );
+    assert!(matches!(
+        client.resolve_source(ID, "", &cancel),
+        Err(GistError::InvalidResponse)
+    ));
+    assert!(matches!(
+        client.resolve_source(ID, "", &cancel),
+        Err(GistError::IncompleteFiles)
+    ));
+    for _ in 0..3 {
+        assert!(matches!(
+            client.resolve_source(ID, "", &cancel),
+            Err(GistError::InvalidResponse)
+        ));
+    }
 }
 
 #[test]
@@ -503,7 +679,7 @@ fn cancellation_before_read_sends_no_request() {
 fn identical_output_is_a_no_op() {
     let fixture = Fixture::new(vec![api(document("unchanged"))]);
     let result = fixture.client().publish(
-        &selected(INPUT_ID),
+        Some(&selected(INPUT_ID)),
         &selected(ID),
         &expected("unchanged"),
         "unchanged",
@@ -526,7 +702,7 @@ fn publication_updates_only_selected_file_and_verifies_readback() {
         api(document("new")),
     ]);
     let result = fixture.client().publish(
-        &selected(INPUT_ID),
+        Some(&selected(INPUT_ID)),
         &selected(ID),
         &expected("old"),
         "new",
@@ -546,13 +722,54 @@ fn publication_updates_only_selected_file_and_verifies_readback() {
 }
 
 #[test]
+fn local_source_publication_still_validates_and_verifies_output() {
+    let fixture = Fixture::new(vec![
+        api(document("old")),
+        api(document("new")),
+        api(document("new")),
+    ]);
+    let client = fixture.client();
+    let cancel = AtomicBool::new(false);
+    let invalid = GistFile {
+        id: "../invalid".to_owned(),
+        filename: "nodes.txt".to_owned(),
+    };
+    assert_eq!(
+        client.publish(
+            None,
+            &invalid,
+            &expected("old"),
+            "new",
+            "relay",
+            false,
+            &cancel
+        ),
+        Err(GistError::InvalidTarget)
+    );
+    assert!(fixture.request_methods().is_empty());
+    assert_eq!(
+        client.publish(
+            None,
+            &selected(ID),
+            &expected("old"),
+            "new",
+            "relay",
+            false,
+            &cancel
+        ),
+        Ok(PublishOutcome::Verified)
+    );
+    assert_eq!(fixture.request_methods(), vec!["GET", "PATCH", "GET"]);
+}
+
+#[test]
 fn concurrent_output_change_prevents_patch() {
     let mut doc = document("old");
     doc["history"][0]["version"] = json!("dddddddddddddddddddddddddddddddddddddddd");
     let fixture = Fixture::new(vec![api(doc)]);
     assert_eq!(
         fixture.client().publish(
-            &selected(INPUT_ID),
+            Some(&selected(INPUT_ID)),
             &selected(ID),
             &expected("old"),
             "new",
@@ -574,7 +791,7 @@ fn public_output_requires_explicit_acknowledgement() {
     snapshot.public = true;
     assert_eq!(
         fixture.client().publish(
-            &selected(INPUT_ID),
+            Some(&selected(INPUT_ID)),
             &selected(ID),
             &snapshot,
             "new",
@@ -592,7 +809,7 @@ fn identical_input_output_is_rejected_before_network() {
     let fixture = Fixture::new(vec![]);
     assert_eq!(
         fixture.client().publish(
-            &selected(ID),
+            Some(&selected(ID)),
             &selected(ID),
             &expected("old"),
             "new",
@@ -611,7 +828,7 @@ fn cancellation_after_preflight_prevents_patch() {
     let fixture = Fixture::with_cancel(vec![api(document("old"))], Some(cancel.clone()));
     assert_eq!(
         fixture.client().publish(
-            &selected(INPUT_ID),
+            Some(&selected(INPUT_ID)),
             &selected(ID),
             &expected("old"),
             "new",
@@ -629,7 +846,7 @@ fn lost_patch_response_is_uncertain_and_never_retried() {
     let fixture = Fixture::new(vec![api(document("old")), None]);
     assert_eq!(
         fixture.client().publish(
-            &selected(INPUT_ID),
+            Some(&selected(INPUT_ID)),
             &selected(ID),
             &expected("old"),
             "new",
@@ -651,7 +868,7 @@ fn wrong_readback_is_not_publication_success() {
     ]);
     assert_eq!(
         fixture.client().publish(
-            &selected(INPUT_ID),
+            Some(&selected(INPUT_ID)),
             &selected(ID),
             &expected("old"),
             "new",
@@ -688,7 +905,7 @@ fn oversized_candidate_is_rejected_before_any_write() {
     let fixture = Fixture::new(vec![]);
     assert_eq!(
         fixture.client().publish(
-            &selected(INPUT_ID),
+            Some(&selected(INPUT_ID)),
             &selected(ID),
             &expected("old"),
             &"x".repeat(MAX_CONTENT_BYTES + 1),
@@ -740,7 +957,7 @@ fn unchanged_revision_cannot_hide_changed_file_or_description() {
         let fixture = Fixture::new(vec![api(doc)]);
         assert_eq!(
             fixture.client().publish(
-                &selected(INPUT_ID),
+                Some(&selected(INPUT_ID)),
                 &selected(ID),
                 &expected("old"),
                 "new",
@@ -759,7 +976,7 @@ fn readback_transport_failure_remains_uncertain_after_patch() {
     let fixture = Fixture::new(vec![api(document("old")), api(document("new")), None]);
     assert_eq!(
         fixture.client().publish(
-            &selected(INPUT_ID),
+            Some(&selected(INPUT_ID)),
             &selected(ID),
             &expected("old"),
             "new",
@@ -813,7 +1030,7 @@ fn anonymous_publish_rejects_before_any_request() {
     client.origin = Some(fixture.origin.clone());
     assert_eq!(
         client.publish(
-            &selected(INPUT_ID),
+            Some(&selected(INPUT_ID)),
             &selected(ID),
             &expected("old"),
             "new",
