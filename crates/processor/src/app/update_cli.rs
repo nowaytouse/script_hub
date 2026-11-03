@@ -274,6 +274,7 @@ fn run(
     emit_stage(Stage::Gaming);
     rust_processor::general_update::split_gaming_rules(root)?;
     rust_processor::general_update::consolidate_rulesets(root)?;
+    rust_processor::general_update::enforce_category_boundaries(root)?;
     rust_processor::general_update::enforce_jp_ownership(root)?;
     rust_processor::general_update::split_published_rulesets(root)?;
     let retired = rust_processor::general_update::retire_ruleset_inputs(root)?;
@@ -343,6 +344,8 @@ fn run(
 
     if execute {
         emit_stage(Stage::Finalize);
+        let providers = rust_processor::mihomo_generator::run_generator(root)?;
+        println!("[INFO] synchronized {providers} policy-neutral Mihomo providers");
         discard_semantic_noop_changes(root)?;
         let status = Command::new("git")
             .args(["diff", "--check"])
@@ -364,6 +367,8 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
     let mut quick = false;
     let mut gaming_only = false;
     let mut adblock_only = false;
+    let mut exports_only = false;
+    let mut classify_only = false;
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--root" => root = Some(arg_value(&mut args, "--root")),
@@ -372,9 +377,11 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
             "--quick" => quick = true,
             "--gaming-only" => gaming_only = true,
             "--adblock-only" => adblock_only = true,
+            "--exports-only" => exports_only = true,
+            "--classify-only" => classify_only = true,
             "--help" | "-h" => {
                 println!(
-                    "Usage: update --root <repository> [--execute|--unattended] [--singbox <path>] [--quick|--gaming-only|--adblock-only]"
+                    "Usage: update --root <repository> [--execute|--unattended] [--singbox <path>] [--quick|--gaming-only|--adblock-only|--exports-only|--classify-only]"
                 );
                 return ExitCode::SUCCESS;
             }
@@ -385,8 +392,19 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
         }
     }
 
-    if adblock_only && (quick || gaming_only) {
-        eprintln!("--adblock-only cannot be combined with --quick or --gaming-only");
+    if [
+        quick,
+        gaming_only,
+        adblock_only,
+        exports_only,
+        classify_only,
+    ]
+    .into_iter()
+    .filter(|enabled| *enabled)
+    .count()
+        > 1
+    {
+        eprintln!("update modes cannot be combined");
         return ExitCode::from(2);
     }
 
@@ -410,7 +428,30 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
         None => None,
     };
 
-    let result = if gaming_only && !execute {
+    let result = if (exports_only || classify_only) && !execute {
+        println!("[INFO] dry run: client exports skipped");
+        Ok(())
+    } else if exports_only || classify_only {
+        (|| {
+            if classify_only {
+                rust_processor::general_update::enforce_category_boundaries(&root)?;
+                rust_processor::general_update::enforce_jp_ownership(&root)?;
+                rust_processor::general_update::split_published_rulesets(&root)?;
+                rust_processor::url_rewriter::copy_github_variants(&root.to_string_lossy())?;
+            }
+            let count = rust_processor::mihomo_generator::run_generator(&root)?;
+            println!("[INFO] synchronized {count} policy-neutral Mihomo providers");
+            if let Some(singbox) = &singbox
+                && !rust_processor::srs_generator::run_srs_generator(
+                    &root.to_string_lossy(),
+                    &singbox.to_string_lossy(),
+                )
+            {
+                return Err("SRS generation failed".to_string());
+            }
+            discard_semantic_noop_changes(&root)
+        })()
+    } else if gaming_only && !execute {
         println!("[INFO] dry run: game classification skipped");
         Ok(())
     } else if gaming_only {
@@ -419,6 +460,7 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
         rust_processor::general_update::split_gaming_rules(&root).and_then(|()| {
             rust_processor::general_update::split_published_rulesets(&root)?;
             rust_processor::url_rewriter::copy_github_variants(&root.to_string_lossy())?;
+            rust_processor::mihomo_generator::run_generator(&root)?;
             if let Some(singbox) = &singbox {
                 emit_stage(Stage::Srs);
                 if !rust_processor::srs_generator::run_srs_generator(
@@ -451,6 +493,140 @@ mod tests {
     use std::io::Cursor;
     use std::process::{Command, ExitCode};
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn local_modes_remain_non_mutating_without_execute() {
+        let root =
+            std::env::temp_dir().join(format!("script-hub-dry-local-{}", std::process::id()));
+        assert!(!root.exists());
+        for mode in ["--exports-only", "--classify-only"] {
+            assert_eq!(
+                run_cli(
+                    [
+                        "--root".into(),
+                        root.to_string_lossy().into_owned(),
+                        mode.into()
+                    ]
+                    .into_iter()
+                ),
+                ExitCode::SUCCESS
+            );
+            assert!(!root.exists());
+        }
+    }
+
+    #[test]
+    fn classify_only_preserves_existing_security_modules() {
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = std::env::temp_dir().join(format!("script-hub-classify-only-{unique}"));
+        for directory in [
+            "rulesets/RULE-SET",
+            "rulesets/AdBlock",
+            "rulesets/Sources/custom",
+            "rulesets/Sources/compiled",
+        ] {
+            std::fs::create_dir_all(root.join(directory)).unwrap();
+        }
+        for (name, host) in [
+            ("Direct", "direct.test"),
+            ("GlobalProxy", "proxy.test"),
+            ("Apple", "apple.test"),
+            ("JP", "japan.test"),
+        ] {
+            std::fs::write(
+                root.join(format!("rulesets/RULE-SET/{name}.list")),
+                format!("DOMAIN-SUFFIX,{host}\n"),
+            )
+            .unwrap();
+        }
+        for (path, host) in [
+            ("rulesets/Sources/custom/JP_manual.list", "misskey.io"),
+            ("rulesets/Sources/compiled/Pixiv.list", "pixiv.net"),
+        ] {
+            std::fs::write(root.join(path), format!("DOMAIN-SUFFIX,{host}\n")).unwrap();
+        }
+        let modules = [
+            "modules/surge/head_expanse/🌟 AdBlock Helper .sgmodule",
+            "modules/surge/head_expanse/🔥 Firewall Port Blocker 🛡️🚫.sgmodule",
+            "modules/shadowrocket/head_expanse/🌟 AdBlock Helper .module",
+            "modules/shadowrocket/head_expanse/🛡️ PROMAX AdBlock Helper (DNS & Firewall).module",
+            "modules/shadowrocket/head_expanse/🔥 Firewall Port Blocker 🛡️🚫.module",
+        ];
+        let contents = b"#!name=Keep security module\n\n[Rule]\nDEST-PORT,6667,REJECT\n";
+        for relative in modules {
+            let path = root.join(relative);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, contents).unwrap();
+        }
+        assert!(
+            Command::new("git")
+                .args(["init", "--quiet"])
+                .current_dir(&root)
+                .status()
+                .unwrap()
+                .success()
+        );
+
+        assert_eq!(
+            run_cli(
+                [
+                    "--root".into(),
+                    root.to_string_lossy().into_owned(),
+                    "--execute".into(),
+                    "--classify-only".into()
+                ]
+                .into_iter()
+            ),
+            ExitCode::SUCCESS
+        );
+        assert!(root.join("rulesets/Mihomo/Direct.yaml").is_file());
+        for relative in modules {
+            let path = root.join(relative);
+            assert_eq!(
+                std::fs::read(&path).unwrap(),
+                contents,
+                "{}",
+                path.display()
+            );
+            let mirror = path
+                .parent()
+                .unwrap()
+                .join("github")
+                .join(path.file_name().unwrap());
+            assert_eq!(std::fs::read(mirror).unwrap(), contents);
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn update_modes_cannot_silently_override_one_another() {
+        let modes = [
+            "--quick",
+            "--gaming-only",
+            "--adblock-only",
+            "--exports-only",
+            "--classify-only",
+        ];
+        for (index, first) in modes.iter().enumerate() {
+            for second in &modes[index + 1..] {
+                assert_eq!(
+                    run_cli(
+                        [
+                            "--root".into(),
+                            ".".into(),
+                            (*first).into(),
+                            (*second).into()
+                        ]
+                        .into_iter()
+                    ),
+                    ExitCode::from(2)
+                );
+            }
+        }
+    }
 
     #[test]
     fn reads_sequential_git_batch_responses_without_losing_blob_boundaries() {
