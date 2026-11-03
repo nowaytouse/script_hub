@@ -2,13 +2,18 @@ use super::{card, primary_button};
 use crate::gui::app::HubApp;
 use crate::gui::file_dialog::FileAction;
 use crate::gui::i18n::{Text, text};
-use crate::gui::relay::{InputMode, RelayStep, SECRET_IDS};
-use crate::relay::{RelayStage, RunMode};
+use crate::gui::relay::{InputMode, RelayState, RelayStep, SECRET_IDS};
+use crate::gui::relay_schedule::Status as ScheduleStatus;
+use crate::gui::theme::Palette;
+use crate::relay::{Progress, RelayStage, RunMode};
 use eframe::egui;
 use zeroize::Zeroize;
 
+#[path = "relay_output.rs"]
+mod output;
+
 impl HubApp {
-    pub(crate) fn relay_page(&mut self, ui: &mut egui::Ui) {
+    pub(super) fn relay_editor(&mut self, ui: &mut egui::Ui) {
         let language = self.draft.language;
         let tr = |key| text(language, key);
         let colors = self.colors;
@@ -16,106 +21,134 @@ impl HubApp {
         let mut action = None;
         let mut file_action = None;
         let mut migration_selection = None;
+        let mut workspace_import = false;
+        let width = ui.available_width().min(880.0);
         ui.vertical_centered(|ui| {
-            ui.set_max_width(880.0);
+            ui.set_max_width(width);
             ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                ui.heading(tr(Text::Relay));
-                ui.label(tr(Text::RelayIntro));
-                ui.add_space(12.0);
                 let state = &mut self.relay;
-                ui.horizontal_wrapped(|ui| {
-                    for (step, label, available) in [
-                        (RelayStep::Source, Text::RelayStepImport, true),
-                        (
-                            RelayStep::Review,
-                            Text::RelayStepClean,
-                            state.result.is_some() || state.local_content.is_some(),
-                        ),
-                        (
-                            RelayStep::Publish,
-                            Text::RelayStepUpload,
-                            state.result.is_some(),
-                        ),
-                    ] {
-                        if ui
-                            .add_enabled(
-                                !state.busy() && available,
-                                egui::Button::new(tr(label)).selected(state.step == step),
-                            )
-                            .clicked()
-                        {
-                            state.step = step;
-                        }
-                    }
-                });
+                let busy = state.busy();
+                super::subscriptions::relay_tabs(ui, state, &tr);
                 ui.add_space(12.0);
+                if state.step != RelayStep::Source && !state.paste.trim().is_empty() {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.colored_label(colors.warning, tr(Text::RelayPastedTextPending));
+                        if ui.add_enabled(admitted && !state.schedule.armed(), egui::Button::new(tr(Text::RelayOutputGoSource))).clicked() {
+                            state.step = RelayStep::Source;
+                        }
+                    });
+                }
                 if let Some(error) = &state.error {
                     ui.colored_label(
                         colors.error,
                         crate::gui::relay::failure_message(language, error),
                     );
-                } else if let Some(notice) = state.notice {
+                } else if let Some(notice) = state.notice
+                    && !(busy && notice == Text::RelayCancelling)
+                {
                     ui.label(tr(notice));
                 }
                 let cooldown = state.cooldown_seconds();
-                if cooldown > 0 {
+                if cooldown > 0 && !state.schedule.armed() {
                     ui.weak(format!("{} {cooldown} s", tr(Text::RelayRetryWait)));
                 }
-                if state.schedule.armed() || state.schedule.running() {
+                let schedule_status = state.schedule.status();
+                if schedule_status != ScheduleStatus::Idle {
                     card(ui, colors, |ui| {
-                        ui.strong(tr(if state.schedule.armed() { Text::ScheduleActive } else { Text::RelayCancelling }));
-                        if let Some(seconds) = state.schedule.seconds_until_due() {
-                            ui.label(format!("{} {:02}:{:02}:{:02}", tr(Text::ScheduleNext), seconds / 3600, seconds / 60 % 60, seconds % 60));
-                        } else if state.schedule.running() {
-                            ui.label(tr(Text::ScheduleRunning));
+                        match schedule_status {
+                            ScheduleStatus::Idle => {}
+                            ScheduleStatus::Stopping => pending_progress(ui, &tr, None, Text::RelayCancelling),
+                            ScheduleStatus::Running => {
+                                pending_progress(ui, &tr, state.schedule.progress, Text::ScheduleRunning);
+                                if state.schedule.progress.is_some_and(|progress| progress.stage == RelayStage::Publish) {
+                                    ui.weak(tr(Text::RelayCancelWriteWarning));
+                                }
+                            }
+                            ScheduleStatus::Waiting { seconds, retry } => {
+                                if !retry {
+                                    ui.strong(tr(Text::ScheduleActive));
+                                }
+                                if seconds == 0 {
+                                    ui.strong(tr(Text::ScheduleReadyWhenIdle));
+                                } else {
+                                    let label = tr(if retry { Text::ScheduleRetryIn } else { Text::ScheduleNext });
+                                    ui.label(format!("{label} {:02}:{:02}:{:02}", seconds / 3600, seconds / 60 % 60, seconds % 60));
+                                }
+                            }
+                            ScheduleStatus::Paused => {
+                                ui.strong(tr(Text::SchedulePaused));
+                            }
+                        }
+                        if matches!(schedule_status, ScheduleStatus::Paused | ScheduleStatus::Waiting { retry: true, .. })
+                            && let Some(error) = &state.schedule.last_error
+                        {
+                            ui.colored_label(colors.warning, crate::gui::relay::failure_message(language, error));
                         }
                         if let Some(result) = state.schedule.result {
-                            ui.label(format!("{} · {} {} · {} {}", tr(if result.unchanged { Text::RelayUnchanged } else { Text::RelayPublished }), tr(Text::RelayTotal), result.total, tr(Text::RelayRemoved), result.removed));
+                            ui.label(format!("{}: {} · {} {} · {} {}", tr(Text::ScheduleLastConfirmed), tr(if result.unchanged { Text::RelayUnchanged } else { Text::RelayPublished }), tr(Text::RelayTotal), result.total, tr(Text::RelayRemoved), result.removed));
                         }
-                        ui.weak(tr(Text::ScheduleSessionOnly));
-                        if ui.button(tr(Text::ScheduleStop)).clicked() {
-                            state.schedule.stop();
+                        if schedule_status == ScheduleStatus::Paused {
+                            ui.weak(tr(Text::ScheduleRecovery));
+                            ui.horizontal_wrapped(|ui| {
+                                if ui.add_enabled(admitted, egui::Button::new(tr(Text::ScheduleReviewSettings))).clicked() {
+                                    state.step = RelayStep::Publish;
+                                    output::open_gist(ui.ctx());
+                                }
+                                if ui.button(tr(Text::Close)).clicked() {
+                                    state.schedule.clear_feedback();
+                                }
+                            });
+                        } else {
+                            ui.weak(tr(Text::ScheduleSessionOnly));
+                            if state.schedule.armed() && ui.button(tr(Text::ScheduleStop)).clicked() {
+                                state.schedule.stop();
+                            }
                         }
                     });
                     ui.add_space(8.0);
                 }
-                if state.busy() {
-                    card(ui, colors, |ui| {
-                        ui.horizontal(|ui| {
-                            ui.spinner();
-                            ui.label(tr(Text::RelayWorking));
-                        });
-                        if let Some(progress) = state.progress {
-                            ui.label(tr(match progress.stage {
-                                RelayStage::Read => Text::RelayRead,
-                                RelayStage::Check => Text::RelayCheck,
-                                RelayStage::Render => Text::RelayRender,
-                                RelayStage::Publish => Text::RelayUpload,
-                                RelayStage::Complete => Text::Succeeded,
-                            }));
-                            if progress.total > 0 {
-                                ui.add(
-                                    egui::ProgressBar::new(
-                                        progress.checked as f32 / progress.total as f32,
-                                    )
-                                    .text(format!("{} / {}", progress.checked, progress.total)),
-                                );
+                if busy {
+                    if !state.schedule.running() {
+                        card(ui, colors, |ui| {
+                            let local = state.file_dialog_active();
+                            let cancelling = state.notice == Some(Text::RelayCancelling);
+                            let progress = if local || cancelling { None } else { state.progress };
+                            pending_progress(ui, &tr, progress, if local {
+                                Text::RelayLocalProcessing
+                            } else if cancelling {
+                                Text::RelayCancelling
+                            } else {
+                                Text::RelayWorking
+                            });
+                            if let Some(result) = state.result.as_ref().filter(|result| !result.content.is_empty()) {
+                                ui.weak(format!("{} · {}: {}", tr(Text::RelayPreviousPreview), tr(Text::RelayOutputNodeCount), result.total.saturating_sub(result.removed)));
                             }
-                        }
-                        if state.file_dialog_active() {
-                            ui.weak(tr(Text::RelayDialogHelp));
-                        } else if ui.button(tr(Text::RelayCancel)).clicked() {
-                            state.request_cancel();
-                        }
-                    });
+                            if progress.is_some_and(|progress| progress.stage == RelayStage::Publish) {
+                                ui.weak(tr(Text::RelayCancelWriteWarning));
+                            }
+                            if !local && ui.add_enabled(!cancelling, egui::Button::new(tr(Text::RelayCancel))).clicked() {
+                                state.request_cancel();
+                            }
+                        });
+                    }
                     return;
+                }
+                if state.step == RelayStep::Review && state.editor.is_some() {
+                    ui.add_enabled_ui(admitted && !state.schedule.armed(), |ui| {
+                        (action, file_action) = review_actions(ui, state, colors, cooldown, &tr);
+                    });
+                    ui.add_space(8.0);
                 }
                 egui::ScrollArea::vertical()
                     .id_salt(("relay-step", state.step as u8))
                     .show(ui, |ui| {
                         ui.add_enabled_ui(admitted && !state.schedule.armed(), |ui| {
                             card(ui, colors, |ui| match state.step {
+                                RelayStep::Source if state.demo_mode => {
+                                    ui.label(tr(Text::RelaySandboxOffline));
+                                }
                                 RelayStep::Source => {
+                                    let mut focus_paste = false;
                                     ui.label(
                                         egui::RichText::new(tr(Text::RelayImportTitle))
                                             .size(20.0)
@@ -124,15 +157,18 @@ impl HubApp {
                                     ui.add_space(8.0);
                                     ui.horizontal_wrapped(|ui| {
                                         for (mode, key) in [(InputMode::Link, Text::InputLink), (InputMode::Paste, Text::InputPaste), (InputMode::File, Text::RelayLocalSource)] {
-                                            if ui.selectable_label(state.input_mode == mode, tr(key)).clicked() {
+                                            if ui.selectable_label(state.input_mode == mode, tr(key)).clicked() && state.input_mode != mode {
                                                 state.input_mode = mode;
+                                                state.reveal_source = false;
+                                                state.reveal_paste = false;
+                                                state.reveal_token = false;
                                                 state.clear_request_error();
+                                                focus_paste = mode == InputMode::Paste;
                                             }
                                         }
                                     });
                                     ui.add_space(8.0);
                                     if state.input_mode == InputMode::Link {
-                                    ui.strong(tr(Text::RelayGistSource));
                                     if secret_field(
                                         ui,
                                         &mut state.source,
@@ -158,18 +194,13 @@ impl HubApp {
                                         ui.label(tr(Text::RelaySelectFile));
                                         for name in names {
                                             if ui
-                                                .selectable_label(
-                                                    state.source_file.as_str() == name,
-                                                    &name,
-                                                )
+                                                .add_enabled(cooldown == 0, egui::Button::new(&name))
                                                 .clicked()
                                             {
                                                 state.source_file = zeroize::Zeroizing::new(name);
                                                 state.local_content = None;
                                                 state.local_summary = None;
-                                                state.clear_editor_widgets(ui.ctx());
-                                                state.input_changed();
-                                                state.error = None;
+                                                action = Some(RunMode::Import);
                                             }
                                         }
                                     }
@@ -196,13 +227,15 @@ impl HubApp {
                                             tr(Text::RelayShow),
                                         ) {
                                             state.clear_request_error();
+                                            state.acknowledge_publish = false;
+                                            state.allow_public_output = false;
                                         }
                                         ui.weak(tr(Text::RelayTokenHelp));
                                     });
                                     ui.add_space(8.0);
                                     if ui
                                         .add_enabled(
-                                            state
+                                            !state.source.trim().is_empty() && state
                                                 .validate(RunMode::Import, state.engine_path())
                                                 .is_ok()
                                                 && cooldown == 0,
@@ -210,11 +243,25 @@ impl HubApp {
                                         )
                                         .clicked()
                                     {
+                                        if !state.source.trim().is_empty() { state.local_content = None; state.local_summary = None; }
                                         action = Some(RunMode::Import);
+                                    }
+                                    if !state.source.trim().is_empty() && state.validate(RunMode::Import, state.engine_path()).is_err() {
+                                        ui.weak(tr(Text::RelayInputInvalid));
                                     }
                                     } else if state.input_mode == InputMode::Paste {
                                         ui.label(tr(Text::InputPasteHelp));
-                                        ui.checkbox(&mut state.reveal_paste, tr(Text::InputReveal));
+                                        ui.horizontal_wrapped(|ui| {
+                                            if ui.add_enabled(!state.paste.trim().is_empty(), primary_button(colors, tr(Text::RelayImportGist))).clicked() {
+                                                state.import_paste(ui.ctx());
+                                            }
+                                            ui.checkbox(&mut state.reveal_paste, tr(Text::InputReveal));
+                                            if !state.paste.is_empty() && ui.button(tr(Text::RelayClearPastedText)).clicked() {
+                                                state.clear_pasted_text(ui.ctx());
+                                                focus_paste = true;
+                                            }
+                                        });
+                                        let label = ui.label(tr(Text::RelayPasteLabel));
                                         let changed = egui::ScrollArea::vertical()
                                             .id_salt("relay-paste-scroll")
                                             .max_height(180.0)
@@ -226,23 +273,25 @@ impl HubApp {
                                             .password(!state.reveal_paste)
                                             .char_limit(4 * 1024 * 1024)
                                             .show(ui);
+                                        let _ = (*edit.response).clone().labelled_by(label.id);
+                                        if focus_paste {
+                                            edit.response.request_focus();
+                                        }
                                         edit.state.clear_undoer();
                                         edit.state.store(ui.ctx(), edit.response.id);
                                         edit.response.changed()
                                             }).inner;
                                         if changed {
-                                            state.clear_editor_widgets(ui.ctx());
-                                            state.input_changed();
-                                            state.local_content = None;
-                                            state.local_summary = None;
+                                            state.clear_request_error();
+                                            state.workspace.draft_dirty |= state.workspace.selected.is_some();
                                         }
-                                        if ui.add_enabled(!state.paste.trim().is_empty(), primary_button(colors, tr(Text::RelayImportGist))).clicked() {
-                                            state.import_paste(ui.ctx());
+                                        if !state.paste.trim().is_empty() && state.workspace.selected.is_some() {
+                                            ui.weak(tr(Text::RelayLoadPastedBeforeSave));
                                         }
                                     } else {
                                     ui.strong(tr(Text::RelayLocalSource));
                                     ui.weak(tr(Text::RelayDropFile));
-                                    if ui.button(tr(Text::RelayImportFile)).clicked() {
+                                    if ui.add(primary_button(colors, tr(Text::RelayImportFile))).clicked() {
                                         file_action = Some(FileAction::Import);
                                     }
                                      ui.weak(tr(Text::MigrationFormats));
@@ -268,6 +317,7 @@ impl HubApp {
                                          ui.label(format!("{} {} · {} {} · {} {}", report.items.len(), tr(Text::MigrationItems), report.collections.len(), tr(Text::MigrationCollections), report.unsupported_count, tr(Text::MigrationUnsupported)));
                                          ui.weak(tr(Text::MigrationHelp));
                                          ui.checkbox(&mut state.migration_ack, tr(Text::MigrationConsent));
+                                         if ui.add_enabled(state.migration_ack, egui::Button::new(tr(Text::WorkspaceImportAll))).clicked() { workspace_import = true; }
                                          egui::ScrollArea::vertical().id_salt("substore-import-preview").max_height(240.0).show_rows(ui, 32.0, report.items.len(), |ui, rows| {
                                              for index in rows {
                                                  let item = &report.items[index];
@@ -300,6 +350,13 @@ impl HubApp {
                                             .size(20.0)
                                             .strong(),
                                     );
+                                    if state.editor.is_none() {
+                                        ui.label(tr(Text::RelayReviewNoSource));
+                                        if ui.button(tr(Text::RelayOutputGoSource)).clicked() {
+                                            state.step = RelayStep::Source;
+                                        }
+                                        return;
+                                    }
                                     if let Some(result) = &state.result {
                                         summary(ui, result, state.result_format, &tr);
                                     } else if let Some((count, format)) = state.local_summary {
@@ -375,6 +432,7 @@ impl HubApp {
                                                                         row.index,
                                                                     )))
                                                                     .char_limit(512)
+                                                                    .desired_width(ui.available_width())
                                                                     .show(ui);
                                                                 let _ = (*output.response)
                                                                     .clone()
@@ -434,7 +492,7 @@ impl HubApp {
                                     if reset_editor_widgets {
                                         state.clear_editor_widgets(ui.ctx());
                                     }
-                                    ui.collapsing(tr(Text::OperationPlan), |ui| {
+                                    if !state.demo_mode { ui.collapsing(tr(Text::OperationPlan), |ui| {
                                         ui.weak(tr(Text::OperationPlanHelp));
                                         if ui
                                             .add_enabled(
@@ -458,265 +516,22 @@ impl HubApp {
                                         {
                                             file_action = Some(FileAction::ExportPlan);
                                         }
-                                    });
-                                    let needs_resolution = state.needs_resolution();
-                                    if needs_resolution {
-                                        let providers = state.resolution_providers().into_iter().map(|provider| provider.name()).collect::<Vec<_>>().join(", ");
-                                        ui.weak(format!("{}: {providers}", tr(Text::ResolutionProviders)));
-                                        ui.checkbox(
-                                            &mut state.allow_resolution,
-                                            tr(Text::ResolutionConsent),
-                                        );
-                                    }
-                                    ui.collapsing(tr(Text::RelayAdvanced), |ui| {
-                                        ui.weak(tr(Text::RelayStrictProbeHelp));
-                                        ui.horizontal_wrapped(|ui| {
-                                            ui.label(tr(if state.selected_engine.is_some() {
-                                                Text::RelayEngineReady
-                                            } else {
-                                                Text::RelayEngineMissing
-                                            }));
-                                            if ui.button(tr(Text::RelayChooseEngine)).clicked() {
-                                                file_action = Some(FileAction::ChooseEngine);
-                                            }
-                                            if ui.button(tr(Text::RelayDetectEngine)).clicked() {
-                                                state.selected_engine =
-                                                    crate::relay::engine::discover_engine();
-                                            }
-                                        });
-                                        ui.weak(tr(Text::RelayEnginePurpose));
-                                        ui.horizontal_wrapped(|ui| {
-                                            ui.label(tr(Text::RelayConcurrency));
-                                            ui.add(
-                                                egui::DragValue::new(&mut state.concurrency)
-                                                    .range(1..=8),
-                                            );
-                                            ui.label(tr(Text::RelayTimeout));
-                                            ui.add(
-                                                egui::DragValue::new(&mut state.timeout_seconds)
-                                                    .range(1..=20),
-                                            );
-                                        });
-                                        ui.checkbox(
-                                            &mut state.compatibility,
-                                            tr(Text::RelayCompatibility),
-                                        );
-                                        ui.checkbox(&mut state.doh, tr(Text::RelayDoh));
-                                    });
-                                    ui.add_space(12.0);
-                                    ui.horizontal_wrapped(|ui| {
-                                        let ready = state.editor.is_some()
-                                            && cooldown == 0
-                                            && (!needs_resolution || state.allow_resolution);
-                                        if ui
-                                            .add_enabled(
-                                                ready,
-                                                primary_button(colors, tr(if needs_resolution {
-                                                    Text::ResolutionPrepare
-                                                } else {
-                                                    Text::RelayPrepareOnly
-                                                })),
-                                            )
-                                            .clicked()
-                                        {
-                                            state.test_nodes = false;
-                                            action = Some(RunMode::Preview);
-                                        }
-                                        if ui
-                                            .add_enabled(
-                                                ready && state.selected_engine.is_some(),
-                                                egui::Button::new(tr(Text::RelayPreview)),
-                                            )
-                                            .clicked()
-                                        {
-                                            state.test_nodes = true;
-                                            action = Some(RunMode::Preview);
-                                        }
-                                        if ui
-                                            .add_enabled(
-                                                state.result.is_some(),
-                                                egui::Button::new(tr(Text::RelayContinue)),
-                                            )
-                                            .clicked()
-                                        {
-                                            state.step = RelayStep::Publish;
-                                        }
-                                    });
+                                    }); }
                                 }
                                 RelayStep::Publish => {
-                                    ui.label(
-                                        egui::RichText::new(tr(Text::RelaySaveTitle))
-                                            .size(20.0)
-                                            .strong(),
-                                    );
-                                    if let Some(result) = &state.result {
-                                        summary(ui, result, state.result_format, &tr);
-                                    }
-                                    ui.add_space(12.0);
-                                    ui.label(
-                                        egui::RichText::new(tr(Text::RelayLocalSave)).strong(),
-                                    );
-                                    ui.checkbox(
-                                        &mut state.allow_plaintext,
-                                        tr(Text::VaultPlaintextConsent),
-                                    );
-                                    let has_content = state
-                                        .result
-                                        .as_ref()
-                                        .is_some_and(|result| !result.content.is_empty());
-                                    ui.horizontal_wrapped(|ui| {
-                                        if ui
-                                            .add_enabled(
-                                                state.allow_plaintext && has_content,
-                                                egui::Button::new(tr(Text::RelayCopy)),
-                                            )
-                                            .clicked()
-                                        {
-                                            state.copy(ui.ctx());
-                                        }
-                                        for (label, export) in [
-                                            (Text::RelayExportNodes, FileAction::ExportNodes),
-                                            (Text::RelayExportBackup, FileAction::ExportBackup),
-                                        ] {
-                                            if ui
-                                                .add_enabled(
-                                                    state.allow_plaintext && has_content,
-                                                    egui::Button::new(tr(label)),
-                                                )
-                                                .clicked()
-                                            {
-                                                file_action = Some(export);
-                                            }
-                                        }
-                                    });
-                                    ui.weak(tr(Text::RelayBackupWarning));
-                                     ui.collapsing(tr(Text::ArchiveExport), |ui| {
-                                         ui.weak(tr(Text::ArchiveExportHelp));
-                                         visible_field(ui, &mut state.archive_recipient, SECRET_IDS[7], tr(Text::ArchiveRecipient));
-                                         if ui.add_enabled(has_content && !state.archive_recipient.trim().is_empty(), egui::Button::new(tr(Text::ArchiveExport))).clicked() {
-                                             file_action = Some(FileAction::ExportEncrypted);
-                                         }
-                                     });
-                                    ui.add_space(16.0);
-                                    ui.separator();
-                                    ui.label(
-                                        egui::RichText::new(tr(Text::RelayStepUpload)).strong(),
-                                    );
-                                    if secret_field(
-                                        ui,
-                                        &mut state.token,
-                                        SECRET_IDS[0],
-                                        tr(Text::RelayToken),
-                                        &mut state.reveal_token,
-                                        tr(Text::RelayShow),
-                                    ) {
-                                        state.clear_request_error();
-                                    }
-                                    ui.weak(tr(Text::RelayCreateHelp));
-                                    ui.collapsing(tr(Text::RelayOutputOptions), |ui| {
-                                        visible_field(
-                                            ui,
-                                            &mut state.output_file,
-                                            SECRET_IDS[4],
-                                            tr(Text::RelayOutputFile),
-                                        );
-                                        length_counter(
-                                            ui,
-                                            state.output_file.chars().count(),
-                                            colors.error,
-                                        );
-                                        visible_field(
-                                            ui,
-                                            &mut state.title,
-                                            SECRET_IDS[5],
-                                            tr(Text::RelayTitle),
-                                        );
-                                        length_counter(
-                                            ui,
-                                            state.title.chars().count(),
-                                            colors.error,
-                                        );
-                                        secret_field(
-                                            ui,
-                                            &mut state.output,
-                                            SECRET_IDS[3],
-                                            tr(Text::RelayOutput),
-                                            &mut state.reveal_output,
-                                            tr(Text::RelayShow),
-                                        );
-                                        ui.checkbox(
-                                            &mut state.allow_public_output,
-                                            tr(Text::RelayPublicConsent),
-                                        );
-                                    });
-                                    if !state.output.is_empty() {
-                                        ui.weak(tr(Text::RelayReuseOutput));
-                                        if ui.button(tr(Text::RelayCreateAnother)).clicked() {
-                                            state.output.zeroize();
-                                            state.allow_public_output = false;
-                                            state.acknowledge_publish = false;
-                                        }
-                                    }
-                                    ui.checkbox(
-                                        &mut state.acknowledge_publish,
-                                        tr(Text::RelayPublishConsent),
-                                    );
-                                    let publish =
-                                        state.validate(RunMode::Publish, state.engine_path());
-                                    if let Err(error) = publish {
-                                        ui.weak(tr(error));
-                                    }
-                                    if ui
-                                        .add_enabled(
-                                            publish.is_ok() && cooldown == 0 && has_content,
-                                            primary_button(colors, tr(Text::RelayPublish)),
-                                        )
-                                        .clicked()
-                                    {
-                                        action = Some(RunMode::Publish);
-                                    }
-                                    if let Some(created) = state
-                                        .result
-                                        .as_ref()
-                                        .and_then(|result| result.created.as_ref())
-                                    {
-                                        ui.label(tr(Text::RelayCreated));
-                                        ui.hyperlink_to(&created.url, &created.url);
-                                    }
-                                    ui.add_space(16.0);
-                                    ui.separator();
-                                    ui.strong(tr(Text::ScheduleTitle));
-                                    ui.weak(tr(Text::ScheduleHelp));
-                                    ui.horizontal_wrapped(|ui| {
-                                        ui.label(tr(Text::ScheduleInterval));
-                                        ui.add(egui::DragValue::new(&mut state.schedule.interval_minutes).range(1..=10080));
-                                    });
-                                    ui.weak(tr(Text::ScheduleSessionOnly));
-                                    if ui.add_enabled(has_content && publish.is_ok() && !state.output.is_empty() && cooldown == 0, egui::Button::new(tr(Text::ScheduleEnable))).clicked() {
-                                        state.arm_schedule();
-                                    }
+                                    (action, file_action) = output::show(ui, state, language, colors, cooldown);
                                 }
                             });
                         });
                         ui.add_space(12.0);
-                        ui.horizontal_wrapped(|ui| {
-                            if state.step != RelayStep::Source
-                                && ui.button(tr(Text::RelayBack)).clicked()
-                            {
-                                state.step = if state.step == RelayStep::Publish {
-                                    RelayStep::Review
-                                } else {
-                                    RelayStep::Source
-                                };
-                            }
-                            if ui.button(tr(Text::RelayClear)).clicked() {
-                                state.clear(ui.ctx());
-                            }
-                        });
                         ui.collapsing(tr(Text::RelayDetails), |ui| {
                             ui.label(tr(Text::RelayFormats));
                             ui.label(tr(Text::RelayPrivacy));
-                            ui.label(tr(Text::RelayPublishWarning));
+                            if state.workspace.selected.is_none()
+                                && ui.button(tr(Text::RelayClear)).clicked()
+                            {
+                                state.clear(ui.ctx());
+                            }
                         });
                         if !admitted {
                             ui.weak(tr(Text::RelayWait));
@@ -724,7 +539,9 @@ impl HubApp {
                     });
             });
         });
-        if let Some(mode) = action {
+        if workspace_import {
+            self.relay.import_workspace_report();
+        } else if let Some(mode) = action {
             if mode == RunMode::Import {
                 self.relay.clear_editor_widgets(ui.ctx());
                 self.relay.input_changed();
@@ -737,6 +554,150 @@ impl HubApp {
                 .file_action(action, None, self.loaded_root.as_deref());
         }
     }
+}
+
+fn pending_progress(
+    ui: &mut egui::Ui,
+    tr: &impl Fn(Text) -> &'static str,
+    progress: Option<Progress>,
+    fallback: Text,
+) {
+    let progress = progress.filter(|progress| progress.stage != RelayStage::Complete);
+    let label = progress.map_or(fallback, |progress| match progress.stage {
+        RelayStage::Read => Text::RelayReadingInput,
+        RelayStage::Check => Text::RelayCheck,
+        RelayStage::Render => Text::RelayRender,
+        RelayStage::Publish => Text::RelayUpload,
+        RelayStage::Complete => fallback,
+    });
+    ui.horizontal_wrapped(|ui| {
+        ui.spinner();
+        ui.strong(tr(label));
+    });
+    if let Some(progress) =
+        progress.filter(|progress| progress.stage == RelayStage::Check && progress.total > 0)
+    {
+        let checked = progress.checked.min(progress.total);
+        ui.add(
+            egui::ProgressBar::new(checked as f32 / progress.total as f32)
+                .text(format!("{checked} / {}", progress.total)),
+        );
+    }
+}
+
+fn review_actions(
+    ui: &mut egui::Ui,
+    state: &mut RelayState,
+    colors: Palette,
+    cooldown: u64,
+    tr: &impl Fn(Text) -> &'static str,
+) -> (Option<RunMode>, Option<FileAction>) {
+    let mut action = None;
+    let mut file = None;
+    let has_content = state
+        .result
+        .as_ref()
+        .is_some_and(|result| !result.content.is_empty());
+    let needs_resolution = state.needs_resolution();
+    card(ui, colors, |ui| {
+        ui.strong(tr(match (state.result.is_some(), has_content) {
+            (_, true) => Text::RelayReviewReady,
+            (true, false) => Text::RelayReviewEmptyResult,
+            _ => Text::RelayReviewNeedsPreview,
+        }));
+        if needs_resolution {
+            let providers = state
+                .resolution_providers()
+                .into_iter()
+                .map(|provider| provider.name())
+                .collect::<Vec<_>>()
+                .join(", ");
+            ui.label(format!("{}: {providers}", tr(Text::ResolutionProviders)));
+            if state.demo_mode {
+                ui.weak(tr(Text::RelaySandboxOffline));
+            } else {
+                ui.checkbox(&mut state.allow_resolution, tr(Text::ResolutionConsent));
+            }
+        }
+        ui.horizontal_wrapped(|ui| {
+            let ready = !needs_resolution || (!state.demo_mode && state.allow_resolution);
+            let label = tr(if needs_resolution {
+                Text::ResolutionPrepare
+            } else {
+                Text::RelayPrepareOnly
+            });
+            let preview = if has_content {
+                egui::Button::new(label).min_size(egui::vec2(0.0, 36.0))
+            } else {
+                primary_button(colors, label)
+            };
+            if ui
+                .add_enabled(ready && (!needs_resolution || cooldown == 0), preview)
+                .clicked()
+            {
+                state.test_nodes = false;
+                action = Some(RunMode::Preview);
+            }
+            if state.selected_engine.is_some()
+                && ui
+                    .add_enabled(
+                        ready && cooldown == 0,
+                        egui::Button::new(tr(Text::RelayPreview)),
+                    )
+                    .clicked()
+            {
+                state.test_nodes = true;
+                action = Some(RunMode::Preview);
+            }
+            if !state.demo_mode {
+                ui.menu_button(
+                    tr(if state.selected_engine.is_some() {
+                        Text::RelayAdvanced
+                    } else {
+                        Text::RelayTestSetup
+                    }),
+                    |ui| {
+                        ui.set_min_width(240.0);
+                        ui.label(tr(if state.selected_engine.is_some() {
+                            Text::RelayEngineReady
+                        } else {
+                            Text::RelayEngineMissing
+                        }));
+                        ui.label(tr(Text::RelayEnginePurpose));
+                        if ui.button(tr(Text::RelayDetectEngine)).clicked() {
+                            state.selected_engine = crate::relay::engine::discover_engine();
+                        }
+                        if ui.button(tr(Text::RelayChooseEngine)).clicked() {
+                            file = Some(FileAction::ChooseEngine);
+                            ui.close();
+                        }
+                        ui.separator();
+                        ui.horizontal(|ui| {
+                            let label = ui.label(tr(Text::RelayConcurrency));
+                            ui.add(egui::DragValue::new(&mut state.concurrency).range(1..=8))
+                                .labelled_by(label.id);
+                        });
+                        ui.horizontal(|ui| {
+                            let label = ui.label(tr(Text::RelayTimeout));
+                            ui.add(egui::DragValue::new(&mut state.timeout_seconds).range(1..=20))
+                                .labelled_by(label.id);
+                        });
+                        ui.checkbox(&mut state.compatibility, tr(Text::RelayCompatibility));
+                        ui.checkbox(&mut state.doh, tr(Text::RelayDoh));
+                        ui.weak(tr(Text::RelayStrictProbeHelp));
+                    },
+                );
+            }
+            if has_content
+                && ui
+                    .add(primary_button(colors, tr(Text::RelayContinue)))
+                    .clicked()
+            {
+                state.step = RelayStep::Publish;
+            }
+        });
+    });
+    (action, file)
 }
 
 fn summary(
@@ -760,12 +721,16 @@ fn summary(
             tr(Text::RelayProcessed),
             result.processed
         ));
-        ui.label(format!("{}: {}", tr(Text::RelayExcluded), result.excluded));
-        ui.label(format!(
-            "{}: {}",
-            tr(Text::RelayDuplicates),
-            result.duplicates
-        ));
+        if result.excluded > 0 {
+            ui.label(format!("{}: {}", tr(Text::RelayExcluded), result.excluded));
+        }
+        if result.duplicates > 0 {
+            ui.label(format!(
+                "{}: {}",
+                tr(Text::RelayDuplicates),
+                result.duplicates
+            ));
+        }
         if result.duplicate_skipped > 0 {
             ui.label(format!(
                 "{}: {}",
@@ -896,7 +861,7 @@ fn latency_stats(
     Some((minimum, median))
 }
 
-fn visible_field(ui: &mut egui::Ui, value: &mut String, id: &str, label: &str) {
+fn visible_field(ui: &mut egui::Ui, value: &mut String, id: &str, label: &str) -> bool {
     let label = ui.label(label);
     let mut output = egui::TextEdit::singleline(value)
         .id(egui::Id::unique(id))
@@ -905,6 +870,7 @@ fn visible_field(ui: &mut egui::Ui, value: &mut String, id: &str, label: &str) {
     let _ = (*output.response).clone().labelled_by(label.id);
     output.state.clear_undoer();
     output.state.store(ui.ctx(), output.response.id);
+    output.response.changed()
 }
 
 fn secret_field(
@@ -916,21 +882,42 @@ fn secret_field(
     show_label: &str,
 ) -> bool {
     let label = ui.label(label);
-    let mut changed = false;
-    ui.horizontal(|ui| {
-        let width = (ui.available_width() - 92.0).max(80.0);
+    let toggle_width = ui
+        .painter()
+        .layout_no_wrap(
+            show_label.to_owned(),
+            egui::TextStyle::Body.resolve(ui.style()),
+            ui.visuals().text_color(),
+        )
+        .size()
+        .x
+        + 2.0 * ui.spacing().interact_size.y
+        + ui.spacing().item_spacing.x;
+    let inline = ui.available_width() >= toggle_width + 160.0;
+    let password = !*reveal;
+    let mut edit = |ui: &mut egui::Ui, width| {
         let mut output = egui::TextEdit::singleline(value)
             .id(egui::Id::unique(id))
-            .password(!*reveal)
+            .password(password)
             .desired_width(width)
             .show(ui);
         let _ = (*output.response).clone().labelled_by(label.id);
-        changed = output.response.changed();
         output.state.clear_undoer();
         output.state.store(ui.ctx(), output.response.id);
+        output.response.changed()
+    };
+    if inline {
+        ui.horizontal(|ui| {
+            let changed = edit(ui, ui.available_width() - toggle_width);
+            ui.checkbox(reveal, show_label);
+            changed
+        })
+        .inner
+    } else {
+        let changed = edit(ui, ui.available_width());
         ui.checkbox(reveal, show_label);
-    });
-    changed
+        changed
+    }
 }
 
 fn length_counter(ui: &mut egui::Ui, count: usize, error: egui::Color32) {
@@ -941,8 +928,85 @@ fn length_counter(ui: &mut egui::Ui, count: usize, error: egui::Color32) {
 
 #[cfg(test)]
 mod tests {
-    use super::latency_stats;
+    use super::*;
     use crate::relay::engine::{ProbeDetail, ProbeReason};
+    use crate::runtime::settings::{Language, Preferences};
+    use std::path::Path;
+    use std::sync::mpsc;
+
+    #[test]
+    fn upload_progress_explains_cancel_and_keeps_navigation_locked() {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let mut app = crate::gui::app::test_app(Preferences {
+            language: Language::En,
+            ..Preferences::default()
+        });
+        app.relay.step = RelayStep::Publish;
+        app.relay.local_content = Some(zeroize::Zeroizing::new(
+            "Example = socks5, node.example, 1080\n".to_owned(),
+        ));
+        app.relay.paste.push_str("new text");
+        let (_finish, wait) = mpsc::channel::<()>();
+        app.relay
+            .start_with(RunMode::Import, Path::new(""), move |_, _, _, _, _| {
+                let _ = wait.recv();
+                Err(crate::relay::RelayError::Cancelled)
+            });
+        assert!(app.relay.busy());
+        app.relay.progress = Some(Progress {
+            stage: RelayStage::Publish,
+            checked: 1,
+            total: 2,
+        });
+
+        let render = |app: &mut HubApp| {
+            let output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(420.0, 580.0),
+                    )),
+                    ..Default::default()
+                },
+                |ui| {
+                    egui::CentralPanel::default().show(ui, |ui| app.relay_editor(ui));
+                },
+            );
+            let entries: Vec<_> = output
+                .platform_output
+                .accesskit_update
+                .as_ref()
+                .expect("accessibility tree")
+                .nodes
+                .iter()
+                .filter_map(|(_, node)| {
+                    node.label()
+                        .or_else(|| node.value())
+                        .map(|label| (label.to_owned(), node.is_disabled()))
+                })
+                .collect();
+            output.drop_without_applying_deltas();
+            entries
+        };
+        let entry = |key, disabled| (text(Language::En, key).to_owned(), disabled);
+        let running = render(&mut app);
+        assert!(running.contains(&entry(Text::RelayUpload, false)));
+        assert!(running.contains(&entry(Text::RelayCancelWriteWarning, false)));
+        assert!(running.contains(&entry(Text::RelayCancel, false)));
+        assert!(running.contains(&entry(Text::RelayOutputGoSource, true)));
+
+        app.relay.request_cancel();
+        let cancelling = render(&mut app);
+        assert!(cancelling.contains(&entry(Text::RelayCancel, true)));
+        assert_eq!(
+            cancelling
+                .iter()
+                .filter(|(label, _)| label == text(Language::En, Text::RelayCancelling))
+                .count(),
+            1
+        );
+    }
 
     #[test]
     fn latency_statistics_keep_targets_and_unverified_results_separate() {
