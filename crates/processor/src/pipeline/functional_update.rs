@@ -5,6 +5,7 @@ use std::fs;
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use super::{apple_shadowrocket, apple_surge::harden as harden_apple_content};
 use crate::merge_bundles::{MergeBundleRequest, SourceInput, process_merge_bundle};
 use crate::pipeline::custom_sources::{self, CustomSource, SourceCategory};
 use crate::promax::artifact::{ArtifactKind, GeneratedArtifact, publish_generated_artifacts};
@@ -44,12 +45,22 @@ const LOCAL_SOURCES: &[(&str, &str)] = &[
     ),
 ];
 
+const APPLE_OUTPUT: &str = "modules/surge/amplify_nexus/🍎 Apple服务增强合集.sgmodule";
+const APPLE_HEADER: &[(&str, &str)] = &[
+    ("name", "🍎 Apple服务增强合集"),
+    (
+        "desc",
+        "整合 WeatherKit · News · TV；默认使用 Apple 原生天气数据，路由由外部规则集与用户策略决定",
+    ),
+    ("author", "VirgilClyne[https://github.com/VirgilClyne]"),
+    ("homepage", "https://NSRingo.github.io"),
+    (
+        "icon",
+        "https://developer.apple.com/assets/elements/icons/sf-symbols/sf-symbols-128x128.png",
+    ),
+    ("category", "『 🛠️ Amplify Nexus › 增幅枢纽 』"),
+];
 const APPLE: &[RemoteSource] = &[
-    RemoteSource {
-        label: "iRingo.Maps",
-        url: "https://github.com/NSRingo/GeoServices/releases/latest/download/iRingo.Maps.sgmodule",
-        required: true,
-    },
     RemoteSource {
         label: "iRingo.WeatherKit",
         url: "https://github.com/NSRingo/WeatherKit/releases/latest/download/iRingo.WeatherKit.sgmodule",
@@ -63,6 +74,19 @@ const APPLE: &[RemoteSource] = &[
     RemoteSource {
         label: "iRingo.TV",
         url: "https://github.com/NSRingo/TV/releases/latest/download/iRingo.TV.sgmodule",
+        required: true,
+    },
+];
+
+const APPLE_SHADOWROCKET: &[RemoteSource] = &[
+    RemoteSource {
+        label: "iRingo.TV (Shadowrocket)",
+        url: apple_shadowrocket::TV_SOURCE,
+        required: true,
+    },
+    RemoteSource {
+        label: "iRingo.WeatherKit Rewrite (Shadowrocket)",
+        url: apple_shadowrocket::WEATHER_SOURCE,
         required: true,
     },
 ];
@@ -95,6 +119,15 @@ const BILIBILI: &[RemoteSource] = &[
         required: false,
     },
 ];
+
+const YOUTUBE: RemoteSource = RemoteSource {
+    label: "YouTube.Enhance",
+    url: "https://raw.githubusercontent.com/Maasea/sgmodule/master/YouTube.Enhance.sgmodule",
+    required: true,
+};
+const VIDEO_OUTPUT: &str = "modules/surge/amplify_nexus/📺 BiliBili + YouTube 增强合集.sgmodule";
+const BILIBILI_BUILD_SOURCE: &str = "rulesets/Sources/LocalModules/BiliBili.Functional.sgmodule";
+const YOUTUBE_BUILD_SOURCE: &str = "modules/source/local/YouTube.ADBlock.sgmodule";
 
 const WEIBO: &[RemoteSource] = &[
     RemoteSource {
@@ -342,20 +375,27 @@ struct MergeJob<'a> {
 }
 
 fn merge(root: &Path, downloader: &Downloader, job: MergeJob<'_>) -> Result<(), String> {
+    let mut sources = fetch_sources(downloader, job.specs)?;
+    if let Some(custom_sources) = job.custom_sources {
+        sources.extend(fetch_custom_sources(downloader, custom_sources)?);
+    }
+    publish_merge_job(root, job, sources)
+}
+
+fn publish_merge_job(
+    root: &Path,
+    job: MergeJob<'_>,
+    sources: Vec<SourceInput>,
+) -> Result<(), String> {
     let MergeJob {
         op,
         output,
         header,
-        specs,
-        custom_sources,
         replacements,
         youtube_adblock_output,
         postprocess,
+        ..
     } = job;
-    let mut sources = fetch_sources(downloader, specs)?;
-    if let Some(custom_sources) = custom_sources {
-        sources.extend(fetch_custom_sources(downloader, custom_sources)?);
-    }
     let request = MergeBundleRequest {
         op: op.to_string(),
         output_path: root.join(output).to_string_lossy().to_string(),
@@ -388,20 +428,7 @@ fn publish_bundle(
         .youtube_adblock_output
         .as_ref()
         .map(std::path::PathBuf::from);
-    let cache = root.join(".cache");
-    fs::create_dir_all(&cache)
-        .map_err(|error| format!("cannot create functional cache: {error}"))?;
-    let timestamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|error| format!("cannot name functional staging directory: {error}"))?
-        .as_nanos();
-    let staging = cache.join(format!(
-        "functional-bundle-{}-{timestamp}",
-        std::process::id()
-    ));
-    fs::create_dir(&staging)
-        .map_err(|error| format!("cannot create functional staging: {error}"))?;
-    let result = (|| {
+    with_bundle_staging(root, |staging| {
         let staged_output = staging.join("bundle.sgmodule");
         if request.op == "promax_source_merge" && target.exists() {
             fs::copy(&target, &staged_output)
@@ -415,8 +442,7 @@ fn publish_bundle(
         if !process_merge_bundle(&request) {
             return Err(format!("merge failed for {}", target.display()));
         }
-        let content = fs::read_to_string(&staged_output)
-            .map_err(|error| format!("cannot read staged bundle: {error}"))?;
+        let content = read_staged_bundle(&staged_output)?;
         let content = match postprocess {
             Some(transform) => transform(&content)?,
             None => content,
@@ -429,14 +455,37 @@ fn publish_bundle(
         if let Some(target) = adblock_target {
             artifacts.push(GeneratedArtifact {
                 target,
-                content: fs::read_to_string(&staged_adblock).map_err(|error| {
-                    format!("cannot read staged YouTube adblock source: {error}")
-                })?,
+                content: read_staged_bundle(&staged_adblock)?,
                 kind: ArtifactKind::Surge,
             });
         }
         publish_generated_artifacts(root, &artifacts)
-    })();
+    })
+}
+
+fn read_staged_bundle(path: &Path) -> Result<String, String> {
+    fs::read_to_string(path)
+        .map_err(|error| format!("cannot read staged bundle {}: {error}", path.display()))
+}
+
+fn with_bundle_staging(
+    root: &Path,
+    build: impl FnOnce(&Path) -> Result<(), String>,
+) -> Result<(), String> {
+    let cache = root.join(".cache");
+    fs::create_dir_all(&cache)
+        .map_err(|error| format!("cannot create functional cache: {error}"))?;
+    let timestamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|error| format!("cannot name functional staging directory: {error}"))?
+        .as_nanos();
+    let staging = cache.join(format!(
+        "functional-bundle-{}-{timestamp}",
+        std::process::id()
+    ));
+    fs::create_dir(&staging)
+        .map_err(|error| format!("cannot create functional staging: {error}"))?;
+    let result = build(&staging);
     if let Err(error) = fs::remove_dir_all(&staging) {
         eprintln!(
             "[WARN] cannot clean functional staging {}: {error}",
@@ -523,88 +572,6 @@ fn push_output_line(output: &mut String, first_line: &mut bool, line: &str) {
     *first_line = false;
 }
 
-const APPLE_FUNCTIONAL_MITM_HOSTS: &[&str] = &[
-    "play-cdn.itunes.apple.com",
-    "play-edge-cdn.itunes.apple.com",
-    "configuration.ls.apple.com",
-    "gspe35-ssl.ls.apple.com",
-    "gspe35-ssl.ls.apple.cn",
-    "weatherkit.apple.com",
-    "news-edge.apple.com",
-    "news-todayconfig-edge.apple.com",
-    "news-events.apple.com",
-    "news-sports-events.apple.com",
-    "news-client-search.apple.com",
-    "uts-api.itunes.apple.com",
-    "umc-tempo-api.apple.com",
-];
-
-fn harden_apple_content(content: &str) -> Result<String, String> {
-    let exclusions = crate::promax::safety::apple_mitm_exclusions();
-    let hostname_count = exclusions
-        .len()
-        .saturating_add(APPLE_FUNCTIONAL_MITM_HOSTS.len());
-    let hostname_bytes = exclusions
-        .iter()
-        .map(String::len)
-        .chain(APPLE_FUNCTIONAL_MITM_HOSTS.iter().map(|host| host.len()))
-        .fold("hostname = %INSERT% ".len(), usize::saturating_add)
-        .saturating_add(hostname_count.saturating_sub(1).saturating_mul(2));
-    let mut output = String::with_capacity(content.len().saturating_add(hostname_bytes));
-    let mut first_line = true;
-    let mut in_rule = false;
-    let mut replaced_hostname = false;
-    for line in content.lines() {
-        let trimmed = line.trim();
-        if trimmed.starts_with('[') && trimmed.ends_with(']') {
-            in_rule = trimmed.eq_ignore_ascii_case("[Rule]");
-            if in_rule {
-                continue;
-            }
-        }
-        if in_rule {
-            continue;
-        }
-        if trimmed.starts_with("hostname =") {
-            if !replaced_hostname {
-                if !first_line {
-                    output.push('\n');
-                }
-                output.push_str("hostname = %INSERT% ");
-                let mut first_host = true;
-                for host in exclusions
-                    .iter()
-                    .map(String::as_str)
-                    .chain(APPLE_FUNCTIONAL_MITM_HOSTS.iter().copied())
-                {
-                    if !first_host {
-                        output.push_str(", ");
-                    }
-                    output.push_str(host);
-                    first_host = false;
-                }
-                first_line = false;
-                replaced_hostname = true;
-            }
-        } else {
-            if line.contains("isWorkaroundSSLPinning:true") {
-                let line = line.replace(
-                    "isWorkaroundSSLPinning:true",
-                    "isWorkaroundSSLPinning:false",
-                );
-                push_output_line(&mut output, &mut first_line, &line);
-            } else {
-                push_output_line(&mut output, &mut first_line, line);
-            }
-        }
-    }
-    if !replaced_hostname {
-        return Err("Apple bundle has no MITM hostname entry".to_string());
-    }
-    output.push('\n');
-    Ok(output)
-}
-
 fn harden_youtube_content(content: &str) -> Result<String, String> {
     let mut in_script = false;
     let mut in_mitm = false;
@@ -645,33 +612,178 @@ fn harden_youtube_content(content: &str) -> Result<String, String> {
     Ok(output)
 }
 
-const DEVTOOLS_OUTPUT: &str = "modules/surge/amplify_nexus/🧰 Script Hub 配套工具合集.sgmodule";
-const DEVTOOLS_CUSTOM_MARKER: &str = "#!script-hub-custom-sources=merged";
+fn scope_biliverse_enhanced_storage(content: &str) -> String {
+    content
+        .lines()
+        .map(|line| {
+            let directive = line
+                .strip_prefix("#!")
+                .and_then(|line| line.split_once('='))
+                .map(|(key, value)| (key.trim(), value.trim()));
+            if let Some(("arguments", args)) = directive {
+                let args = crate::smart_cleanup::split_script_parameters(args)
+                    .into_iter()
+                    .map(|arg| {
+                        let arg = arg.trim();
+                        match arg.split_once(':') {
+                            Some(("Storage", value)) => format!("Enhanced.Storage:{value}"),
+                            _ if arg == "Storage" => "Enhanced.Storage".to_string(),
+                            _ => arg.to_string(),
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join(",");
+                format!("#!arguments={args}")
+            } else if matches!(directive, Some(("arguments-desc", _))) {
+                line.replace("\\nStorage:", "\\nEnhanced.Storage:")
+            } else {
+                line.replace("{{{Storage}}}", "{{{Enhanced.Storage}}}")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
 
-fn custom_devtools_request(
+fn publish_video_sources(
     root: &Path,
+    mut bilibili: Vec<SourceInput>,
+    youtube: SourceInput,
+) -> Result<(), String> {
+    for source in &mut bilibili {
+        if source.label == "Enhanced" {
+            source.content = scope_biliverse_enhanced_storage(&source.content);
+        }
+        source.content = crate::url_rewriter::normalize_force_http_engine_hosts(&source.content);
+    }
+    with_bundle_staging(root, |staging| {
+        let bili_path = staging.join("bilibili.sgmodule");
+        let youtube_path = staging.join("youtube.sgmodule");
+        let ads_path = staging.join("youtube-ads.sgmodule");
+        let combined_path = staging.join("video.sgmodule");
+        let mut feature = MergeBundleRequest {
+            op: "upstream_merge".into(),
+            output_path: bili_path.to_string_lossy().into_owned(),
+            header_meta: metadata(&[
+                ("name", "📺 BiliBili增强合集"),
+                (
+                    "desc",
+                    "合并 Biliverse 与 Maasea 官方源的增强、全球、重定向和广告辅助能力",
+                ),
+                ("author", "Biliverse, Maasea"),
+            ]),
+            sources: bilibili,
+            content_replacements: vec![[r#"ForceHost:"1""#.into(), r#"ForceHost:"2""#.into()]],
+            ..MergeBundleRequest::default()
+        };
+        if !process_merge_bundle(&feature) {
+            return Err("cannot build the BiliBili-only extraction input".into());
+        }
+        let youtube_url = youtube.url.clone();
+        let split = MergeBundleRequest {
+            op: "youtube_merge".into(),
+            output_path: youtube_path.to_string_lossy().into_owned(),
+            header_meta: metadata(&[("name", "YouTube.Enhance")]),
+            sources: vec![youtube],
+            youtube_adblock_output: Some(ads_path.to_string_lossy().into_owned()),
+            ..MergeBundleRequest::default()
+        };
+        if !process_merge_bundle(&split) {
+            return Err("cannot separate YouTube features from its PROMAX input".into());
+        }
+        feature.sources.push(SourceInput {
+            label: YOUTUBE.label.into(),
+            url: youtube_url,
+            content: harden_youtube_content(&read_staged_bundle(&youtube_path)?)?,
+        });
+        feature.output_path = combined_path.to_string_lossy().into_owned();
+        feature.header_meta = metadata(&[
+            ("name", "📺 BiliBili + YouTube 增强合集"),
+            (
+                "desc",
+                "BiliBili 与 YouTube 功能增强；YouTube 广告构建源独立维护",
+            ),
+            ("author", "Biliverse, Maasea"),
+            ("icon", "https://www.bilibili.com/favicon.ico"),
+            ("category", "『 🛠️ Amplify Nexus › 增幅枢纽 』"),
+            ("tag", "BiliBili, YouTube, 增强"),
+        ]);
+        if !process_merge_bundle(&feature) {
+            return Err("cannot build the combined video module".into());
+        }
+        let functional = |path: &Path| {
+            read_staged_bundle(path).map(|content| {
+                let content = crate::url_rewriter::normalize_cdn_urls(strip_rule_section(&content));
+                crate::mitm_manager::cleaned_mitm_content(&content).unwrap_or(content)
+            })
+        };
+        let combined = functional(&combined_path)?;
+        crate::merge_bundles::verify_video_defaults(&combined)?;
+        publish_generated_artifacts(
+            root,
+            &[
+                GeneratedArtifact {
+                    target: root.join(VIDEO_OUTPUT),
+                    content: combined,
+                    kind: ArtifactKind::Surge,
+                },
+                GeneratedArtifact {
+                    target: root.join(BILIBILI_BUILD_SOURCE),
+                    content: functional(&bili_path)?,
+                    kind: ArtifactKind::Surge,
+                },
+                GeneratedArtifact {
+                    target: root.join(YOUTUBE_BUILD_SOURCE),
+                    content: read_staged_bundle(&ads_path)?,
+                    kind: ArtifactKind::Surge,
+                },
+            ],
+        )
+    })
+}
+
+fn merge_video(root: &Path, downloader: &Downloader) -> Result<(), String> {
+    let bilibili = fetch_sources(downloader, BILIBILI)?;
+    let youtube = fetch_sources(downloader, &[YOUTUBE])?
+        .pop()
+        .ok_or_else(|| "YouTube feature source unavailable".to_string())?;
+    publish_video_sources(root, bilibili, youtube)
+}
+
+const DEVTOOLS_OUTPUT: &str = "modules/surge/amplify_nexus/🧰 Script Hub 配套工具合集.sgmodule";
+fn publish_devtools_sources(
+    root: &Path,
+    panel_sources: Vec<SourceInput>,
     custom_sources: Vec<SourceInput>,
-) -> Result<MergeBundleRequest, String> {
+) -> Result<(), String> {
     const BASE: &str = include_str!("../../assets/DevTools.Base.sgmodule");
-    let body_start = BASE
-        .find("\n[General]")
-        .ok_or_else(|| "curated DevTools base is missing [General]".to_string())?
-        + 1;
+    let has_custom_sources = !custom_sources.is_empty();
     let mut sources = vec![SourceInput {
         label: "Script Hub curated base".to_string(),
         url: "local:crates/processor/assets/DevTools.Base.sgmodule".to_string(),
-        content: BASE[body_start..].to_string(),
+        content: BASE.to_string(),
     }];
+    sources.extend(panel_sources);
     sources.extend(custom_sources);
     let mut header_meta = crate::merge_bundles::module_metadata_pub(BASE);
     header_meta.remove("date");
-    if sources.len() > 1 {
+    header_meta.extend(metadata(&[
+        (
+            "desc",
+            "Script Hub 转换 · BoxJs · Sub-Store(β) · 节假日、网络与订阅流量面板",
+        ),
+        (
+            "author",
+            "@小白脸 @xream @keywos @ckyb, ChavyLeung, sub-store-org, Rabbit-Spec, Coldvvater",
+        ),
+        ("tag", "ScriptHub, BoxJs, Sub-Store, 面板, 工具"),
+    ]));
+    if has_custom_sources {
         header_meta.insert(
             "script-hub-custom-sources".to_string(),
             "merged".to_string(),
         );
     }
-    Ok(MergeBundleRequest {
+    let request = MergeBundleRequest {
         op: "devtools_merge".to_string(),
         output_path: root.join(DEVTOOLS_OUTPUT).to_string_lossy().to_string(),
         header_meta,
@@ -685,44 +797,87 @@ fn custom_devtools_request(
         script_raw_prefix: None,
         scripts_dir: None,
         script_hub_local: None,
-    })
-}
-
-fn publish_custom_devtools_sources(
-    root: &Path,
-    custom_sources: Vec<SourceInput>,
-) -> Result<(), String> {
-    let request = custom_devtools_request(root, custom_sources)?;
+    };
     // Functional modules must not take over routing policies from the user's
     // rulesets, including when an added upstream source contains [Rule].
     publish_bundle(
         root,
         request,
-        Some(|content| Ok(strip_rule_section(content))),
+        Some(|content| {
+            crate::merge_bundles::verify_tool_defaults(content)?;
+            Ok(crate::url_rewriter::normalize_cdn_urls(strip_rule_section(
+                content,
+            )))
+        }),
     )
 }
 
-fn merge_custom_devtools(
+fn merge_devtools(
     root: &Path,
     downloader: &Downloader,
     custom_sources: &[CustomSource],
 ) -> Result<(), String> {
-    let custom_sources = fetch_custom_sources(downloader, custom_sources)?;
-    publish_custom_devtools_sources(root, custom_sources)
+    publish_devtools_sources(
+        root,
+        fetch_sources(downloader, UTILITIES)?,
+        fetch_custom_sources(downloader, custom_sources)?,
+    )
 }
 
-fn devtools_output_has_custom_marker(root: &Path) -> Result<bool, String> {
-    match fs::read_to_string(root.join(DEVTOOLS_OUTPUT)) {
-        Ok(content) => Ok(content.lines().any(|line| line == DEVTOOLS_CUSTOM_MARKER)),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
-        Err(error) => Err(format!("cannot inspect current DevTools bundle: {error}")),
+fn publish_apple_surge(root: &Path, mut sources: Vec<SourceInput>) -> Result<(), String> {
+    // The shared merge validates its intermediate output before Apple-specific hardening.
+    for source in &mut sources {
+        source.content = strip_rule_section(&source.content).replace(
+            "isWorkaroundSSLPinning:true",
+            "isWorkaroundSSLPinning:false",
+        );
     }
+    publish_merge_job(
+        root,
+        MergeJob {
+            op: "upstream_merge",
+            output: APPLE_OUTPUT,
+            header: APPLE_HEADER,
+            specs: APPLE,
+            custom_sources: None,
+            replacements: &[],
+            youtube_adblock_output: None,
+            postprocess: Some(harden_apple_content),
+        },
+        sources,
+    )
+}
+
+fn publish_apple_shadowrocket(root: &Path, sources: &[SourceInput]) -> Result<(), String> {
+    let [tv, weather] = sources else {
+        return Err("missing official Shadowrocket Apple sources".into());
+    };
+    publish_generated_artifacts(
+        root,
+        &[
+            GeneratedArtifact {
+                target: root.join(apple_shadowrocket::TV_OUTPUT),
+                content: apple_shadowrocket::render_tv(&tv.content)?,
+                kind: ArtifactKind::Shadowrocket,
+            },
+            GeneratedArtifact {
+                target: root.join(apple_shadowrocket::WEATHER_OUTPUT),
+                content: apple_shadowrocket::render_weather(&weather.content)?,
+                kind: ArtifactKind::Shadowrocket,
+            },
+        ],
+    )
 }
 
 pub fn run_functional_updates(root: &Path) -> Vec<String> {
     let downloader = downloader();
     sync_local_sources(root, &downloader);
     let mut failures = Vec::new();
+    run_step(
+        "Helper local DNS sources",
+        super::helper_hosts::refresh(root),
+        &mut failures,
+    );
     let configured_sources = custom_sources::load(root);
     let (custom_wool, custom_weibo, custom_devtools, custom_source_error) = match configured_sources
     {
@@ -748,40 +903,13 @@ pub fn run_functional_updates(root: &Path) -> Vec<String> {
 
     run_step(
         "Apple",
-        merge(
-            root,
-            &downloader,
-            MergeJob {
-                op: "upstream_merge",
-                output: "modules/surge/amplify_nexus/🍎 Apple服务增强合集.sgmodule",
-                header: &[
-                    ("name", "🍎 Apple服务增强合集"),
-                    (
-                        "desc",
-                        "整合 Apple 生态增强：Maps · WeatherKit · News · TV；路由由外部 Apple 规则集与用户策略决定，关键服务排除 MITM",
-                    ),
-                    ("author", "VirgilClyne[https://github.com/VirgilClyne]"),
-                    ("homepage", "https://NSRingo.github.io"),
-                    (
-                        "icon",
-                        "https://developer.apple.com/assets/elements/icons/sf-symbols/sf-symbols-128x128.png",
-                    ),
-                    ("category", "『 🛠️ Amplify Nexus › 增幅枢纽 』"),
-                ],
-                specs: APPLE,
-                custom_sources: None,
-                replacements: &[
-                    ("Proxy:🇺🇸美国", "Proxy:\"🍎 Apple 🍏\""),
-                    (",🇺🇸美国", ",{{{Proxy}}}"),
-                    (
-                        "isWorkaroundSSLPinning:true",
-                        "isWorkaroundSSLPinning:false",
-                    ),
-                ],
-                youtube_adblock_output: None,
-                postprocess: Some(harden_apple_content),
-            },
-        ),
+        fetch_sources(&downloader, APPLE).and_then(|sources| publish_apple_surge(root, sources)),
+        &mut failures,
+    );
+    run_step(
+        "Apple for Shadowrocket",
+        fetch_sources(&downloader, APPLE_SHADOWROCKET)
+            .and_then(|sources| publish_apple_shadowrocket(root, &sources)),
         &mut failures,
     );
     run_step(
@@ -813,62 +941,8 @@ pub fn run_functional_updates(root: &Path) -> Vec<String> {
         &mut failures,
     );
     run_step(
-        "BiliBili",
-        merge(
-            root,
-            &downloader,
-            MergeJob {
-                op: "upstream_merge",
-                output: "modules/surge/amplify_nexus/📺 BiliBili增强合集.sgmodule",
-                header: &[
-                    ("name", "📺 BiliBili增强合集"),
-                    (
-                        "desc",
-                        "合并 Biliverse 与 Maasea 官方源的增强、全球、重定向和广告辅助能力",
-                    ),
-                    ("author", "Biliverse, Maasea"),
-                    ("icon", "https://www.bilibili.com/favicon.ico"),
-                    ("category", "『 🛠️ Amplify Nexus › 增幅枢纽 』"),
-                    ("tag", "BiliBili, 增强"),
-                ],
-                specs: BILIBILI,
-                custom_sources: None,
-                replacements: &[("ForceHost:\"1\"", "ForceHost:\"2\"")],
-                youtube_adblock_output: None,
-                postprocess: Some(|content| Ok(strip_rule_section(content))),
-            },
-        ),
-        &mut failures,
-    );
-    run_step(
-        "YouTube",
-        merge(
-            root,
-            &downloader,
-            MergeJob {
-                op: "youtube_merge",
-                output: "modules/surge/amplify_nexus/📺 YouTube增强合集.sgmodule",
-                header: &[
-                    ("name", "📺 YouTube增强合集"),
-                    ("desc", "YouTube 功能增强；广告行由 Rust 拆分后并入 PROMAX"),
-                    ("author", "Maasea"),
-                    (
-                        "icon",
-                        "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/YouTube.png",
-                    ),
-                    ("category", "『 🛠️ Amplify Nexus › 增幅枢纽 』"),
-                ],
-                specs: &[RemoteSource {
-                    label: "YouTube.Enhance",
-                    url: "https://raw.githubusercontent.com/Maasea/sgmodule/master/YouTube.Enhance.sgmodule",
-                    required: true,
-                }],
-                custom_sources: None,
-                replacements: &[],
-                youtube_adblock_output: Some("modules/source/local/YouTube.ADBlock.sgmodule"),
-                postprocess: Some(harden_youtube_content),
-            },
-        ),
+        "BiliBili + YouTube",
+        merge_video(root, &downloader),
         &mut failures,
     );
     run_step(
@@ -896,25 +970,13 @@ pub fn run_functional_updates(root: &Path) -> Vec<String> {
         }),
         &mut failures,
     );
-    let devtools_has_custom_marker = devtools_output_has_custom_marker(root);
-    if custom_source_error.is_some() {
-        failures.push("DevTools custom sources".to_string());
-    } else {
-        match devtools_has_custom_marker {
-            Ok(has_custom_marker) if !custom_devtools.is_empty() || has_custom_marker => {
-                run_step(
-                    "DevTools custom sources",
-                    merge_custom_devtools(root, &downloader, &custom_devtools),
-                    &mut failures,
-                );
-            }
-            Ok(_) => {}
-            Err(error) => {
-                eprintln!("[WARN] cannot inspect DevTools custom output: {error}");
-                failures.push("DevTools custom sources".to_string());
-            }
-        }
-    }
+    run_step(
+        "Script Hub utilities and panels",
+        require_valid_custom_sources(&custom_source_error, || {
+            merge_devtools(root, &downloader, &custom_devtools)
+        }),
+        &mut failures,
+    );
     run_step(
         "Wool PROMAX source",
         require_valid_custom_sources(&custom_source_error, || {
@@ -940,35 +1002,6 @@ pub fn run_functional_updates(root: &Path) -> Vec<String> {
         }),
         &mut failures,
     );
-    run_step(
-        "Panel utilities",
-        merge(
-            root,
-            &downloader,
-            MergeJob {
-                op: "upstream_merge",
-                output: "modules/surge/amplify_nexus/📊 面板工具合集.sgmodule",
-                header: &[
-                    ("name", "📊 面板工具合集"),
-                    ("desc", "节假日、网络信息与订阅流量面板"),
-                    ("author", "Rabbit-Spec, xream, Coldvvater"),
-                    (
-                        "icon",
-                        "https://cdn.jsdelivr.net/gh/Orz-3/mini@master/Color/Auto.png",
-                    ),
-                    ("category", "『 🛠️ Amplify Nexus › 增幅枢纽 』"),
-                    ("tag", "面板, 工具"),
-                ],
-                specs: UTILITIES,
-                custom_sources: None,
-                replacements: &[],
-                youtube_adblock_output: None,
-                postprocess: None,
-            },
-        ),
-        &mut failures,
-    );
-
     failures
 }
 
@@ -991,6 +1024,13 @@ pub fn sync_shadowrocket_variants(root: &Path) -> Result<usize, String> {
             .path()
             .strip_prefix(&source)
             .map_err(|error| error.to_string())?;
+        if relative == Path::new("amplify_nexus/🍎 Apple服务增强合集.sgmodule")
+            || relative.parent() == Some(Path::new("head_expanse"))
+                && relative.file_name().and_then(|file| file.to_str())
+                    == Some(super::firewall_sync::ALIDNS_SURGE_FILE)
+        {
+            continue;
+        }
         let mut target = root.join("modules/shadowrocket").join(relative);
         target.set_extension("module");
         let content = std::fs::read_to_string(entry.path())
@@ -1027,10 +1067,73 @@ pub fn sync_shadowrocket_variants(root: &Path) -> Result<usize, String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn published_video_and_tools_still_use_the_configured_defaults() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let video = std::fs::read_to_string(root.join(super::VIDEO_OUTPUT)).unwrap();
+        let tools = std::fs::read_to_string(root.join(super::DEVTOOLS_OUTPUT)).unwrap();
+        crate::merge_bundles::verify_video_defaults(&video).unwrap();
+        crate::merge_bundles::verify_tool_defaults(&tools).unwrap();
+        let duplicated = tools.replace(
+            "sync:\"# Sub-Store Sync\"",
+            "sync:\"# Sub-Store Sync\",sync:\"# Sub-Store Sync\"",
+        );
+        assert!(crate::merge_bundles::verify_tool_defaults(&duplicated).is_err());
+        let renamed = video.replace("屏蔽Shorts按钮", "上游改名");
+        assert!(crate::merge_bundles::verify_video_defaults(&renamed).is_err());
+    }
+
+    #[test]
+    fn video_bundle_keeps_media_features_separate_from_adblock_inputs() {
+        let root = temporary_root("video-bundle");
+        let source = |label: &str, content: &str| SourceInput {
+            label: label.into(),
+            url: "https://example.test/source.sgmodule".into(),
+            content: content.into(),
+        };
+        super::publish_video_sources(
+            &root,
+            vec![
+                source("Enhanced", concat!(
+                    "#!name=Enhanced\n#!arguments = Storage:\"PersistentStore\"\n",
+                    "[General]\nforce-http-engine-hosts = %APPEND% bili.example.test:80, *:8082\n",
+                    "[Rule]\nDOMAIN,bili.example.test,DIRECT\n",
+                    "[Script]\nBili = type=http-request,pattern=^https://bili.example.test/,script-path=https://example.test/bili.js,argument=Storage={{{Storage}}}\n",
+                        "[MITM]\nhostname = %APPEND% bili.example.test, accounts.google.com\n",
+                )),
+                source("Global", "#!name=Global\n#!arguments = Storage:\"Argument\"\n[MITM]\nhostname = %APPEND% global.example.test\n"),
+            ],
+            source("YouTube", concat!(
+                "#!name=YouTube\n#!arguments=Language:off,屏蔽上传按钮:true,屏蔽选段按钮:true,屏蔽Shorts按钮:true,字幕翻译语言:off\n",
+                "[Rule]\nDOMAIN,yt-ads.example.test,REJECT\n",
+                "[Script]\nYT = type=http-request,pattern=^https://youtubei.googleapis.com/,script-path=https://example.test/yt.js,argument=\"{{{屏蔽上传按钮}}},{{{屏蔽选段按钮}}},{{{屏蔽Shorts按钮}}}\"\n",
+                "YT Video = type=http-request,pattern=^https://.+\\.googlevideo\\.com/,script-path=https://example.test/video.js\n",
+                "[MITM]\nhostname = %APPEND% *.googlevideo.com, youtubei.googleapis.com\n",
+            )),
+        ).unwrap();
+        let combined = std::fs::read_to_string(root.join(super::VIDEO_OUTPUT)).unwrap();
+        let bili = std::fs::read_to_string(root.join(super::BILIBILI_BUILD_SOURCE)).unwrap();
+        let ads = std::fs::read_to_string(root.join(super::YOUTUBE_BUILD_SOURCE)).unwrap();
+        assert!(
+            combined.contains("bili.example.test") && combined.contains("youtubei.googleapis.com")
+        );
+        assert!(combined.contains("Enhanced.Storage:\"PersistentStore\",Storage:\"Argument\""));
+        assert!(combined.contains("argument=Storage={{{Enhanced.Storage}}}"));
+        assert!(combined.contains("屏蔽上传按钮:false,屏蔽选段按钮:false,屏蔽Shorts按钮:false"));
+        assert!(combined.contains("字幕翻译语言:\"zh-Hans\""));
+        assert!(combined.contains("force-http-engine-hosts = %APPEND% bili.example.test:80"));
+        assert!(!combined.contains("*:8082"));
+        assert!(!combined.contains("accounts.google.com"));
+        assert!(!combined.contains("[Rule]") && !combined.contains("googlevideo"));
+        assert!(!bili.contains("youtubei.googleapis.com"));
+        assert!(ads.contains("yt-ads.example.test") && ads.contains("*.googlevideo.com"));
+        assert!(!ads.contains("bili.example.test"));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
     use super::{
-        DEVTOOLS_CUSTOM_MARKER, RemoteSource, custom_sources_from_batch,
-        devtools_output_has_custom_marker, harden_apple_content, harden_youtube_content,
-        publish_bundle, publish_custom_devtools_sources, sources_from_batch, strip_rule_section,
+        RemoteSource, custom_sources_from_batch, harden_apple_content, harden_youtube_content,
+        publish_bundle, publish_devtools_sources, sources_from_batch, strip_rule_section,
         sync_shadowrocket_variants, valid_module,
     };
     use crate::merge_bundles::{MergeBundleRequest, SourceInput};
@@ -1060,6 +1163,37 @@ mod tests {
             "sources": [{"label": "fixture", "url": "https://example.test/source", "content": content}],
             "youtube_adblock_output": (op == "youtube_merge").then(|| root.join("adblock.sgmodule"))
         })).unwrap()
+    }
+
+    #[test]
+    fn apple_refresh_removes_upstream_routing_and_restores_native_weather_defaults() {
+        let root = temporary_root("apple-refresh");
+        let original =
+            include_str!("../../../../modules/surge/amplify_nexus/🍎 Apple服务增强合集.sgmodule");
+        let content = original
+            .replace(
+                "isWorkaroundSSLPinning:false",
+                "isWorkaroundSSLPinning:true",
+            )
+            .replace(
+                "Weather.Provider:\"WeatherKit\"",
+                "Weather.Provider:\"ColorfulClouds\"",
+            );
+        let content = format!("{content}\n[Rule]\nDOMAIN,account.apple.com,REJECT\n");
+        super::publish_apple_surge(
+            &root,
+            vec![crate::merge_bundles::SourceInput {
+                label: "fixture".into(),
+                url: "https://example.test/apple.sgmodule".into(),
+                content,
+            }],
+        )
+        .unwrap();
+        let refreshed = std::fs::read_to_string(root.join(super::APPLE_OUTPUT)).unwrap();
+        assert!(!refreshed.contains("[Rule]"));
+        assert!(refreshed.contains("Weather.Provider:\"WeatherKit\""));
+        assert!(refreshed.contains("isWorkaroundSSLPinning:false"));
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -1210,6 +1344,38 @@ mod tests {
     }
 
     #[test]
+    fn shadowrocket_sync_never_overwrites_native_publications() {
+        let root = temporary_root("shadowrocket-native-apple");
+        let surge = root.join(super::APPLE_OUTPUT);
+        let native = root.join(super::apple_shadowrocket::TV_OUTPUT);
+        for path in [&surge, &native] {
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        }
+        std::fs::write(surge, "#!name=Surge-only Apple News\n").unwrap();
+        std::fs::write(&native, "#!name=Native Apple TV\n").unwrap();
+        let surge_doh = root
+            .join("modules/surge/head_expanse")
+            .join(super::super::firewall_sync::ALIDNS_SURGE_FILE);
+        let native_doh =
+            root.join("modules/shadowrocket/head_expanse/🔐 AliDNS DoH (Opt-In).module");
+        for path in [&surge_doh, &native_doh] {
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        }
+        std::fs::write(surge_doh, "#!name=Surge-only DNS override\n").unwrap();
+        std::fs::write(&native_doh, "#!name=Native fallback DNS\n").unwrap();
+        assert_eq!(sync_shadowrocket_variants(&root).unwrap(), 0);
+        assert_eq!(
+            std::fs::read_to_string(native).unwrap(),
+            "#!name=Native Apple TV\n"
+        );
+        assert_eq!(
+            std::fs::read_to_string(native_doh).unwrap(),
+            "#!name=Native fallback DNS\n"
+        );
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn shadowrocket_sync_validates_converted_promax_with_target_rules() {
         let root = temporary_root("shadowrocket-sync-promax");
         let source_dir = root.join("modules/surge/head_expanse");
@@ -1349,18 +1515,6 @@ mod tests {
     }
 
     #[test]
-    fn apple_hardening_keeps_only_bounded_function_hosts() {
-        let input = "#!name=Apple\n#!arguments=isWorkaroundSSLPinning:true\n[Rule]\nDOMAIN,account.apple.com,DIRECT\n[Script]\nweather = type=http-response,pattern=^https://weatherkit\\.apple\\.com,script-path=https://example.test/a.js\n[MITM]\nhostname = %APPEND% *.apple.com, arbitrary.apple.com\n";
-        let hardened = harden_apple_content(input).unwrap();
-        assert!(!hardened.contains("[Rule]"));
-        assert!(!hardened.contains("isWorkaroundSSLPinning:true"));
-        assert!(hardened.contains("-account.apple.com"));
-        assert!(hardened.contains("weatherkit.apple.com"));
-        assert!(hardened.contains("uts-api.itunes.apple.com"));
-        assert!(!hardened.contains("arbitrary.apple.com"));
-    }
-
-    #[test]
     fn youtube_hardening_moves_googlevideo_work_out_of_feature_bundle() {
         let input = "#!name=YouTube\n[Script]\nyoutube = type=http-response,pattern=^https://youtubei\\.googleapis\\.com,script-path=https://example.test/a.js\ninit = type=http-request,pattern=^https://x\\.googlevideo\\.com/initplayback,script-path=https://example.test/b.js\n[MITM]\nhostname = %APPEND% *.googlevideo.com, youtubei.googleapis.com\n";
         let hardened = harden_youtube_content(input).unwrap();
@@ -1402,11 +1556,25 @@ mod tests {
     }
 
     #[test]
-    fn custom_devtools_marker_survives_finalize_and_empty_sources_restore_curated_base() {
+    fn tools_keep_panels_and_core_when_custom_sources_are_removed() {
         let root = temporary_root("devtools-custom-marker");
         let custom_rule = "^https://custom-devtools\\.example\\.test/ads - reject";
-        publish_custom_devtools_sources(
+        let panels = || {
+            vec![SourceInput {
+            label: "Fixture panel".to_string(),
+            url: "https://example.test/panel.sgmodule".to_string(),
+            content: concat!(
+                 "#!name=Fixture panel\n#!arguments=REFRESH:60,TITLE:\"One, two\",EVENT_SCRIPT_NAME:\"Active upstream event\"\n",
+                "[Panel]\nFixture = script-name=Fixture Panel,update-interval={{{REFRESH}}}\n",
+                     "[Script]\nFixture Panel = type=generic,script-path=https://raw.githubusercontent.com/example/repo/main/panel.js\n",
+                     "{{{EVENT_SCRIPT_NAME}}} = type=event,event-name=network-changed,script-path=https://example.test/panel.js\n",
+            )
+            .to_string(),
+        }]
+        };
+        publish_devtools_sources(
             &root,
+            panels(),
             vec![SourceInput {
                 label: "Fixture custom DevTools".to_string(),
                 url: "https://raw.githubusercontent.com/example/repo/main/custom.sgmodule"
@@ -1418,24 +1586,59 @@ mod tests {
         )
         .unwrap();
 
-        assert!(devtools_output_has_custom_marker(&root).unwrap());
         let output = root.join(super::DEVTOOLS_OUTPUT);
         let with_custom = std::fs::read_to_string(&output).unwrap();
         assert!(
             with_custom
                 .lines()
-                .any(|line| line == DEVTOOLS_CUSTOM_MARKER)
+                .any(|line| line == "#!script-hub-custom-sources=merged")
         );
         assert!(with_custom.contains(custom_rule));
         assert!(!with_custom.contains("[Rule]"));
         assert!(!with_custom.contains("DOMAIN,custom-devtools.example.test,DIRECT"));
 
-        publish_custom_devtools_sources(&root, Vec::new()).unwrap();
+        publish_devtools_sources(&root, panels(), Vec::new()).unwrap();
 
-        assert!(!devtools_output_has_custom_marker(&root).unwrap());
         let restored = std::fs::read_to_string(output).unwrap();
+        assert!(!restored.contains("#!script-hub-custom-sources="));
         assert!(restored.contains("Sub-Store Core"));
+        let metadata = crate::merge_bundles::module_metadata_pub(&restored);
+        assert!(metadata["arguments"].contains("ability:http-client-policy"));
+        assert!(metadata["arguments"].contains("sync:\"# Sub-Store Sync\""));
+        assert!(metadata["arguments"].contains("EVENT_SCRIPT_NAME:\"# 网络信息变化\""));
+        assert!(metadata["arguments"].contains("REFRESH:60"));
+        assert!(metadata["arguments"].contains("TITLE:\"One, two\""));
+        assert!(restored.contains("[Panel]\nFixture = script-name=Fixture Panel"));
+        assert!(restored.lines().any(|line| {
+            line.split_once('=').is_some_and(|(name, params)| {
+                name.trim() == "Fixture Panel" && params.trim().starts_with("type=generic,")
+            })
+        }));
         assert!(!restored.contains(custom_rule));
+        assert!(restored.contains("https://cdn.jsdelivr.net/gh/example/repo@main/panel.js"));
+        let dated = restored
+            .lines()
+            .map(|line| {
+                if line.starts_with("#!date=") {
+                    "#!date=2000-01-01 00:00:00"
+                } else {
+                    line
+                }
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+            + "\n";
+        let output = root.join(super::DEVTOOLS_OUTPUT);
+        std::fs::write(&output, &dated).unwrap();
+        publish_devtools_sources(&root, panels(), Vec::new()).unwrap();
+        assert_eq!(std::fs::read_to_string(&output).unwrap(), dated);
+        let mut changed_upstream = panels();
+        changed_upstream[0].content = changed_upstream[0]
+            .content
+            .replace("{{{EVENT_SCRIPT_NAME}}} =", "Always-on event =");
+        let error = publish_devtools_sources(&root, changed_upstream, Vec::new()).unwrap_err();
+        assert!(error.contains("EVENT_SCRIPT_NAME"));
+        assert_eq!(std::fs::read_to_string(output).unwrap(), dated);
         let _ = std::fs::remove_dir_all(root);
     }
 }

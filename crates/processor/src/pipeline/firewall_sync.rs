@@ -1,93 +1,90 @@
 use once_cell::sync::Lazy;
 use regex::Regex;
-use std::collections::{BTreeSet, HashSet};
+use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
-
-static PORT_PATTERN: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^(IN-PORT|DEST-PORT|SRC-PORT)(?:,|$)").unwrap());
 
 static VERSION_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"#!version=.*").unwrap());
 
 // Never turn normal Apple platform, LAN discovery, AirPlay, printing, or Xcode
 // traffic into a generic malware signal.
-const PROTECTED_SERVICE_PORTS: &[&str] = &[
-    "3283", "4659", "5223", "5353", "548", "5900", "6000", "7000", "9100", "9418",
-];
+const PROTECTED_SERVICE_PORTS: &[u16] =
+    &[3283, 4659, 5223, 5353, 548, 5900, 6000, 7000, 9100, 9418];
 
 fn is_protected_service_port(rule: &str) -> bool {
     let mut fields = rule.split(',').map(str::trim);
-    matches!(fields.next(), Some("DEST-PORT" | "SRC-PORT"))
-        && fields
-            .next()
-            .is_some_and(|port| PROTECTED_SERVICE_PORTS.contains(&port))
+    if !matches!(fields.next(), Some("DEST-PORT" | "SRC-PORT" | "IN-PORT")) {
+        return false;
+    }
+    let Some(port) = fields.next() else {
+        return false;
+    };
+    let (start, end) = port.split_once('-').unwrap_or((port, port));
+    match (start.parse::<u16>(), end.parse::<u16>()) {
+        (Ok(start), Ok(end)) => PROTECTED_SERVICE_PORTS
+            .iter()
+            .any(|port| (start..=end).contains(port)),
+        _ => false,
+    }
 }
 
-pub fn sync_ports(ports_source: &str, firewall_modules: &[&str], execute: bool, version_str: &str) {
-    println!("--- Firewall Port Sync (English Script Interface) ---");
-
-    let source_path = Path::new(ports_source);
-    if !source_path.exists() {
-        println!(
-            "\x1b[0;33m[WARN]\x1b[0m Port rules source not found: {}",
-            ports_source
-        );
-        return;
-    }
-
-    let source_content = match fs::read_to_string(source_path) {
-        Ok(c) => c,
-        Err(e) => {
-            println!(
-                "\x1b[0;31m[ERROR]\x1b[0m Failed to read ports source: {:?}",
-                e
-            );
-            return;
-        }
-    };
-
+pub fn read_port_rules(path: &Path) -> Result<Vec<String>, String> {
+    let source_content = fs::read_to_string(path)
+        .map_err(|error| format!("cannot read port rules {}: {error}", path.display()))?;
     let mut port_rules = Vec::new();
-    let mut invalid_rules = Vec::new();
 
-    for line in source_content.lines() {
-        let trimmed = line.trim();
+    for (index, line) in source_content.lines().enumerate() {
+        let cleaned = crate::strip_inline_comment(line);
+        let trimmed = cleaned.trim();
         if trimmed.is_empty() || trimmed.starts_with('#') {
             continue;
         }
-        if PORT_PATTERN.is_match(trimmed) {
-            if trimmed.split(',').nth(2).is_none() {
-                invalid_rules.push(trimmed.to_string());
-                println!(
-                    "\x1b[0;33m[WARN]\x1b[0m   Invalid rule (missing action): {}",
-                    trimmed
-                );
-            } else if is_protected_service_port(trimmed) {
-                println!(
-                    "\x1b[0;34m[INFO]\x1b[0m   Protected service port omitted: {}",
-                    trimmed
-                );
-            } else {
-                port_rules.push(trimmed.to_string());
-            }
+        let rule = crate::promax::rule::SurgeRule::parse(trimmed)
+            .map_err(|error| format!("invalid port rule at line {}: {error}", index + 1))?;
+        if !matches!(
+            rule.kind,
+            crate::promax::rule::RuleKind::DestPort
+                | crate::promax::rule::RuleKind::SrcPort
+                | crate::promax::rule::RuleKind::InPort
+        ) || !matches!(
+            rule.policy.as_deref(),
+            Some("REJECT" | "REJECT-DROP" | "REJECT-NO-DROP")
+        ) || !rule.options.is_empty()
+            || rule
+                .payload
+                .split('-')
+                .any(|port| port.parse::<u16>() == Ok(0))
+        {
+            return Err(format!(
+                "invalid port rule at line {}: {trimmed}",
+                index + 1
+            ));
+        }
+        let rendered = rule.render_module("REJECT");
+        if is_protected_service_port(&rendered) {
+            println!("\x1b[0;34m[INFO]\x1b[0m   Protected service port omitted: {rendered}");
+        } else {
+            port_rules.push(rendered);
         }
     }
     port_rules.sort();
     port_rules.dedup();
 
-    if !invalid_rules.is_empty() {
-        println!(
-            "\x1b[0;33m[WARN]\x1b[0m Skipping {} invalid rules (missing action)",
-            invalid_rules.len()
-        );
-        for rule in &invalid_rules {
-            println!("\x1b[0;33m[WARN]\x1b[0m   - {}", rule);
-        }
-    }
-
     if port_rules.is_empty() {
-        println!("\x1b[0;33m[WARN]\x1b[0m No port rules found in source.");
-        return;
+        return Err(format!("no port rules found in {}", path.display()));
     }
+    Ok(port_rules)
+}
+
+pub fn sync_ports(ports_source: &str, firewall_modules: &[&str], execute: bool, version_str: &str) {
+    println!("--- Firewall Port Sync (English Script Interface) ---");
+    let port_rules = match read_port_rules(Path::new(ports_source)) {
+        Ok(rules) => rules,
+        Err(error) => {
+            println!("\x1b[0;31m[ERROR]\x1b[0m {error}");
+            return;
+        }
+    };
 
     println!(
         "\x1b[0;34m[INFO]\x1b[0m Extracted {} valid rules from source.",
@@ -223,133 +220,134 @@ pub fn sync_ports(ports_source: &str, firewall_modules: &[&str], execute: bool, 
     }
 }
 
-const SYSTEM_DNS_HOSTS: &[&str] = &[
+// Only local namespaces and exact vendor-documented LAN management names.
+// Never derive system-DNS exceptions from public service routing lists.
+const LOCAL_SYSTEM_DNS_HOSTS: &[&str] = &[
     "localhost",
     "*.localhost",
+    "local",
     "*.local",
     "*.lan",
+    "lan",
+    "home.arpa",
     "*.home.arpa",
+    "localdomain",
     "*.localdomain",
+    "internal",
+    "*.internal",
+    "*.127.in-addr.arpa",
+    "*.d.f.ip6.arpa",
+    "*.8.e.f.ip6.arpa",
+    "*.9.e.f.ip6.arpa",
+    "*.a.e.f.ip6.arpa",
+    "*.b.e.f.ip6.arpa",
     "router.asus.com",
+    "router.synology.com",
+    "www.asusrouter.com",
+    "expertwifi.net",
+    "my.keenetic.net",
+    "routerlogin.com",
     "routerlogin.net",
+    "www.routerlogin.com",
+    "www.routerlogin.net",
     "orbilogin.com",
+    "orbilogin.net",
+    "www.orbilogin.com",
+    "www.orbilogin.net",
+    "aplogin.com",
+    "aplogin.net",
     "miwifi.com",
     "www.miwifi.com",
     "tplogin.cn",
-    "tplinklogin.net",
     "tplinkwifi.net",
+    "tplinkap.net",
+    "tplinkdeco.net",
+    "tplinkmifi.net",
+    "tplinkmodem.net",
+    "tplinkplc.net",
+    "tplinkrepeater.net",
+    "fritz.box",
     "melogin.cn",
     "falogin.cn",
     "tendawifi.com",
 ];
 
-fn covered_by_wildcard_parent(host: &str, hosts: &BTreeSet<String>) -> bool {
-    let mut candidate = host.strip_prefix("*.").unwrap_or(host);
-    while let Some((_, parent)) = candidate.split_once('.') {
-        if hosts.contains(&format!("*.{parent}")) {
-            return true;
-        }
-        candidate = parent;
-    }
-    false
-}
+const ALIDNS_DOH_HOST: &str = "dns.alidns.com";
+// Bootstrap addresses only, not additional DNS servers. https://alidns.com/
+const ALIDNS_DOH_BOOTSTRAP: &str = "223.5.5.5, 223.6.6.6, 2400:3200::1, 2400:3200:baba::1";
+const ENCRYPTED_DNS_MITM_EXCLUSIONS: &[&str] = &[
+    ALIDNS_DOH_HOST,
+    "cloudflare-dns.com",
+    "dns.google",
+    "dns.quad9.net",
+    // Old Helper profiles may still select these endpoints; exempt them without adding resolvers.
+    "adblock.dns.mullvad.net",
+    "dns.digitale-gesellschaft.ch",
+    "doh.applied-privacy.net",
+    "doh.ffmuc.net",
+    "doh.libredns.gr",
+    "freedns.controld.com",
+];
 
-fn prune_redundant_system_hosts(hosts: &mut BTreeSet<String>) {
-    let redundant: Vec<String> = hosts
+const HELPER_OUTPUTS: &[(&str, &str, bool)] = &[
+    ("surge/head_expanse", "🌟 AdBlock Helper .sgmodule", false),
+    (
+        "shadowrocket/head_expanse",
+        "🌟 AdBlock Helper .module",
+        true,
+    ),
+];
+
+pub(super) const ALIDNS_SURGE_FILE: &str = "🔐 AliDNS DoH (Opt-In).sgmodule";
+const ALIDNS_OUTPUTS: &[(&str, &str, bool)] = &[
+    ("surge/head_expanse", ALIDNS_SURGE_FILE, false),
+    (
+        "shadowrocket/head_expanse",
+        "🔐 AliDNS DoH (Opt-In).module",
+        true,
+    ),
+];
+
+fn helper_sections(shadowrocket: bool, upstream_hosts: &[String]) -> (Vec<String>, Vec<String>) {
+    let mut hosts: Vec<String> = LOCAL_SYSTEM_DNS_HOSTS
         .iter()
-        .filter(|host| covered_by_wildcard_parent(host, hosts))
-        .cloned()
-        .collect();
-    for host in redundant {
-        hosts.remove(&host);
-    }
-}
-
-fn helper_sections(root: &Path) -> Result<(Vec<String>, Vec<String>), String> {
-    let apple_path = root.join("rulesets/RULE-SET/Apple.list");
-    let content = fs::read_to_string(&apple_path)
-        .map_err(|error| format!("failed to read {}: {error}", apple_path.display()))?;
-    let mut system_hosts = BTreeSet::new();
-    for line in content.lines().map(str::trim) {
-        if line.is_empty() || line.starts_with('#') {
-            continue;
-        }
-        let rule = crate::promax::rule::SurgeRule::parse(line)
-            .map_err(|error| format!("invalid Apple rule {line:?}: {error}"))?;
-        match rule.kind {
-            crate::promax::rule::RuleKind::Domain => {
-                system_hosts.insert(rule.payload);
-            }
-            crate::promax::rule::RuleKind::DomainSuffix => {
-                system_hosts.insert(rule.payload.clone());
-                system_hosts.insert(format!("*.{}", rule.payload));
-            }
-            crate::promax::rule::RuleKind::DomainWildcard => {
-                system_hosts.insert(rule.payload);
-            }
-            _ => {}
-        }
-    }
-    system_hosts.extend(SYSTEM_DNS_HOSTS.iter().map(|host| (*host).to_string()));
-    prune_redundant_system_hosts(&mut system_hosts);
-    system_hosts.remove("dns.alidns.com");
-    let mut hosts: Vec<String> = system_hosts
-        .into_iter()
+        .copied()
+        .chain(upstream_hosts.iter().map(String::as_str))
+        // Surge already uses the system resolver library for Bonjour names.
+        .filter(|host| shadowrocket || !matches!(*host, "local" | "*.local"))
         .map(|host| format!("{host} = server:system"))
         .collect();
-    hosts.push("dns.alidns.com = 223.5.5.5, 223.6.6.6".to_string());
-    hosts.sort();
+    hosts.sort_unstable();
+    hosts.dedup();
 
-    let exclusions = crate::promax::safety::apple_mitm_exclusions();
-    Ok((hosts.into_iter().collect(), exclusions))
+    let mut exclusions = crate::promax::safety::apple_mitm_exclusions();
+    exclusions.extend(
+        ENCRYPTED_DNS_MITM_EXCLUSIONS
+            .iter()
+            .map(|host| format!("-{host}")),
+    );
+    exclusions.sort_unstable();
+    exclusions.dedup();
+    (hosts, exclusions)
 }
 
-fn render_helper(
-    root: &Path,
-    shadowrocket: bool,
-    with_firewall: bool,
-    version: &str,
-) -> Result<String, String> {
-    let (hosts, exclusions) = helper_sections(root)?;
-    let name = if with_firewall {
-        "🛡️ PROMAX AdBlock Helper (DNS & Firewall)"
-    } else {
-        "🌟 AdBlock Helper"
-    };
+fn render_helper(shadowrocket: bool, version: &str, upstream_hosts: &[String]) -> String {
+    let (hosts, exclusions) = helper_sections(shadowrocket, upstream_hosts);
     let prefix = if shadowrocket { "[🚀SR] " } else { "" };
-    let general = if shadowrocket {
-        "fallback-dns-server = %APPEND% 223.5.5.5, 119.29.29.29, https://dns.alidns.com/dns-query"
-    } else {
-        "dns-server = %APPEND% 223.5.5.5, 119.29.29.29\nencrypted-dns-server = %APPEND% https://dns.alidns.com/dns-query"
-    };
     let mut output = vec![
-        format!("#!name={name}"),
+        "#!name=🌟 AdBlock Helper".to_string(),
         format!(
-            "#!desc={prefix}轻量 DNS 补充 + Apple/局域网系统解析、DoH 引导与关键服务 MITM 排除。模块不注入分流策略；Apple 分流由外部规则集和用户策略组决定。{}",
-            if with_firewall {
-                "附带高级端口过滤；开发、矿池、IRC 等场景请按需启用。"
-            } else {
-                ""
-            }
+            "#!desc={prefix}保留已有 DNS 与 DoH 设置。将指定局域网名称、设备入口和本地反查区交给当前系统 DNS，并排除 Apple 关键服务和加密 DNS 的 MITM。不改分流；需要 AliDNS 时另启用 AliDNS DoH 模块。"
         ),
         "#!author=ScriptHub".to_string(),
         "#!category=『 🔝 Head Expanse › 首端扩域 』".to_string(),
         "#!tag=AdBlock, DNS, Apple Safety".to_string(),
         format!("#!version={version}"),
-        String::new(),
-        "[General]".to_string(),
-        general.to_string(),
     ];
-    if with_firewall {
-        output.extend([
-            String::new(),
-            "[Rule]".to_string(),
-            "# --- SYNCED PORT RULES START ---".to_string(),
-            "# Automated update from ports source".to_string(),
-            "# --- SYNCED PORT RULES END ---".to_string(),
-        ]);
-    }
     output.extend([String::new(), "[Host]".to_string()]);
+    if !upstream_hosts.is_empty() {
+        output.extend(super::helper_hosts::source_comments());
+    }
     output.extend(hosts);
     output.extend([
         String::new(),
@@ -357,7 +355,51 @@ fn render_helper(
         format!("hostname = %INSERT% {}", exclusions.join(", ")),
         String::new(),
     ]);
-    Ok(output.join("\n"))
+    output.join("\n")
+}
+
+fn render_alidns(shadowrocket: bool, version: &str) -> String {
+    let tls = if shadowrocket {
+        ""
+    } else {
+        "\nencrypted-dns-skip-cert-verification = false"
+    };
+    let (description, setting) = if shadowrocket {
+        (
+            "[🚀SR] 可选：将 AliDNS 加入备用 DNS，保留已有设置。需要时单独启用。",
+            "fallback-dns-server = %APPEND%",
+        )
+    } else {
+        (
+            "可选：将全局加密 DNS 列表替换为 AliDNS，不与已有服务商抢答。停用模块即可恢复配置。",
+            "encrypted-dns-server =",
+        )
+    };
+    format!(
+        "#!name=🔐 AliDNS DoH (Opt-In)\n#!desc={description}\n#!author=ScriptHub\n#!category=『 🔝 Head Expanse › 首端扩域 』\n#!tag=DNS, Optional\n#!version={version}\n\n[General]\n{setting} https://{ALIDNS_DOH_HOST}/dns-query{tls}\n\n[Host]\n{ALIDNS_DOH_HOST} = {ALIDNS_DOH_BOOTSTRAP}\n\n[MITM]\nhostname = %INSERT% -{ALIDNS_DOH_HOST}\n"
+    )
+}
+
+fn dns_modules<'a>(
+    version: &'a str,
+    upstream_hosts: &'a [String],
+) -> impl Iterator<Item = (&'static str, &'static str, String)> + 'a {
+    HELPER_OUTPUTS
+        .iter()
+        .map(move |&(dir, file, shadowrocket)| {
+            (
+                dir,
+                file,
+                render_helper(shadowrocket, version, upstream_hosts),
+            )
+        })
+        .chain(
+            ALIDNS_OUTPUTS
+                .iter()
+                .map(move |&(dir, file, shadowrocket)| {
+                    (dir, file, render_alidns(shadowrocket, version))
+                }),
+        )
 }
 
 fn render_firewall(shadowrocket: bool, version: &str) -> String {
@@ -369,20 +411,10 @@ fn render_firewall(shadowrocket: bool, version: &str) -> String {
 
 pub fn refresh_security_modules(root: &Path, version: &str) -> Result<usize, String> {
     let modules = root.join("modules");
-    let outputs = [
-        (
-            modules.join("surge/head_expanse/🌟 AdBlock Helper .sgmodule"),
-            render_helper(root, false, false, version)?,
-        ),
-        (
-            modules.join("shadowrocket/head_expanse/🌟 AdBlock Helper .module"),
-            render_helper(root, true, false, version)?,
-        ),
-        (
-            modules
-                .join("shadowrocket/head_expanse/🛡️ PROMAX AdBlock Helper (DNS & Firewall).module"),
-            render_helper(root, true, true, version)?,
-        ),
+    let upstream_hosts = super::helper_hosts::load(root)?;
+    let helpers = dns_modules(version, &upstream_hosts)
+        .map(|(dir, file, content)| (modules.join(dir).join(file), content));
+    let firewalls = [
         (
             modules.join("surge/head_expanse/🔥 Firewall Port Blocker 🛡️🚫.sgmodule"),
             render_firewall(false, version),
@@ -393,7 +425,7 @@ pub fn refresh_security_modules(root: &Path, version: &str) -> Result<usize, Str
         ),
     ];
     let mut written = 0;
-    for (path, content) in outputs {
+    for (path, content) in helpers.chain(firewalls) {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).map_err(|error| error.to_string())?;
         }
@@ -405,10 +437,86 @@ pub fn refresh_security_modules(root: &Path, version: &str) -> Result<usize, Str
     Ok(written)
 }
 
+fn helper_dns_settings(content: &str) -> Vec<&str> {
+    content
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .collect()
+}
+
+pub(crate) fn validate_published_helpers(root: &Path) -> Result<(), String> {
+    let upstream_hosts = super::helper_hosts::load(root)?;
+    for (dir, file, expected) in dns_modules("", &upstream_hosts) {
+        let expected = helper_dns_settings(&expected);
+        let dir = root.join("modules").join(dir);
+        for path in [dir.join(file), dir.join("github").join(file)] {
+            if !fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.is_file()) {
+                return Err(format!(
+                    "missing regular DNS helper publication: {}",
+                    path.display()
+                ));
+            }
+            let current = fs::read_to_string(&path)
+                .map_err(|error| format!("cannot read {}: {error}", path.display()))?;
+            if helper_dns_settings(&current) != expected {
+                return Err(format!(
+                    "DNS helper settings differ from validated generation: {}",
+                    path.display()
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{render_helper, sync_ports};
+    use super::{ALIDNS_DOH_HOST, render_alidns, render_helper, sync_ports};
+    use std::collections::HashSet;
     use std::fs;
+    use std::net::IpAddr;
+
+    #[test]
+    fn publication_guard_rejects_dns_drift_in_a_helper_mirror() {
+        let root =
+            std::env::temp_dir().join(format!("script-hub-helper-guard-{}", std::process::id()));
+        super::super::helper_hosts::seed_test_snapshots(&root);
+        super::refresh_security_modules(&root, "test").unwrap();
+        for (dir, file, _) in super::dns_modules("test", &[]) {
+            let dir = root.join("modules").join(dir);
+            fs::create_dir_all(dir.join("github")).unwrap();
+            fs::copy(dir.join(file), dir.join("github").join(file)).unwrap();
+        }
+        super::validate_published_helpers(&root).unwrap();
+        for (dir, file, _) in super::dns_modules("test", &[]) {
+            let dir = root.join("modules").join(dir);
+            for path in [dir.join(file), dir.join("github").join(file)] {
+                let original = fs::read_to_string(&path).unwrap();
+                for injected in [
+                    format!("{original}\n[rUlE]\nDEST-PORT,4444,REJECT\n"),
+                    format!("{original}\n[IP Rewrite]\n127.0.0.1 = 0.0.0.0\n"),
+                    original.replace("[Host]\n", "[Host]\ncdn.example.com = cdn.example.com\n"),
+                    original.replace("[Host]\n", "[Host]\ncdn.example.com = vendor.example.net\n"),
+                ] {
+                    fs::write(&path, injected).unwrap();
+                    let error = super::validate_published_helpers(&root).unwrap_err();
+                    assert!(
+                        error.starts_with("DNS helper settings differ from validated generation:"),
+                        "{error}"
+                    );
+                }
+                fs::write(&path, original).unwrap();
+            }
+        }
+        let mirror = root.join("modules/surge/head_expanse/github/🌟 AdBlock Helper .sgmodule");
+        let drift = fs::read_to_string(&mirror)
+            .unwrap()
+            .replace("[Host]\n", "[Host]\n*.example.com = server:system\n");
+        fs::write(mirror, drift).unwrap();
+        assert!(super::validate_published_helpers(&root).is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn sync_inserts_markers_and_never_blocks_apple_service_ports() {
@@ -420,7 +528,7 @@ mod tests {
         let module = directory.join("firewall.sgmodule");
         fs::write(
             &source,
-            "DEST-PORT,4444,REJECT-DROP\nDEST-PORT,3333,REJECT-DROP\nDEST-PORT,4444,REJECT-DROP\nDEST-PORT,5223,REJECT-DROP\nDEST-PORTABLE,7777,REJECT-DROP\n",
+            "DEST-PORT,4444,REJECT-DROP\nDEST-PORT,3333,REJECT-DROP\nDEST-PORT,4444,REJECT-DROP\nDEST-PORT,5223,REJECT-DROP\n",
         )
         .unwrap();
         fs::write(
@@ -447,34 +555,179 @@ mod tests {
     }
 
     #[test]
-    fn helper_keeps_dns_hosts_and_mitm_without_forcing_apple_policy() {
-        let root =
-            std::env::temp_dir().join(format!("script-hub-helper-render-{}", std::process::id()));
-        let rulesets = root.join("rulesets/RULE-SET");
-        let _ = fs::remove_dir_all(&root);
-        fs::create_dir_all(&rulesets).unwrap();
+    fn port_rules_fail_closed_on_missing_or_invalid_source() {
+        let directory =
+            std::env::temp_dir().join(format!("script-hub-port-reader-{}", std::process::id()));
+        fs::create_dir_all(&directory).unwrap();
+        let source = directory.join("ports.list");
+        assert!(super::read_port_rules(&source).is_err());
+        fs::write(&source, "DEST-PORT,4444\n").unwrap();
+        assert!(super::read_port_rules(&source).is_err());
         fs::write(
-            rulesets.join("Apple.list"),
-            "DOMAIN,account.apple.com\nDOMAIN-SUFFIX,icloud.com\nDOMAIN,a1.media.apple.test\nDOMAIN-SUFFIX,media.apple.test\n",
+            &source,
+            "DEST-PORT,5223,REJECT\nDEST-PORT,4444,REJECT\nDEST-PORT,4444,REJECT\n",
         )
         .unwrap();
+        assert_eq!(
+            super::read_port_rules(&source).unwrap(),
+            ["DEST-PORT,4444,REJECT"]
+        );
+        for invalid in [
+            "DEST-PORTABLE,7777,REJECT",
+            "DOMAIN,example.com,REJECT",
+            "DEST-PORT,4444,DIRECT",
+            "DEST-PORT,4444,PROXY",
+            "DEST-PORT,4444,REJECT-IMG",
+            "DEST-PORT,4444,",
+            "DEST-PORT,0,REJECT",
+            "DEST-PORT,9000-8000,REJECT",
+            "DEST-PORT,65536,REJECT",
+        ] {
+            fs::write(&source, invalid).unwrap();
+            assert!(super::read_port_rules(&source).is_err(), "{invalid}");
+        }
+        fs::write(
+            &source,
+            "DEST-PORT,5222-5224,REJECT-DROP\nSRC-PORT,5340-5360,REJECT\nIN-PORT,547-549,REJECT\nDEST-PORT,4444,REJECT-NO-DROP # comment\n",
+        )
+        .unwrap();
+        assert_eq!(
+            super::read_port_rules(&source).unwrap(),
+            ["DEST-PORT,4444,REJECT-NO-DROP"]
+        );
+        fs::remove_dir_all(directory).unwrap();
+    }
 
-        let helper = render_helper(&root, false, false, "test").unwrap();
-        assert!(helper.contains("[Host]"));
-        assert!(helper.contains("account.apple.com = server:system"));
-        assert!(helper.contains("*.icloud.com = server:system"));
-        assert!(helper.contains("media.apple.test = server:system"));
-        assert!(helper.contains("*.media.apple.test = server:system"));
-        assert!(!helper.contains("a1.media.apple.test = server:system"));
-        assert!(helper.contains("dns.alidns.com = 223.5.5.5, 223.6.6.6"));
-        assert!(helper.contains("-account.apple.com"));
-        assert!(!helper.contains("[Rule]"));
-        assert!(!helper.contains(",DIRECT"));
+    #[test]
+    fn helper_preserves_the_users_dns_provider() {
+        for shadowrocket in [false, true] {
+            let module = render_helper(
+                shadowrocket,
+                "test",
+                &[
+                    "unifi".into(),
+                    "*.16.172.in-addr.arpa".into(),
+                    "home.arpa".into(),
+                    "*.local".into(),
+                ],
+            );
+            assert!(!module.contains("[General]"));
+            assert!(!module.contains("use-local-host-item-for-proxy"));
+            assert!(!module.contains("force-syslib"));
+            let (_, host_section) = module.split_once("[Host]\n").unwrap();
+            let (hosts, mitm) = host_section.split_once("\n\n[MITM]\n").unwrap();
+            let mut names = HashSet::new();
+            for (host, mapping) in hosts
+                .lines()
+                .filter(|line| !line.starts_with('#'))
+                .map(|line| line.split_once(" = ").unwrap())
+            {
+                assert!(names.insert(host), "duplicate Host mapping: {host}");
+                assert_eq!(mapping, "server:system");
+                assert!(
+                    !host.contains(['*', '?'])
+                        || host
+                            .strip_prefix("*.")
+                            .is_some_and(crate::pipeline::helper_hosts::local_zone)
+                );
+            }
+            for required in [
+                "localhost",
+                "home.arpa",
+                "*.home.arpa",
+                "www.asusrouter.com",
+                "www.routerlogin.com",
+                "www.orbilogin.com",
+                "www.orbilogin.net",
+                "tplinkrepeater.net",
+                "fritz.box",
+                "unifi",
+                "router.synology.com",
+                "expertwifi.net",
+                "my.keenetic.net",
+                "*.internal",
+                "*.16.172.in-addr.arpa",
+                "*.d.f.ip6.arpa",
+            ] {
+                assert!(names.contains(required), "missing Host mapping: {required}");
+            }
+            for public_host in [
+                "account.apple.com",
+                "*.apple.com",
+                "*.icloud.com",
+                "a1.mzstatic.com",
+                "*.akamaized.net",
+                "cloudflare-dns.com",
+                ALIDNS_DOH_HOST,
+                "*.expertwifi.net",
+                "*.keenetic.net",
+                "*.tplinkwifi.net",
+                "tplinklogin.net",
+                "*.c.f.ip6.arpa",
+            ] {
+                assert!(!names.contains(public_host));
+            }
+            assert_eq!(names.contains("*.local"), shadowrocket);
+            assert_eq!(names.contains("local"), shadowrocket);
+            let excluded: HashSet<_> = mitm
+                .trim_end()
+                .strip_prefix("hostname = %INSERT% ")
+                .unwrap()
+                .split(", ")
+                .collect();
+            assert!(excluded.contains("-account.apple.com"));
+            assert!(excluded.contains("-dns.alidns.com"));
+            assert!(excluded.contains("-cloudflare-dns.com"));
+            for host in [
+                "adblock.dns.mullvad.net",
+                "dns.digitale-gesellschaft.ch",
+                "doh.applied-privacy.net",
+                "doh.ffmuc.net",
+                "doh.libredns.gr",
+                "freedns.controld.com",
+            ] {
+                assert!(excluded.contains(format!("-{host}").as_str()));
+                assert!(!names.contains(host));
+            }
+            assert!(!module.contains("[Rule]"));
+            assert!(!module.contains("[IP Rewrite]"));
+            assert!(!module.contains("SYNCED PORT RULES START"));
+            assert!(!module.contains(",DIRECT"));
+        }
+    }
 
-        let firewall_helper = render_helper(&root, true, true, "test").unwrap();
-        assert!(firewall_helper.contains("[Rule]"));
-        assert!(firewall_helper.contains("SYNCED PORT RULES START"));
-        assert!(!firewall_helper.contains(",DIRECT"));
-        fs::remove_dir_all(root).unwrap();
+    #[test]
+    fn optional_alidns_has_one_encrypted_endpoint_and_exact_dual_stack_bootstrap() {
+        for (shadowrocket, setting) in [
+            (false, "encrypted-dns-server ="),
+            (true, "fallback-dns-server = %APPEND%"),
+        ] {
+            let module = render_alidns(shadowrocket, "test");
+            let (_, body) = module.split_once("[General]\n").unwrap();
+            let (general, rest) = body.split_once("\n\n[Host]\n").unwrap();
+            assert_eq!(
+                general,
+                format!(
+                    "{setting} https://{ALIDNS_DOH_HOST}/dns-query{}",
+                    if shadowrocket {
+                        ""
+                    } else {
+                        "\nencrypted-dns-skip-cert-verification = false"
+                    }
+                )
+            );
+            let (hosts, mitm) = rest.split_once("\n\n[MITM]\n").unwrap();
+            let (host, mapping) = hosts.split_once(" = ").unwrap();
+            assert_eq!(host, ALIDNS_DOH_HOST);
+            let addresses: Vec<IpAddr> = mapping
+                .split(',')
+                .map(|ip| ip.trim().parse().unwrap())
+                .collect();
+            assert_eq!(addresses.iter().filter(|ip| ip.is_ipv4()).count(), 2);
+            assert_eq!(addresses.iter().filter(|ip| ip.is_ipv6()).count(), 2);
+            assert_eq!(mitm.trim_end(), format!("hostname = %INSERT% -{host}"));
+            assert!(!module.contains("[Rule]"));
+            assert!(!module.contains("use-local-host-item-for-proxy"));
+        }
     }
 }

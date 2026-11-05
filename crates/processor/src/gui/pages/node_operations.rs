@@ -4,15 +4,25 @@ use crate::gui::theme::Palette;
 use crate::relay::model::dns::{self, Format, Provider, Selection};
 use crate::relay::model::pipeline::{
     self, AddressFamily, Condition, Field, KeepOccurrence, MatchMode, NameCase, Operation,
-    RegionLabel, RenameRule, SortKey, StageReport, Step, TextMatch,
+    RegexSortUnmatched, RegionLabel, RenameRule, SortKey, StageReport, Step, TextMatch,
 };
 use crate::relay::model::properties::Setting;
 use crate::relay::model::script::{self, SyntaxError};
 use crate::runtime::settings::Language;
 use eframe::egui;
+use std::collections::BTreeMap;
 use zeroize::{Zeroize, Zeroizing};
 
 const MAX_STEPS: usize = 64;
+const INLINE_MOVE_MIN_WIDTH: f32 = 480.0;
+const BATCH_SCRIPT_EXAMPLE: &str = "fn operator(nodes, context) {
+    if nodes.len > 1 {
+        let first = nodes[0];
+        nodes[0] = nodes[1];
+        nodes[1] = first;
+    }
+    nodes
+}";
 const FIELDS: [&str; 14] = [
     "pattern",
     "replacement",
@@ -34,6 +44,10 @@ fn field_id(id: u64, field: &str) -> egui::Id {
     egui::Id::unique("relay-operation-field")
         .with(id)
         .with(field)
+}
+
+fn script_arguments_id(step_id: u64) -> egui::Id {
+    field_id(step_id, "script-arguments")
 }
 
 fn validation_id() -> egui::Id {
@@ -86,6 +100,16 @@ pub(super) fn clear_widgets(ctx: &egui::Context, steps: &[Step]) {
         data.remove::<egui::text_edit::TextEditState>(search_id());
         for step in steps {
             data.remove::<Result<(), SyntaxError>>(field_id(step.id, "script").with("syntax"));
+            if let Operation::Script { arguments, .. } = &step.operation {
+                let id = script_arguments_id(step.id);
+                data.remove::<ScriptArgumentDraft>(id);
+                for field in ["new-name", "new-value"] {
+                    data.remove::<egui::text_edit::TextEditState>(id.with(field));
+                }
+                for name in arguments.keys() {
+                    data.remove::<egui::text_edit::TextEditState>(id.with(("value", name)));
+                }
+            }
             for field in FIELDS {
                 data.remove::<egui::text_edit::TextEditState>(field_id(step.id, field));
                 data.remove::<Zeroizing<String>>(field_id(step.id, field).with("draft"));
@@ -154,7 +178,19 @@ fn script_field(
     let id = field_id(step_id, "script");
     let syntax_id = id.with("syntax");
     ui.label(tr(Text::OperationScriptHelp));
-    let changed = field_with_limit(
+    egui::CollapsingHeader::new(tr(Text::OperationScriptReference))
+        .id_salt(id.with("reference"))
+        .show(ui, |ui| {
+            ui.label(tr(Text::OperationScriptSignatures));
+            ui.label(tr(Text::OperationScriptContext));
+            ui.label(tr(Text::OperationScriptSourceContext));
+            ui.label(tr(Text::OperationScriptFields));
+            ui.label(tr(Text::OperationScriptReadOnlyFields));
+            ui.label(tr(Text::OperationScriptUnderlyingProxy));
+            ui.label(tr(Text::OperationScriptRegex));
+            ui.label(tr(Text::OperationScriptBatchExampleHelp));
+        });
+    let mut changed = field_with_limit(
         ui,
         tr(Text::OperationScriptSource),
         source,
@@ -162,10 +198,32 @@ fn script_field(
         true,
         script::MAX_SOURCE,
     );
+    let check = ui
+        .horizontal_wrapped(|ui| {
+            let check = ui.button(tr(Text::OperationScriptCheck)).clicked();
+            let empty = source.trim().is_empty();
+            let example = if empty {
+                Text::OperationScriptInsertBatchExample
+            } else {
+                Text::OperationScriptCopyBatchExample
+            };
+            if ui.button(tr(example)).clicked() {
+                if empty {
+                    source.zeroize();
+                    source.push_str(BATCH_SCRIPT_EXAMPLE);
+                    changed = true;
+                    ui.memory_mut(|memory| memory.request_focus(id));
+                } else {
+                    ui.ctx().copy_text(BATCH_SCRIPT_EXAMPLE.to_owned());
+                }
+            }
+            check
+        })
+        .inner;
     if changed {
         ui.data_mut(|data| data.remove::<Result<(), SyntaxError>>(syntax_id));
     }
-    if ui.button(tr(Text::OperationScriptCheck)).clicked() {
+    if check {
         let result = script::check_syntax(source);
         ui.data_mut(|data| data.insert_temp(syntax_id, result));
     }
@@ -193,16 +251,139 @@ fn script_field(
     changed
 }
 
+#[derive(Clone, Default)]
+struct ScriptArgumentDraft {
+    name: Zeroizing<String>,
+    value: Zeroizing<String>,
+}
+
+fn script_arguments(
+    ui: &mut egui::Ui,
+    language: Language,
+    colors: Palette,
+    step_id: u64,
+    arguments: &mut BTreeMap<String, String>,
+) -> bool {
+    let tr = |key| text(language, key);
+    let id = script_arguments_id(step_id);
+    let mut changed = false;
+    egui::CollapsingHeader::new(tr(Text::OperationScriptArguments))
+        .id_salt(id)
+        .default_open(!arguments.is_empty())
+        .show(ui, |ui| {
+            ui.weak(tr(Text::OperationScriptArgumentsHelp));
+            let mut remove = None;
+            for (name, value) in arguments.iter_mut() {
+                ui.push_id(name, |ui| {
+                    changed |=
+                        field_with_limit(ui, name, value, id.with(("value", name)), false, 512);
+                    if !script::valid_argument_value(value) {
+                        ui.colored_label(
+                            colors.error,
+                            tr(Text::OperationScriptArgumentValueInvalid),
+                        );
+                    }
+                    let control = ui.button(tr(Text::OperationScriptArgumentRemove));
+                    control.widget_info(|| {
+                        egui::WidgetInfo::labeled(
+                            egui::Role::Button,
+                            ui.is_enabled(),
+                            format!("{}: {name}", tr(Text::OperationScriptArgumentRemove)),
+                        )
+                    });
+                    if control.clicked() {
+                        remove = Some(name.clone());
+                    }
+                });
+            }
+            if let Some(name) = remove
+                && let Some(mut value) = arguments.remove(&name)
+            {
+                value.zeroize();
+                ui.data_mut(|data| {
+                    data.remove::<egui::text_edit::TextEditState>(id.with(("value", &name)))
+                });
+                changed = true;
+            }
+
+            if !arguments.is_empty() {
+                ui.separator();
+            }
+            let mut draft = ui
+                .data(|data| data.get_temp::<ScriptArgumentDraft>(id))
+                .unwrap_or_default();
+            let mut draft_changed = field_with_limit(
+                ui,
+                tr(Text::OperationScriptArgumentName),
+                &mut draft.name,
+                id.with("new-name"),
+                false,
+                128,
+            );
+            draft_changed |= field_with_limit(
+                ui,
+                tr(Text::OperationScriptArgumentValue),
+                &mut draft.value,
+                id.with("new-value"),
+                false,
+                512,
+            );
+            let issue = if arguments.len() >= script::MAX_ARGUMENTS {
+                Some(Text::OperationScriptArgumentLimit)
+            } else if draft.name.is_empty() && draft.value.is_empty() {
+                None
+            } else if !script::valid_argument_name(&draft.name) {
+                Some(Text::OperationScriptArgumentNameInvalid)
+            } else if arguments.contains_key(draft.name.as_str()) {
+                Some(Text::OperationScriptArgumentDuplicate)
+            } else if !script::valid_argument_value(&draft.value) {
+                Some(Text::OperationScriptArgumentValueInvalid)
+            } else {
+                None
+            };
+            if let Some(issue) = issue {
+                ui.colored_label(colors.error, tr(issue));
+            }
+            if ui
+                .add_enabled(
+                    !draft.name.is_empty() && issue.is_none(),
+                    egui::Button::new(tr(Text::OperationScriptArgumentAdd)),
+                )
+                .clicked()
+            {
+                arguments.insert(
+                    std::mem::take(&mut *draft.name),
+                    std::mem::take(&mut *draft.value),
+                );
+                ui.memory_mut(|memory| memory.request_focus(id.with("new-name")));
+                draft_changed = true;
+                changed = true;
+            }
+            if draft_changed {
+                ui.data_mut(|data| {
+                    if draft.name.is_empty() && draft.value.is_empty() {
+                        data.remove::<ScriptArgumentDraft>(id);
+                    } else {
+                        data.insert_temp(id, draft);
+                    }
+                });
+            }
+        });
+    changed
+}
+
 fn operation_label(op: &Operation) -> Text {
     match op {
         Operation::Script { .. } => Text::OperationScript,
         Operation::NameFilter { .. } => Text::OperationNameFilter,
+        Operation::MemberNameFilter { .. } => Text::OperationMemberNameFilter,
         Operation::ProtocolFilter { .. } => Text::OperationProtocolFilter,
         Operation::ReplaceName { .. } => Text::OperationReplaceName,
         Operation::FormatName { .. } => Text::OperationFormatName,
         Operation::Flags { .. } => Text::OperationFlags,
         Operation::Sort { .. } => Text::OperationSort,
         Operation::RegexSort { .. } => Text::OperationRegexSort,
+        Operation::MemberRegexSort { .. } => Text::OperationMemberRegexSort,
         Operation::Deduplicate => Text::OperationDeduplicate,
         Operation::HostFilter { .. } => Text::OperationHostFilter,
         Operation::PortFilter { .. } => Text::OperationPortFilter,
@@ -256,6 +437,7 @@ fn new_operations() -> [Operation; 26] {
         },
         Operation::RegexSort {
             patterns: Vec::new(),
+            unmatched: RegexSortUnmatched::Original,
         },
         Operation::Deduplicate,
         Operation::HostFilter {
@@ -319,6 +501,7 @@ fn new_operations() -> [Operation; 26] {
         },
         Operation::Shuffle { seed: 0 },
         Operation::BatchRename {
+            trim_each: false,
             rules: vec![RenameRule {
                 pattern: String::new(),
                 replacement: String::new(),
@@ -337,6 +520,7 @@ fn new_operations() -> [Operation; 26] {
         },
         Operation::Script {
             source: "fn transform(node) { node.name = \"Hub \" + node.name; node }".into(),
+            arguments: Default::default(),
         },
     ]
 }
@@ -560,6 +744,7 @@ pub(super) fn show(
     colors: Palette,
     steps: &mut Vec<Step>,
     reports: &[StageReport],
+    collection: bool,
 ) -> bool {
     let tr = |key| text(language, key);
     let mut changed = false;
@@ -629,10 +814,12 @@ pub(super) fn show(
                 let configurable =
                     !matches!(step.operation, Operation::Deduplicate | Operation::Reverse);
                 let details = |ui: &mut egui::Ui| match &mut step.operation {
-                    Operation::Script { source } => {
+                    Operation::Script { source, arguments } => {
                         changed |= script_field(ui, language, colors, step.id, source);
+                        changed |= script_arguments(ui, language, colors, step.id, arguments);
                     }
-                    Operation::NameFilter { pattern, keep } => {
+                    Operation::NameFilter { pattern, keep }
+                    | Operation::MemberNameFilter { pattern, keep } => {
                         changed |= field(
                             ui,
                             tr(Text::OperationPattern),
@@ -709,7 +896,8 @@ pub(super) fn show(
                         );
                         ui.weak(tr(Text::OperationTemplateHelp));
                     }
-                    Operation::BatchRename { rules } => {
+                    Operation::BatchRename { rules, trim_each } => {
+                        changed |= ui.checkbox(trim_each, tr(Text::RenameTrimEach)).changed();
                         let mut action = None;
                         let len = rules.len();
                         for (i, rule) in rules.iter_mut().enumerate() {
@@ -837,23 +1025,44 @@ pub(super) fn show(
                         ui.horizontal_wrapped(|ui| {
                             for (candidate, label) in [
                                 (SortKey::Name, Text::OperationSortName),
+                                (SortKey::NameUtf16, Text::OperationSortNameUtf16),
+                                (SortKey::MemberNameUtf16, Text::OperationSortMemberNameUtf16),
                                 (SortKey::Protocol, Text::OperationSortProtocol),
                                 (SortKey::Region, Text::OperationSortRegion),
                                 (SortKey::NaturalName, Text::OperationSortNatural),
                                 (SortKey::Server, Text::OperationSortServer),
                                 (SortKey::Port, Text::OperationSortPort),
                             ] {
+                                if candidate == SortKey::MemberNameUtf16
+                                    && !collection
+                                    && *key != candidate
+                                {
+                                    continue;
+                                }
                                 if ui.selectable_label(*key == candidate, tr(label)).clicked() {
                                     *key = candidate;
                                     changed = true;
                                 }
                             }
                         });
+                        if matches!(key, SortKey::NameUtf16 | SortKey::MemberNameUtf16) {
+                            ui.weak(tr(Text::OperationSortUtf16Help));
+                        }
+                        if *key == SortKey::MemberNameUtf16 {
+                            ui.weak(tr(Text::OperationSortMemberNameHelp));
+                        }
                         changed |= ui
                             .checkbox(descending, tr(Text::OperationDescending))
                             .changed();
                     }
-                    Operation::RegexSort { patterns } => {
+                    Operation::RegexSort {
+                        patterns,
+                        unmatched,
+                    }
+                    | Operation::MemberRegexSort {
+                        patterns,
+                        unmatched,
+                    } => {
                         let id = field_id(step.id, "patterns");
                         let mut value = ui
                             .ctx()
@@ -886,6 +1095,23 @@ pub(super) fn show(
                                 .data_mut(|data| data.insert_temp(id.with("draft"), value.clone()));
                             changed = true;
                         }
+                        ui.label(tr(Text::OperationRegexSortUnmatched));
+                        ui.horizontal_wrapped(|ui| {
+                            for (candidate, label) in [
+                                (RegexSortUnmatched::Original, Text::OperationOriginalOrder),
+                                (RegexSortUnmatched::Ascending, Text::OperationAscending),
+                                (RegexSortUnmatched::Descending, Text::OperationDescending),
+                            ] {
+                                if ui
+                                    .selectable_label(*unmatched == candidate, tr(label))
+                                    .clicked()
+                                    && *unmatched != candidate
+                                {
+                                    *unmatched = candidate;
+                                    changed = true;
+                                }
+                            }
+                        });
                     }
                     Operation::Deduplicate => {}
                     Operation::HostFilter { pattern, keep } => {
@@ -1223,6 +1449,7 @@ pub(super) fn show(
                             Setting::Alpn { .. } => 4,
                             Setting::Server { .. } => 5,
                             Setting::Port { .. } => 6,
+                            Setting::UdpOverTcp { .. } => 7,
                         };
                         let labels = [
                             Text::PropertyUdp,
@@ -1232,6 +1459,7 @@ pub(super) fn show(
                             Text::PropertyAlpn,
                             Text::PropertyServer,
                             Text::PropertyPort,
+                            Text::PropertyUdpOverTcp,
                         ];
                         egui::ComboBox::from_id_salt(("property-kind", step.id))
                             .selected_text(tr(labels[current]))
@@ -1251,7 +1479,8 @@ pub(super) fn show(
                                             5 => Setting::Server {
                                                 value: String::new(),
                                             },
-                                            _ => Setting::Port { value: 443 },
+                                            6 => Setting::Port { value: 443 },
+                                            _ => Setting::UdpOverTcp { enabled: true },
                                         };
                                         for name in ["server_name", "alpn", "server"] {
                                             let id = field_id(step.id, name);
@@ -1268,6 +1497,11 @@ pub(super) fn show(
                             Setting::Udp { enabled } | Setting::TcpFastOpen { enabled } => {
                                 changed |=
                                     ui.checkbox(enabled, tr(Text::PropertyEnabled)).changed();
+                            }
+                            Setting::UdpOverTcp { enabled } => {
+                                changed |=
+                                    ui.checkbox(enabled, tr(Text::PropertyEnabled)).changed();
+                                ui.weak(tr(Text::PropertyUdpOverTcpHelp));
                             }
                             Setting::VerifyTls => {
                                 ui.weak(tr(Text::PropertyVerifyTlsHelp));
@@ -1308,16 +1542,96 @@ pub(super) fn show(
                         ui.weak(tr(Text::PropertySkippedHelp));
                     }
                 };
-                let response = if configurable {
-                    egui::CollapsingHeader::new(title)
-                        .id_salt(("relay-operation-card", step.id))
-                        .default_open(opening == Some(step.id))
-                        .open((opening == Some(step.id)).then_some(true))
-                        .show(ui, details)
-                        .header_response
-                } else {
-                    ui.strong(title)
+                let inline_move = ui.available_width() >= INLINE_MOVE_MIN_WIDTH;
+                let move_step = |ui: &mut egui::Ui| {
+                    let mut movement = None;
+                    for (label, available, direction) in [
+                        (Text::OperationMoveUp, index > 0, Action::Up),
+                        (Text::OperationMoveDown, index + 1 < count, Action::Down),
+                    ] {
+                        if ui
+                            .add_enabled(available, egui::Button::new(tr(label)))
+                            .clicked()
+                        {
+                            movement = Some(direction);
+                        }
+                    }
+                    movement
                 };
+                let mut state = configurable.then(|| {
+                    let id = ui.make_persistent_id(("relay-operation-card", step.id));
+                    let open = opening == Some(step.id);
+                    let mut state =
+                        egui::collapsing_header::CollapsingState::load_with_default_open(
+                            ui.ctx(),
+                            id,
+                            open,
+                        );
+                    if open {
+                        state.set_open(true);
+                    }
+                    state
+                });
+                let mut enabled_changed = false;
+                let response = ui
+                    .horizontal_wrapped(|ui| {
+                        let disclosure = if let Some(state) = &mut state {
+                            let arrow = if state.is_open() { "▾" } else { "▸" };
+                            let response = ui.add(
+                                egui::Button::new(
+                                    egui::RichText::new(format!("{arrow} {title}")).strong(),
+                                )
+                                .frame(false),
+                            );
+                            if response.clicked() {
+                                state.toggle(ui);
+                            }
+                            response.widget_info(|| {
+                                egui::WidgetInfo::labeled(
+                                    egui::Role::DisclosureTriangle,
+                                    ui.is_enabled(),
+                                    &title,
+                                )
+                            });
+                            ui.ctx().accesskit_node_builder(response.id, |node| {
+                                node.set_expanded(state.is_open());
+                            });
+                            response
+                        } else {
+                            ui.strong(&title)
+                        };
+                        let enabled = ui.checkbox(&mut step.enabled, tr(Text::OperationEnabled));
+                        enabled_changed = enabled.changed();
+                        if inline_move && let Some(movement) = move_step(ui) {
+                            action = Some((index, movement));
+                        }
+                        ui.menu_button(tr(Text::OperationRowActions), |ui| {
+                            if !inline_move && let Some(movement) = move_step(ui) {
+                                action = Some((index, movement));
+                                ui.close();
+                            }
+                            if ui
+                                .add_enabled(
+                                    count < MAX_STEPS,
+                                    egui::Button::new(tr(Text::OperationDuplicate)),
+                                )
+                                .clicked()
+                            {
+                                action = Some((index, Action::Duplicate));
+                                ui.close();
+                            }
+                            if ui.button(tr(Text::OperationDelete)).clicked() {
+                                action = Some((index, Action::Delete));
+                                ui.close();
+                            }
+                        });
+                        disclosure
+                    })
+                    .inner;
+                if let Some(state) = &mut state {
+                    state.show_body_indented(&response, ui, details);
+                }
+                changed |= enabled_changed;
                 if opening == Some(step.id) {
                     response.scroll_to_me(Some(egui::Align::Center));
                     if configurable {
@@ -1344,42 +1658,6 @@ pub(super) fn show(
                     }
                     ui.weak(summary);
                 }
-                ui.horizontal_wrapped(|ui| {
-                    changed |= ui
-                        .checkbox(&mut step.enabled, tr(Text::OperationEnabled))
-                        .changed();
-                    if ui
-                        .add_enabled(index > 0, egui::Button::new(tr(Text::OperationMoveUp)))
-                        .clicked()
-                    {
-                        action = Some((index, Action::Up));
-                    }
-                    if ui
-                        .add_enabled(
-                            index + 1 < count,
-                            egui::Button::new(tr(Text::OperationMoveDown)),
-                        )
-                        .clicked()
-                    {
-                        action = Some((index, Action::Down));
-                    }
-                    ui.menu_button(tr(Text::OperationRowActions), |ui| {
-                        if ui
-                            .add_enabled(
-                                count < MAX_STEPS,
-                                egui::Button::new(tr(Text::OperationDuplicate)),
-                            )
-                            .clicked()
-                        {
-                            action = Some((index, Action::Duplicate));
-                            ui.close();
-                        }
-                        if ui.button(tr(Text::OperationDelete)).clicked() {
-                            action = Some((index, Action::Delete));
-                            ui.close();
-                        }
-                    });
-                });
             });
         });
     }
@@ -1414,6 +1692,7 @@ pub(super) fn show(
 fn operation_group(op: &Operation) -> u8 {
     match op {
         Operation::NameFilter { .. }
+        | Operation::MemberNameFilter { .. }
         | Operation::ProtocolFilter { .. }
         | Operation::HostFilter { .. }
         | Operation::PortFilter { .. }
@@ -1528,7 +1807,7 @@ mod tests {
         );
         assert!(matches!(&operations[20], Operation::Shuffle { seed: 0 }));
         assert!(
-            matches!(&operations[25], Operation::Script { source } if source == "fn transform(node) { node.name = \"Hub \" + node.name; node }")
+            matches!(&operations[25], Operation::Script { source, arguments } if source == "fn transform(node) { node.name = \"Hub \" + node.name; node }" && arguments.is_empty())
         );
         let condition = Step {
             id: 1,
@@ -1640,7 +1919,7 @@ mod tests {
             |ui| {
                 egui::CentralPanel::default().show(ui, |ui| {
                     let boundary = ui.available_rect_before_wrap();
-                    show(ui, Language::En, colors, steps, &[]);
+                    show(ui, Language::En, colors, steps, &[], false);
                     assert!(ui.min_rect().right() <= boundary.right() + 0.5);
                 });
             },
@@ -1651,6 +1930,63 @@ mod tests {
 
     fn open_for_next_frame(ctx: &egui::Context, id: u64) {
         ctx.data_mut(|data| data.insert_temp(opening_step_id(), id));
+    }
+
+    #[test]
+    fn utf16_sort_controls_explain_ties_and_only_offer_member_keys_in_collections() {
+        for collection in [false, true] {
+            let ctx = egui::Context::default();
+            ctx.enable_accesskit();
+            theme::apply(&ctx, &Preferences::default());
+            let colors = theme::palette(false, Preferences::default().accent);
+            let mut steps = vec![Step {
+                id: 1,
+                enabled: true,
+                operation: Operation::Sort {
+                    key: SortKey::NameUtf16,
+                    descending: false,
+                },
+            }];
+            open_for_next_frame(&ctx, 1);
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(320.0, 1200.0),
+                    )),
+                    ..Default::default()
+                },
+                |ui| {
+                    egui::CentralPanel::default().show(ui, |ui| {
+                        let boundary = ui.available_rect_before_wrap();
+                        show(ui, Language::En, colors, &mut steps, &[], collection);
+                        assert!(ui.min_rect().right() <= boundary.right() + 0.5);
+                    });
+                },
+            );
+            output.textures_delta.clear();
+            let update = output.platform_output.accesskit_update.as_ref().unwrap();
+            let has = |key| {
+                update
+                    .nodes
+                    .iter()
+                    .any(|(_, node)| node.label() == Some(text(Language::En, key)))
+            };
+            assert!(has(Text::OperationSortNameUtf16));
+            let labels = update
+                .nodes
+                .iter()
+                .filter_map(|(_, node)| node.label().or_else(|| node.value()))
+                .collect::<Vec<_>>()
+                .join(" ");
+            let labels = labels.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert!(
+                labels.contains(text(Language::En, Text::OperationSortUtf16Help)),
+                "{labels}"
+            );
+            assert_eq!(has(Text::OperationSortMemberNameUtf16), collection);
+            output.drop_without_applying_deltas();
+        }
     }
 
     fn click_label(
@@ -1666,11 +2002,12 @@ mod tests {
             .unwrap()
             .nodes
             .iter()
-            .find_map(|(_, node)| {
+            .filter_map(|(_, node)| {
                 (node.label() == Some(label))
                     .then(|| node.bounds())
                     .flatten()
             })
+            .min_by(|left, right| left.y0.total_cmp(&right.y0))
             .unwrap_or_else(|| panic!("missing {label}"));
         let pos = egui::pos2(
             ((bounds.x0 + bounds.x1) / 2.0) as f32,
@@ -1705,6 +2042,7 @@ mod tests {
             enabled: true,
             operation: Operation::Script {
                 source: "fn helper(node) { node }".into(),
+                arguments: Default::default(),
             },
         }];
         open_for_next_frame(&ctx, 1);
@@ -1727,6 +2065,137 @@ mod tests {
     }
 
     #[test]
+    fn batch_example_inserts_into_empty_scripts_and_copies_without_replacing_edits() {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let mut steps = vec![Step {
+            id: 1,
+            enabled: true,
+            operation: Operation::Script {
+                source: String::new(),
+                arguments: Default::default(),
+            },
+        }];
+        open_for_next_frame(&ctx, 1);
+        let output = draw(&ctx, &mut steps, vec![]);
+        let inserted = click_label(
+            &ctx,
+            &mut steps,
+            output,
+            text(Language::En, Text::OperationScriptInsertBatchExample),
+        );
+        assert!(
+            !inserted
+                .platform_output
+                .commands
+                .iter()
+                .any(|command| { matches!(command, egui::OutputCommand::CopyText(_)) })
+        );
+        inserted.drop_without_applying_deltas();
+        let Operation::Script { source, .. } = &mut steps[0].operation else {
+            panic!("expected script operation");
+        };
+        assert_eq!(source.as_str(), BATCH_SCRIPT_EXAMPLE);
+        assert_eq!(script::check_syntax(source), Ok(()));
+
+        let original = "fn transform(node) { node }";
+        *source = original.into();
+        let output = draw(&ctx, &mut steps, vec![]);
+        let copied = click_label(
+            &ctx,
+            &mut steps,
+            output,
+            text(Language::En, Text::OperationScriptCopyBatchExample),
+        );
+        assert!(copied.platform_output.commands.iter().any(|command| {
+            matches!(command, egui::OutputCommand::CopyText(value) if value == BATCH_SCRIPT_EXAMPLE)
+        }));
+        copied.drop_without_applying_deltas();
+        assert!(
+            matches!(&steps[0].operation, Operation::Script { source, .. } if source.as_str() == original)
+        );
+    }
+
+    #[test]
+    fn script_argument_form_preserves_invalid_drafts_and_adds_only_valid_text() {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let mut steps = vec![Step {
+            id: 1,
+            enabled: true,
+            operation: Operation::Script {
+                source: "fn transform(node) { node }".into(),
+                arguments: BTreeMap::from([("prefix".into(), "original".into())]).into(),
+            },
+        }];
+        open_for_next_frame(&ctx, 1);
+        let id = script_arguments_id(1);
+        let add = text(Language::En, Text::OperationScriptArgumentAdd);
+        let draft = |name: &str, value: &str| ScriptArgumentDraft {
+            name: Zeroizing::new(name.into()),
+            value: Zeroizing::new(value.into()),
+        };
+        for (name, value, error) in [
+            (
+                "prefix",
+                "duplicate".to_owned(),
+                Text::OperationScriptArgumentDuplicate,
+            ),
+            (
+                "new_value",
+                "雪".repeat(86),
+                Text::OperationScriptArgumentValueInvalid,
+            ),
+        ] {
+            ctx.data_mut(|data| data.insert_temp(id, draft(name, &value)));
+            let output = draw(&ctx, &mut steps, vec![]);
+            let update = output.platform_output.accesskit_update.as_ref().unwrap();
+            assert!(
+                update
+                    .nodes
+                    .iter()
+                    .any(|(_, node)| node.label() == Some(add) && node.is_disabled())
+            );
+            assert!(
+                update
+                    .nodes
+                    .iter()
+                    .any(|(_, node)| node.label().or_else(|| node.value())
+                        == Some(text(Language::En, error)))
+            );
+            output.drop_without_applying_deltas();
+            let retained = ctx
+                .data(|data| data.get_temp::<ScriptArgumentDraft>(id))
+                .unwrap();
+            assert_eq!(retained.name.as_str(), name);
+            assert_eq!(retained.value.as_str(), value);
+        }
+
+        ctx.data_mut(|data| data.insert_temp(id, draft("new_value", "")));
+        let output = draw(&ctx, &mut steps, vec![]);
+        click_label(&ctx, &mut steps, output, add).drop_without_applying_deltas();
+        let Operation::Script { arguments, .. } = &steps[0].operation else {
+            panic!("expected script operation");
+        };
+        assert_eq!(
+            arguments.get("prefix").map(String::as_str),
+            Some("original")
+        );
+        assert_eq!(arguments.get("new_value").map(String::as_str), Some(""));
+        assert!(
+            ctx.data(|data| data.get_temp::<ScriptArgumentDraft>(id))
+                .is_none()
+        );
+
+        ctx.data_mut(|data| data.insert_temp(id, draft("not_added", "pending")));
+        clear_widgets(&ctx, &steps);
+        assert!(
+            ctx.data(|data| data.get_temp::<ScriptArgumentDraft>(id))
+                .is_none()
+        );
+    }
+
+    #[test]
     fn new_operations_and_properties_fit_narrow_cards() {
         let mut ops: Vec<_> = new_operations().into_iter().skip(16).collect();
         ops.push(Operation::Sort {
@@ -1740,6 +2209,9 @@ mod tests {
         });
         ops.push(Operation::SetProperty {
             setting: Setting::Port { value: 443 },
+        });
+        ops.push(Operation::SetProperty {
+            setting: Setting::UdpOverTcp { enabled: true },
         });
         for (i, operation) in ops.into_iter().enumerate() {
             let ctx = egui::Context::default();
@@ -1775,6 +2247,9 @@ mod tests {
                 Operation::SetProperty {
                     setting: Setting::Port { .. },
                 } => "Server port",
+                Operation::SetProperty {
+                    setting: Setting::UdpOverTcp { .. },
+                } => text(Language::En, Text::PropertyUdpOverTcpHelp),
                 _ => panic!("unexpected operation in UI fixture"),
             };
             assert!(
@@ -1802,7 +2277,10 @@ mod tests {
             let mut steps = vec![Step {
                 id: 1,
                 enabled: true,
-                operation: Operation::BatchRename { rules: vec![] },
+                operation: Operation::BatchRename {
+                    rules: vec![],
+                    trim_each: false,
+                },
             }];
             open_for_next_frame(&ctx, 1);
             let output = draw(&ctx, &mut steps, vec![]);
@@ -1843,7 +2321,7 @@ mod tests {
             )
             .drop_without_applying_deltas();
             assert!(
-                matches!(&steps[0].operation, Operation::BatchRename { rules } if rules.len() == 1 && !rules[0].regex)
+                matches!(&steps[0].operation, Operation::BatchRename { rules, .. } if rules.len() == 1 && !rules[0].regex)
             );
         }
     }
@@ -1867,7 +2345,7 @@ mod tests {
             .accesskit_update
             .as_ref()
             .expect("accessibility update");
-        for label in ["1. Sort", "Enabled", "Move up", "Move down", "Step actions"] {
+        for label in ["1. Sort", "Enabled", "Step actions"] {
             assert!(
                 update
                     .nodes
@@ -1876,13 +2354,15 @@ mod tests {
                 "missing {label}"
             );
         }
-        assert!(
-            !update
-                .nodes
-                .iter()
-                .any(|(_, node)| node.label() == Some("Delete")),
-            "destructive action should not be next to everyday controls"
-        );
+        for label in ["Move up", "Move down", "Delete"] {
+            assert!(
+                !update
+                    .nodes
+                    .iter()
+                    .any(|(_, node)| node.label() == Some(label)),
+                "{label} should be in the compact menu"
+            );
+        }
         assert!(!steps[0].enabled);
         output.drop_without_applying_deltas();
     }
@@ -1912,6 +2392,9 @@ mod tests {
                 .iter()
                 .any(|(_, node)| node.value() == Some("Pattern"))
         );
+        click_label(&ctx, &mut steps, output, "Step actions").drop_without_applying_deltas();
+        // A newly opened popup can spend its first frame measuring, before its actions are visible.
+        let output = draw(&ctx, &mut steps, vec![]);
         click_label(&ctx, &mut steps, output, "Move down").drop_without_applying_deltas();
         assert_eq!((steps[0].id, steps[1].id), (new_id, 9));
         assert!(steps[0].enabled && !steps[1].enabled);
@@ -2056,7 +2539,7 @@ mod tests {
                     |ui| {
                         egui::CentralPanel::default().show(ui, |ui| {
                             let boundary = ui.available_rect_before_wrap();
-                            show(ui, Language::En, colors, steps, &[]);
+                            show(ui, Language::En, colors, steps, &[], false);
                             assert!(ui.min_rect().right() <= boundary.right() + 0.5);
                         });
                     },

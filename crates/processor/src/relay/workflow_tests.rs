@@ -19,6 +19,172 @@ fn config() -> RelayConfig {
 }
 
 #[test]
+fn migrated_sub_store_sort_survives_preview_exports_and_backup() {
+    use export::{OutputFormat, export_subscription};
+    let backup = r#"{
+        "subs":[
+            {"name":"A","source":"local","content":"[Proxy]\n𐀀 = socks5, a.invalid, 1080\nZ = socks5, b.invalid, 1080\nX = socks5, e.invalid, 1080\n", "process":[{"type":"Sort Operator","args":"asc"}]},
+            {"name":"B","source":"local","content":"[Proxy]\n = socks5, c.invalid, 1080\nA = socks5, d.invalid, 1080\nX = socks5, f.invalid, 1080\n"}
+        ],
+        "collections":[
+            {"name":"Ascending","subscriptions":["A","B"],"process":[{"type":"Sort Operator","args":"asc"}]},
+            {"name":"Descending","subscriptions":["A","B"],"process":[{"type":"Sort Operator","args":"desc"}]}
+        ]
+    }"#;
+    let report = compat::import(backup.as_bytes()).unwrap();
+    assert_eq!(report.unsupported_count, 0);
+    let (workspace, _) =
+        library_import::import(&library::Workspace::default(), &report, true).unwrap();
+    let workspace = library::Workspace::decode(&workspace.encode().unwrap()).unwrap();
+    for (content, processing, collection, expected) in [
+        (
+            Zeroizing::new(workspace.subscriptions[0].content.clone()),
+            workspace.subscriptions[0].processing.clone(),
+            false,
+            vec!["X", "Z", "𐀀"],
+        ),
+        (
+            workspace.merge(workspace.collections[0].id).unwrap(),
+            workspace.collections[0].processing.clone(),
+            true,
+            vec!["2: A", "1: X", "2: X", "1: Z", "1: 𐀀", "2: "],
+        ),
+        (
+            workspace.merge(workspace.collections[1].id).unwrap(),
+            workspace.collections[1].processing.clone(),
+            true,
+            vec!["2: ", "1: 𐀀", "1: Z", "1: X", "2: X", "2: A"],
+        ),
+    ] {
+        let mut cfg = config();
+        cfg.source.clear();
+        cfg.output.clear();
+        cfg.local_content = Some(content.clone());
+        cfg.expected_source = Some(content.clone());
+        cfg.processing = processing;
+        cfg.test_nodes = false;
+        if collection {
+            cfg.script_source.kind = "collection";
+        }
+        if !collection {
+            let restored = backup::decode(&backup::encode(&cfg, &content).unwrap()).unwrap();
+            cfg = restored.config.clone();
+            cfg.local_content = Some(restored.content.clone());
+            cfg.test_nodes = false;
+        }
+        let fixture = Fixture::new(vec![]);
+        let preview = run_with(
+            &cfg,
+            &fixture.client(),
+            RunMode::Preview,
+            &AtomicBool::new(false),
+            &|_| {},
+            &|_, _, _, _| panic!("sort must not check nodes"),
+        )
+        .unwrap();
+        for format in [
+            OutputFormat::Surge,
+            OutputFormat::Mihomo,
+            OutputFormat::SingBox,
+        ] {
+            let exported = export_subscription(&preview.content, format).unwrap();
+            let parsed = model::Subscription::parse(&exported).unwrap();
+            let names: Vec<_> = parsed.nodes().iter().map(model::Node::name).collect();
+            assert_eq!(names, expected);
+        }
+        assert!(fixture.request_methods().is_empty());
+    }
+}
+
+#[test]
+fn migrated_empty_filter_cannot_publish_an_empty_subscription() {
+    let backup = br#"{"subs":[{"name":"Sample","source":"local","content":"A = http, first.invalid, 80\n","process":[{"type":"Regex Filter","args":{"regex":[],"keep":true}}]}]}"#;
+    let report = compat::import(backup).unwrap();
+    assert_eq!(report.unsupported_count, 0);
+    let (workspace, _) =
+        library_import::import(&library::Workspace::default(), &report, true).unwrap();
+    let entry = &workspace.subscriptions[0];
+    let fixture = Fixture::new(vec![]);
+    let mut cfg = config();
+    cfg.source.clear();
+    cfg.output.clear();
+    cfg.local_content = Some(Zeroizing::new(entry.content.clone()));
+    cfg.expected_source = Some(Zeroizing::new(entry.content.clone()));
+    cfg.processing = entry.processing.clone();
+    cfg.test_nodes = false;
+    let execute = |mode| {
+        run_with(
+            &cfg,
+            &fixture.client(),
+            mode,
+            &AtomicBool::new(false),
+            &|_| {},
+            &|_, _, _, _| panic!("migration must not start node checks"),
+        )
+    };
+    let preview = execute(RunMode::Preview).unwrap();
+    assert_eq!(
+        (preview.total, preview.processed, preview.excluded),
+        (1, 0, 1)
+    );
+    assert!(preview.content.is_empty() && !preview.published);
+    assert!(matches!(
+        execute(RunMode::Publish),
+        Err(RelayError::NoHealthyNodes)
+    ));
+    assert!(fixture.request_methods().is_empty());
+}
+
+#[test]
+fn migrated_collection_empty_filter_cannot_publish_or_check_nodes() {
+    let backup = br#"{
+        "subs":[
+            {"name":"A","source":"local","content":"[Proxy]\nHK = socks5, first.invalid, 1080\n"},
+            {"name":"B","source":"local","content":"[Proxy]\nJP = socks5, second.invalid, 1080\n"}
+        ],
+        "collections":[{"name":"Group","subscriptions":["A","B"],
+            "process":[{"type":"Regex Filter","args":{"regex":[],"keep":true}}]}]
+    }"#;
+    let report = compat::import(backup).unwrap();
+    assert_eq!(report.unsupported_count, 0);
+    let (workspace, _) =
+        library_import::import(&library::Workspace::default(), &report, true).unwrap();
+    let collection = &workspace.collections[0];
+    let merged = workspace.merge(collection.id).unwrap();
+    let fixture = Fixture::new(vec![]);
+    let mut cfg = config();
+    cfg.source.clear();
+    cfg.output.clear();
+    cfg.local_content = Some(merged.clone());
+    cfg.expected_source = Some(merged);
+    cfg.processing = collection.processing.clone();
+    cfg.script_source.kind = "collection";
+    cfg.test_nodes = false;
+    let execute = |mode| {
+        run_with(
+            &cfg,
+            &fixture.client(),
+            mode,
+            &AtomicBool::new(false),
+            &|_| {},
+            &|_, _, _, _| panic!("migration must not start node checks"),
+        )
+    };
+    let preview = execute(RunMode::Preview).unwrap();
+    assert_eq!(
+        (preview.total, preview.processed, preview.excluded),
+        (2, 0, 2)
+    );
+    assert_eq!((preview.stages[0].before, preview.stages[0].after), (2, 0));
+    assert!(preview.content.is_empty() && !preview.published);
+    assert!(matches!(
+        execute(RunMode::Publish),
+        Err(RelayError::NoHealthyNodes)
+    ));
+    assert!(fixture.request_methods().is_empty());
+}
+
+#[test]
 fn ordered_pipeline_requires_reviewed_source_and_does_not_start_network_checks() {
     use model::pipeline::{Operation, Step};
     let source = "A = http, first.invalid, 80\nB = http, second.invalid, 80\n";
@@ -660,6 +826,60 @@ fn prepared_upload_exports_the_selected_format_without_mutating_its_preview() {
 }
 
 #[test]
+fn script_uses_planned_format_and_stale_preview_cannot_publish() {
+    use export::OutputFormat;
+    use model::pipeline::{Operation, Step};
+
+    let source = "A = socks5, a.example.invalid, 1080\n";
+    let mut config = config();
+    config.source.clear();
+    config.output.clear();
+    config.local_content = Some(Zeroizing::new(source.into()));
+    config.expected_source = config.local_content.clone();
+    config.test_nodes = false;
+    config.output_format = OutputFormat::Surge;
+    config.script_source.label = RelayConfig::script_source_label("Demo");
+    config.processing.pipeline = vec![Step {
+        id: 1,
+        enabled: true,
+        operation: Operation::Script {
+            source: "fn operator(nodes, context) { if context.source_kind != \"local\" || context.source_label != \"Demo\" { throw \"invalid context\"; } let n = nodes[0]; n.name = context.arguments[\"prefix\"] + context.source_format + \" to \" + context.target_format; nodes[0] = n; nodes }".into(),
+            arguments: std::collections::BTreeMap::from([("prefix".into(), "From ".into())]).into(),
+        },
+    }];
+    let fixture = Fixture::new(vec![]);
+    let cancel = AtomicBool::new(false);
+    let preview = run_with(
+        &config,
+        &fixture.client(),
+        RunMode::Preview,
+        &cancel,
+        &|_| {},
+        &check,
+    )
+    .unwrap();
+    let nodes = model::Subscription::parse(&preview.content).unwrap();
+    assert_eq!(nodes.nodes()[0].name(), "From surge to surge");
+    config.output_format = OutputFormat::Mihomo;
+    assert!(matches!(
+        upload_with(&config, &fixture.client(), preview, &cancel, &|_| {}),
+        Err(RelayError::InvalidInput)
+    ));
+    let preview = run_with(
+        &config,
+        &fixture.client(),
+        RunMode::Preview,
+        &cancel,
+        &|_| {},
+        &check,
+    )
+    .unwrap();
+    let nodes = model::Subscription::parse(&preview.content).unwrap();
+    assert_eq!(nodes.nodes()[0].name(), "From surge to mihomo");
+    assert!(fixture.request_methods().is_empty());
+}
+
+#[test]
 fn surge_gist_receipt_follows_verified_creation_update_and_unchanged_output() {
     let source = "A = socks5, a.example.invalid, 1080\n";
     let mut config = config();
@@ -908,6 +1128,117 @@ fn semantic_no_op_keeps_existing_bytes_without_patch() {
 }
 
 #[test]
+fn scheduled_gist_processes_one_source_read_and_keeps_the_final_recheck() {
+    use model::pipeline::{Operation, Step};
+    let candidate = candidate();
+    let fixture = Fixture::new(vec![
+        input(SOURCE),
+        api(document(&candidate)),
+        input(SOURCE),
+        api(document(&candidate)),
+    ]);
+    let mut config = config();
+    config.local_content = Some(Zeroizing::new("stale cache".into()));
+    config.expected_source = Some(Zeroizing::new("stale preview".into()));
+    config.script_source.label = Some("Scheduled".into());
+    config.processing.pipeline.push(Step {
+        id: 1,
+        enabled: true,
+        operation: Operation::Script {
+            source: r#"fn transform(node, context) {
+                if context.source_kind != "gist" || context.source_label != "Scheduled" {
+                    throw "unexpected source";
+                }
+                node
+            }"#
+            .into(),
+            arguments: Default::default(),
+        },
+    });
+    let result = execute(
+        &config,
+        &fixture.client(),
+        Execution::Scheduled,
+        &AtomicBool::new(false),
+        &|_| {},
+        &check,
+    )
+    .unwrap();
+    assert!(result.unchanged && !result.published);
+    assert_eq!(result.source.unwrap().gist_file().unwrap().id, INPUT_ID);
+    assert_eq!(fixture.request_methods(), ["GET", "GET", "GET", "GET"]);
+}
+
+#[test]
+fn scheduled_gist_with_cached_bytes_still_rejects_positional_edits_before_network() {
+    let fixture = Fixture::new(vec![]);
+    let mut config = config();
+    config.local_content = Some(Zeroizing::new(SOURCE.into()));
+    config.processing.nodes.push(model::editor::NodeEdit {
+        index: 0,
+        included: false,
+        name: None,
+    });
+    let result = execute(
+        &config,
+        &fixture.client(),
+        Execution::Scheduled,
+        &AtomicBool::new(false),
+        &|_| {},
+        &check,
+    );
+    assert!(matches!(result, Err(RelayError::InvalidInput)));
+    assert!(fixture.request_methods().is_empty());
+}
+
+#[test]
+fn scheduled_gist_source_change_prevents_writing() {
+    let fixture = Fixture::new(vec![
+        input(SOURCE),
+        api(document("existing")),
+        input(&SOURCE.replace("a.example.invalid", "new.example.invalid")),
+    ]);
+    let result = execute(
+        &config(),
+        &fixture.client(),
+        Execution::Scheduled,
+        &AtomicBool::new(false),
+        &|_| {},
+        &check,
+    );
+    assert!(matches!(result, Err(RelayError::SourceChanged)));
+    assert_eq!(fixture.request_methods(), ["GET", "GET", "GET"]);
+}
+
+#[test]
+fn scheduled_local_content_keeps_edits_bound_to_frozen_positions() {
+    let candidate = candidate();
+    let fixture = Fixture::new(vec![api(document(&candidate)), api(document(&candidate))]);
+    let mut config = config();
+    config.source.clear();
+    config.source_file.clear();
+    config.local_content = Some(Zeroizing::new(SOURCE.into()));
+    config.test_nodes = false;
+    config.processing.nodes.push(model::editor::NodeEdit {
+        index: 1,
+        included: false,
+        name: None,
+    });
+    let result = execute(
+        &config,
+        &fixture.client(),
+        Execution::Scheduled,
+        &AtomicBool::new(false),
+        &|_| {},
+        &|_, _, _, _| panic!("untested local schedule must not probe"),
+    )
+    .unwrap();
+    assert!(result.unchanged && result.source.is_none());
+    assert_eq!(result.excluded, 1);
+    assert_eq!(fixture.request_methods(), ["GET", "GET"]);
+}
+
+#[test]
 fn changed_output_is_written_once_and_verified() {
     let candidate = candidate();
     let fixture = Fixture::new(vec![
@@ -936,26 +1267,31 @@ fn changed_output_is_written_once_and_verified() {
 
 #[test]
 fn cancellation_after_checking_cannot_start_publication() {
-    let fixture = Fixture::new(vec![input(SOURCE), api(document("existing"))]);
-    let cancel = AtomicBool::new(false);
-    let checker = |s: &model::Subscription,
-                   o: &engine::ProbeOptions,
-                   c: &AtomicBool,
-                   p: &(dyn Fn(usize, usize) + Sync)| {
-        let result = check(s, o, c, p);
-        c.store(true, std::sync::atomic::Ordering::Release);
-        result
-    };
-    let result = run_with(
-        &config(),
-        &fixture.client(),
-        RunMode::Publish,
-        &cancel,
-        &|_| {},
-        &checker,
-    );
-    assert!(matches!(result, Err(RelayError::Cancelled)));
-    assert_eq!(fixture.request_methods(), ["GET", "GET"]);
+    for execution in [
+        Execution::Interactive(RunMode::Publish),
+        Execution::Scheduled,
+    ] {
+        let fixture = Fixture::new(vec![input(SOURCE), api(document("existing"))]);
+        let cancel = AtomicBool::new(false);
+        let checker = |s: &model::Subscription,
+                       o: &engine::ProbeOptions,
+                       c: &AtomicBool,
+                       p: &(dyn Fn(usize, usize) + Sync)| {
+            let result = check(s, o, c, p);
+            c.store(true, std::sync::atomic::Ordering::Release);
+            result
+        };
+        let result = execute(
+            &config(),
+            &fixture.client(),
+            execution,
+            &cancel,
+            &|_| {},
+            &checker,
+        );
+        assert!(matches!(result, Err(RelayError::Cancelled)));
+        assert_eq!(fixture.request_methods(), ["GET", "GET"]);
+    }
 }
 
 #[test]

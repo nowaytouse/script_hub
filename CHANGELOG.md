@@ -1,5 +1,63 @@
 # Changes
 
+## Unreleased
+
+- Expand DNS Helpers with IANA's locally-served IPv4 and IPv6 reverse zones, independently validated and refreshed alongside Sukka's LAN feed without changing routing or global DNS providers.
+- Reject self-referential Host aliases during upstream merge and publication checks; keep DNS Helpers free of unreviewed public-domain overrides.
+- Temporarily pin age exactly to 0.11.5 while retaining locked dependency audits.
+- Import deterministic Sub-Store name sorting into the native pipeline, with UTF-16 order, stable equal-name ties, and collection member-name support.
+- Keep saved subscription and collection previews faithful to their processing plans without implicit name decoration or ordering.
+
+- Keep DNS Helpers free of firewall rules; compile the current validated port denylist into PROMAX instead of reading a missing legacy path.
+- Add Steven Black's MIT-licensed original hosts through the existing safety pipeline; preserve exact aliases and ignore real-IP mappings.
+- Protect categorized content-service roots from advertising lists without exempting their ad subdomains or threat-intelligence indicators.
+- Preserve empty Sub-Store filter, rename, and delete operation semantics during native backup migration.
+- Raise the serde-saphyr minimum to the already-locked 2.1 line without introducing age's affected P-256 dependency graph.
+
+- Exercise backup migration, collection previews, and simulated scheduler cycles in the offline demo; prevent duplicate sample imports and draft loss.
+- Verify scheduled collection publication, readback, and unchanged-output skipping against a mock Gist.
+- Validate the live Helper refresh path and reject upstream grammar changes without replacing the last good Host snapshot.
+
+- Keep existing DNS providers in the AdBlock Helper and offer AliDNS as a separate, opt-in module.
+- Keep the last relay preview counts after a failed retry without exposing or reusing its output; hide preview addresses when the window loses focus.
+- Reject collection edits that could target the wrong node; reset individual node edits without losing processing steps.
+
+- Separate relay operations, input nodes, and output preview; keep private output details hidden until explicitly revealed.
+- Protect exact encrypted resolver endpoints from older Helper configurations without selecting them or adding DNS mappings.
+
+- Preserve Surge's Bonjour resolution and reject incomplete upstream Host snapshots before refreshing the DNS helper.
+- Migrate Sub-Store collection regex sorting against original member names without changing published names.
+
+- Follow Sukka's local DNS feed for reviewed device names and private reverse zones without importing public DNS overrides.
+- Migrate Sub-Store regex sorting and safe node quick settings; control unmatched node order in the native editor.
+
+- Keep Apple enhancement modules free of routing rules, narrow their HTTPS interception, and use native WeatherKit data by default. Shadowrocket uses upstream TV and an optional WeatherKit Rewrite module.
+- Migrate numbered captures in portable Sub-Store regex renames.
+- Restore the public encrypted template's sanitization invariant.
+
+- Keep the quieter utility and visible YouTube defaults across upstream refreshes; retain the last valid module when the relevant arguments or hooks change.
+- Limit the helper's system DNS mappings to local devices and bootstrap its HTTPS resolver over IPv4 and IPv6.
+- Translate Sub-Store's whole-match and literal-dollar replacements in native subscription renames.
+
+- Update encrypted sample module links and make scheduled utilities opt-in while keeping YouTube controls visible.
+- Migrate subscription-level Sub-Store flag removal as a native rename operation.
+
+- Combine the BiliBili and YouTube feature modules across Surge and Shadowrocket while keeping their PROMAX build inputs separate.
+- Migrate portable subscription-level Sub-Store regex rename and delete operations without running JavaScript.
+
+- Combine the panel utilities with Script Hub Tools. Use the existing Tools module link; the standalone panel links are retired.
+
+- Restore compatible collection name filters, tag-selected members, and validated proxy chains from Sub-Store backups.
+- Filter subscriptions with bounded Rhai boolean masks without rewriting or reordering retained nodes.
+- Migrate compatible Sub-Store filters as native subscription and collection operations.
+- Accept formatting-only refreshes without losing saved collection edits.
+- Avoid a duplicate source download during scheduled sync; recheck the source before publishing.
+
+## 0.14.8 · 2026-11-04
+
+- Run bounded Rhai scripts over an entire subscription, with format context, endpoint edits, and regex helpers.
+- Edit and export validated proxy chains, inspect effective protocol fields, and reuse scripts with per-step arguments and safe source metadata.
+
 ## 0.14.7 · 2026-11-03
 
 - Name verified Surge groups and copy their subscription links without publishing again.

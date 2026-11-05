@@ -234,7 +234,7 @@ fn run(
         let failures = rust_processor::functional_update::run_functional_updates(root);
         if !failures.is_empty() {
             eprintln!(
-                "[WARN] {} functional bundle(s) kept at their last validated version: {}",
+                "[WARN] {} functional update step(s) reported failures: {}",
                 failures.len(),
                 failures.join(", ")
             );
@@ -313,7 +313,6 @@ fn run(
     let firewall_modules = [
         modules.join("surge/head_expanse/🔥 Firewall Port Blocker 🛡️🚫.sgmodule"),
         modules.join("shadowrocket/head_expanse/🔥 Firewall Port Blocker 🛡️🚫.module"),
-        modules.join("shadowrocket/head_expanse/🛡️ PROMAX AdBlock Helper (DNS & Firewall).module"),
     ];
     let firewall_refs: Vec<&str> = firewall_modules
         .iter()

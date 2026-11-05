@@ -11,6 +11,7 @@ use super::{
 
 const MAX_CACHE: usize = 4 * 1024 * 1024;
 const MAX_DOCUMENT: usize = 8 * 1024 * 1024;
+const MEMBER_NAME_SEPARATOR: &str = ": ";
 pub const MAX_SUBSCRIPTIONS: usize = 256;
 pub const MAX_COLLECTIONS: usize = 128;
 
@@ -34,6 +35,19 @@ pub struct Entry {
     pub processing: Options,
     #[serde(default, skip_serializing_if = "PublishSettings::is_default")]
     pub publish: PublishSettings,
+}
+
+impl Entry {
+    fn script_source_kind(&self) -> &'static str {
+        if self.source.trim().is_empty() {
+            return "local";
+        }
+        match super::input::target(self.source.trim(), &self.source_file) {
+            Ok(super::input::Target::Gist(_)) => "gist",
+            Ok(super::input::Target::Https(_)) => "https",
+            Err(_) => "unknown",
+        }
+    }
 }
 
 #[derive(Clone, Serialize, Deserialize, Zeroize, ZeroizeOnDrop)]
@@ -164,6 +178,17 @@ impl Drop for PrivateJson {
 
 fn valid_name(name: &str) -> bool {
     !name.is_empty() && name.len() <= 512 && !name.chars().any(char::is_control)
+}
+
+pub(super) fn collection_member_name(merged_name: &str) -> Option<&str> {
+    let (index, name) = merged_name.split_once(MEMBER_NAME_SEPARATOR)?;
+    (!index.starts_with('0')
+        && index.bytes().all(|b| b.is_ascii_digit())
+        && index
+            .parse::<usize>()
+            .is_ok_and(|index| (1..=MAX_SUBSCRIPTIONS).contains(&index))
+        && !name.is_empty())
+    .then_some(name)
 }
 
 impl Workspace {
@@ -297,7 +322,14 @@ impl Workspace {
                 serde_json::to_writer(&mut *old, &existing.processing)
                     .map_err(|_| Error::Invalid)?;
                 serde_json::to_writer(&mut *new, &entry.processing).map_err(|_| Error::Invalid)?;
-                if existing.content != entry.content || *old != *new {
+                // Member scripts can change which nodes occupy a collection position.
+                let changed_script_context =
+                    model::pipeline::has_script(&existing.processing.pipeline)
+                        && (existing.script_source_kind() != entry.script_source_kind()
+                            || (existing.name != entry.name
+                                && super::RelayConfig::script_source_label(&existing.name)
+                                    != super::RelayConfig::script_source_label(&entry.name)));
+                if existing.content != entry.content || *old != *new || changed_script_context {
                     return Err(Error::Referenced);
                 }
             }
@@ -341,6 +373,9 @@ impl Workspace {
                 .iter_mut()
                 .find(|item| item.id == collection.id)
                 .ok_or(Error::NotFound)?;
+            if slot.members != collection.members && !collection.processing.nodes.is_empty() {
+                return Err(Error::Referenced);
+            }
             *slot = collection;
             Ok(())
         })
@@ -387,20 +422,30 @@ impl Workspace {
             let sub = model::Subscription::parse(&entry.content).map_err(|_| Error::Unsupported)?;
             let health = vec![model::Health::Unknown; sub.nodes().len()];
             let rendered = sub
-                .render_processed(
+                .render_processed_for(
                     &health,
                     &model::EnhanceOptions {
                         rename: false,
                         sort: false,
                     },
                     &entry.processing,
+                    super::export::OutputFormat::SingBox,
+                    None,
+                    &model::script::SourceContext {
+                        kind: entry.script_source_kind(),
+                        label: super::RelayConfig::script_source_label(&entry.name),
+                        member_index: Some(member_index + 1),
+                    },
                 )
                 .map_err(|_| Error::Unsupported)?;
+            if rendered.retained.is_empty() {
+                continue;
+            }
             let processed =
                 model::Subscription::parse(&rendered.content).map_err(|_| Error::Unsupported)?;
             let mut namespaced = Options::default();
             for (index, node) in processed.nodes().iter().enumerate() {
-                let name = format!("{}: {}", member_index + 1, node.name());
+                let name = format!("{}{MEMBER_NAME_SEPARATOR}{}", member_index + 1, node.name());
                 if !valid_name(&name) {
                     return Err(Error::Unsupported);
                 }
@@ -441,6 +486,9 @@ impl Workspace {
                 first = false;
                 output.extend_from_slice(&bytes);
             }
+        }
+        if first {
+            return Err(Error::Invalid);
         }
         output.push(b']');
         let text = String::from_utf8(std::mem::take(&mut *output)).map_err(|_| Error::Invalid)?;
@@ -600,6 +648,71 @@ mod tests {
     }
 
     #[test]
+    fn referenced_index_edits_reject_changes_to_member_script_context() {
+        let mut workspace = Workspace::default();
+        let mut member = entry("first", NODE);
+        member.processing.pipeline.push(model::pipeline::Step {
+            id: 1,
+            enabled: true,
+            operation: model::pipeline::Operation::Script {
+                source: r#"fn operator(nodes, context) {
+                    if context.source_label == "first" && context.source_kind == "local" {
+                        nodes
+                    } else {
+                        []
+                    }
+                }"#
+                .into(),
+                arguments: Default::default(),
+            },
+        });
+        let first = workspace.add_entry(member).unwrap();
+        let second = workspace.add_entry(entry("second", NODE)).unwrap();
+        let mut group = collection(vec![first, second]);
+        group.processing.nodes.push(model::editor::NodeEdit {
+            index: 0,
+            included: false,
+            name: None,
+        });
+        let group = workspace.add_collection(group).unwrap();
+        let original = workspace.merge(group).unwrap();
+
+        let mut renamed = workspace.subscriptions[0].clone();
+        renamed.name = "renamed".into();
+        assert_eq!(workspace.update_entry(renamed), Err(Error::Referenced));
+        let mut remote = workspace.subscriptions[0].clone();
+        remote.source = "https://example.com/sub".into();
+        assert_eq!(workspace.update_entry(remote), Err(Error::Referenced));
+        assert_eq!(*workspace.merge(group).unwrap(), *original);
+    }
+
+    #[test]
+    fn changing_collection_members_requires_clearing_position_edits() {
+        let mut workspace = Workspace::default();
+        let first = workspace.add_entry(entry("first", NODE)).unwrap();
+        let second = workspace.add_entry(entry("second", NODE)).unwrap();
+        let mut group = collection(vec![first, second]);
+        group.processing.nodes.push(model::editor::NodeEdit {
+            index: 0,
+            included: false,
+            name: None,
+        });
+        workspace.add_collection(group).unwrap();
+
+        let mut reordered = workspace.collections[0].clone();
+        reordered.members.reverse();
+        assert_eq!(
+            workspace.update_collection(reordered.clone()),
+            Err(Error::Referenced)
+        );
+        assert_eq!(workspace.collections[0].members, [first, second]);
+
+        reordered.processing.nodes.clear();
+        workspace.update_collection(reordered).unwrap();
+        assert_eq!(workspace.collections[0].members, [second, first]);
+    }
+
+    #[test]
     fn workspace_limits_are_checked() {
         let mut w = Workspace::default();
         w.subscriptions = (0..=MAX_SUBSCRIPTIONS)
@@ -614,7 +727,7 @@ mod tests {
     }
 
     #[test]
-    fn merge_namespaces_collisions_and_rejects_dependencies() {
+    fn merge_namespaces_collisions_and_preserves_dependencies() {
         let mut w = Workspace::default();
         let a = w.add_entry(entry("one", NODE)).unwrap();
         let b = w.add_entry(entry("two", NODE)).unwrap();
@@ -629,7 +742,9 @@ mod tests {
         let mut group = w.collections[0].clone();
         group.members = vec![b];
         w.update_collection(group).unwrap();
-        assert!(matches!(w.merge(c), Err(Error::Unsupported)));
+        let merged: serde_json::Value = serde_json::from_str(&w.merge(c).unwrap()).unwrap();
+        assert_eq!(merged[0]["tag"], "1: child");
+        assert_eq!(merged[0]["detour"], "1: same");
     }
 
     #[test]
@@ -681,6 +796,7 @@ mod tests {
             enabled: true,
             operation: model::pipeline::Operation::Script {
                 source: r#"fn transform(node) { node.name = "script-" + node.name; node }"#.into(),
+                arguments: Default::default(),
             },
         });
         let id = w.add_entry(item).unwrap();
@@ -688,5 +804,41 @@ mod tests {
         let merged = w.merge(c).unwrap();
         let parsed = model::Subscription::parse(&merged).unwrap();
         assert_eq!(parsed.nodes()[0].name(), "1: script-same");
+    }
+
+    #[test]
+    fn collection_skips_an_empty_script_member_and_passes_the_composition_target() {
+        let mut workspace = Workspace::default();
+        let mut skipped = entry("skipped", NODE);
+        let mut retained = entry("retained", NODE);
+        for (item, source) in [
+            (&mut skipped, "fn operator(nodes, context) { [] }"),
+            (
+                &mut retained,
+                "fn transform(node, context) { if context.source_kind != \"local\" || context.source_label != \"retained\" || context.member_index != 2 { throw \"invalid context\"; } node.name = context.target_format; node }",
+            ),
+        ] {
+            item.processing.pipeline.push(model::pipeline::Step {
+                id: 1,
+                enabled: true,
+                operation: model::pipeline::Operation::Script {
+                    source: source.into(),
+                    arguments: Default::default(),
+                },
+            });
+        }
+        let skipped = workspace.add_entry(skipped).unwrap();
+        let retained = workspace.add_entry(retained).unwrap();
+        let both = workspace
+            .add_collection(collection(vec![skipped, retained]))
+            .unwrap();
+        let merged = workspace.merge(both).unwrap();
+        let parsed = model::Subscription::parse(&merged).unwrap();
+        assert_eq!(parsed.nodes().len(), 1);
+        assert_eq!(parsed.nodes()[0].name(), "2: sing-box");
+        let mut only_empty = collection(vec![skipped]);
+        only_empty.name = "Only empty".into();
+        let empty = workspace.add_collection(only_empty).unwrap();
+        assert!(matches!(workspace.merge(empty), Err(Error::Invalid)));
     }
 }

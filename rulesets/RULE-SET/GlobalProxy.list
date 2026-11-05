@@ -1,7 +1,7 @@
 # Ruleset: GlobalProxy
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 44875
+# Rules: 44878
 DOMAIN,083link.brsserver.com.br
 DOMAIN,0x0.st
 DOMAIN,10.speedtesttvzamora.com
@@ -385,6 +385,7 @@ DOMAIN,assets.swiftkey.com
 DOMAIN,assets.swoogo.com
 DOMAIN,assets.tangled.network
 DOMAIN,assets.tatlerasia.com
+DOMAIN,assets.temporary-phone-number.com
 DOMAIN,assets.the-independent.com
 DOMAIN,assets.tigerdata.com
 DOMAIN,assets.time.com
@@ -2743,6 +2744,7 @@ DOMAIN,jember.speedtest.telkom.net.id
 DOMAIN,jepara.avianaglobal.my.id
 DOMAIN,jepara.lintasjepara.my.id
 DOMAIN,jepara.netcoffee.my.id
+DOMAIN,jetpack.wordpress.com
 DOMAIN,jfa-srv-spdprd-001.verointernet.com.br
 DOMAIN,jfa-srv-spdprd-002.verointernet.com.br
 DOMAIN,jfe-cdn.qualtrics.com
@@ -4584,7 +4586,6 @@ DOMAIN,plcy-speedtest-02.brightspeed.com
 DOMAIN,pldtsme2.ritche.org
 DOMAIN,plex.alofibra.com.br
 DOMAIN,plugins.dprint.dev
-DOMAIN,plugins.pubtailer.com
 DOMAIN,plus.unsplash.com
 DOMAIN,pm1.aninoapps.com
 DOMAIN,pmn-ookla.pmn.net.id
@@ -22309,6 +22310,7 @@ DOMAIN-SUFFIX,beget.app
 DOMAIN-SUFFIX,beget.cloud
 DOMAIN-SUFFIX,beget.com
 DOMAIN-SUFFIX,beget.de
+DOMAIN-SUFFIX,beget.email
 DOMAIN-SUFFIX,beget.hosting
 DOMAIN-SUFFIX,beget.pro
 DOMAIN-SUFFIX,beget.ru
@@ -22394,7 +22396,6 @@ DOMAIN-SUFFIX,bestfreecams.club
 DOMAIN-SUFFIX,bestfreecdn.com
 DOMAIN-SUFFIX,bestfreesexgames.com
 DOMAIN-SUFFIX,bestfreetube.net
-DOMAIN-SUFFIX,bestgames-2022.com
 DOMAIN-SUFFIX,besthandjobporn.com
 DOMAIN-SUFFIX,besthentaitube.com
 DOMAIN-SUFFIX,bestiality.guru
@@ -27386,7 +27387,6 @@ DOMAIN-SUFFIX,filmesporno.com.br
 DOMAIN-SUFFIX,filmesporno.net.br
 DOMAIN-SUFFIX,filmespornos.net
 DOMAIN-SUFFIX,filmporno.it
-DOMAIN-SUFFIX,filmsexeporno.com
 DOMAIN-SUFFIX,filtercams.com
 DOMAIN-SUFFIX,fimfiction-static.net
 DOMAIN-SUFFIX,fimfiction.net
@@ -29929,7 +29929,6 @@ DOMAIN-SUFFIX,hottestfilms.com
 DOMAIN-SUFFIX,hottg.com
 DOMAIN-SUFFIX,hotvpn.com
 DOMAIN-SUFFIX,hotwifemovies.com
-DOMAIN-SUFFIX,hotzxgirl.com
 DOMAIN-SUFFIX,houjt.com
 DOMAIN-SUFFIX,hourt-cert.com
 DOMAIN-SUFFIX,housing.com
@@ -32662,6 +32661,9 @@ DOMAIN-SUFFIX,likuoo.video
 DOMAIN-SUFFIX,lilaoshibushinilaoshi.com
 DOMAIN-SUFFIX,lilhumpers.com
 DOMAIN-SUFFIX,liliav.com
+DOMAIN-SUFFIX,limbuscompany.global
+DOMAIN-SUFFIX,limbuscompanyapi.com
+DOMAIN-SUFFIX,limbuscompanycdn.org
 DOMAIN-SUFFIX,limebenifit.com
 DOMAIN-SUFFIX,limedia.tw
 DOMAIN-SUFFIX,limelight.com
@@ -36878,6 +36880,7 @@ DOMAIN-SUFFIX,project1content.com
 DOMAIN-SUFFIX,projectcircuitbreaker.com
 DOMAIN-SUFFIX,projecteuclid.org
 DOMAIN-SUFFIX,projectjav.com
+DOMAIN-SUFFIX,projectmoon.studio
 DOMAIN-SUFFIX,projectpoint.com
 DOMAIN-SUFFIX,projectpoint.net
 DOMAIN-SUFFIX,projectshoreline.com
@@ -38836,7 +38839,7 @@ DOMAIN-SUFFIX,skillfactory.ru
 DOMAIN-SUFFIX,skills.sh
 DOMAIN-SUFFIX,skillshare.com
 DOMAIN-SUFFIX,skimtube.com
-DOMAIN-SUFFIX,skinstrip.net
+DOMAIN-SUFFIX,skinswap.com
 DOMAIN-SUFFIX,skk.moe
 DOMAIN-SUFFIX,skokka.com
 DOMAIN-SUFFIX,skomart.com

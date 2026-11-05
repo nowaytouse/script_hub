@@ -2,13 +2,10 @@
 # Purpose: Privacy / tracking-protection / 防追踪列表
 # Category-Key: Privacy
 # Shard: 1/1
-# Total Rules: 4919
-DOMAIN,ads-api.twitter.com
+# Total Rules: 4920
 DOMAIN,ads.tiktok.com
 DOMAIN,adstrategy.biz.weibo.com
 DOMAIN,alb.reddit.com
-DOMAIN,analytics-sg.tiktok.com
-DOMAIN,events.redditmedia.com
 DOMAIN,iadsdk.apple.com
 DOMAIN,ios-pclog.i4.cn
 DOMAIN,mads-eu.amazon.com
@@ -2275,6 +2272,7 @@ DOMAIN-SUFFIX,a8clk.dr-40.com
 DOMAIN-SUFFIX,a8clk.driver-island.com
 DOMAIN-SUFFIX,a8clk.es.akyrise.jp
 DOMAIN-SUFFIX,a8clk.guruyaku.jp
+DOMAIN-SUFFIX,a8clk.hikarinobe.com
 DOMAIN-SUFFIX,a8clk.hotman-onlineshop.com
 DOMAIN-SUFFIX,a8clk.hozon.sp-site.jp
 DOMAIN-SUFFIX,a8clk.hurugicom.jp
@@ -2404,6 +2402,7 @@ DOMAIN-SUFFIX,active-email.branch.rocks
 DOMAIN-SUFFIX,actondev.actonservice.com
 DOMAIN-SUFFIX,ad.kddi-fs.com
 DOMAIN-SUFFIX,ad7.bigmir.net
+DOMAIN-SUFFIX,adbsmetrics.koreanair.com
 DOMAIN-SUFFIX,adsaccount.appcpi.net
 DOMAIN-SUFFIX,adtrack.appcpi.net
 DOMAIN-SUFFIX,advancedsolutions.actonservice.com
@@ -2679,6 +2678,7 @@ DOMAIN-SUFFIX,creationagency.actonservice.com
 DOMAIN-SUFFIX,crmonline.actonservice.com
 DOMAIN-SUFFIX,crs.actonservice.com
 DOMAIN-SUFFIX,csm.cxpublic.com
+DOMAIN-SUFFIX,csmetrics.wilton.com
 DOMAIN-SUFFIX,ctg.actonservice.com
 DOMAIN-SUFFIX,cttest.branch.rocks
 DOMAIN-SUFFIX,ctx.citiservi.es
@@ -3763,6 +3763,7 @@ DOMAIN-SUFFIX,smetrics.hillrom.com
 DOMAIN-SUFFIX,smetrics.hks-power.co.jp
 DOMAIN-SUFFIX,smetrics.hoken.zexy.net
 DOMAIN-SUFFIX,smetrics.i22.nadro.mx
+DOMAIN-SUFFIX,smetrics.infinitematerialsolutions.com
 DOMAIN-SUFFIX,smetrics.insurancesaver.com
 DOMAIN-SUFFIX,smetrics.insurewithaudi.co.uk
 DOMAIN-SUFFIX,smetrics.insurewithseat.co.uk

@@ -48,7 +48,7 @@ pub struct SourceInput {
     pub content: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Default, Deserialize)]
 pub struct MergeBundleRequest {
     pub op: String,
     pub output_path: String,
@@ -132,7 +132,7 @@ fn combine_metadata(parts: &[(String, HashMap<String, String>)]) -> (String, Str
         let mod_name = meta.get("name").map(|s| s.as_str()).unwrap_or(label);
 
         if let Some(raw_args) = meta.get("arguments") {
-            for token in raw_args.split(',') {
+            for token in crate::smart_cleanup::split_script_parameters(raw_args) {
                 let token = token.trim();
                 if !token.is_empty() && !arg_tokens.iter().any(|t| t == token) {
                     arg_tokens.push(token.to_string());
@@ -173,6 +173,106 @@ fn combine_metadata(parts: &[(String, HashMap<String, String>)]) -> (String, Str
         beautify(&args_desc_blocks, 3800, ""),
         beautify(&desc_blocks, 3800, "【Bundled Modules】\\n"),
     )
+}
+
+const VIDEO_DEFAULTS: &[(&str, &str)] = &[
+    ("屏蔽Shorts按钮", "false"),
+    ("屏蔽上传按钮", "false"),
+    ("屏蔽选段按钮", "false"),
+];
+const TOOL_DEFAULTS: &[(&str, &str)] = &[
+    ("sync", "\"# Sub-Store Sync\""),
+    ("EVENT_SCRIPT_NAME", "\"# 网络信息变化\""),
+];
+
+fn set_argument_defaults(args: &str, defaults: &[(&str, &str)]) -> String {
+    crate::smart_cleanup::split_script_parameters(args)
+        .into_iter()
+        .map(|arg| {
+            let arg = arg.trim();
+            let key = arg.split_once(':').map_or(arg, |(key, _)| key.trim());
+            defaults
+                .iter()
+                .find(|(name, _)| *name == key)
+                .map_or_else(|| arg.to_owned(), |(_, value)| format!("{key}:{value}"))
+        })
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
+fn verify_argument_defaults(
+    meta: &HashMap<String, String>,
+    defaults: &[(&str, &str)],
+) -> Result<(), String> {
+    let args = meta
+        .get("arguments")
+        .ok_or_else(|| "upstream no longer declares module arguments".to_string())?;
+    let args = crate::smart_cleanup::split_script_parameters(args);
+    for &(name, expected) in defaults {
+        let mut values = args.iter().filter_map(|arg| {
+            let arg = arg.trim();
+            let (key, value) = arg.split_once(':').unwrap_or((arg, ""));
+            (key.trim() == name).then(|| value.trim())
+        });
+        if values.next() != Some(expected) || values.next().is_some() {
+            return Err(format!(
+                "module argument {name} is missing, duplicated or has an unexpected default"
+            ));
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn verify_video_defaults(content: &str) -> Result<(), String> {
+    let (meta, sections) = parse_module(content);
+    verify_argument_defaults(&meta, VIDEO_DEFAULTS)?;
+    for &(name, _) in VIDEO_DEFAULTS {
+        let placeholder = format!("{{{{{{{name}}}}}}}");
+        if !sections
+            .iter()
+            .filter(|section| section.name == "Script")
+            .any(|section| {
+                section
+                    .lines
+                    .iter()
+                    .any(|line| !line.trim_start().starts_with('#') && line.contains(&placeholder))
+            })
+        {
+            return Err(format!(
+                "upstream no longer uses video argument {name} in a script"
+            ));
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn verify_tool_defaults(content: &str) -> Result<(), String> {
+    let (meta, sections) = parse_module(content);
+    verify_argument_defaults(&meta, TOOL_DEFAULTS)?;
+    for (name, script_type) in [("sync", "cron"), ("EVENT_SCRIPT_NAME", "event")] {
+        let placeholder = format!("{{{{{{{name}}}}}}}");
+        let mut matches = sections
+            .iter()
+            .filter(|section| section.name == "Script")
+            .flat_map(|section| &section.lines)
+            .filter_map(|line| line.split_once('='))
+            .filter(|(label, _)| label.trim() == placeholder);
+        let correct_type = matches.next().is_some_and(|(_, params)| {
+            crate::smart_cleanup::split_script_parameters(params)
+                .iter()
+                .any(|param| {
+                    param.split_once('=').is_some_and(|(key, value)| {
+                        key.trim() == "type" && value.trim() == script_type
+                    })
+                })
+        });
+        if !correct_type || matches.next().is_some() {
+            return Err(format!(
+                "upstream no longer uses {name} as a unique {script_type} script label"
+            ));
+        }
+    }
+    Ok(())
 }
 
 fn order_sections(merged: &HashMap<String, Vec<String>>, order: &[&str]) -> Vec<ModuleSectionPub> {
@@ -499,11 +599,11 @@ fn merge_youtube(req: &MergeBundleRequest) -> bool {
         let mut a = args.clone();
         a = a.replace("字幕翻译语言:off", "字幕翻译语言:\"zh-Hans\"");
         a = a.replace("歌词翻译语言:off", "歌词翻译语言:\"zh-Hans\"");
-        a = a.replace("屏蔽Shorts按钮:false", "屏蔽Shorts按钮:true");
-        a = a.replace("屏蔽上传按钮:false", "屏蔽上传按钮:true");
-        a = a.replace("屏蔽选段按钮:false", "屏蔽选段按钮:true");
         a = a.replace("增加画中画:false", "增加画中画:true");
-        header.insert("arguments".to_string(), a);
+        header.insert(
+            "arguments".to_string(),
+            set_argument_defaults(&a, VIDEO_DEFAULTS),
+        );
     }
     if let Some(v) = meta.get("arguments-desc") {
         header.insert("arguments-desc".to_string(), v.clone());
@@ -600,7 +700,15 @@ fn pin_script_paths_in_text(
 
 fn finalize_devtools(path: &Path) -> bool {
     let text = std::fs::read_to_string(path).unwrap_or_default();
-    let (meta, sections) = parse_module(&text);
+    let (mut meta, sections) = parse_module(&text);
+    if let Some(args) = meta.get_mut("arguments") {
+        *args = set_argument_defaults(args, TOOL_DEFAULTS);
+        let description = meta.entry("arguments-desc".to_string()).or_default();
+        description.insert_str(
+            0,
+            "定时同步和网络变化查询默认关闭。启用时移除对应脚本名称参数开头的 #。\\n\\n",
+        );
+    }
     let mut merged: HashMap<String, Vec<String>> = HashMap::new();
     for sec in sections {
         merged.insert(sec.name, sec.lines);
@@ -673,10 +781,17 @@ fn finalize_devtools(path: &Path) -> bool {
         "Script",
         "Body Rewrite",
         "Header Rewrite",
+        "Panel",
         "MITM",
     ];
     let section_list = order_sections(&merged, order);
-    let header = format_header_pub(&meta);
+    let mut header = format_header_pub(&meta);
+    header.extend(
+        text.lines()
+            .take_while(|line| !line.starts_with('['))
+            .filter(|line| line.starts_with("# "))
+            .map(str::to_owned),
+    );
     write_module(path, &header, &section_list, false)
 }
 

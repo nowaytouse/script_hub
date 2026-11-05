@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 use super::{
     compat,
     library::{self, Collection, Entry, Workspace},
-    model,
+    model::editor::Options,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,7 +55,10 @@ pub fn import(
                 .items
                 .iter()
                 .any(|item| item.unsupported > 0 || !item.operations.is_empty())
-            || report.collections.iter().any(|item| item.unsupported > 0))
+            || report
+                .collections
+                .iter()
+                .any(|item| item.unsupported > 0 || !item.operations.is_empty()))
     {
         return Err(Error::AcknowledgementRequired);
     }
@@ -80,14 +83,7 @@ pub fn import(
         let source = item.source.as_deref().map(String::as_str).unwrap_or("");
         let content = item.content.as_deref().map(String::as_str).unwrap_or("");
         let valid_source = !source.is_empty() && super::input::target(source, "").is_ok();
-        let valid_content = !content.is_empty()
-            && model::Subscription::parse(content).is_ok_and(|sub| {
-                !sub.nodes().is_empty()
-                    && sub
-                        .nodes()
-                        .iter()
-                        .all(|node| node.to_sing_box(false).is_ok())
-            });
+        let valid_content = compat::valid_node_content(content);
         if (item.is_file && !valid_content) || (!valid_source && !valid_content) {
             summary.skipped += 1;
             continue;
@@ -116,6 +112,8 @@ pub fn import(
         }
         let id = candidate.next_id;
         candidate.next_id = id.checked_add(1).ok_or(Error::Invalid)?;
+        let mut processing = Options::default();
+        processing.pipeline.clone_from(&item.operations);
         candidate.subscriptions.push(Entry {
             id,
             name,
@@ -130,7 +128,7 @@ pub fn import(
             } else {
                 String::new()
             },
-            processing: Default::default(),
+            processing,
             publish: Default::default(),
         });
         if !item.is_file {
@@ -171,11 +169,13 @@ pub fn import(
         }
         let id = candidate.next_id;
         candidate.next_id = id.checked_add(1).ok_or(Error::Invalid)?;
+        let mut processing = Options::default();
+        processing.pipeline.clone_from(&collection.operations);
         candidate.collections.push(Collection {
             id,
             name,
             members,
-            processing: Default::default(),
+            processing,
             publish: Default::default(),
         });
         summary.collections += 1;
@@ -186,6 +186,7 @@ pub fn import(
 
 #[cfg(test)]
 mod tests {
+    use super::super::model;
     use super::*;
 
     #[test]
@@ -237,6 +238,184 @@ mod tests {
         );
         assert!(result.collections[0].processing.pipeline.is_empty());
         assert!(original.subscriptions.is_empty());
+    }
+
+    #[test]
+    fn bulk_migration_preserves_native_subscription_and_collection_pipelines() {
+        let backup = br#"{
+          "subs":[{"name":"A","source":"remote","url":"https://example.com/a",
+            "process":[{"type":"Type Filter","args":["ss"]}]}],
+          "collections":[{"name":"Group","subscriptions":["A"],
+            "process":[{"type":"Type Filter","args":{"value":["ss"],"keep":false}},
+              {"type":"Regex Filter","args":{"regex":["^HK"]}}]}]
+        }"#;
+        let report = compat::import(backup).unwrap();
+        let original = Workspace::default();
+        assert_eq!(report.unsupported_count, 0);
+        assert!(matches!(
+            import(&original, &report, false),
+            Err(Error::AcknowledgementRequired)
+        ));
+        let (result, _) = import(&original, &report, true).unwrap();
+        assert!(matches!(
+            &result.subscriptions[0].processing.pipeline[0].operation,
+            model::pipeline::Operation::ProtocolFilter { protocols, keep: true } if protocols == &["ss"]
+        ));
+        assert!(matches!(
+            &result.collections[0].processing.pipeline[0].operation,
+            model::pipeline::Operation::ProtocolFilter { protocols, keep: false } if protocols == &["ss"]
+        ));
+        assert!(matches!(
+            &result.collections[0].processing.pipeline[1].operation,
+            model::pipeline::Operation::MemberNameFilter { pattern, keep: true } if pattern == "^HK"
+        ));
+    }
+
+    #[test]
+    fn collection_name_migration_matches_member_names_without_matching_hub_prefixes() {
+        let backup = br#"{
+          "subs":[
+            {"name":"A","tag":["chosen"],"source":"local","content":"[Proxy]\nRAW = socks5, first.example.invalid, 1080\n"},
+            {"name":"B","tag":["chosen"],"source":"local","content":"[Proxy]\n1: Literal = socks5, second.example.invalid, 1080\nOTHER = socks5, other.example.invalid, 1080\n"}
+          ],
+          "collections":[{"name":"Group","subscriptions":["B"],"subscriptionTags":["chosen"],
+            "process":[{"type":"Regex Filter","args":{"regex":["(?i)^hk$","1:"]}}]}]
+        }"#;
+        let report = compat::import(backup).unwrap();
+        assert_eq!(report.unsupported_count, 0);
+        let (mut workspace, summary) = import(&Workspace::default(), &report, true).unwrap();
+        assert_eq!(summary.collections, 1);
+        let mut member = workspace.subscriptions[0].clone();
+        member.processing.nodes.push(model::editor::NodeEdit {
+            index: 0,
+            included: true,
+            name: Some("HK".into()),
+        });
+        workspace.update_entry(member).unwrap();
+        let collection = &workspace.collections[0];
+        let merged = workspace.merge(collection.id).unwrap();
+        let source = model::Subscription::parse(&merged).unwrap();
+        let mut processing = collection.processing.clone();
+        processing.nodes.push(model::editor::NodeEdit {
+            index: 0,
+            included: true,
+            name: Some("Rebranded".into()),
+        });
+        let health = vec![model::Health::Unknown; 3];
+        let enhance = model::EnhanceOptions {
+            rename: false,
+            sort: false,
+        };
+        assert!(matches!(
+            source.render_processed(&health, &enhance, &processing),
+            Err(model::ModelError::InvalidEdit)
+        ));
+        let output = source
+            .render_processed_for(
+                &health,
+                &enhance,
+                &processing,
+                super::super::export::OutputFormat::SingBox,
+                None,
+                &model::script::SourceContext {
+                    kind: "collection",
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        assert_eq!(output.retained, [0, 2]);
+        let nodes: serde_json::Value = serde_json::from_str(&output.content).unwrap();
+        assert_eq!(nodes[0]["tag"], "Rebranded");
+        assert_eq!(nodes[1]["tag"], "2: HK");
+    }
+
+    #[test]
+    fn collection_regex_sort_migration_uses_original_member_names_and_keeps_output_names() {
+        let backup = br#"{
+          "subs":[
+            {"name":"A","source":"local","content":"[Proxy]\nZeta = socks5, z.example.invalid, 1080\n1: Literal = socks5, literal.example.invalid, 1080\n"},
+            {"name":"B","source":"local","content":"[Proxy]\nHK Zed = socks5, zed.example.invalid, 1080\nAlpha = socks5, a.example.invalid, 1080\nHK Abel = socks5, abel.example.invalid, 1080\n"}
+          ],
+          "collections":[{"name":"Group","subscriptions":["A","B"],
+            "process":[{"type":"Regex Sort Operator","args":{"expressions":["^HK","^1:"],"order":"asc"}}]}]
+        }"#;
+        let report = compat::import(backup).unwrap();
+        assert_eq!(report.unsupported_count, 0);
+        let (workspace, _) = import(&Workspace::default(), &report, true).unwrap();
+        let collection = &workspace.collections[0];
+        let merged = workspace.merge(collection.id).unwrap();
+        let source = model::Subscription::parse(&merged).unwrap();
+        let mut processing = collection.processing.clone();
+        processing.nodes.push(model::editor::NodeEdit {
+            index: 2,
+            included: true,
+            name: Some("Rebranded".into()),
+        });
+        let health = vec![model::Health::Unknown; 5];
+        let enhance = model::EnhanceOptions {
+            rename: false,
+            sort: false,
+        };
+        assert!(matches!(
+            source.render_processed(&health, &enhance, &processing),
+            Err(model::ModelError::InvalidEdit)
+        ));
+        let output = source
+            .render_processed_for(
+                &health,
+                &enhance,
+                &processing,
+                super::super::export::OutputFormat::SingBox,
+                None,
+                &model::script::SourceContext {
+                    kind: "collection",
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        let nodes: Vec<serde_json::Value> = serde_json::from_str(&output.content).unwrap();
+        let names: Vec<_> = nodes
+            .iter()
+            .map(|node| node["tag"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "Rebranded",
+                "2: HK Abel",
+                "1: 1: Literal",
+                "2: Alpha",
+                "1: Zeta"
+            ]
+        );
+    }
+
+    #[test]
+    fn imported_local_chain_merges_with_its_detour_and_rejects_invalid_graphs() {
+        let content = "[Proxy]\nBridge = socks5, bridge.example.invalid, 1080\nExit = socks5, exit.example.invalid, 1080, underlying-proxy=Bridge\n";
+        let backup = serde_json::json!({
+            "subs": [{"name":"A", "source":"local", "content":content}],
+            "collections": [{"name":"Group", "subscriptions":["A"]}]
+        });
+        let report = compat::import(&serde_json::to_vec(&backup).unwrap()).unwrap();
+        assert_eq!(report.unsupported_count, 0);
+        let (workspace, summary) = import(&Workspace::default(), &report, true).unwrap();
+        assert_eq!(summary.collections, 1);
+        let merged = workspace.merge(workspace.collections[0].id).unwrap();
+        let nodes: serde_json::Value = serde_json::from_str(&merged).unwrap();
+        assert_eq!(nodes[0]["tag"], "1: Bridge");
+        assert_eq!(nodes[1]["tag"], "1: Exit");
+        assert_eq!(nodes[1]["detour"], "1: Bridge");
+
+        for invalid in [
+            content.replace("underlying-proxy=Bridge", "underlying-proxy=missing"),
+            content.replace(
+                "bridge.example.invalid, 1080",
+                "bridge.example.invalid, 1080, underlying-proxy=Exit",
+            ),
+        ] {
+            assert!(!compat::valid_node_content(&invalid));
+        }
     }
 
     #[test]
