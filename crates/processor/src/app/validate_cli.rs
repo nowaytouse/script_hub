@@ -107,6 +107,7 @@ fn report_walkdir_error(error: walkdir::Error, errors: &mut usize) {
 
 fn validate_retired_outputs(root: &Path) -> Result<(), String> {
     for retired in [
+        "modules/flclash",
         "modules/loon",
         "modules/helper",
         "modules/shadowrocket/head_expanse/🛡️ PROMAX AdBlock Helper (DNS & Firewall).module",
@@ -135,25 +136,41 @@ fn validate_tree(root: &Path) -> Result<(usize, usize), String> {
         modules_root.join("surge"),
         modules_root.join("shadowrocket"),
     ];
-    let ruleset_dirs = [
+    let mut ruleset_dirs = vec![
         root.join("rulesets/AdBlock"),
         root.join("rulesets/RULE-SET"),
         root.join("rulesets/Sources/dns/mapping"),
     ];
+    let country_inputs = root.join(rust_processor::pipeline::geo_rulesets::COUNTRY_INPUTS);
+    if country_inputs
+        .try_exists()
+        .map_err(|error| error.to_string())?
+        || root.join("rulesets/SingBox/GeoIP_CN_Singbox.srs").is_file()
+        || root.join("rulesets/SingBox/GeoIP_TW_Singbox.srs").is_file()
+    {
+        require_publication_directory(root, &country_inputs)?;
+        require_publication_directory(root, &root.join("rulesets/GeoData"))?;
+        rust_processor::pipeline::geo_rulesets::validate_databases(root)?;
+        for country in rust_processor::pipeline::geo_rulesets::COUNTRIES {
+            let source = country_inputs.join(format!("GeoIP_{country}.list"));
+            let compiled = root.join(format!("rulesets/SingBox/GeoIP_{country}_Singbox.srs"));
+            if !source.is_file() || !compiled.is_file() {
+                return Err(format!("Incomplete ipgeo country ruleset for {country}"));
+            }
+        }
+        ruleset_dirs.push(country_inputs);
+    }
     for directory in module_dirs.iter().chain(&ruleset_dirs) {
         require_publication_directory(root, directory)?;
     }
     let port_source = root.join("rulesets/Sources/conf/SurgeConf_DirectPorts.list");
     require_publication_directory(root, &root.join("rulesets/Sources/conf"))?;
-    let legacy_promax = modules_root.join(
-        "surge/head_expanse/github/🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).sgmodule",
-    );
-    if !legacy_promax.is_file() {
-        eprintln!(
-            "[ERROR] missing legacy PROMAX publication: {}",
-            legacy_promax.display()
-        );
-        errors += 1;
+    for product in rust_processor::promax::published_products() {
+        let path = root.join(product.path);
+        if !path.is_file() {
+            eprintln!("[ERROR] missing PROMAX publication: {}", path.display());
+            errors += 1;
+        }
     }
     for directory in module_dirs {
         for entry in walkdir::WalkDir::new(directory) {
@@ -354,7 +371,7 @@ mod tests {
             std::env::temp_dir().join(format!("script-hub-retired-output-{}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
         assert!(validate_retired_outputs(&root).is_ok());
-        for retired in ["modules/loon", "modules/helper"] {
+        for retired in ["modules/flclash", "modules/loon", "modules/helper"] {
             let directory = root.join(retired);
             std::fs::create_dir_all(&directory).unwrap();
             let sentinel = directory.join("user-data");

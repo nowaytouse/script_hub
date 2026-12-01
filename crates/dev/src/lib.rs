@@ -24,13 +24,6 @@ const ROOT_FILES: &[&str] = &[
     "THIRD_PARTY_NOTICES.md",
     "THIRD_PARTY_NOTICES.zh-CN.md",
 ];
-const FONTS: &[&str] = &[
-    "Hack-Regular.txt",
-    "OFL.txt",
-    "UFL.txt",
-    "egui-icons.txt",
-    "emoji-icon-font-mit-license.txt",
-];
 const UPSTREAM_NOTICES: &[&str] = &[
     "AdGuard-CNAME-MIT.txt",
     "README.md",
@@ -253,9 +246,11 @@ fn build_native_with(
     ] {
         no_links(root, &path)?;
     }
+    // Use an ordinary path for Windows SDK tools that concatenate paths with slashes.
+    let cargo_root = dunce::simplified(root);
     invoke(
         Command::new("cargo")
-            .current_dir(root)
+            .current_dir(cargo_root)
             .args([
                 "build",
                 "--locked",
@@ -272,7 +267,7 @@ fn build_native_with(
                 host,
             ])
             .env("CARGO_BUILD_JOBS", "1")
-            .env("CARGO_TARGET_DIR", root.join("target"))
+            .env("CARGO_TARGET_DIR", cargo_root.join("target"))
             .env_remove("CARGO_BUILD_TARGET"),
     )?;
     regular(root, &executable)?;
@@ -296,13 +291,6 @@ fn resource_files(root: &Path, platform: Platform) -> Vec<(PathBuf, PathBuf)> {
         files.push((
             root.join("crates/processor/assets/ScriptHub.icns"),
             PathBuf::from("ScriptHub.icns"),
-        ));
-    }
-    for name in FONTS {
-        files.push((
-            root.join("crates/processor/licenses/epaint_default_fonts")
-                .join(name),
-            PathBuf::from("licenses/epaint_default_fonts").join(name),
         ));
     }
     for name in UPSTREAM_NOTICES {

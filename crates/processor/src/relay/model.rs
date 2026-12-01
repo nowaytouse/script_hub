@@ -14,12 +14,16 @@ use zeroize::{Zeroize, Zeroizing};
 pub mod dns;
 pub mod editor;
 pub mod entrance;
-mod mihomo;
+pub(super) mod http_upgrade;
+pub(super) mod mihomo;
 pub mod pipeline;
 pub mod properties;
 pub mod script;
 mod script_regex;
+mod surge_vless;
 mod uri;
+
+pub(super) use surge_vless::{valid_surge_reality_key, valid_surge_reality_short_id};
 
 pub(super) const MAX_CONTENT: usize = 4 * 1024 * 1024;
 
@@ -207,7 +211,8 @@ impl Node {
     }
 
     pub(super) fn write_export_sing_box(&self, output: &mut Vec<u8>) -> Result<(), ModelError> {
-        let value = self.export_sing_box()?;
+        let mut value = self.export_sing_box()?;
+        value.0.sort_all_objects();
         serde_json::to_writer(output, &value.0).map_err(|_| ModelError::Render)
     }
 
@@ -275,7 +280,113 @@ impl Node {
         };
         // The common line grammar alone cannot distinguish Shadowrocket-only options
         // or enforce the same TLS policy as a converted Surge export.
-        self.project_surge(source, false).map(PrivateJson).map(drop)
+        self.surge_policy_projection(source).map(drop)
+    }
+
+    /// Preserve validated Surge policy parameters alongside the projected transport.
+    fn surge_policy_projection(&self, source: &SurgeNode) -> Result<PrivateJson, ModelError> {
+        let mut fields = surge_fields(source)?;
+        let ecn = fields
+            .remove("ecn")
+            .map(properties::EcnMode::parse)
+            .transpose()?;
+        let tos = fields.remove("tos").map(surge_tos).transpose()?;
+        let fingerprint = fields.remove("client-fingerprint");
+        let ech = fields.remove("ech-config");
+        if ech.is_some()
+            && (fields.contains_key("reality-public-key")
+                || fields.contains_key("reality-short-id"))
+        {
+            return Err(ModelError::Unsupported);
+        }
+        let mut value = PrivateJson(self.project_surge_fields(&fields, false, true)?);
+        if let Some(fingerprint) = fingerprint {
+            if value.0["tls"]["enabled"] != true
+                || !matches!(
+                    self.protocol(),
+                    "https" | "trojan" | "anytls" | "vmess" | "vless"
+                )
+                || !matches!(fingerprint, "apple-26" | "chromium-155" | "auto" | "none")
+            {
+                return Err(ModelError::Unsupported);
+            }
+            value.0["tls"]["client-fingerprint"] = fingerprint.into();
+        }
+        if let Some(ech) = ech {
+            if value.0["tls"]["enabled"] != true || !valid_surge_ech_list(ech) {
+                return Err(ModelError::Unsupported);
+            }
+            value.0["tls"]["ech-config"] = ech.into();
+        }
+        if let Some(ecn) = ecn {
+            value.0["ecn"] = ecn.as_str().into();
+        }
+        if let Some(tos) = tos {
+            value.0["tos"] = tos.into();
+        }
+        if let Some(dependency) = &self.dependency {
+            value.0["detour"] = dependency.as_str().into();
+        }
+        if matches!(self.protocol(), "socks5" | "ss")
+            && !fields
+                .get("udp-relay")
+                .map(|v| parse_bool(v))
+                .transpose()?
+                .unwrap_or(false)
+        {
+            value.0["network"] = "tcp".into();
+        }
+        Ok(value)
+    }
+
+    pub(super) fn export_surge_projection(&self) -> Result<PrivateJson, ModelError> {
+        match &self.source {
+            NodeSource::Surge(source) => self.surge_policy_projection(source),
+            NodeSource::SubStore(source)
+                if ["ecn", "tos"].iter().any(|key| source.0.get(key).is_some()) =>
+            {
+                let ecn = source
+                    .0
+                    .get("ecn")
+                    .map(properties::EcnMode::from_value)
+                    .transpose()?;
+                let tos = source
+                    .0
+                    .get("tos")
+                    .map(|v| match v {
+                        Value::String(text) => surge_tos(text),
+                        _ => v
+                            .as_u64()
+                            .and_then(|n| u8::try_from(n).ok())
+                            .ok_or(ModelError::Unsupported),
+                    })
+                    .transpose()?;
+                let mut data = PrivateJson(source.0.clone());
+                let fields = data.0.as_object_mut().ok_or(ModelError::Unsupported)?;
+                fields.remove("ecn");
+                fields.remove("tos");
+                if self.dependency.is_some() {
+                    for key in ["underlying-proxy", "dialer-proxy", "detour"] {
+                        fields.remove(key);
+                    }
+                }
+                let mut projected = PrivateJson(self.project_substore(&data.0, false)?);
+                if let Some(ecn) = ecn {
+                    projected.0["ecn"] = ecn.as_str().into();
+                }
+                if let Some(tos) = tos {
+                    projected.0["tos"] = tos.into();
+                }
+                if let Some(target) = &self.dependency {
+                    projected.0["detour"] = target.as_str().into();
+                }
+                Ok(projected)
+            }
+            NodeSource::Uri(source) if self.protocol() == "vless" && self.dependency.is_none() => {
+                source.project_for_surge().map(PrivateJson)
+            }
+            _ => self.export_sing_box(),
+        }
     }
 
     pub fn to_probe_sing_box(&self, compatibility: bool) -> Result<(Value, bool), ModelError> {
@@ -316,19 +427,18 @@ impl Node {
     }
 
     fn project_surge(&self, source: &SurgeNode, compatibility: bool) -> Result<Value, ModelError> {
-        if uncertain_identity(source).iter().any(Option::is_some)
-            || source
-                .fields
-                .iter()
-                .any(|field| uncertain_token(source, field.value_range.clone()).is_some())
-        {
-            return Err(ModelError::Unsupported);
+        self.project_surge_fields(&surge_fields(source)?, compatibility, false)
+    }
+
+    fn project_surge_fields(
+        &self,
+        fields: &HashMap<&str, &str>,
+        compatibility: bool,
+        surge_output: bool,
+    ) -> Result<Value, ModelError> {
+        if self.protocol() == "vless" {
+            return surge_vless::project(self, fields, compatibility, surge_output);
         }
-        let fields: HashMap<&str, &str> = source
-            .fields
-            .iter()
-            .map(|field| (field.key.as_str(), field.value.as_str()))
-            .collect();
         let boolean = |key: &str| -> Result<Option<bool>, ModelError> {
             fields.get(key).map(|value| parse_bool(value)).transpose()
         };
@@ -338,7 +448,7 @@ impl Node {
         }
         let (protocol, required_tls, protocol_fields): (&str, bool, &[&str]) = match self.protocol()
         {
-            "anytls" => ("anytls", true, &["password"]),
+            kind @ ("anytls" | "hysteria2") => (kind, true, &["password"]),
             "trojan" => ("trojan", true, &["password"]),
             "ss" => ("shadowsocks", false, &["password", "encrypt-method"]),
             "socks5" => ("socks", false, &["username", "password"]),
@@ -392,10 +502,10 @@ impl Node {
                 outbound["version"] = "5".into();
             }
             "shadowsocks" => {
-                outbound["method"] = required_field(&fields, "encrypt-method")?.into();
+                outbound["method"] = required_field(fields, "encrypt-method")?.into();
             }
             "vmess" => {
-                outbound["uuid"] = required_field(&fields, "username")?.into();
+                outbound["uuid"] = required_field(fields, "username")?.into();
                 outbound["security"] = fields
                     .get("encrypt-method")
                     .copied()
@@ -410,8 +520,8 @@ impl Node {
             }
             _ => {}
         }
-        if matches!(protocol, "anytls" | "trojan" | "shadowsocks") {
-            outbound["password"] = required_field(&fields, "password")?.into();
+        if matches!(protocol, "anytls" | "trojan" | "shadowsocks" | "hysteria2") {
+            outbound["password"] = required_field(fields, "password")?.into();
         } else if protocol != "vmess" {
             for key in ["username", "password"] {
                 if let Some(value) = fields.get(key) {
@@ -1271,6 +1381,75 @@ fn uncertain_token(source: &SurgeNode, range: Range<usize>) -> Option<&str> {
     None
 }
 
+// Surge accepts a decimal byte or a 0x-prefixed hexadecimal byte.
+fn surge_tos(text: &str) -> Result<u8, ModelError> {
+    let (digits, radix) = text
+        .strip_prefix("0x")
+        .or_else(|| text.strip_prefix("0X"))
+        .map_or((text, 10), |digits| (digits, 16));
+    if digits.is_empty()
+        || !digits.bytes().all(|b| {
+            if radix == 16 {
+                b.is_ascii_hexdigit()
+            } else {
+                b.is_ascii_digit()
+            }
+        })
+    {
+        return Err(ModelError::Unsupported);
+    }
+    u8::from_str_radix(digits, radix).map_err(|_| ModelError::Unsupported)
+}
+
+fn surge_fields(source: &SurgeNode) -> Result<HashMap<&str, &str>, ModelError> {
+    if uncertain_identity(source).iter().any(Option::is_some)
+        || source
+            .fields
+            .iter()
+            .any(|field| uncertain_token(source, field.value_range.clone()).is_some())
+    {
+        return Err(ModelError::Unsupported);
+    }
+    Ok(source
+        .fields
+        .iter()
+        .map(|field| (field.key.as_str(), field.value.as_str()))
+        .collect())
+}
+
+// Check the ECHConfigList envelope; supported versions, cipher suites and keys are
+// validated by the Surge TLS engine. No network lookup or fallback is performed.
+fn valid_surge_ech_list(value: &str) -> bool {
+    use base64::{Engine as _, engine::general_purpose::*};
+    if value.len() > 87_384 {
+        return false;
+    }
+    let Some(bytes) = [STANDARD, STANDARD_NO_PAD, URL_SAFE, URL_SAFE_NO_PAD]
+        .iter()
+        .find_map(|engine| engine.decode(value).ok())
+    else {
+        return false;
+    };
+    let [high, low, configs @ ..] = bytes.as_slice() else {
+        return false;
+    };
+    if configs.is_empty() || usize::from(u16::from_be_bytes([*high, *low])) != configs.len() {
+        return false;
+    }
+    let mut configs = configs;
+    while !configs.is_empty() {
+        let [_, _, high, low, entries @ ..] = configs else {
+            return false;
+        };
+        let length = usize::from(u16::from_be_bytes([*high, *low]));
+        let Some(rest) = entries.get(length..) else {
+            return false;
+        };
+        configs = rest;
+    }
+    true
+}
+
 fn required_field<'a>(fields: &'a HashMap<&str, &str>, key: &str) -> Result<&'a str, ModelError> {
     fields
         .get(key)
@@ -1539,7 +1718,7 @@ fn parse_surge(input: &str) -> Result<(Vec<Node>, Dialect), ModelError> {
             let equal = range.start + relative;
             let key = line[range.start..equal].trim().to_lowercase();
             if !valid_label(&key)
-                || dangerous_key(&key)
+                || (dangerous_key(&key) && !(protocol.as_str() == "vless" && key == "ws-path"))
                 || (!keys.insert(key.clone()) && !(external && key == "args"))
             {
                 return Err(ModelError::InvalidInput);

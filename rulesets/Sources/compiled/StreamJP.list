@@ -1,8 +1,11 @@
 # Ruleset: StreamJP
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 50
+# Rules: 57
 
+DOMAIN-SUFFIX,nhk.jp
+DOMAIN-SUFFIX,hulu.jp
+DOMAIN-SUFFIX,nico.ms
 DOMAIN-SUFFIX,nimg.jp
 DOMAIN-SUFFIX,simg.jp
 DOMAIN-SUFFIX,tver.jp
@@ -20,6 +23,7 @@ DOMAIN-SUFFIX,nicodic.jp
 DOMAIN-SUFFIX,rakuten.tv
 DOMAIN-SUFFIX,amebame.com
 DOMAIN-SUFFIX,hayabusa.io
+DOMAIN-SUFFIX,nhkworld.jp
 DOMAIN-SUFFIX,abema-tv.com
 DOMAIN-SUFFIX,bucketeer.jp
 DOMAIN-SUFFIX,dazn-api.com
@@ -32,13 +36,16 @@ DOMAIN-SUFFIX,winticket.jp
 DOMAIN-SUFFIX,amebaownd.com
 DOMAIN-SUFFIX,indaznlab.com
 DOMAIN-SUFFIX,hayabusa.media
+DOMAIN-SUFFIX,nicochannel.jp
 DOMAIN-SUFFIX,screens-lab.jp
 DOMAIN-SUFFIX,amebaowndme.com
 DOMAIN-SUFFIX,dokusho-ojikan.jp
+DOMAIN-SUFFIX,nhk.or.jp
 DOMAIN-SUFFIX,s.yimg.jp
 DOMAIN-SUFFIX,tver.co.jp
 DOMAIN-SUFFIX,tv-tokyo.co.jp
 DOMAIN-SUFFIX,control.kochava.com
+DOMAIN-SUFFIX,logx.optimizely.com
 DOMAIN-SUFFIX,dcalivedazn.akamaized.net
 DOMAIN-SUFFIX,dcblivedazn.akamaized.net
 DOMAIN-SUFFIX,vod-abematv.akamaized.net

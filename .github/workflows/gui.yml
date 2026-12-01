@@ -7,6 +7,7 @@ on:
     paths:
       - 'crates/processor/**'
       - 'crates/dev/**'
+      - 'crates/grid/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'rust-toolchain.toml'
@@ -23,6 +24,7 @@ on:
     paths:
       - 'crates/processor/**'
       - 'crates/dev/**'
+      - 'crates/grid/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'rust-toolchain.toml'
@@ -50,25 +52,31 @@ jobs:
       matrix:
         os: [macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
+    # A cold Windows run links the optimized app after the full test suite.
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 55 || 35 }}
     env:
       CARGO_BUILD_JOBS: '1'
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
         with:
           rust-src-dir: .
-          toolchain: stable
           cache-workspaces: . -> target
           cache-shared-key: script-hub-processor
           cache-save-if: ${{ github.ref == 'refs/heads/master' }}
           cache-on-failure: false
+      - name: Check the Metal shader compiler
+        if: runner.os == 'macOS'
+        run: |
+          if ! xcrun -sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun -sdk macosx metal --version
+          fi
       - name: Read package version
         id: version
         shell: bash
         run: |
-          package_id=$(cargo pkgid -p rust_processor)
+          package_id=$(cargo pkgid --locked -p rust_processor)
           version=${package_id##*@}
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Invalid release version'; exit 1; }
           printf 'value=%s\n' "$version" >> "$GITHUB_OUTPUT"

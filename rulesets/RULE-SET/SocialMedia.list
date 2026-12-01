@@ -1,7 +1,7 @@
 # Ruleset: SocialMedia
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 840
+# Rules: 841
 DOMAIN,api.imem.app
 DOMAIN,api.swiftgram.app
 DOMAIN,lf16-effectcdn.byteeffecttos-g.com
@@ -252,7 +252,6 @@ DOMAIN-SUFFIX,facebookmail.tv
 DOMAIN-SUFFIX,facebookmanager.info
 DOMAIN-SUFFIX,facebookmarketing.info
 DOMAIN-SUFFIX,facebookmarketingpartner.com
-DOMAIN-SUFFIX,facebookmarketingpartners.com
 DOMAIN-SUFFIX,facebookmobile.com
 DOMAIN-SUFFIX,facebookmsn.com
 DOMAIN-SUFFIX,facebooknews.com
@@ -462,6 +461,7 @@ DOMAIN-SUFFIX,gcld-line.com
 DOMAIN-SUFFIX,gfacecbook.com
 DOMAIN-SUFFIX,graph.org
 DOMAIN-SUFFIX,groups.com
+DOMAIN-SUFFIX,hackerfacebook.com
 DOMAIN-SUFFIX,hackfacebook.com
 DOMAIN-SUFFIX,hackfacebookid.com
 DOMAIN-SUFFIX,hacklang.org
@@ -476,6 +476,7 @@ DOMAIN-SUFFIX,httpwwwfacebook.com
 DOMAIN-SUFFIX,i.org
 DOMAIN-SUFFIX,ig.me
 DOMAIN-SUFFIX,igcdn.com
+DOMAIN-SUFFIX,igsonar.com
 DOMAIN-SUFFIX,igtv.com
 DOMAIN-SUFFIX,imstagram.com
 DOMAIN-SUFFIX,imtagram.com
@@ -507,7 +508,6 @@ DOMAIN-SUFFIX,instagramkusu.com
 DOMAIN-SUFFIX,instagramlogin.com
 DOMAIN-SUFFIX,instagramm.com
 DOMAIN-SUFFIX,instagramn.com
-DOMAIN-SUFFIX,instagrampartners.com
 DOMAIN-SUFFIX,instagramphoto.com
 DOMAIN-SUFFIX,instagramq.com
 DOMAIN-SUFFIX,instagramsepeti.com
@@ -785,6 +785,7 @@ DOMAIN-SUFFIX,ttcdn-us.com
 DOMAIN-SUFFIX,ttlivecdn.com
 DOMAIN-SUFFIX,ttoverseaus.net
 DOMAIN-SUFFIX,ttwebview.com
+DOMAIN-SUFFIX,tumblr.com
 DOMAIN-SUFFIX,tuta.com
 DOMAIN-SUFFIX,tweetdeck.com
 DOMAIN-SUFFIX,twimg.co

@@ -1,15 +1,39 @@
-# 模板
+# 配置模板使用指南
 
 [English](TEMPLATES.md) · [简体中文](TEMPLATES.zh-CN.md)
 
-示例库以密文公开。公开口令只是手动门槛，不提供保密或可靠的人机验证。请勿用于私用库。
+## 解锁示例
 
-在桌面应用打开配置模板，亲自复制并输入以下口令：
+打开[桌面应用](../crates/processor/README.zh-CN.md)，进入 **资源库 → 配置模板 → 打开模板库**，默认选中 **当前内置模板**。把下面整行粘贴到 **密码** 框，点击 **解锁**。查看示例不需要账号、令牌或订阅地址。
 
 ```text
 tTUa!Acdb7!vhUpSUD1Rl9g*^bm@S#Xahrj1TK72KrA!TMty$lhh6zl1aIbOvAODzM#N2SxzG53iEgVRu571DNGU9rLWijO!0jZCDGPDQmLu%cmnC&QT9vOfqZ75V7*m
 ```
 
-编辑 → 应用 → 保存，会保留本地加密副本，不替换公开示例。离开应用前请先保存；自动锁定会丢弃未保存更改。订阅地址在复制或导出时填入。
+内置模板库以密文保存。公开密码只作为手动门槛，不提供保密或可靠的人机验证。不要用于私用库。
 
-导出的示例在注释里列出可选模块链接，需单独安装。新默认保留 YouTube 按钮，关闭定时同步和网络变化查询；不改客户端已保存的参数。
+## 修改并使用
+
+FlClash 条目为 `FlClash-Surge.yaml`，解锁后从当前内置 Surge 源模板生成。继承分组与规则顺序、可表示的成员、订阅槽位、测速和加密 DNS。公开模板不含真实节点或订阅地址，也不额外添加广告规则提供方。Surge `smart` 以带 provider 健康检查的 `url-test` 近似，未能表示的设置在派生说明中标明。私用／自定义库不会被静默替换。
+
+解锁后可选择 Surge、小火箭、FlClash 或 sing-box。其他模板的规则顺序由同一份内置 Surge 基准生成，只使用各客户端支持的规则格式。明确的日本规则优先于美国通用兜底。GitHub 归入 `Microsoft_proxy`；已导出的配置如果还用退役链接，请重新导出。已有文件不会被改写。
+
+小火箭启用 IPv6，DIRECT DNS 使用阿里云和 DNSPod 的 DoH。Surge 和小火箭的直连测速使用 [微软 NCSI](https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-ncsi-guidance)（HTTP 200），代理和测速组使用 [GrapheneOS HTTPS 探测端点](https://grapheneos.org/faq#default-connections)（204）。直连探测是明文 HTTP，两个服务都能看到各自探测的出口地址。
+
+Surge 使用 `example.com@1.1.1.1` 测试 UDP 中继，独立于常用 DNS 和 HTTPS 测速设置。区域分组在 Surge 内联，在其他客户端展开。小火箭会展开 Surge 文档列出的 LAN 条目（含 `.local` 和特殊用途网段），并沿用外层的 `no-resolve`。Surge 专有的 SYSTEM、MTProto 匹配、扩展匹配和 FINAL 的 DNS 失败选项不会转换成小火箭规则。
+
+重新导出配置即可使用新的[国家与 ASN 数据库](../rulesets/GeoData/README.md)。Surge 自动更新国家库，ASN 库随 App 更新；FlClash（Mihomo）每周检查两份 MMDB。小火箭需将模板注释中的两个地址分别填入 **设置 → GeoLite2 数据库 → 国家 / ASN** 并更新。sing-box 在原兜底位置使用同源国家 SRS。GeoSite 按域名分类，继续跟随独立的域名上游。
+
+Surge 模板在 iOS 上开启混合网络，可能使用蜂窝流量；虚拟接口始终启用 IPv6。若应用在纯 IPv4 网络上无法连接，可把 `ipv6-vif` 改回 `auto`。Mac 的手动吞吐测速使用 Cloudflare：每个方向两条连接、限时 8 秒、上传上限 25 MB。这不是自动延迟探测。
+
+FlClash 继承 Surge 源模板声明的分流规则。FlClash RS 从 Surge 共用目录单独安装广告模块，详见[模块指南](FLCLASH_RS.zh-CN.md)。模板不激活 MITM 或授予脚本权限。sing-box 保留现有原生 AdBlock 规则提供方，不执行这些模块。导出会按 App 内置目录校验本项目的规则集引用，不检查第三方地址的实时可用性。
+
+1. 选择对应客户端的模板，勾选 **显示完整模板**，即可阅读原文。
+2. 点击 **编辑模板 → 应用修改**，可自行调整策略组、规则顺序等；也可复制一份到自己的文本编辑器修改。若想在应用内保留改动，在项目可用时点 **保存加密模板库**。这只会写入本地副本，不会替换公开示例。切到其他应用前请先保存；自动锁定会丢弃未保存的改动。
+3. 按客户端需要填写订阅地址，确认明文提示后，点 **复制配置**，或选仓库外的路径并点 **导出配置**。将结果作为新配置导入客户端，先保留旧配置，验证后再切换。
+
+订阅地址只在复制或导出时填入，Script Hub 不会请求该地址。小火箭的订阅要单独添加。FlClash／Mihomo 模板需填写 Clash 兼容的订阅提供方槽位，再将导出的 `.yaml` 作为本地配置导入。sing-box 1.14 或更新版本使用导出的 `.json`；请在 `127.0.0.1:1080` 运行本地 SOCKS 代理，或替换 `script-hub-proxy` 出站并保留其标签。sing-box 模板不接受订阅 URL。
+
+点 **复制配置** 或 **导出配置** 生成的 FlClash YAML 是客户端可直接导入的未加密配置，包含你填写的订阅地址。Script Hub 的密码输入框会遮蔽内容，磁盘上的模板库继续以密文保存。要以加密形式保留模板改动，请使用 **保存加密模板库**。
+
+注释列出的可选模块需单独安装。不要把明文配置或订阅地址提交到 Git。

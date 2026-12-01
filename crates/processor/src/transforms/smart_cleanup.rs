@@ -10,6 +10,7 @@ static PRIORITY_ORDER: &[&str] = &[
     "reject-drop.list",
     "reject-no-drop.list",
     "HTTPDNS_Hijack.list",
+    "Microsoft_direct.list",
     "AI.list",
     "AI_ip.list",
     "SocialMedia.list",
@@ -42,10 +43,7 @@ static PRIORITY_ORDER: &[&str] = &[
     "Google_ip.list",
     "Apple.list",
     "Apple_ip.list",
-    "Microsoft.list",
-    "Microsoft_ip.list",
-    "GitHub.list",
-    "GitHub_ip.list",
+    "Microsoft_proxy.list",
     "PayPal.list",
     "PayPal_ip.list",
     "Binance.list",
@@ -136,8 +134,7 @@ static SEMANTIC_COVERAGE_RULESETS: &[&str] = &[
     "Google.list",
     "Apple.list",
     "AppleNews.list",
-    "Microsoft.list",
-    "GitHub.list",
+    "Microsoft_proxy.list",
     "PayPal.list",
     "Binance.list",
     "Cloudflare.list",
@@ -467,6 +464,11 @@ pub fn run_cleanup(root_dir: &str) -> Result<HashMap<String, i32>, String> {
         "Profile_Exceptions_ip.list",
         "Pixiv.list",
         "Pixiv_ip.list",
+        // Retired owners are discarded by the ownership pass, not deduplication inputs.
+        "Microsoft.list",
+        "Microsoft_ip.list",
+        "GitHub.list",
+        "GitHub_ip.list",
     ]
     .iter()
     .cloned()
@@ -474,7 +476,7 @@ pub fn run_cleanup(root_dir: &str) -> Result<HashMap<String, i32>, String> {
 
     let mut file_content = HashMap::new();
     let mut file_paths = HashMap::new();
-    let mut adblock_payloads = HashSet::new();
+    let mut adblock_matchers = HashSet::new();
     let adblock_dir = root.join("rulesets").join("AdBlock");
     let mut reject_lists = Vec::new();
     let entries = fs::read_dir(&adblock_dir)
@@ -502,7 +504,11 @@ pub fn run_cleanup(root_dir: &str) -> Result<HashMap<String, i32>, String> {
                 .iter()
                 .any(|prefix| filename.starts_with(prefix))
         {
-            adblock_payloads.extend(load_list(&path)?.into_keys());
+            adblock_matchers.extend(
+                load_list(&path)?
+                    .into_iter()
+                    .map(|(payload, rule)| (extract_type(&rule), payload)),
+            );
         }
     }
     let mut stats = HashMap::new();
@@ -694,12 +700,17 @@ pub fn run_cleanup(root_dir: &str) -> Result<HashMap<String, i32>, String> {
                     let is_adblock_prefix = ADBLOCK_ONLY_PREFIXES
                         .iter()
                         .any(|pfx| filename.starts_with(pfx));
-                    if !is_adblock_prefix && adblock_payloads.contains(&payload) {
+                    let rule_type = extract_type(rule);
+                    if !is_adblock_prefix
+                        && (adblock_matchers.contains(&(rule_type.clone(), payload.clone()))
+                            || rule_type == "DOMAIN"
+                                && adblock_matchers
+                                    .contains(&("DOMAIN-SUFFIX".to_string(), payload.clone())))
+                    {
                         semantic_cover_removed += 1;
                         continue;
                     }
 
-                    let rule_type = extract_type(rule);
                     if seen_payloads.contains(&(rule_type.clone(), payload.clone())) {
                         cross_file_removed += 1;
                         continue;
@@ -925,8 +936,6 @@ static SCRIPT_NAME_RE: Lazy<Regex> =
 static SCRIPT_LABEL_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?i)^(.+?)\s*=\s*type=").unwrap());
 static SCRIPT_PATH_RE: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"(?i)\bscript-path\s*=\s*([^,\s]+)").unwrap());
-static SCRIPT_TYPE_RE: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"(?i)\btype\s*=\s*([^,\s]+)").unwrap());
 static SCRIPT_PATTERN_RE: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"(?i)\bpattern\s*=\s*([^,]+)").unwrap());
 static SECTION_HEADER_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"^\[([^\]]+)\]\s*$").unwrap());
@@ -1212,21 +1221,13 @@ pub fn dedupe_key_pub(section: &str, line: &str) -> String {
     if section == "URL Rewrite" {
         return format!(
             "rewrite:{}",
-            stripped
-                .split_whitespace()
-                .next()
-                .unwrap_or(stripped)
-                .trim_matches(['\'', '"'])
+            functional_matcher_key_pub(section, stripped).unwrap_or_else(|| stripped.to_owned())
         );
     }
     if section == "Map Local" {
         return format!(
             "maplocal:{}",
-            stripped
-                .split_whitespace()
-                .next()
-                .unwrap_or(stripped)
-                .trim_matches(['\'', '"'])
+            functional_matcher_key_pub(section, stripped).unwrap_or_else(|| stripped.to_owned())
         );
     }
     if section == "Body Rewrite" {
@@ -1252,11 +1253,29 @@ pub fn dedupe_key_pub(section: &str, line: &str) -> String {
 }
 
 pub fn functional_matcher_key_pub(section: &str, line: &str) -> Option<String> {
+    if section == "Map Local" {
+        return crate::rewrite_syntax::map_local::fields(line)
+            .ok()
+            .and_then(|fields| fields.into_iter().next());
+    }
+    if section == "Body Rewrite" {
+        return crate::rewrite_syntax::BodyRewrite::parse_source(line)
+            .ok()
+            .map(|entry| entry.pattern().to_owned());
+    }
+    if matches!(section, "Header Rewrite" | "URL Rewrite") {
+        let fields = crate::rewrite_syntax::parse_source(line).ok()?;
+        let index = usize::from(
+            section == "Header Rewrite"
+                && fields.first().is_some_and(|field| {
+                    matches!(field.as_str(), "http-request" | "http-response")
+                }),
+        );
+        return fields.get(index).cloned();
+    }
     let mut fields = line.split_whitespace();
     let first = fields.next()?;
     let matcher = match section {
-        "URL Rewrite" | "Map Local" => first,
-        "Body Rewrite" | "Header Rewrite" => fields.next()?,
         "Rewrite"
             if first.eq_ignore_ascii_case("http-request")
                 || first.eq_ignore_ascii_case("http-response") =>
@@ -1302,21 +1321,47 @@ fn merge_body_rewrite_jq(lines: &[String]) -> Vec<String> {
 }
 
 pub fn script_matcher_key_pub(line: &str) -> Option<String> {
-    let script_type = SCRIPT_TYPE_RE
-        .captures(line)
-        .map(|captures| captures[1].to_ascii_lowercase());
-    let pattern = SCRIPT_PATTERN_RE
-        .captures(line)
-        .map(|captures| captures[1].trim().to_string());
-    match (script_type.as_deref(), pattern) {
-        (Some(script_type @ ("http-request" | "http-response")), Some(pattern)) => {
-            Some(format!("script:matcher:{script_type}:{pattern}"))
-        }
-        _ => None,
+    let (label, parameters) = line.split_once('=')?;
+    if label.trim().is_empty() || label.trim_start().starts_with('#') {
+        return None;
     }
+    let fields = split_script_parameters(parameters);
+    let parameter = |name: &str| {
+        fields.iter().find_map(|field| {
+            let (key, value) = field.split_once('=')?;
+            key.trim().eq_ignore_ascii_case(name).then(|| value.trim())
+        })
+    };
+    let script_type = parameter("type")?.to_ascii_lowercase();
+    if !matches!(script_type.as_str(), "http-request" | "http-response") {
+        return None;
+    }
+    let pattern = parameter("pattern")?;
+    let pattern = pattern
+        .strip_prefix('"')
+        .and_then(|pattern| pattern.strip_suffix('"'))
+        .or_else(|| {
+            pattern
+                .strip_prefix('\'')
+                .and_then(|pattern| pattern.strip_suffix('\''))
+        })
+        .unwrap_or(pattern);
+    (!pattern.is_empty()).then(|| format!("script:matcher:{script_type}:{pattern}"))
 }
 
 pub fn dedupe_section_lines_pub(section: &str, lines: &[String]) -> Vec<String> {
+    let normalized: Vec<String> = lines
+        .iter()
+        .map(|line| {
+            if line.trim().is_empty() || line.trim_start().starts_with('#') {
+                line.clone()
+            } else {
+                crate::rewrite_syntax::normalize_section_line(section, line)
+                    .unwrap_or_else(|_| line.clone())
+            }
+        })
+        .collect();
+    let lines = &normalized;
     let merged_body_lines = (section == "Body Rewrite").then(|| merge_body_rewrite_jq(lines));
     let lines = merged_body_lines.as_deref().unwrap_or(lines);
     let mut seen = HashSet::new();
@@ -1476,7 +1521,13 @@ pub fn format_module_pub(
             let lines = if dedupe {
                 dedupe_section_lines_pub(section_name, lines)
             } else {
-                lines.clone()
+                lines
+                    .iter()
+                    .map(|line| {
+                        crate::rewrite_syntax::normalize_section_line(section_name, line)
+                            .unwrap_or_else(|_| line.clone())
+                    })
+                    .collect()
             };
             if lines.iter().all(|line| {
                 let line = line.trim();
@@ -1829,6 +1880,39 @@ mod ruleset_cleanup_tests {
     }
 
     #[test]
+    fn microsoft_sign_in_survives_the_broader_proxy_suffix() {
+        let root = cleanup_fixture("microsoft-split");
+        let rulesets = root.join("rulesets/RULE-SET");
+        let direct = rulesets.join("Microsoft_direct.list");
+        let proxy = rulesets.join("Microsoft_proxy.list");
+        let legacy = rulesets.join("GitHub.list");
+        fs::write(&direct, "DOMAIN,login.live.com\n").unwrap();
+        fs::write(
+            &proxy,
+            "DOMAIN,login.live.com\nDOMAIN-SUFFIX,live.com\nDOMAIN-SUFFIX,github.com\n",
+        )
+        .unwrap();
+        fs::write(&legacy, "DOMAIN-SUFFIX,github.com\n").unwrap();
+
+        run_cleanup(root.to_str().unwrap()).unwrap();
+
+        assert!(
+            fs::read_to_string(direct)
+                .unwrap()
+                .contains("DOMAIN,login.live.com")
+        );
+        let proxy = fs::read_to_string(proxy).unwrap();
+        assert!(!proxy.contains("DOMAIN,login.live.com"));
+        assert!(proxy.contains("DOMAIN-SUFFIX,live.com"));
+        assert!(proxy.contains("DOMAIN-SUFFIX,github.com"));
+        assert_eq!(
+            fs::read_to_string(legacy).unwrap(),
+            "DOMAIN-SUFFIX,github.com\n"
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn cleanup_reports_directory_inventory_failure() {
         let root = cleanup_fixture("inventory-error");
         let rulesets = root.join("rulesets/RULE-SET");
@@ -1930,6 +2014,28 @@ mod ruleset_cleanup_tests {
     }
 
     #[test]
+    fn script_dedupe_uses_full_top_level_matcher() {
+        let narrow = r#"narrow = type=http-response, argument="pattern=bogus,type=http-request", Pattern = ^https://ads\.example/[a-z]{1,4}$, script-path=a.js"#;
+        let wide =
+            r"wide = type=http-response,pattern=^https://ads\.example/[a-z]{1,8}$,script-path=b.js";
+        let duplicate = r#"dupe = type=http-response,pattern="^https://ads\.example/[a-z]{1,4}$",script-path=c.js"#;
+        assert_eq!(
+            script_matcher_key_pub(narrow).as_deref(),
+            Some(r"script:matcher:http-response:^https://ads\.example/[a-z]{1,4}$")
+        );
+        assert_ne!(script_matcher_key_pub(narrow), script_matcher_key_pub(wide));
+        assert_eq!(
+            script_matcher_key_pub(narrow),
+            script_matcher_key_pub(duplicate)
+        );
+        let lines = [narrow, wide, duplicate].map(str::to_string);
+        let deduped = dedupe_section_lines_pub("Script", &lines);
+        assert_eq!(deduped.len(), 2);
+        assert!(deduped[0].starts_with("narrow"));
+        assert!(deduped[1].starts_with("wide"));
+    }
+
+    #[test]
     fn body_rewrite_jq_filters_are_chained_in_source_order() {
         let lines = vec![
             r#"http-response-jq ^https://api\.example/feed 'del(.first)'"#.to_string(),
@@ -2014,7 +2120,7 @@ mod ruleset_cleanup_tests {
         let general_dir = root.join("rulesets/RULE-SET");
         fs::create_dir_all(&adblock_dir).unwrap();
         fs::create_dir_all(&general_dir).unwrap();
-        let generated = "# compiler-owned\nDOMAIN-SUFFIX,ads.example\n";
+        let generated = "# compiler-owned\nDOMAIN-SUFFIX,ads.example\nDOMAIN,lookup.example\n";
         fs::write(adblock_dir.join("AdBlock_Local.list"), generated).unwrap();
         fs::write(
             adblock_dir.join("reject-drop.list"),
@@ -2023,7 +2129,7 @@ mod ruleset_cleanup_tests {
         .unwrap();
         fs::write(
             general_dir.join("Example.list"),
-            "DOMAIN-SUFFIX,ads.example\nDOMAIN-SUFFIX,keep.example\n",
+            "DOMAIN-SUFFIX,ads.example\nDOMAIN,host.ads.example\nDOMAIN-SUFFIX,keep.example\nDOMAIN-SUFFIX,lookup.example\n",
         )
         .unwrap();
 
@@ -2034,11 +2140,50 @@ mod ruleset_cleanup_tests {
             generated
         );
         let output = fs::read_to_string(general_dir.join("Example.list")).unwrap();
-        assert!(!output.contains("ads.example"));
+        assert!(!output.contains("DOMAIN-SUFFIX,ads.example"));
         assert!(output.contains("keep.example"));
+        assert!(output.contains("DOMAIN-SUFFIX,lookup.example"));
         let reject = fs::read_to_string(adblock_dir.join("reject-drop.list")).unwrap();
         assert!(!reject.contains("ru1353t"));
         assert!(reject.contains("DOMAIN,ads.example"));
         fs::remove_dir_all(root).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod rewrite_field_tests {
+    use super::*;
+
+    #[test]
+    fn quoted_patterns_keep_their_full_matcher_during_deduplication() {
+        for (section, rows) in [
+            (
+                "URL Rewrite",
+                vec![
+                    r#""^https://example\.test/a b" https://next.example.test/one 302"#.to_owned(),
+                    r#""^https://example\.test/a c" https://next.example.test/two 302"#.to_owned(),
+                ],
+            ),
+            (
+                "Map Local",
+                vec![
+                    r#""^https://example\.test/a b" data-type=text data="one""#.to_owned(),
+                    r#""^https://example\.test/a c" data-type=text data="two""#.to_owned(),
+                ],
+            ),
+        ] {
+            let mut repeated = rows.clone();
+            repeated.push(rows[0].clone());
+            let result = dedupe_section_lines_pub(section, &repeated);
+            assert_eq!(result.len(), 2);
+            assert_eq!(
+                functional_matcher_key_pub(section, &result[0]).as_deref(),
+                Some(r"^https://example\.test/a b")
+            );
+            assert_eq!(
+                functional_matcher_key_pub(section, &result[1]).as_deref(),
+                Some(r"^https://example\.test/a c")
+            );
+        }
     }
 }

@@ -29,7 +29,7 @@ const GIST_DESTINATION: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const CACHED: &str = "Cached = socks5, cached.invalid, 1080\n";
 const FRESH: &str =
     "Primary = socks5, primary.invalid, 1080\nExclude = socks5, excluded.invalid, 1080\n";
-const OFFLINE_PRIMARY: &str =
+pub(crate) const OFFLINE_PRIMARY: &str =
     "Primary = socks5, primary.invalid, 1080\nAlternate = socks5, primary.invalid, 1080\n";
 const SECONDARY: &str = r#"[{"type":"socks","tag":"Secondary","server":"secondary.invalid","server_port":1080,"network":"tcp"}]"#;
 const SUBSTORE_BACKUP: &[u8] = br#"{

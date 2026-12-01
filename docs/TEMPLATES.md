@@ -1,15 +1,41 @@
-# Templates
+# Using configuration templates
 
 [English](TEMPLATES.md) · [简体中文](TEMPLATES.zh-CN.md)
 
-The sample library is public ciphertext. Its public password is a manual gate, not confidentiality or bot protection. Do not reuse it for private libraries.
+## Unlock the sample
 
-Open Templates in the desktop app. Copy this password and enter it yourself:
+Open the [desktop app](../crates/processor/README.md) and go to **Library → Templates → Open library**. **Current bundled templates** is selected by default. Paste the full line below into **Password**, then click **Unlock**. No account, token, or subscription is needed to view the sample.
 
 ```text
 tTUa!Acdb7!vhUpSUD1Rl9g*^bm@S#Xahrj1TK72KrA!TMty$lhh6zl1aIbOvAODzM#N2SxzG53iEgVRu571DNGU9rLWijO!0jZCDGPDQmLu%cmnC&QT9vOfqZ75V7*m
 ```
 
-Edit → Apply → Save keeps an encrypted local copy; it does not replace the public sample. Save before leaving the app: automatic locking discards unsaved changes. Subscription values are filled when copying or exporting.
+The bundled library stays encrypted on disk. Its public password is a manual gate, not confidentiality or bot protection. Do not reuse it for private libraries.
 
-Exported samples list optional module URLs in comments. Install them separately. New defaults keep YouTube controls visible and leave scheduled sync and network-change lookups off. Saved module settings are unchanged.
+## Make it yours
+
+The FlClash entry is `FlClash-Surge.yaml`, generated from the unlocked bundled Surge source. It keeps source group/rule order, compatible members, subscription slots, probe settings and encrypted DNS. The public template contains no real nodes or subscription URLs and adds no extra advertising rule providers. Surge `smart` is approximated by `url-test` with provider health checks; unsupported settings are noted in the projection. Custom/private libraries are not silently replaced.
+
+After unlocking, choose Surge, Shadowrocket, FlClash or sing-box. The companion rule orders are generated from the same bundled Surge baseline, using only the rule formats each client supports. Explicit Japan rules run before the broader US fallback. GitHub belongs to `Microsoft_proxy`; for exported profiles still using retired ruleset links, export a fresh copy. Existing files are not rewritten.
+
+Shadowrocket enables IPv6 and uses AliDNS and DNSPod DoH for DIRECT DNS. Surge and Shadowrocket use [Microsoft NCSI](https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-ncsi-guidance) (HTTP 200) for direct checks and the [GrapheneOS HTTPS endpoint](https://grapheneos.org/faq#default-connections) (204) for proxy and group checks. The direct probe uses plaintext HTTP; either service can see the source address of its probe.
+
+Surge uses `example.com@1.1.1.1` for UDP relay checks, independently of its DNS and HTTPS probe settings. The regional rule groups are inline in Surge and expanded for the other clients. Shadowrocket expands Surge's documented LAN entries, including `.local` and special-use ranges, and honors an enclosing `no-resolve` flag. Surge-specific SYSTEM, MTProto matching, extended matching and FINAL DNS-failure options are not translated into Shadowrocket rules.
+
+Re-export the profile to use the [Country and ASN databases](../rulesets/GeoData/README.md). Surge updates the Country MMDB; its ASN database is bundled with the app. FlClash (Mihomo) checks both MMDBs weekly. In Shadowrocket, paste the two URLs from the template comments into **Settings → GeoLite2 Database → Country / ASN** and update. sing-box uses the corresponding country SRS at the same fallback positions. GeoSite classifies domains and continues to use separate domain feeds.
+
+Surge enables hybrid networking on iOS (cellular data may be used) and always enables IPv6 on the virtual interface. On IPv4-only networks, switch the latter to `auto` if an app cannot connect. Manual Mac throughput tests use Cloudflare: two connections per direction, eight seconds, and a 25 MB upload limit. These are not the automatic latency probes.
+
+FlClash inherits the Surge source's declared routing rules. Install advertising modules separately from the shared Surge catalog on FlClash RS. See the [module guide](FLCLASH_RS.md). The template does not activate MITM or grant script permissions. sing-box retains its existing native AdBlock providers and does not execute these modules. Script Hub checks its own ruleset references against the bundled catalog, not third-party availability.
+
+1. Select a template for your client and enable **Show full template** to read its original text.
+2. Use **Edit template → Apply changes** to adjust policy groups or rule order, or edit a copy in your own text editor. To keep edits in the app, choose **Save encrypted library** with a project available. This writes a local copy, not the public sample. Save before switching apps: automatic locking discards unsaved changes.
+3. Fill any subscription fields needed by the client, acknowledge the plaintext warning, then choose **Copy configuration** or **Export configuration** to a path outside the repository. Import the result as a new profile and keep your existing profile until the new one works.
+
+Subscription URLs are inserted only when copying or exporting, and Script Hub does not fetch them. Add a Shadowrocket subscription separately. For FlClash/Mihomo, fill the provider slots with Clash-compatible URLs and import the exported `.yaml` as a local profile. For sing-box 1.14 or later, export `.json`; run a local SOCKS proxy at `127.0.0.1:1080` or replace the `script-hub-proxy` outbound with your own while keeping its tag. The sing-box template does not accept a subscription URL.
+
+The FlClash YAML produced by **Copy configuration** or **Export configuration** is unencrypted so the client can import it. It includes any subscription URLs you entered. The password field is masked in Script Hub, and the template library stays encrypted on disk. Use **Save encrypted library** to keep template edits in an encrypted local library.
+
+Install optional modules listed in the comments separately. Keep plaintext exports and subscription URLs out of Git.
+
+For maintenance, change domain membership in `rulesets/Sources`, not in the sample. Change routing order once in the encrypted public Surge sample and run `cargo test --locked -p rust_processor --features gui --lib vault::`. Do not provision the public sample from a personal profile or use the public password for a private backup.

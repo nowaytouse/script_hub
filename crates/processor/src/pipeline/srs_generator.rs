@@ -29,6 +29,12 @@ impl SingboxRuleset {
     }
 }
 
+pub(crate) fn render_source(
+    groups: HashMap<String, Vec<String>>,
+) -> Result<String, serde_json::Error> {
+    serde_json::to_string(&SingboxRuleset::new(groups))
+}
+
 fn wildcard_to_regex(value: &str) -> String {
     let escaped = escape(value);
     let r = escaped.replace(r"\*", ".*").replace(r"\?", ".");
@@ -43,22 +49,10 @@ pub(crate) fn is_input_manifest(path: &Path) -> bool {
 
 fn rule_fields(line: &str) -> Option<(&str, Cow<'_, str>)> {
     let rule = crate::promax::rule::SurgeRule::parse(line).ok()?;
-    let kind = rule.kind.as_str();
-    if rule.policy.is_some()
-        || rule.options.iter().any(|option| match option.as_str() {
-            "NO-RESOLVE" => !matches!(kind, "IP-CIDR" | "IP-CIDR6" | "IP-ASN" | "GEOIP"),
-            // These matching enhancements are configured by the referencing
-            // client's DNS/sniffing rules; the base hostname matcher remains.
-            "EXTENDED-MATCHING" => !matches!(
-                kind,
-                "DOMAIN" | "DOMAIN-SUFFIX" | "DOMAIN-KEYWORD" | "DOMAIN-WILDCARD" | "URL-REGEX"
-            ),
-            _ => true,
-        })
-    {
+    if rule.policy.is_some() || !rule.has_valid_provider_options() {
         return None;
     }
-    Some((kind, Cow::Owned(rule.payload)))
+    Some((rule.kind.as_str(), Cow::Owned(rule.payload)))
 }
 
 fn files_equal(left: &Path, right: &Path) -> std::io::Result<bool> {
@@ -94,7 +88,20 @@ fn srs_output_dir(list_file: &Path, root_dir: &Path) -> PathBuf {
     }
 }
 
-fn compile_srs(
+pub(crate) fn compiler_command(singbox_path: &str, input: &Path, output: &Path) -> Command {
+    let mut command = crate::process::background_command(singbox_path);
+    command
+        .env_remove("GITHUB_TOKEN")
+        .env_remove("GH_TOKEN")
+        .arg("rule-set")
+        .arg("compile")
+        .arg(input)
+        .arg("-o")
+        .arg(output);
+    command
+}
+
+pub(super) fn compile_srs(
     list_file: &Path,
     root_dir: &Path,
     singbox_path: &str,
@@ -218,9 +225,7 @@ fn compile_srs(
         }
     }
 
-    let srs_json = SingboxRuleset::new(final_rules);
-
-    let data = match serde_json::to_string(&srs_json) {
+    let data = match render_source(final_rules) {
         Ok(d) => d,
         Err(_) => return false,
     };
@@ -234,13 +239,7 @@ fn compile_srs(
     }
 
     let srs_tmp = srs_file.with_extension("write.srs");
-    let output = Command::new(singbox_path)
-        .arg("rule-set")
-        .arg("compile")
-        .arg(&json_tmp)
-        .arg("-o")
-        .arg(&srs_tmp)
-        .output();
+    let output = compiler_command(singbox_path, &json_tmp, &srs_tmp).output();
 
     let _ = fs::remove_file(&json_tmp);
 
@@ -362,6 +361,7 @@ pub fn run_srs_generator(root_path: &str, singbox_path: &str) -> bool {
     let source_dirs = [
         (root_dir.join("rulesets/RULE-SET"), true),
         (root_dir.join("rulesets/Sources/dns/mapping"), false),
+        (root_dir.join(super::geo_rulesets::COUNTRY_INPUTS), false),
         (root_dir.join("rulesets/AdBlock"), true),
     ];
 
@@ -557,6 +557,23 @@ mod tests {
     use std::collections::HashMap;
     use std::fs;
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn external_srs_compiler_cannot_inherit_github_credentials() {
+        use std::collections::BTreeSet;
+        use std::ffi::OsStr;
+        use std::path::Path;
+
+        let command =
+            super::compiler_command("sing-box", Path::new("input.json"), Path::new("output.srs"));
+        assert_eq!(
+            command
+                .get_envs()
+                .filter_map(|(key, value)| value.is_none().then_some(key))
+                .collect::<BTreeSet<_>>(),
+            BTreeSet::from([OsStr::new("GITHUB_TOKEN"), OsStr::new("GH_TOKEN")])
+        );
+    }
 
     #[test]
     fn source_manifests_and_manual_fragments_are_not_published_rulesets() {

@@ -7,9 +7,9 @@ use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::Value;
 use zeroize::{Zeroize, Zeroizing};
 
-use super::{RelayConfig, input, model};
+use super::{RelayConfig, export, input, model};
 use model::pipeline::{self, Operation, Step};
-use model::properties::Setting;
+use model::properties::{EcnMode, Setting};
 
 const MAX_ENCODED: usize = 8 * 1024 * 1024;
 const MAX_JSON: usize = 4 * 1024 * 1024;
@@ -91,12 +91,15 @@ fn name(value: &Value) -> Option<Zeroizing<String>> {
 
 pub(super) fn valid_node_content(value: &str) -> bool {
     model::Subscription::parse(value).is_ok_and(|sub| {
-        !sub.nodes().is_empty()
-            && sub.validate_export_dependencies().is_ok()
-            && sub
-                .nodes()
-                .iter()
-                .all(|node| node.export_sing_box().is_ok())
+        if sub.nodes().is_empty() || sub.validate_export_dependencies().is_err() {
+            return false;
+        }
+        // A local backup can contain Surge-only settings. Require a complete,
+        // validated export in a supported target before accepting its content.
+        sub.nodes()
+            .iter()
+            .all(|node| node.export_sing_box().is_ok())
+            || export::export_parsed(&sub, value, export::OutputFormat::Surge).is_ok()
     })
 }
 
@@ -123,6 +126,25 @@ fn processor_args(item: &Value) -> Option<&Value> {
 fn convert_processor(item: &Value, collection: bool) -> Option<Operation> {
     let args = processor_args(item)?;
     match item.get("type")?.as_str()? {
+        "Handle Duplicate Operator" if !collection => {
+            let args = args.as_object()?;
+            if args.keys().any(|key| {
+                !matches!(
+                    key.as_str(),
+                    "action" | "field" | "template" | "link" | "position"
+                )
+            }) || args.get("action")?.as_str()? != "delete"
+                || args
+                    .get("field")
+                    .is_some_and(|field| field != &serde_json::json!(["name"]))
+            {
+                return None;
+            }
+            Some(Operation::DeduplicateName {
+                keep: pipeline::KeepOccurrence::SubStoreFirst,
+                ignore_case: false,
+            })
+        }
         "Sort Operator" => {
             let descending = match item.get("args") {
                 None => false,
@@ -301,6 +323,11 @@ fn quick_settings(item: &Value) -> Option<Vec<Operation>> {
             },
             ("tfo", "ENABLED" | "DISABLED") => Setting::TcpFastOpen {
                 enabled: mode == "ENABLED",
+            },
+            ("ecn", "ENABLED") => Setting::SurgeEcn { mode: EcnMode::On },
+            ("ecn", "DISABLED") => Setting::SurgeEcn { mode: EcnMode::Off },
+            ("ecn", mode @ ("auto" | "on" | "off")) => Setting::SurgeEcn {
+                mode: EcnMode::parse(mode).ok()?,
             },
             ("scert", "DISABLED") => Setting::VerifyTls,
             // A partially migrated operator could bypass a filter or weaken TLS.
@@ -688,6 +715,46 @@ mod tests {
     use super::*;
 
     #[test]
+    fn duplicate_delete_migrates_only_name_and_stops_on_unsupported_active_steps() {
+        for args in [
+            serde_json::json!({"action":"delete"}),
+            serde_json::json!({"action":"delete", "field":["name"], "template":"0 1", "link":"-", "position":"back"}),
+        ] {
+            let item = serde_json::json!({"type":"Handle Duplicate Operator", "args":args});
+            assert!(matches!(
+                convert_processor(&item, false),
+                Some(Operation::DeduplicateName {
+                    keep: pipeline::KeepOccurrence::SubStoreFirst,
+                    ignore_case: false
+                })
+            ));
+            assert!(convert_processor(&item, true).is_none());
+        }
+        for args in [
+            serde_json::json!({}),
+            serde_json::json!({"action":"rename"}),
+            serde_json::json!({"action":"delete", "field":[]}),
+            serde_json::json!({"action":"delete", "field":["server"]}),
+            serde_json::json!({"action":"delete", "unknown":true}),
+        ] {
+            let item = serde_json::json!({"process":[
+                {"type":"Handle Duplicate Operator", "args":args},
+                {"type":"Type Filter", "args":["ss"]}
+            ]});
+            let (steps, unsupported) = migrate_process(&item, false);
+            assert!(steps.is_empty());
+            assert_eq!(unsupported, 2);
+        }
+        let item = serde_json::json!({"process":[
+            {"type":"Handle Duplicate Operator", "args":{"action":"rename"}, "disabled":true},
+            {"type":"Type Filter", "args":["ss"]}
+        ]});
+        let (steps, unsupported) = migrate_process(&item, false);
+        assert_eq!(unsupported, 1);
+        assert_eq!(steps.len(), 1);
+    }
+
+    #[test]
     fn previews_without_restoring_secrets_or_executing_scripts() {
         let json = br#"{"subs":[{"name":"remote","source":"remote","url":"https://example.com/sub?token=secret","process":[{"type":"Script Operator","args":{"content":"secret script"}}]}],"collections":[{"name":"group","subscriptions":["remote"]}],"files":[],"settings":{"gistToken":"secret token"}}"#;
         let report = import(json).unwrap();
@@ -945,6 +1012,55 @@ mod tests {
         assert_eq!(result.retained, [0, 1]);
         for setting in ["udp-relay=true", "tfo=false", "skip-cert-verify=false"] {
             assert!(result.content.contains(setting), "missing {setting}");
+        }
+    }
+
+    #[test]
+    fn ecn_backup_modes_reach_surge_export_and_keep_unedited_values() {
+        for (saved, expected) in [
+            ("DEFAULT", "off"),
+            ("auto", "auto"),
+            ("on", "on"),
+            ("off", "off"),
+            ("ENABLED", "on"),
+            ("DISABLED", "off"),
+        ] {
+            let backup = serde_json::json!({"subs":[{"name":"Local","source":"local","content":"TCP = socks5, tcp.example.invalid, 1080, ecn=off\nQUIC = hysteria2, quic.example.invalid, 443, password=fixture, ecn=off",
+                "process":[{"type":"Quick Setting Operator","args":{"ecn":saved}}]}]});
+            let report = import(&serde_json::to_vec(&backup).unwrap()).unwrap();
+            assert_eq!(report.unsupported_count, 0);
+            let config = report.select_item(0, false).unwrap();
+            let source =
+                model::Subscription::parse(config.local_content.as_ref().unwrap()).unwrap();
+            let result = source
+                .render_processed(
+                    &[model::Health::Unknown; 2],
+                    &model::EnhanceOptions {
+                        rename: false,
+                        sort: false,
+                    },
+                    &config.processing,
+                )
+                .unwrap();
+            let output = crate::relay::export::export_subscription(
+                &result.content,
+                crate::relay::export::OutputFormat::Surge,
+            )
+            .unwrap();
+            assert_eq!(
+                output.matches(&format!("ecn={expected}")).count(),
+                2,
+                "{saved}"
+            );
+        }
+        let invalid = serde_json::json!({
+            "type": "Quick Setting Operator", "args": {"tfo": "ENABLED", "ecn": "invalid"}
+        });
+        assert!(quick_settings(&invalid).is_none());
+        for options in ["ecn=unknown", "ecn=on, skip-cert-verify=true", "tos=256"] {
+            let input =
+                format!("Test = trojan, tls.example.invalid, 443, password=fixture, {options}");
+            assert!(!valid_node_content(&input));
         }
     }
 

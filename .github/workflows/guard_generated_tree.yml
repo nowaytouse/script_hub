@@ -15,7 +15,6 @@ jobs:
     runs-on: ubuntu-26.04
     env:
       CARGO_BUILD_JOBS: '1'
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
     permissions:
       contents: read
     steps:
@@ -24,8 +23,23 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Reject private configuration material
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "$(git ls-files -- '*.p12' '*.pfx' '*.key' '**/originals.vault')" ]]; then
+            echo "::error::A private-key file or originals vault is tracked."
+            exit 1
+          fi
+          if git grep --cached -IqE -e '^([[:space:]]*-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY-----[[:space:]]*$|[[:space:]]*ca-p12[[:space:]]*=[[:space:]]*["]?[A-Za-z0-9+/]{40,})'; then
+            echo "::error::Private key or embedded certificate material is present. Values are withheld."
+            exit 1
+          else
+            test "$?" -eq 1
+          fi
+
       - name: Fetch diff base
-        if: github.event_name == 'pull_request' || github.event.before != '0000000000000000000000000000000000000000'
+        if: github.event_name == 'pull_request' || (!github.event.forced && github.event.before != '0000000000000000000000000000000000000000')
         env:
           DIFF_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: git fetch --no-tags --depth=1 origin "$DIFF_BASE"
@@ -35,9 +49,10 @@ jobs:
         env:
           DIFF_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
           DIFF_HEAD: ${{ github.sha }}
+          REPLACED_HISTORY: ${{ github.event_name == 'push' && github.event.forced }}
         run: |
           set -euo pipefail
-          if [[ "$DIFF_BASE" == 0000000000000000000000000000000000000000 ]]; then
+          if [[ "$REPLACED_HISTORY" == true || "$DIFF_BASE" == 0000000000000000000000000000000000000000 ]]; then
             DIFF_BASE=$(git hash-object -w -t tree /dev/null)
           fi
           echo "base=$DIFF_BASE" >> "$GITHUB_OUTPUT"

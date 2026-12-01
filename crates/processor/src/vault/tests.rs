@@ -40,40 +40,362 @@ fn documented_sample_password(document: &str) -> &str {
 }
 
 #[test]
+#[ignore = "requires SCRIPT_HUB_SURGE_BIN, the native Surge Mac parser"]
+fn bundled_throughput_section_passes_native_parser() {
+    let vault = unlock(
+        include_bytes!("../../assets/templates.vault"),
+        documented_sample_password(include_str!("../../../../docs/TEMPLATES.md")),
+    )
+    .unwrap();
+    let template = vault
+        .library()
+        .templates
+        .iter()
+        .find(|entry| entry.client == Client::Surge)
+        .unwrap();
+    let mut section = "";
+    let mut profile = String::new();
+    for row in template.content.lines() {
+        if row.starts_with('[') && row.ends_with(']') {
+            section = row;
+        }
+        let key = row.split_once('=').map(|(k, _)| k.trim());
+        if row == "[General]"
+            || section == "[Testing]"
+            || (section == "[General]"
+                && matches!(
+                    key,
+                    Some("ipv6" | "ipv6-vif" | "all-hybrid" | "geoip-maxmind-url")
+                ))
+        {
+            profile.push_str(row);
+            profile.push('\n');
+        }
+    }
+    profile.push_str("\n[Rule]\nFINAL,DIRECT\n");
+    let file = std::env::temp_dir().canonicalize().unwrap().join(format!(
+        "hub-public-throughput-{}-{}.conf",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    write_private(&file, profile.as_bytes(), false).unwrap();
+    let result = std::process::Command::new(std::env::var_os("SCRIPT_HUB_SURGE_BIN").unwrap())
+        .arg("--check")
+        .arg(&file)
+        .output();
+    fs::remove_file(file).unwrap();
+    assert!(
+        result.unwrap().status.success(),
+        "Surge rejected the bundled network or throughput settings"
+    );
+}
+
+#[test]
 fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
+    const GEOIP_URL: &str = crate::pipeline::geo_rulesets::MMDB_URL;
+    const DIRECT_PROBE: &str = "http://www.msftconnecttest.com/connecttest.txt";
+    const PROXY_PROBE: &str = "https://connectivitycheck.grapheneos.network/generate_204";
+    let group_probe =
+        regex::Regex::new(r#"(?i)(?:^|,)[ \t]*url[ \t]*=[ \t]*"?(https?://[^ \t\r\n",]+)"#)
+            .unwrap();
     let english = documented_sample_password(include_str!("../../../../docs/TEMPLATES.md"));
     let chinese = documented_sample_password(include_str!("../../../../docs/TEMPLATES.zh-CN.md"));
     assert!(english == chinese, "The public-password documents disagree");
     let password = zeroize::Zeroizing::new(english.to_owned());
-    let vault = unlock(include_bytes!("../../assets/templates.vault"), &password)
-        .expect("The public-password documents and encrypted sample do not authenticate");
+    let vault =
+        template::unlock_for_display(include_bytes!("../../assets/templates.vault"), &password)
+            .expect("The public-password documents and encrypted sample do not authenticate");
     drop(password);
-    assert!(
-        !vault.library().templates.is_empty(),
-        "The public encrypted sample is empty"
-    );
+    assert_eq!(vault.library().templates.len(), 4);
+    for client in [
+        Client::Surge,
+        Client::Shadowrocket,
+        Client::FlClash,
+        Client::SingBox,
+    ] {
+        assert_eq!(
+            vault
+                .library()
+                .templates
+                .iter()
+                .filter(|entry| entry.client == client)
+                .count(),
+            1
+        );
+    }
     assert!(
         validate_library(vault.library()).is_ok(),
         "The public encrypted sample is invalid"
     );
     for template in &vault.library().templates {
-        let sanitized = template::sanitize(template)
-            .expect("The public encrypted sample cannot pass the sanitizer");
-        assert!(
-            sanitized.name == template.name
-                && sanitized.client == template.client
-                && sanitized.content == template.content,
-            "The public encrypted sample still requires sanitization"
-        );
+        // Derived sing-box content comes from the sanitized Surge source, not
+        // arbitrary JSON admitted through public provisioning.
+        if matches!(template.client, Client::Surge | Client::Shadowrocket) {
+            let sanitized = template::sanitize(template)
+                .expect("The public encrypted sample cannot pass the sanitizer");
+            assert!(
+                sanitized.name == template.name
+                    && sanitized.client == template.client
+                    && sanitized.content == template.content,
+                "The public encrypted sample still requires sanitization"
+            );
+        }
         let subscriptions = template::subscription_slots(template)
             .into_iter()
             .map(|slot| (slot, "https://example.invalid/subscription".to_owned()))
             .collect::<std::collections::BTreeMap<_, _>>();
-        assert!(
-            template::render(template, &subscriptions).is_ok(),
-            "The public encrypted sample has invalid subscription slots"
-        );
+        let rendered = template::render(template, &subscriptions)
+            .expect("The public encrypted sample has invalid subscription slots");
+        assert!(!rendered.contains("/Microsoft_extra.list"));
+        assert!(!rendered.contains("/GitHub.list"));
+        assert!(!rendered.contains("/Microsoft.list"));
+        if matches!(template.client, Client::Surge | Client::Shadowrocket) {
+            for private_setting in [
+                "[MTProto]",
+                "DEVICE:",
+                "dns.nextdns.io",
+                "ca-p12",
+                "ca-passphrase",
+            ] {
+                assert!(
+                    !rendered.contains(private_setting),
+                    "Private {private_setting} leaked into bundled template"
+                );
+            }
+            let direct = rendered.find("/Microsoft_direct.list");
+            let proxy = rendered.find("/Microsoft_proxy.list");
+            assert!(
+                matches!((direct, proxy), (Some(direct), Some(proxy)) if direct < proxy)
+                    && !rendered.contains("/Microsoft.list,")
+                    && !rendered.contains("/GitHub.list,"),
+                "The public sample must export the new Microsoft routing split"
+            );
+            let before_us = if template.client == Client::Surge {
+                (
+                    rendered.find("RULE-SET,JP,日本"),
+                    rendered.find("RULE-SET,US,美国"),
+                )
+            } else {
+                (
+                    rendered.find("/JP.list,日本"),
+                    rendered.find("/GlobalProxy.list,美国"),
+                )
+            };
+            assert!(matches!(before_us, (Some(jp), Some(us)) if jp < us));
+        }
+        if template.client == Client::FlClash {
+            assert!(!subscriptions.is_empty());
+            assert!(template::is_flclash_config(&rendered));
+            let config: serde_json::Value = serde_saphyr::from_str(&rendered).unwrap();
+            assert_eq!(config["unified-delay"], true);
+            assert_eq!(config["tcp-concurrent"], true);
+            assert_eq!(config["geodata-loader"], "memconservative");
+            assert_eq!(
+                config["dns"]["default-nameserver"],
+                serde_json::json!([
+                    "https://223.5.5.5/dns-query#DIRECT",
+                    "https://223.6.6.6/dns-query#DIRECT",
+                    "https://[2400:3200::1]/dns-query#DIRECT&name-cert-verify=dns.alidns.com",
+                    "https://[2400:3200:baba::1]/dns-query#DIRECT&name-cert-verify=dns.alidns.com"
+                ])
+            );
+            assert_eq!(config["dns"]["fake-ip-range6"], "fdfe:dcba:9876::1/64");
+            let hosts = config["hosts"].as_object().unwrap();
+            for &(name, addresses) in crate::pipeline::firewall_sync::PUBLIC_DOH_BOOTSTRAPS {
+                assert_eq!(
+                    hosts[name],
+                    serde_json::json!(addresses.split(", ").collect::<Vec<_>>())
+                );
+            }
+            assert_eq!(
+                hosts.len(),
+                crate::pipeline::firewall_sync::PUBLIC_DOH_BOOTSTRAPS.len()
+            );
+            assert_eq!(config["geodata-mode"], false);
+            assert_eq!(config["geox-url"]["mmdb"], GEOIP_URL);
+            assert_eq!(
+                config["geox-url"]["asn"],
+                crate::pipeline::geo_rulesets::ASN_URL
+            );
+            assert_eq!(config["geo-auto-update"], true);
+            assert_eq!(config["geo-update-interval"], 168);
+            for tag in ["JP", "TW", "Microsoft_direct", "Microsoft_proxy"] {
+                assert!(config["rule-providers"][tag]["url"].is_string());
+            }
+            let rules = config["rules"].as_array().unwrap();
+            let jp = rules.iter().position(|rule| rule == "RULE-SET,JP,日本");
+            let global = rules
+                .iter()
+                .position(|rule| rule == "RULE-SET,GlobalProxy,美国");
+            assert!(matches!((jp, global), (Some(jp), Some(global)) if jp < global));
+        }
+        if matches!(template.client, Client::Surge | Client::Shadowrocket) {
+            let mut section = "";
+            let mut settings = std::collections::BTreeMap::new();
+            let mut group_count = 0;
+            let mut bootstrap_count = 0;
+            for line in rendered.lines().map(str::trim) {
+                if let Some(header) = line
+                    .strip_prefix('[')
+                    .and_then(|value| value.strip_suffix(']'))
+                {
+                    section = header;
+                } else if section.eq_ignore_ascii_case("General")
+                    && let Some((key, value)) = line.split_once('=')
+                {
+                    settings.insert(key.trim(), value.trim().trim_matches('"'));
+                } else if section.eq_ignore_ascii_case("Host")
+                    && line
+                        == "dns.alidns.com = 223.5.5.5, 223.6.6.6, 2400:3200::1, 2400:3200:baba::1"
+                {
+                    bootstrap_count += 1;
+                } else if section.eq_ignore_ascii_case("Proxy Group")
+                    && !line.starts_with(['#', ';', '/'])
+                {
+                    for capture in group_probe.captures_iter(line) {
+                        assert!(
+                            &capture[1] == PROXY_PROBE,
+                            "A group uses an unexpected probe"
+                        );
+                        group_count += 1;
+                    }
+                }
+            }
+            assert_eq!(bootstrap_count, 1);
+            for (key, expected) in [
+                ("internet-test-url", DIRECT_PROBE),
+                ("proxy-test-url", PROXY_PROBE),
+            ] {
+                assert!(
+                    settings.get(key) == Some(&expected),
+                    "Unexpected connectivity probe: {key}"
+                );
+            }
+            if template.client == Client::Surge {
+                assert_eq!(settings.get("all-hybrid"), Some(&"true"));
+                assert_eq!(settings.get("ipv6"), Some(&"true"));
+                assert_eq!(settings.get("ipv6-vif"), Some(&"always"));
+                let (_, testing) = rendered.split_once("\n[Testing]\n").unwrap();
+                let fields: std::collections::BTreeMap<_, _> = testing
+                    .lines()
+                    .take_while(|line| !line.starts_with('['))
+                    .filter_map(|line| line.split_once(" = "))
+                    .collect();
+                let download = "https://speed.cloudflare.com/__down?bytes=25000000";
+                let upload = "https://speed.cloudflare.com/__up";
+                assert_eq!(
+                    fields,
+                    [
+                        ("download-url", download),
+                        ("download-url-proxy", download),
+                        ("upload-url", upload),
+                        ("upload-url-proxy", upload),
+                        ("download-concurrency", "2"),
+                        ("upload-concurrency", "2"),
+                        ("download-duration-limit", "8s"),
+                        ("upload-duration-limit", "8s"),
+                        ("upload-size-limit", "25000000")
+                    ]
+                    .into()
+                );
+                assert_eq!(settings.get("geoip-maxmind-url"), Some(&GEOIP_URL));
+                assert_eq!(settings.get("disable-geoip-db-auto-update"), Some(&"false"));
+                for key in [
+                    "loglevel",
+                    "log-file-size-limit",
+                    "debug-cpu-usage",
+                    "debug-memory-usage",
+                ] {
+                    assert!(!settings.contains_key(key), "Local Surge setting: {key}");
+                }
+                // Current Surge inherits the global proxy probe; legacy group url= is ignored.
+                assert_eq!(group_count, 0);
+                assert_eq!(settings.get("proxy-test-udp"), Some(&"example.com@1.1.1.1"));
+                for name in ["Direct", "US", "JP", "TW", "Direct-Final"] {
+                    assert!(rendered.contains(&format!("[Ruleset {name}]")));
+                }
+            } else {
+                assert!(
+                    rendered
+                        .lines()
+                        .any(|line| line == template::GEOIP_MANUAL_NOTE)
+                );
+                assert!(!settings.contains_key("geoip-maxmind-url"));
+                assert!(
+                    rendered
+                        .lines()
+                        .any(|line| line == template::ASN_MANUAL_NOTE)
+                );
+                assert_eq!(group_count, 3);
+                assert!(!rendered.contains("[Ruleset "));
+                for (key, value) in [
+                    ("ipv6", "true"),
+                    ("dns-direct-system", "false"),
+                    ("dns-direct-fallback-proxy", "false"),
+                    (
+                        "direct-dns-server",
+                        "https://dns.alidns.com/dns-query, https://doh.pub/dns-query",
+                    ),
+                ] {
+                    assert!(
+                        settings.get(key) == Some(&value),
+                        "Unexpected Shadowrocket setting: {key}"
+                    );
+                }
+            }
+        }
+        if template.client == Client::SingBox {
+            let config: serde_json::Value = serde_json::from_str(&rendered).unwrap();
+            let rules = config["route"]["rules"].as_array().unwrap();
+            let jp = rules
+                .iter()
+                .position(|rule| rule["rule_set"] == serde_json::json!(["JP"]));
+            let global = rules
+                .iter()
+                .position(|rule| rule["rule_set"] == serde_json::json!(["GlobalProxy"]));
+            assert!(matches!((jp, global), (Some(jp), Some(global)) if jp < global));
+            assert!(config["outbounds"].is_array());
+            for tag in ["JP", "TW", "Microsoft_direct", "Microsoft_proxy"] {
+                assert!(
+                    config["route"]["rule_set"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|provider| provider["tag"] == tag)
+                );
+            }
+            assert!(
+                config["route"]["rule_set"]
+                    .as_array()
+                    .is_some_and(|rules| !rules.is_empty())
+            );
+            assert!(subscriptions.is_empty());
+        }
     }
+}
+
+#[test]
+fn opening_a_user_library_does_not_rewrite_legacy_rules() {
+    let mut library = fixture();
+    let template = &mut library.templates[0];
+    let base = "https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/RULE-SET/";
+    template.content = format!(
+        "[Rule]\nRULE-SET,{base}Microsoft.list,PROXY\nRULE-SET,{base}GitHub.list,PROXY\nFINAL,DIRECT"
+    );
+    let vault = create(library, PASSWORD).unwrap();
+    let encrypted = vault.seal().unwrap();
+    let reopened = template::unlock_for_display(&encrypted, PASSWORD).unwrap();
+    assert!(
+        reopened.library().templates[0].content == vault.library().templates[0].content,
+        "Opening a user-owned vault must preserve its routing"
+    );
+    assert!(
+        template::render(&reopened.library().templates[0], &Default::default()).is_err(),
+        "A retired repository rule-set URL must not be exported"
+    );
 }
 
 #[test]

@@ -17,16 +17,27 @@ const ROOT_FILES: &[&str] = &[
     "THIRD_PARTY_NOTICES.md",
     "THIRD_PARTY_NOTICES.zh-CN.md",
 ];
-const FONTS: &[&str] = &[
-    "Hack-Regular.txt",
-    "OFL.txt",
-    "UFL.txt",
-    "egui-icons.txt",
-    "emoji-icon-font-mit-license.txt",
-];
 const COMMIT: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const MAC_HOST: &str = "aarch64-apple-darwin";
 const WINDOWS_HOST: &str = "x86_64-pc-windows-msvc";
+
+#[test]
+fn macos_gui_keeps_native_font_rasterization_enabled() {
+    let manifest = include_str!("../../processor/Cargo.toml");
+    let macos = manifest
+        .split("[target.'cfg(target_os = \"macos\")'.dependencies]")
+        .nth(1)
+        .unwrap_or("")
+        .split("\n[")
+        .next()
+        .unwrap();
+    assert!(
+        macos
+            .lines()
+            .any(|line| line.starts_with("gpui = ") && line.contains("\"font-kit\"")),
+        "macOS GPUI needs font-kit; otherwise it silently uses NoopTextSystem and renders no glyphs"
+    );
+}
 
 struct Fixture(PathBuf);
 impl Fixture {
@@ -63,12 +74,6 @@ impl Fixture {
         );
         for name in ROOT_FILES {
             fixture.write(name, format!("synthetic {name}").as_bytes());
-        }
-        for name in FONTS {
-            fixture.write(
-                &format!("crates/processor/licenses/epaint_default_fonts/{name}"),
-                b"synthetic font notice",
-            );
         }
         for name in [
             "AdGuard-CNAME-MIT.txt",
@@ -243,7 +248,7 @@ fn windows_stage_keeps_sidecars_in_one_resources_directory() {
     assert!(
         fixture
             .stage()
-            .join("ScriptHub.resources/licenses/epaint_default_fonts/OFL.txt")
+            .join("ScriptHub.resources/THIRD_PARTY_LICENSES.txt")
             .is_file()
     );
     assert!(!fixture.stage().join("templates.vault").exists());
@@ -564,6 +569,28 @@ fn native_build_selects_explicit_host_and_not_stale_flat_output() {
         .unwrap(),
         b"fresh native executable"
     );
+}
+
+#[cfg(windows)]
+#[test]
+fn windows_native_build_passes_conventional_paths_to_cargo() {
+    let fixture = Fixture::new();
+    let root = fixture.0.canonicalize().unwrap();
+    let ordinary_root = dunce::simplified(&root);
+    assert_ne!(ordinary_root.as_os_str(), root.as_os_str());
+    let target = ordinary_root.join("target");
+    build_native_with(&root, Platform::Windows, WINDOWS_HOST, |command| {
+        assert_eq!(command.get_current_dir(), Some(ordinary_root));
+        assert!(command.get_envs().any(|(key, value)| {
+            key == "CARGO_TARGET_DIR" && value == Some(target.as_os_str())
+        }));
+        fixture.write(
+            &format!("target/{WINDOWS_HOST}/release/script-hub-gui.exe"),
+            b"synthetic native executable",
+        );
+        Ok(())
+    })
+    .unwrap();
 }
 
 #[cfg(unix)]

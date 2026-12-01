@@ -1,11 +1,14 @@
 //! Rust-owned refresh for the non-PROMAX ruleset manifests.
 
+use super::geo_rulesets::model::{Kind, parse_geosite, v2fly_host_rules};
 use crate::promax::safety::IpNetwork;
 use crate::promax::source::{DownloadConfig, Downloader};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
+
+mod service_ownership;
 
 const NSFW_PROTECTED_CATEGORY_FILES: &[&str] = &[
     "AI.list",
@@ -19,9 +22,9 @@ const NSFW_PROTECTED_CATEGORY_FILES: &[&str] = &[
     "Gaming_Download.list",
     "Gaming_Play.list",
     "Gaming_Web.list",
-    "GitHub.list",
     "Google.list",
-    "Microsoft.list",
+    "Microsoft_direct.list",
+    "Microsoft_proxy.list",
     "Netflix.list",
     "PayPal.list",
     "SocialMedia.list",
@@ -53,6 +56,8 @@ const NSFW_PROTECTED_DOMAINS: &[&str] = &[
     "fc2.com",
     "fhm.com",
     "hidive.com",
+    "hulu.com",
+    "hulu.jp",
     "images.pexels.com",
     "images.weserv.nl",
     "media.discordapp.net",
@@ -351,9 +356,25 @@ pub fn validate_published_layout(root: &Path) -> Result<Vec<String>, String> {
     Ok(errors)
 }
 
-pub fn enforce_jp_ownership(root: &Path) -> Result<usize, String> {
+fn read_jp_ownership(root: &Path) -> Result<BTreeSet<String>, String> {
     let mut owned = read_rules(&root.join("rulesets/Sources/custom/JP_manual.list"))?;
     owned.extend(read_rules(&input_path(root, "Pixiv", ""))?);
+    Ok(owned)
+}
+
+fn jp_covers(boundary: &RuleBoundary, rule: &str) -> bool {
+    // Only a complete literal tail after the last wildcard can prove ownership.
+    // cdn-msp?.18comic.vip is inside 18comic.vip; *.vip is not.
+    boundary.covers(rule)
+        || rule
+            .strip_prefix("DOMAIN-WILDCARD,")
+            .and_then(|host| host.rsplit_once(['*', '?']))
+            .and_then(|(_, tail)| tail.split_once('.'))
+            .is_some_and(|(_, suffix)| boundary.suffix_ancestor(suffix))
+}
+
+pub fn enforce_jp_ownership(root: &Path) -> Result<usize, String> {
+    let owned = read_jp_ownership(root)?;
     let boundary = RuleBoundary::from_rules(&owned);
     let mut jp = read_rules(&root.join("rulesets/RULE-SET/JP.list"))?;
     jp.extend(owned);
@@ -373,7 +394,9 @@ pub fn enforce_jp_ownership(root: &Path) -> Result<usize, String> {
             continue;
         }
         let mut rules = read_rules(&entry.path())?;
-        let count = remove_covered(&mut rules, &boundary);
+        let before = rules.len();
+        rules.retain(|rule| !jp_covers(&boundary, rule));
+        let count = before - rules.len();
         if count > 0 {
             write_rules(&entry.path(), name, &rules)?;
             removed += count;
@@ -449,7 +472,100 @@ fn downloader() -> Downloader {
     })
 }
 
-fn remote_content(remote_urls: &[String], downloads: &HashMap<String, String>) -> String {
+const CLASSICAL_GEOSITE: &str =
+    "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/";
+const V2FLY_GEOSITE: &str =
+    "https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/";
+
+// DLC services sometimes include parked brand variants, cross-region domains
+// or shared infrastructure. Keep the reviewed matcher as well as the hostname.
+fn reviewed_v2fly_rules(source: &str) -> Option<&'static [(Kind, &'static str)]> {
+    use Kind::DomainSuffix;
+    Some(match source.strip_prefix(V2FLY_GEOSITE)? {
+        "elevenlabs" => &[
+            (DomainSuffix, "elevenlabs.com"),
+            (DomainSuffix, "elevenlabs.io"),
+            (DomainSuffix, "elevenlabsusercontent.com"),
+        ],
+        // The playback endpoint already matches StreamUS's bamgrid.com suffix.
+        "hulu" => &[(DomainSuffix, "hulu.com")],
+        "tubi" => &[(DomainSuffix, "tubi.tv")],
+        "tumblr" => &[(DomainSuffix, "tumblr.com")],
+        _ => return None,
+    })
+}
+
+fn is_geosite_supplement(source: &str) -> bool {
+    source.starts_with(CLASSICAL_GEOSITE) || reviewed_v2fly_rules(source).is_some()
+}
+
+fn portable_geosite(source: &str, content: &str) -> Result<String, String> {
+    use std::fmt::Write as _;
+    let mut output = String::new();
+    let mut excluded = 0;
+    let rules = if let Some(approved) = reviewed_v2fly_rules(source) {
+        v2fly_host_rules(content)
+            .filter(|rule| approved.contains(&(rule.kind, rule.value)))
+            .collect()
+    } else {
+        parse_geosite(content).map_err(|error| format!("{}: {error}", crate::redact_url(source)))?
+    };
+    for rule in rules {
+        if matches!(rule.kind, Kind::Domain | Kind::DomainSuffix) {
+            let row = format!("{},{}", rule.kind.as_str(), rule.value);
+            if let Some(rule) = crate::normalize_rule(&row) {
+                writeln!(output, "{rule}").expect("writing to a string");
+            } else {
+                excluded += 1;
+            }
+        } else {
+            // Existing ownership guards reason about exact and suffix hosts.
+            // Do not broaden a regex/keyword into one of those host matchers.
+            excluded += 1;
+        }
+    }
+    if output.is_empty() {
+        return Err(format!(
+            "no portable GeoSite rules in {}",
+            crate::redact_url(source)
+        ));
+    }
+    if excluded > 0 {
+        println!(
+            "[INFO] GeoSite {}: {excluded} rules outside the portable host subset",
+            crate::redact_url(source)
+        );
+    }
+    Ok(output)
+}
+
+#[cfg(test)]
+#[test]
+fn geosite_supplements_keep_exact_and_suffix_semantics() {
+    let input = "DOMAIN,one.example.test\nDOMAIN-SUFFIX,example.test\nDOMAIN-SUFFIX,com\nDOMAIN-KEYWORD,example\nDOMAIN-REGEX,^host[0-9]{1,3}\\.example\\.test$\n";
+    let output = portable_geosite("fixture", input).unwrap();
+    assert_eq!(
+        output,
+        "DOMAIN,one.example.test\nDOMAIN-SUFFIX,example.test\n"
+    );
+    assert!(portable_geosite("fixture", "DOMAIN,host.test,unexpected-policy").is_err());
+
+    let hulu = format!("{V2FLY_GEOSITE}hulu");
+    let input = "domain:hulu.com # US service\nhulu.jp\nhulu.playback.edge.bamgrid.com\nfull:hulu.playback.edge.bamgrid.com\ninclude:disney\n";
+    assert_eq!(
+        portable_geosite(&hulu, input).unwrap(),
+        "DOMAIN-SUFFIX,hulu.com\n"
+    );
+    assert!(v2fly_host_rules(input).any(|rule| {
+        rule.kind == Kind::Domain && rule.value == "hulu.playback.edge.bamgrid.com"
+    }));
+    assert!(portable_geosite(&hulu, "hulu.com @ads\nregexp:hulu.com\n").is_err());
+}
+
+fn remote_content(
+    remote_urls: &[String],
+    downloads: &HashMap<String, String>,
+) -> Result<String, String> {
     let (source_count, content_bytes) = remote_urls
         .iter()
         .filter_map(|url| downloads.get(url))
@@ -464,11 +580,62 @@ fn remote_content(remote_urls: &[String], downloads: &HashMap<String, String>) -
             if !first_source {
                 output.push('\n');
             }
-            output.push_str(content);
+            if is_geosite_supplement(url) {
+                output.push_str(&portable_geosite(url, content)?);
+            } else {
+                output.push_str(content);
+            }
             first_source = false;
         }
     }
-    output
+    Ok(output)
+}
+
+/// Refresh the reviewed GeoSite supplements on top of the last good categories
+/// without refreshing unrelated remote sources.
+pub(crate) fn refresh_geosite_supplements(root: &Path) -> Result<(), String> {
+    let manifests = discover_manifests(root)?;
+    let urls: BTreeSet<_> = manifests
+        .iter()
+        .flat_map(|manifest| &manifest.remote_urls)
+        .filter(|url| is_geosite_supplement(url))
+        .cloned()
+        .collect();
+    let batch = downloader().download_many(&urls);
+    if batch.contents.len() != urls.len() {
+        return Err("one or more reviewed GeoSite sources could not be refreshed".into());
+    }
+    let mut changes = Vec::new();
+    for manifest in manifests {
+        let sources: Vec<_> = manifest
+            .remote_urls
+            .into_iter()
+            .filter(|url| is_geosite_supplement(url))
+            .collect();
+        if sources.is_empty() {
+            continue;
+        }
+        let path = input_path(root, &manifest.name, "");
+        let mut rules = read_rules(&path)?;
+        let before = rules.len();
+        rules.extend(parse_rules(&remote_content(&sources, &batch.contents)?));
+        println!(
+            "[INFO] {}: {} new unique rows from reviewed GeoSite sources",
+            manifest.name,
+            rules.len() - before
+        );
+        if rules.len() != before {
+            changes.push((path, manifest.name, rules));
+        }
+    }
+    for (path, name, rules) in changes {
+        write_rules(&path, &name, &rules)?;
+    }
+    consolidate_rulesets(root)?;
+    split_gaming_rules(root)?;
+    enforce_category_boundaries(root)?;
+    enforce_jp_ownership(root)?;
+    Ok(())
 }
 
 fn process_manifest(
@@ -511,7 +678,7 @@ fn process_manifest(
         "rulesets/RULE-SET"
     });
     fs::create_dir_all(&target).map_err(|error| error.to_string())?;
-    let mut remote_content = remote_content(&manifest.remote_urls, downloads);
+    let mut remote_content = remote_content(&manifest.remote_urls, downloads)?;
     if manifest.name == "Apple" {
         let aliases = read_apple_alias_rules(root)?;
         if !aliases.is_empty() {
@@ -529,6 +696,9 @@ fn process_manifest(
     } else if manifest.name == "Pixiv" {
         // The ecosystem aggregate also names its advertising domain.
         vec!["ads-pixiv.net".to_string()]
+    } else if manifest.name == "StreamUS" {
+        // The shared Hulu feed carries the official Japan domain as well.
+        vec!["hulu.jp".to_string()]
     } else {
         Vec::new()
     };
@@ -638,6 +808,329 @@ const CONSOLIDATED_RULESETS: &[(&str, &[&str])] = &[
     ),
 ];
 
+/// An input to a final ruleset. A contributor is not a guarantee that every
+/// rule survives classification, ownership and deduplication.
+#[derive(Debug, PartialEq, Eq)]
+pub struct TemplateContributor {
+    pub category: String,
+    pub remote_sources: Vec<String>,
+    pub local_sources: Vec<PathBuf>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct TemplateContributors {
+    pub contributors: Vec<TemplateContributor>,
+    pub warnings: Vec<String>,
+}
+
+/// Inspect manifest inputs for a public final ruleset selected by the caller.
+/// This does not read template contents or fetch sources.
+pub fn template_contributors(
+    root: &Path,
+    final_name: &str,
+) -> Result<TemplateContributors, String> {
+    if final_name.is_empty()
+        || !final_name
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-'))
+    {
+        return Err("invalid final ruleset name".into());
+    }
+    let base = final_name
+        .strip_suffix("_extra")
+        .or_else(|| final_name.strip_suffix("_ip"))
+        .unwrap_or(final_name);
+    let mut categories: Vec<&str> = CONSOLIDATED_RULESETS
+        .iter()
+        .find(|(target, _)| *target == base)
+        .map(|(_, inputs)| inputs.to_vec())
+        .unwrap_or_else(|| match base {
+            "Gaming_Download" => vec!["Gaming", "Gaming_Download"],
+            "Gaming_Play" | "Gaming_Web" => vec!["Gaming"],
+            _ => vec![base],
+        });
+    categories.sort_unstable();
+    categories.dedup();
+    let manifests = discover_manifests(root)?;
+    let mut result = TemplateContributors {
+        contributors: Vec::new(),
+        warnings: vec!["Classification, ownership and deduplication can remove rules from these inputs; this is not per-rule provenance.".into()],
+    };
+    for category in categories {
+        if let Some(manifest) = manifests.iter().find(|manifest| manifest.name == category) {
+            if manifest
+                .remote_urls
+                .iter()
+                .any(|url| !is_removable_template_source_url(url))
+            {
+                result.warnings.push(format!("{category} includes unsupported or potentially private URLs; those entries cannot be removed here."));
+            }
+            result.contributors.push(TemplateContributor {
+                category: category.to_owned(),
+                remote_sources: manifest
+                    .remote_urls
+                    .iter()
+                    .map(|url| crate::redact_url(url))
+                    .collect(),
+                local_sources: manifest
+                    .local_paths
+                    .iter()
+                    .map(|path| path.strip_prefix(root).unwrap_or(path).to_path_buf())
+                    .collect(),
+            });
+        } else if category != "Microsoft_direct" {
+            result.warnings.push(format!("{category} has no general source manifest; it may be generated or maintained separately."));
+        }
+    }
+    match base {
+        "Microsoft_direct" => result.warnings.push(format!("Read-only generated exact sign-in hosts (service_ownership.rs): {}", service_ownership::MICROSOFT_SIGN_IN_HOSTS.join(", "))),
+        "Microsoft_proxy" => result.warnings.push("Read-only curated ownership inputs: rulesets/Sources/custom/GitHub_manual.list and rulesets/Sources/custom/Microsoft_manual.list; exact sign-in hosts are assigned to Microsoft_direct.".into()),
+        "JP" => result.warnings.push("Read-only manual input: rulesets/Sources/custom/JP_manual.list.".into()),
+        "Gaming_Download" => result.warnings.push("Read-only inputs: rulesets/Sources/custom/Gaming_Download_manual.list, rulesets/Sources/custom/Gaming_Play_manual.list, and the existing Gaming_Download.list snapshot.".into()),
+        "Gaming_Play" | "Gaming_Web" => result.warnings.push("Read-only classification inputs: rulesets/Sources/custom/Gaming_Download_manual.list and rulesets/Sources/custom/Gaming_Play_manual.list; Gaming_Web also receives unmatched Gaming rules.".into()),
+        _ => {}
+    }
+    if matches!(
+        base,
+        "JP" | "Gaming_Download"
+            | "Gaming_Play"
+            | "Gaming_Web"
+            | "Microsoft_direct"
+            | "Microsoft_proxy"
+            | "Apple"
+            | "Direct"
+            | "GlobalProxy"
+    ) {
+        result.warnings.push("Additional classification, ownership and retained snapshot inputs can affect this output and are not editable here.".into());
+    }
+    Ok(result)
+}
+
+fn editable_manifest(root: &Path, final_name: &str, category: &str) -> Result<PathBuf, String> {
+    let inspection = template_contributors(root, final_name)?;
+    if !inspection
+        .contributors
+        .iter()
+        .any(|item| item.category == category)
+    {
+        return Err("category is not a manifest contributor to the selected final ruleset".into());
+    }
+    let path = root.join(format!("rulesets/Sources/Links/{category}_sources.list"));
+    let root = root
+        .canonicalize()
+        .map_err(|e| format!("cannot inspect repository: {e}"))?;
+    let parent = path
+        .parent()
+        .ok_or("missing manifest parent")?
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
+    if !parent.starts_with(&root)
+        || fs::symlink_metadata(&path)
+            .map_err(|e| e.to_string())?
+            .file_type()
+            .is_symlink()
+    {
+        return Err("manifest is outside the repository or is a symlink".into());
+    }
+    Ok(path)
+}
+
+fn validate_public_rule_url(url: &str) -> Result<(), String> {
+    let path = url
+        .strip_prefix("https://raw.githubusercontent.com/")
+        .ok_or("only public raw.githubusercontent.com HTTPS URLs are supported")?;
+    if url.len() > 2048
+        || !path.bytes().all(|c| {
+            c.is_ascii_alphanumeric() || matches!(c, b'/' | b'-' | b'_' | b'.' | b'~' | b'!' | b'@')
+        })
+        || path
+            .split('/')
+            .any(|s| s.is_empty() || s == "." || s == "..")
+        || path.split('/').count() < 4
+        || !path.ends_with(".list")
+    {
+        return Err("URL must identify a public raw GitHub .list file without credentials, query, fragment or encoded path".into());
+    }
+    Ok(())
+}
+
+/// Whether an existing URL has a public-domain HTTPS shape suitable for removal.
+/// This does not fetch it or verify DNS; the manifest must contain one exact,
+/// unannotated occurrence before removal is allowed.
+pub fn is_removable_template_source_url(url: &str) -> bool {
+    if url.len() > 2048
+        || !url.starts_with("https://")
+        || url.contains(['?', '#', '\\'])
+        || !url.bytes().all(|c| c.is_ascii_graphic())
+    {
+        return false;
+    }
+    let Ok(uri) = url.parse::<ureq::http::Uri>() else {
+        return false;
+    };
+    let Some(authority) = uri.authority() else {
+        return false;
+    };
+    if authority.as_str().contains('@') || authority.port_u16().is_some_and(|port| port != 443) {
+        return false;
+    }
+    let host = authority.host().to_ascii_lowercase();
+    if !(authority.as_str().eq_ignore_ascii_case(&host)
+        || authority
+            .as_str()
+            .eq_ignore_ascii_case(&format!("{host}:443")))
+        || !host.contains('.')
+        || host
+            .rsplit('.')
+            .next()
+            .is_none_or(|last| last.bytes().all(|c| c.is_ascii_digit()))
+        || host.parse::<std::net::IpAddr>().is_ok()
+        || [
+            ".localhost",
+            ".local",
+            ".internal",
+            ".invalid",
+            ".test",
+            ".example",
+        ]
+        .iter()
+        .any(|suffix| host.ends_with(suffix))
+    {
+        return false;
+    }
+    host.split('.').all(|label| {
+        !label.is_empty()
+            && !label.starts_with('-')
+            && !label.ends_with('-')
+            && label
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || c == b'-')
+    })
+}
+
+fn validate_public_rule_body(body: &str) -> Result<(), String> {
+    let mut count = 0;
+    for line in body.lines().map(str::trim) {
+        if line.is_empty() || line.starts_with('#') || matches!(line, "payload:" | "payload") {
+            continue;
+        }
+        if crate::rulesets::clean_rule(line, "source", &[], true).is_none() {
+            return Err("source contains unsupported or invalid rules; no change was made".into());
+        }
+        count += 1;
+    }
+    if count == 0 {
+        return Err("source contains no valid rules".into());
+    }
+    Ok(())
+}
+
+fn fetch_public_rule_body(url: &str) -> Result<(), String> {
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(20)))
+        .max_redirects(0)
+        .http_status_as_error(false)
+        .build()
+        .into();
+    let mut response = agent
+        .get(url)
+        .call()
+        .map_err(|e| format!("source fetch failed: {e}"))?;
+    if !response.status().is_success() {
+        return Err(format!("source fetch returned HTTP {}", response.status()));
+    }
+    let body = response
+        .body_mut()
+        .with_config()
+        .limit(8 * 1024 * 1024)
+        .read_to_string()
+        .map_err(|e| format!("source read failed: {e}"))?;
+    validate_public_rule_body(&body)
+}
+
+/// Add a validated public source to one manifest contributing to the selected final ruleset.
+/// The caller must obtain final_name from the unlocked template's effective references.
+pub fn add_template_source(
+    root: &Path,
+    final_name: &str,
+    category: &str,
+    url: &str,
+) -> Result<(), String> {
+    validate_public_rule_url(url)?;
+    let path = editable_manifest(root, final_name, category)?;
+    let original = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    if original.lines().any(|line| {
+        crate::strip_inline_comment(line)
+            .split('|')
+            .next()
+            .unwrap_or("")
+            .trim()
+            == url
+    }) {
+        return Err("source already exists".into());
+    }
+    fetch_public_rule_body(url)?;
+    if fs::read_to_string(&path).map_err(|e| e.to_string())? != original {
+        return Err("manifest changed during validation; retry".into());
+    }
+    let ending = if original.contains("\r\n") {
+        "\r\n"
+    } else {
+        "\n"
+    };
+    let separator = if original.is_empty() || original.ends_with('\n') {
+        ""
+    } else {
+        ending
+    };
+    crate::filesystem::replace_file(
+        &path,
+        format!("{original}{separator}{url}{ending}").as_bytes(),
+    )
+    .map_err(|e| format!("cannot save manifest: {e}"))
+}
+
+/// Remove one exact unannotated public URL, preserving all other manifest text.
+pub fn remove_template_source(
+    root: &Path,
+    final_name: &str,
+    category: &str,
+    url: &str,
+) -> Result<(), String> {
+    if !is_removable_template_source_url(url) {
+        return Err(
+            "only public-domain HTTPS URLs without credentials, query or fragment can be removed"
+                .into(),
+        );
+    }
+    let path = editable_manifest(root, final_name, category)?;
+    let original = fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    let matching_sources = original
+        .lines()
+        .filter(|line| !line.trim_start().starts_with('#'))
+        .filter(|line| {
+            crate::strip_inline_comment(line)
+                .split('|')
+                .next()
+                .unwrap_or("")
+                .trim()
+                == url
+        })
+        .count();
+    if matching_sources != 1 || original.lines().filter(|line| line.trim() == url).count() != 1 {
+        return Err("source must occur exactly once as an unannotated line".into());
+    }
+    let updated: String = original
+        .split_inclusive('\n')
+        .filter(|line| line.trim() != url)
+        .collect();
+    if fs::read_to_string(&path).map_err(|e| e.to_string())? != original {
+        return Err("manifest changed; retry".into());
+    }
+    crate::filesystem::replace_file(&path, updated.as_bytes())
+        .map_err(|e| format!("cannot save manifest: {e}"))
+}
+
 /// Rebuild the requested subscription unions from sanitized categories. Legacy
 /// inputs keep their scope; a quick update reuses their last validated snapshot.
 pub fn consolidate_rulesets(root: &Path) -> Result<(), String> {
@@ -691,6 +1184,7 @@ fn validate_consolidated_rulesets(root: &Path) -> Result<Vec<String>, String> {
     // AdBlock fully covers it still satisfies the consolidated input contract.
     let proxy_specialized = proxy_specialized_boundary(&directory)?;
     let proxy_apple = RuleBoundary::from_rules(&read_apple_ownership_rules(root)?);
+    let jp = RuleBoundary::from_rules(&read_jp_ownership(root)?);
     let proxy_adblock = if root.join("rulesets/AdBlock").is_dir() {
         read_adblock_boundary(root, None)?.0
     } else {
@@ -706,7 +1200,8 @@ fn validate_consolidated_rulesets(root: &Path) -> Result<Vec<String>, String> {
                 *target != "GlobalProxy"
                     || !(proxy_specialized.covers(rule)
                         || proxy_apple.covers(rule)
-                        || proxy_adblock.covers(rule))
+                        || proxy_adblock.covers(rule)
+                        || jp_covers(&jp, rule))
             });
             if missing_domains
                 || !read_optional_rules(&input_path(root, input, "_ip"))?.is_subset(&output_ip)
@@ -746,6 +1241,8 @@ fn write_rules(path: &Path, name: &str, rules: &BTreeSet<String>) -> Result<(), 
         "Gaming_Web" => {
             "Stores, accounts, communities and shared-platform fallback; not a gameplay-only list"
         }
+        "Microsoft_direct" => "Exact Microsoft sign-in endpoints; apply before Microsoft_proxy",
+        "Microsoft_proxy" => "Microsoft services including GitHub; policy selected by consumer",
         _ => "Rust-merged canonical ruleset",
     };
     let mut content = crate::generate_header(name, description, rules.len());
@@ -912,16 +1409,7 @@ impl RuleBoundary {
     }
 
     fn suffix_ancestor(&self, host: &str) -> bool {
-        let mut candidate = host;
-        loop {
-            if self.suffixes.contains(candidate) {
-                return true;
-            }
-            let Some((_, parent)) = candidate.split_once('.') else {
-                return false;
-            };
-            candidate = parent;
-        }
+        crate::dns_name::ancestors(host).any(|candidate| self.suffixes.contains(candidate))
     }
 
     fn has_descendant(&self, suffix: &str) -> bool {
@@ -942,7 +1430,9 @@ impl RuleBoundary {
             }
             (Some(kind), Some(value)) if kind.eq_ignore_ascii_case("DOMAIN-SUFFIX") => {
                 let value = value.to_ascii_lowercase();
-                self.suffix_ancestor(&value) || self.has_descendant(&value)
+                self.domains.contains(&value)
+                    || self.suffix_ancestor(&value)
+                    || self.has_descendant(&value)
             }
             (Some(kind), Some(_))
                 if kind.eq_ignore_ascii_case("IP-CIDR")
@@ -1289,6 +1779,12 @@ pub fn validate_category_boundaries(root: &Path) -> Result<Vec<String>, String> 
     };
     let (adblock, apple_adblock) = read_adblock_boundary(root, apple.as_ref())?;
     let mut errors = validate_consolidated_rulesets(root)?;
+    for change in service_ownership::plan(root)? {
+        errors.push(format!(
+            "{} violates Microsoft direct/proxy service ownership",
+            change.name
+        ));
+    }
     let apple_owner_domains = read_apple_source_domain_rules(root)?;
     if !apple_owner_domains.is_empty() {
         let owner_path = directory.join("Apple.list");
@@ -1456,6 +1952,9 @@ pub fn enforce_category_boundaries(root: &Path) -> Result<(usize, usize, usize, 
     let directory = root.join("rulesets/RULE-SET");
     // Read and validate the speedtest sources before any output can be changed.
     let (china_speedtest, international_speedtest) = speedtest_boundary(root)?;
+    for change in service_ownership::plan(root)? {
+        write_rules(&change.path, &change.name, &change.rules)?;
+    }
     let synced_apple_owner_domains = sync_apple_owner_domains(root)?;
     let direct_path = directory.join("Direct.list");
     let proxy_path = directory.join("GlobalProxy.list");
@@ -1598,6 +2097,124 @@ mod tests {
     use std::fs;
     use std::path::Path;
 
+    #[test]
+    fn template_sources_scope_validation_and_preserve_manifest_text() {
+        let root = consolidation_fixture();
+        let links = root.join("rulesets/Sources/Links");
+        fs::create_dir_all(&links).unwrap();
+        let url = "https://raw.githubusercontent.com/owner/repo/main/rules.list";
+        let manifest = links.join("StreamUS_sources.list");
+        fs::write(&manifest, format!("# keep\r\n{url}\r\n# end\r\n")).unwrap();
+        fs::write(links.join("AdBlock_sources.list"), format!("{url}\n")).unwrap();
+        let result = super::template_contributors(&root, "us_ip").unwrap();
+        assert!(
+            result
+                .contributors
+                .iter()
+                .any(|item| item.category == "StreamUS" && item.remote_sources == [url])
+        );
+        assert!(result.warnings.iter().any(|w| w.contains("StreamEU")));
+        let microsoft = super::template_contributors(&root, "Microsoft_direct").unwrap();
+        assert!(
+            microsoft
+                .warnings
+                .iter()
+                .any(|w| w.contains("login.live.com"))
+        );
+        let jp = super::template_contributors(&root, "JP").unwrap();
+        assert!(jp.warnings.iter().any(|w| w.contains("JP_manual.list")));
+        let gaming = super::template_contributors(&root, "Gaming_Web").unwrap();
+        assert!(
+            gaming
+                .warnings
+                .iter()
+                .any(|w| w.contains("Gaming_Play_manual.list"))
+        );
+        assert!(super::remove_template_source(&root, "us", "AdBlock", url).is_err());
+        assert!(super::remove_template_source(&root, "../us", "StreamUS", url).is_err());
+        assert!(
+            super::validate_public_rule_url(
+                "https://raw.githubusercontent.com/owner/repo/main/rules.list?token=private"
+            )
+            .is_err()
+        );
+        assert!(super::validate_public_rule_url("https://127.0.0.1/rules.list").is_err());
+        assert!(super::validate_public_rule_body("# empty\n").is_err());
+        assert!(super::validate_public_rule_body("DOMAIN,example.com\ninvalid,@@\n").is_err());
+        assert!(super::validate_public_rule_body("DOMAIN,example.com\n").is_ok());
+        super::remove_template_source(&root, "us", "StreamUS", url).unwrap();
+        assert_eq!(fs::read_to_string(manifest).unwrap(), "# keep\r\n# end\r\n");
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn template_source_removal_is_unique_public_and_unannotated() {
+        let root = consolidation_fixture();
+        let links = root.join("rulesets/Sources/Links");
+        fs::create_dir_all(&links).unwrap();
+        let path = links.join("StreamUS_sources.list");
+        let source = "https://cdn.jsdelivr.net/gh/owner/repo@main/rules.txt";
+        for value in [source, "https://ruleset.skk.moe/List/non_ip/example.txt"] {
+            assert!(super::is_removable_template_source_url(value));
+        }
+        for value in [
+            "http://example.com/x",
+            "https://user@example.com/x",
+            "https://example.com/x?token=secret",
+            "https://example.com/x#fragment",
+            "https://127.0.0.1/x",
+            "https://device.local/x",
+            "https://example.com:8443/x",
+            "https://example.com/white space",
+        ] {
+            assert!(!super::is_removable_template_source_url(value), "{value}");
+        }
+        for content in [
+            format!("{source} | kind\n"),
+            format!("{source} # comment\n"),
+            format!("{source}\n{source}|kind\n"),
+        ] {
+            fs::write(&path, &content).unwrap();
+            assert!(super::remove_template_source(&root, "us", "StreamUS", source).is_err());
+            assert_eq!(fs::read_to_string(&path).unwrap(), content);
+        }
+        fs::write(&path, format!("# preserved\n{source}\n")).unwrap();
+        super::remove_template_source(&root, "us", "StreamUS", source).unwrap();
+        assert_eq!(fs::read_to_string(path).unwrap(), "# preserved\n");
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn template_source_fetch_rejects_redirect_html_empty_and_invalid_rules() {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+        for (status, body, valid) in [
+            ("302 Found\r\nLocation: /other", "", false),
+            ("200 OK", "<html>error</html>", false),
+            ("200 OK", "", false),
+            ("200 OK", "DOMAIN,example.com\nINVALID,???\n", false),
+            ("200 OK", "DOMAIN,example.com\n", true),
+        ] {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let address = listener.local_addr().unwrap();
+            let response = format!(
+                "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            let server = std::thread::spawn(move || {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut request = [0; 4096];
+                let _ = stream.read(&mut request);
+                stream.write_all(response.as_bytes()).unwrap();
+            });
+            assert_eq!(
+                super::fetch_public_rule_body(&format!("http://{address}/fixture")).is_ok(),
+                valid
+            );
+            server.join().unwrap();
+        }
+    }
+
     fn consolidation_fixture() -> std::path::PathBuf {
         static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let root = std::env::temp_dir().join(format!(
@@ -1657,7 +2274,7 @@ mod tests {
                 vec!["googleapis.cn", "gstatic-cn.com", "googlecnapps.cn"],
             ),
             (
-                "Microsoft",
+                "Microsoft_proxy",
                 vec![
                     "login.partner.microsoftonline.cn",
                     "office365.cn",
@@ -1732,12 +2349,23 @@ mod tests {
         let jp = read_rules(&root.join("rulesets/RULE-SET/JP.list")).unwrap();
         assert!(jp.contains("DOMAIN,jp.pinterest.com"));
         assert!(jp.contains("DOMAIN-SUFFIX,pinterest.jp"));
+        assert!(jp.contains("DOMAIN-SUFFIX,elegra.ph"));
+        assert!(jp.contains("DOMAIN-SUFFIX,exloli.org"));
+        for host in [
+            "18comic.vip",
+            "jmcomic.me",
+            "jmapinode.vip",
+            "hentai-sharing.net",
+        ] {
+            assert!(jp.contains(&format!("DOMAIN-SUFFIX,{host}")));
+        }
         for unrelated in [
             "DOMAIN-SUFFIX,pinterest.com",
             "DOMAIN-SUFFIX,pinimg.com",
             "DOMAIN,i.pinimg.com",
             "DOMAIN,www.pinterest.com",
             "DOMAIN,uk.pinterest.com",
+            "DOMAIN-SUFFIX,telegra.ph",
         ] {
             assert!(
                 !jp.contains(unrelated),
@@ -1745,6 +2373,32 @@ mod tests {
             );
         }
         assert!(!root.join("rulesets/RULE-SET/JP_ip.list").exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn stream_us_never_imports_hulu_japans_domain() {
+        let root = consolidation_fixture();
+        let url = "https://example.test/hulu.list";
+        let manifest = Manifest {
+            name: "StreamUS".into(),
+            local_paths: Vec::new(),
+            remote_urls: vec![url.into()],
+        };
+        process_manifest(
+            &root,
+            &manifest,
+            &HashMap::from([(
+                url.into(),
+                "DOMAIN-SUFFIX,hulu.com\nDOMAIN-SUFFIX,hulu.jp\n".into(),
+            )]),
+        )
+        .unwrap();
+        let us = read_rules(&root.join("rulesets/Sources/compiled/StreamUS.list")).unwrap();
+        assert_eq!(
+            us,
+            std::collections::BTreeSet::from(["DOMAIN-SUFFIX,hulu.com".into()])
+        );
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -2020,17 +2674,25 @@ mod tests {
     }
 
     #[test]
-    fn jp_ownership_removes_pixiv_children_without_claiming_shared_cdn_parents() {
+    fn jp_ownership_removes_service_children_without_claiming_shared_cdn_parents() {
         let root = consolidation_fixture();
         let directory = root.join("rulesets/RULE-SET");
         fs::write(
             root.join("rulesets/Sources/custom/JP_manual.list"),
-            "DOMAIN-SUFFIX,misskey.io\nDOMAIN-SUFFIX,pixiv.net\nDOMAIN-SUFFIX,pximg.net\n",
+            "DOMAIN-SUFFIX,misskey.io\nDOMAIN-SUFFIX,pixiv.net\nDOMAIN-SUFFIX,pximg.net\nDOMAIN-SUFFIX,18comic.vip\n",
         )
         .unwrap();
         fs::write(
             directory.join("GlobalProxy.list"),
-            "DOMAIN-SUFFIX,pixiv.net\nDOMAIN,i.pximg.net\nDOMAIN-SUFFIX,cloudfront.net\n",
+            "DOMAIN-SUFFIX,pixiv.net\nDOMAIN,i.pximg.net\nDOMAIN-WILDCARD,cdn-msp?.18comic.vip\nDOMAIN-WILDCARD,cdn-msp?.vip\nDOMAIN-SUFFIX,cloudfront.net\n",
+        )
+        .unwrap();
+        let compiled = root.join("rulesets/Sources/compiled");
+        fs::create_dir_all(&compiled).unwrap();
+        fs::rename(directory.join("CDN.list"), compiled.join("CDN.list")).unwrap();
+        fs::write(
+            compiled.join("CDN.list"),
+            "DOMAIN-WILDCARD,cdn-msp?.18comic.vip\n",
         )
         .unwrap();
         super::consolidate_rulesets(&root).unwrap();
@@ -2039,6 +2701,13 @@ mod tests {
         assert!(!global.contains("DOMAIN-SUFFIX,pixiv.net"));
         assert!(!global.contains("DOMAIN,i.pximg.net"));
         assert!(global.contains("DOMAIN-SUFFIX,cloudfront.net"));
+        assert!(!global.contains("DOMAIN-WILDCARD,cdn-msp?.18comic.vip"));
+        assert!(global.contains("DOMAIN-WILDCARD,cdn-msp?.vip"));
+        assert!(
+            super::validate_consolidated_rulesets(&root)
+                .unwrap()
+                .is_empty()
+        );
         assert!(
             read_rules(&directory.join("JP.list"))
                 .unwrap()
@@ -2161,6 +2830,8 @@ mod tests {
         const PERPLEXITY: &str = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/perplexity.list";
         const BLUESKY: &str = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/bluesky.list";
         const THREADS: &str = "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/threads.list";
+        let elevenlabs = format!("{}elevenlabs", super::V2FLY_GEOSITE);
+        let tumblr = format!("{}tumblr", super::V2FLY_GEOSITE);
         let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let mut ai = None;
         let mut social = None;
@@ -2174,12 +2845,12 @@ mod tests {
         let mut ai = ai.unwrap();
         let mut social = social.unwrap();
         assert!(
-            [CURSOR, PERPLEXITY]
+            [CURSOR, PERPLEXITY, elevenlabs.as_str()]
                 .iter()
                 .all(|url| ai.remote_urls.iter().any(|source| source == *url))
         );
         assert!(
-            [BLUESKY, THREADS]
+            [BLUESKY, THREADS, tumblr.as_str()]
                 .iter()
                 .all(|url| social.remote_urls.iter().any(|source| source == *url))
         );
@@ -2200,6 +2871,8 @@ mod tests {
             ),
             (BLUESKY, "+.bsky.app\n+.bsky.network\n+.bsky.social"),
             (THREADS, "+.threads.com\n+.threads.net"),
+            (elevenlabs.as_str(), "elevenlabsusercontent.com"),
+            (tumblr.as_str(), "tumblr.com"),
         ] {
             downloads.insert(url.to_string(), body.to_string());
         }
@@ -2234,6 +2907,7 @@ mod tests {
             "DOMAIN-SUFFIX,cursor-cdn.com",
             "DOMAIN-SUFFIX,perplexity.com",
             "DOMAIN-SUFFIX,pplx.ai",
+            "DOMAIN-SUFFIX,elevenlabsusercontent.com",
             "DOMAIN,ppl-ai-file-upload.s3.amazonaws.com",
             "DOMAIN,pplx-res.cloudinary.com",
         ] {
@@ -2243,6 +2917,7 @@ mod tests {
             "DOMAIN-SUFFIX,bsky.network",
             "DOMAIN-SUFFIX,threads.com",
             "DOMAIN-SUFFIX,threads.net",
+            "DOMAIN-SUFFIX,tumblr.com",
         ] {
             assert!(
                 social_rules.lines().any(|line| line == rule),
@@ -2328,7 +3003,7 @@ mod tests {
             ("last".to_string(), "omega".to_string()),
         ]);
 
-        assert_eq!(remote_content(&urls, &downloads), "alpha\n\nomega");
+        assert_eq!(remote_content(&urls, &downloads).unwrap(), "alpha\n\nomega");
     }
 
     #[test]
@@ -2577,6 +3252,15 @@ mod tests {
     }
 
     #[test]
+    fn exact_domain_overlaps_its_suffix_apex_without_covering_the_subtree() {
+        let rules = std::collections::BTreeSet::from(["DOMAIN,lookup.example".to_string()]);
+        let boundary = super::RuleBoundary::from_rules(&rules);
+        assert!(boundary.intersects("DOMAIN-SUFFIX,lookup.example"));
+        assert!(!boundary.intersects("DOMAIN-SUFFIX,tracker.lookup.example"));
+        assert!(!boundary.covers("DOMAIN-SUFFIX,lookup.example"));
+    }
+
+    #[test]
     fn category_boundaries_remove_only_mutually_exclusive_exact_rules() {
         let root =
             std::env::temp_dir().join(format!("script-hub-general-update-{}", std::process::id()));
@@ -2630,6 +3314,100 @@ mod tests {
         assert!(!nsfw.contains("social.example"));
         assert!(!nsfw.contains("crunchyroll.com"));
         assert!(!nsfw.contains("10bet.com"));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn microsoft_split_retires_legacy_rules_without_ingesting_them() {
+        let root = consolidation_fixture();
+        let rules = root.join("rulesets/RULE-SET");
+        let sources = root.join("rulesets/Sources");
+        fs::create_dir_all(sources.join("Links")).unwrap();
+        fs::create_dir_all(root.join("rulesets/AdBlock")).unwrap();
+        fs::write(
+            sources.join("Links/Microsoft_proxy_sources.list"),
+            "# Microsoft and GitHub\n",
+        )
+        .unwrap();
+        let github = "DOMAIN-SUFFIX,github.com\nDOMAIN-SUFFIX,githubusercontent.com\nDOMAIN,github-cloud.s3.amazonaws.com\n";
+        let microsoft = "DOMAIN-SUFFIX,cloud.microsoft\nDOMAIN-SUFFIX,static.microsoft\nDOMAIN-SUFFIX,usercontent.microsoft\n";
+        fs::write(sources.join("custom/GitHub_manual.list"), github).unwrap();
+        fs::write(sources.join("custom/Microsoft_manual.list"), microsoft).unwrap();
+        super::consolidate_rulesets(&root).unwrap();
+        for (name, content) in [
+            (
+                "GitHub",
+                "DOMAIN-SUFFIX,jetbrains.com\nDOMAIN-KEYWORD,github\n",
+            ),
+            ("GitHub_extra", "DOMAIN-KEYWORD,github\n"),
+            ("Microsoft", "DOMAIN-SUFFIX,retired.example\n"),
+            ("Microsoft_extra", "PROCESS-NAME,Retired\n"),
+            (
+                "Microsoft_proxy",
+                "DOMAIN-SUFFIX,githubusercontent.com\nDOMAIN-SUFFIX,github-cloud.s3.amazonaws.com\nDOMAIN-SUFFIX,microsoftonline.com\nDOMAIN-SUFFIX,windows.net\nDOMAIN,login.microsoftonline.com\n",
+            ),
+            ("Microsoft_proxy_extra", "PROCESS-NAME,OneDrive\n"),
+            ("AI", "DOMAIN,api.github.com\nDOMAIN,api.ai.test\n"),
+            (
+                "Direct",
+                "DOMAIN,github.com\nDOMAIN-SUFFIX,login.live.com\nDOMAIN,notgithub.com\n",
+            ),
+        ] {
+            fs::write(rules.join(format!("{name}.list")), content).unwrap();
+        }
+        let proxy = fs::read_to_string(rules.join("GlobalProxy.list")).unwrap();
+        fs::write(
+            rules.join("GlobalProxy.list"),
+            format!("{proxy}\nDOMAIN,raw.githubusercontent.com\nDOMAIN,github-cloud.s3.amazonaws.com\nDOMAIN-SUFFIX,s3.amazonaws.com\nDOMAIN,account.live.com\nDOMAIN-SUFFIX,static.microsoft\n"),
+        )
+        .unwrap();
+
+        assert!(
+            validate_category_boundaries(&root)
+                .unwrap()
+                .iter()
+                .any(|error| error.contains("violates Microsoft direct/proxy service ownership"))
+        );
+        enforce_category_boundaries(&root).unwrap();
+        super::split_published_rulesets(&root).unwrap();
+        assert!(validate_category_boundaries(&root).unwrap().is_empty());
+        for retired in ["GitHub", "GitHub_extra", "Microsoft", "Microsoft_extra"] {
+            assert!(!rules.join(format!("{retired}.list")).exists());
+        }
+        assert_eq!(
+            read_rules(&rules.join("Microsoft_proxy.list")).unwrap(),
+            super::parse_rules(&format!(
+                "{github}{microsoft}DOMAIN-SUFFIX,microsoftonline.com\nDOMAIN-SUFFIX,windows.net\n"
+            ))
+        );
+        assert_eq!(
+            read_rules(&rules.join("Microsoft_proxy_extra.list")).unwrap(),
+            super::parse_rules("PROCESS-NAME,OneDrive\n")
+        );
+        assert!(!rules.join("Microsoft_direct_ip.list").exists());
+        assert_eq!(
+            read_rules(&rules.join("AI.list")).unwrap(),
+            super::parse_rules("DOMAIN,api.ai.test\n")
+        );
+        let direct = read_rules(&rules.join("Microsoft_direct.list")).unwrap();
+        assert_eq!(
+            direct,
+            super::service_ownership::MICROSOFT_SIGN_IN_HOSTS
+                .iter()
+                .map(|host| format!("DOMAIN,{host}"))
+                .collect()
+        );
+        assert_eq!(
+            read_rules(&rules.join("Direct.list")).unwrap(),
+            super::parse_rules("DOMAIN,notgithub.com\n")
+        );
+        let proxy = read_rules(&rules.join("GlobalProxy.list")).unwrap();
+        assert!(proxy.contains("DOMAIN-SUFFIX,s3.amazonaws.com"));
+        assert!(!proxy.contains("DOMAIN-SUFFIX,jetbrains.com"));
+        assert!(!proxy.contains("DOMAIN,raw.githubusercontent.com"));
+        assert!(!proxy.contains("DOMAIN,account.live.com"));
+        assert!(!proxy.contains("DOMAIN-SUFFIX,static.microsoft"));
+        assert!(super::service_ownership::plan(&root).unwrap().is_empty());
         fs::remove_dir_all(root).unwrap();
     }
 

@@ -1,6 +1,12 @@
 # Ruleset: Profile_Exceptions
 # Policy: USER-DEFINED
 # Description: Optional explicit profile domain exceptions; user selects the policy
-# Rules: 2
+# Rules: 8
 DOMAIN-SUFFIX,amazonaws.com
+DOMAIN-SUFFIX,deepseek.com
 DOMAIN-SUFFIX,microsoftonline.com
+DOMAIN-SUFFIX,minimax.io
+DOMAIN-SUFFIX,minimaxi.com
+DOMAIN-SUFFIX,myhuaweicloud.com
+DOMAIN-SUFFIX,qianwen.com
+DOMAIN-SUFFIX,snssdk.com

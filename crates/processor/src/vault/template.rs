@@ -1,6 +1,13 @@
 //! Subscription slots and conservative sanitization for encrypted public templates.
 
-use super::{Client, MAX_TEMPLATE_BYTES, MAX_TEMPLATES, Template, VaultError};
+mod derived;
+mod flclash;
+mod links;
+mod source_refs;
+pub use source_refs::{TemplateRuleReferences, final_ruleset_references};
+
+use super::{Client, MAX_TEMPLATE_BYTES, MAX_TEMPLATES, Template, UnlockedVault, VaultError};
+use crate::pipeline::firewall_sync::{ALIDNS_DOH_BOOTSTRAP, ALIDNS_DOH_HOST};
 use regex::Regex;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -8,8 +15,147 @@ use std::sync::LazyLock;
 use url::Url;
 use zeroize::Zeroizing;
 
+pub(crate) fn unlock_for_display(
+    bytes: &[u8],
+    password: &str,
+) -> Result<UnlockedVault, VaultError> {
+    let mut vault = super::unlock(bytes, password)?;
+    // Derive companion profiles only from the current authenticated bundled source.
+    if bytes == include_bytes!("../../assets/templates.vault") {
+        for template in &vault.library().templates {
+            links::validate_urls(&template.content)?;
+        }
+        let surge = vault
+            .library()
+            .templates
+            .iter()
+            .find(|template| template.client == Client::Surge)
+            .ok_or(VaultError::Format)?;
+        let (derived, shadowrocket_rules) = derived::project(&sanitized_surge(surge)?, true)?;
+        for template in &mut vault.library_mut().templates {
+            if template.client == Client::Shadowrocket {
+                validate_shadowrocket_policies(&template.content, &shadowrocket_rules)?;
+                let (_, section) = template
+                    .content
+                    .split_once("\n[Rule]\n")
+                    .ok_or(VaultError::Format)?;
+                let start = template.content.len() - section.len();
+                let end = section
+                    .find("\n[")
+                    .map_or(template.content.len(), |offset| start + offset + 1);
+                template
+                    .content
+                    .replace_range(start..end, &format!("{shadowrocket_rules}\n"));
+            }
+            if matches!(template.client, Client::Surge | Client::Shadowrocket) {
+                add_native_dns_bootstrap(&mut template.content)?;
+            }
+        }
+        vault.library_mut().templates.extend(derived);
+        vault.validate_for_storage()?;
+    }
+    Ok(vault)
+}
+
+fn validate_shadowrocket_policies(profile: &str, rules: &str) -> Result<(), VaultError> {
+    let groups = profile
+        .split_once("[Proxy Group]")
+        .ok_or(VaultError::Format)?
+        .1
+        .lines()
+        .map(str::trim)
+        .take_while(|line| !line.starts_with('['))
+        .filter(|line| !line.starts_with(['#', ';']) && !line.starts_with("//"))
+        .filter_map(|line| line.split_once('=').map(|(name, _)| name.trim()))
+        .collect::<std::collections::BTreeSet<_>>();
+    for line in rules.lines().filter(|line| !line.starts_with('#')) {
+        let mut fields = line.split(',');
+        let kind = fields.next().ok_or(VaultError::Format)?;
+        let policy = fields
+            .nth(usize::from(kind != "FINAL"))
+            .ok_or(VaultError::Format)?;
+        if !matches!(policy, "DIRECT" | "REJECT") && !groups.contains(policy) {
+            return Err(VaultError::Format);
+        }
+    }
+    Ok(())
+}
+
+fn add_native_dns_bootstrap(content: &mut String) -> Result<(), VaultError> {
+    let mut section = "";
+    let mut host_header = None;
+    let mut offset = 0;
+    let mut uses_alidns = false;
+    for raw in content.split_inclusive('\n') {
+        offset += raw.len();
+        let line = inline_comment(raw.trim()).0;
+        if let Some(header) = line.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+            section = header;
+            if section.eq_ignore_ascii_case("Host") {
+                host_header = Some(offset);
+            }
+        } else if let Some((key, value)) = line.split_once('=') {
+            let key = key.trim();
+            if section.eq_ignore_ascii_case("Host") && key.eq_ignore_ascii_case(ALIDNS_DOH_HOST) {
+                return Ok(());
+            }
+            if section.eq_ignore_ascii_case("General")
+                && matches!(
+                    key,
+                    "encrypted-dns-server" | "dns-server" | "direct-dns-server"
+                )
+            {
+                uses_alidns |= value.split(',').any(|address| {
+                    Url::parse(address.trim()).is_ok_and(|url| {
+                        url.scheme() == "https" && url.host_str() == Some(ALIDNS_DOH_HOST)
+                    })
+                });
+            }
+        }
+    }
+    if uses_alidns {
+        let ending = if content.contains("\r\n") {
+            "\r\n"
+        } else {
+            "\n"
+        };
+        let mapping = format!("{ALIDNS_DOH_HOST} = {ALIDNS_DOH_BOOTSTRAP}{ending}");
+        if let Some(position) = host_header {
+            let separator = if content[..position].ends_with('\n') {
+                ""
+            } else {
+                ending
+            };
+            if content.len() + separator.len() + mapping.len() > MAX_TEMPLATE_BYTES {
+                return Err(VaultError::TooLarge);
+            }
+            content.insert_str(position, &format!("{separator}{mapping}"));
+        } else {
+            checked_push(content, &format!("{ending}[Host]{ending}{mapping}"))?;
+        }
+    }
+    Ok(())
+}
+
+/// Derives client profiles from a sanitized Surge template with explicit subscription slots.
+/// Rejects content that still requires sanitization instead of silently changing slot bindings.
+/// This does not unlock a library, fetch subscriptions, write files or activate a client.
+pub fn project_surge_profiles(surge: &Template) -> Result<Vec<Template>, VaultError> {
+    derived::derive(&sanitized_surge(surge)?)
+}
+
+fn sanitized_surge(surge: &Template) -> Result<Template, VaultError> {
+    let sanitized = sanitize(surge)?;
+    if sanitized.content != surge.content {
+        return Err(VaultError::Format);
+    }
+    Ok(sanitized)
+}
+
 const SLOT_PREFIX: &str = "{{SUBSCRIPTION_";
 const MAX_SUBSCRIPTION_BYTES: usize = 8192;
+pub(crate) const GEOIP_MANUAL_NOTE: &str = "# GeoIP Country database (manual): https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/GeoData/Country.mmdb";
+pub(crate) const ASN_MANUAL_NOTE: &str = "# ASN database (manual): https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/GeoData/ASN.mmdb";
 static URLS: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"(?i)https?://[^\s,<>"']+"#).expect("constant URL pattern"));
 static FIELD_ASSIGNMENTS: LazyLock<Regex> = LazyLock::new(|| {
@@ -146,7 +292,12 @@ fn policy_paths(line: &str, counter: &mut usize) -> Result<Zeroizing<String>, Va
 
 /// Removes supported private fields before a template is placed in a public vault.
 pub fn sanitize(template: &Template) -> Result<Template, VaultError> {
-    if template.client == Client::Other || template.content.contains('\0') {
+    if template.client == Client::FlClash {
+        return flclash::sanitize(template);
+    }
+    // Arbitrary sing-box JSON can embed credentials in protocol-specific fields.
+    if matches!(template.client, Client::Other | Client::SingBox) || template.content.contains('\0')
+    {
         return Err(VaultError::Format);
     }
     if template.content.len() > MAX_TEMPLATE_BYTES {
@@ -165,7 +316,11 @@ pub fn sanitize(template: &Template) -> Result<Template, VaultError> {
         };
         let trimmed = line.trim().trim_start_matches('\u{feff}');
         if trimmed.starts_with(['#', ';']) || trimmed.starts_with("//") {
-            if !URLS.is_match(line) && !contains_credentials(line) {
+            // Preserve this exact reviewed public resource note, while keeping
+            // arbitrary URLs and possible subscriptions out of comments.
+            if matches!(trimmed, GEOIP_MANUAL_NOTE | ASN_MANUAL_NOTE)
+                || !URLS.is_match(line) && !contains_credentials(line)
+            {
                 checked_push(&mut output, raw)?;
             }
             continue;
@@ -226,6 +381,9 @@ pub fn sanitize(template: &Template) -> Result<Template, VaultError> {
 
 /// Returns the unique subscription slot names in their first appearance order.
 pub fn subscription_slots(template: &Template) -> Vec<String> {
+    if template.client == Client::FlClash {
+        return flclash::subscription_slots(template).unwrap_or_default();
+    }
     let Ok(ranges) = slot_ranges(&template.content) else {
         return Vec::new();
     };
@@ -243,6 +401,10 @@ pub fn render(
     template: &Template,
     subscriptions: &BTreeMap<String, String>,
 ) -> Result<Zeroizing<String>, VaultError> {
+    links::validate_urls(&template.content)?;
+    if template.client == Client::FlClash {
+        return flclash::render(template, subscriptions, false);
+    }
     if template.content.len() > MAX_TEMPLATE_BYTES || template.content.contains('\0') {
         return Err(VaultError::TooLarge);
     }
@@ -267,7 +429,31 @@ pub fn render(
         offset = end;
     }
     checked_push(&mut output, &template.content[offset..])?;
+    if template.client == Client::SingBox {
+        let parsed: serde_json::Value =
+            serde_json::from_str(&output).map_err(|_| VaultError::Format)?;
+        if !parsed.is_object() {
+            return Err(VaultError::Format);
+        }
+    }
     Ok(output)
+}
+
+pub(crate) fn render_flclash_windows_dns(
+    template: &Template,
+    subscriptions: &BTreeMap<String, String>,
+) -> Result<Zeroizing<String>, VaultError> {
+    if template.client != Client::FlClash {
+        return Err(VaultError::Format);
+    }
+    links::validate_urls(&template.content)?;
+    flclash::render(template, subscriptions, true)
+}
+
+/// Conservatively recognizes the supported FlClash YAML template shape.
+/// This never fetches URLs or inspects the user's installed client configuration.
+pub fn is_flclash_config(content: &str) -> bool {
+    flclash::is_config(content)
 }
 
 /// Validates one HTTPS subscription URL for insertion into a configuration field.
@@ -329,6 +515,84 @@ mod tests {
             client,
             content: content.to_string(),
         }
+    }
+
+    #[test]
+    fn only_the_exact_reviewed_geoip_comment_survives_public_sanitization() {
+        let source = format!(
+            "[General]\n{GEOIP_MANUAL_NOTE}\n{GEOIP_MANUAL_NOTE}?token=fixture-only\n# Private resource: https://private.example.test/subscription\n"
+        );
+        let sanitized = sanitize(&template(Client::Shadowrocket, &source)).unwrap();
+        assert_eq!(
+            sanitized.content,
+            format!("[General]\n{GEOIP_MANUAL_NOTE}\n")
+        );
+    }
+
+    #[test]
+    fn public_projection_preserves_sanitized_subscription_slots() {
+        let source = template(
+            Client::Surge,
+            "# Ordinary public guidance\n[Proxy Group]\nBank = select, DIRECT, policy-path={{SUBSCRIPTION_1}}\nOther = select, Bank, policy-path={{SUBSCRIPTION_2}}\n[Rule]\nFINAL,Other\n",
+        );
+        let output = project_surge_profiles(&source).unwrap();
+        let flclash = output
+            .iter()
+            .find(|profile| profile.client == Client::FlClash)
+            .unwrap();
+        assert_eq!(
+            subscription_slots(flclash),
+            ["SUBSCRIPTION_1", "SUBSCRIPTION_2"]
+        );
+        let yaml: serde_json::Value = serde_saphyr::from_str(&flclash.content).unwrap();
+        assert!(yaml.get("proxies").is_none());
+        assert_eq!(
+            yaml["proxy-providers"]["subscription_1"]["url"],
+            "{{SUBSCRIPTION_1}}"
+        );
+        assert_eq!(
+            yaml["proxy-providers"]["subscription_2"]["url"],
+            "{{SUBSCRIPTION_2}}"
+        );
+    }
+
+    #[test]
+    fn public_projection_rejects_unsanitized_private_content_without_disclosing_it() {
+        let safe =
+            "[Proxy Group]\nBank = select, policy-path={{SUBSCRIPTION_1}}\n[Rule]\nFINAL,Bank\n";
+        for source in [
+            safe.replace(
+                "{{SUBSCRIPTION_1}}",
+                "https://subscription.example.invalid/path?token=fixture-private-marker",
+            ),
+            safe.replace(
+                "policy-path={{SUBSCRIPTION_1}}",
+                "policy-path={{SUBSCRIPTION_1}}, policy-regex-filter=\"https://subscription.example.invalid/path?token=fixture-private-marker\"",
+            ),
+            format!(
+                "[Proxy]\nNode = trojan, private.example.invalid, 443, password=fixture-private-marker\n{safe}"
+            ),
+            format!("[General]\nhttp-api=fixture-private-marker@127.0.0.1:6171\n{safe}"),
+            format!("# https://subscription.example.invalid/fixture-private-marker\n{safe}"),
+        ] {
+            let error = project_surge_profiles(&template(Client::Surge, &source))
+                .err()
+                .expect("Private source content must not produce public projections");
+            assert!(matches!(error, VaultError::Format));
+            assert!(!error.to_string().contains("fixture-private-marker"));
+        }
+    }
+
+    #[test]
+    fn public_projection_does_not_silently_renumber_existing_slots() {
+        let source = template(
+            Client::Surge,
+            "[Proxy Group]\nBank = select, policy-path={{SUBSCRIPTION_2}}\n[Rule]\nFINAL,Bank\n",
+        );
+        assert!(matches!(
+            project_surge_profiles(&source),
+            Err(VaultError::Format)
+        ));
     }
 
     #[test]
@@ -551,4 +815,16 @@ fn public_templates_reject_embedded_certificate_and_passphrase_aliases() {
             "embedded {key} was not rejected"
         );
     }
+}
+#[test]
+fn shadowrocket_rejects_missing_native_policy_group() {
+    let profile = "[Proxy Group]\nRegional = select,DIRECT\n[Rule]\n";
+    assert!(
+        validate_shadowrocket_policies(profile, "DOMAIN,example.test,Regional\nFINAL,DIRECT\n")
+            .is_ok()
+    );
+    assert!(
+        validate_shadowrocket_policies(profile, "DOMAIN,example.test,Missing\nFINAL,DIRECT\n")
+            .is_err()
+    );
 }

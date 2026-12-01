@@ -251,7 +251,10 @@ fn zero_or_excessive_concurrency_is_rejected_before_network() {
 #[cfg(unix)]
 #[test]
 fn child_is_reaped_when_checking_is_cancelled() {
-    let child = Command::new("/bin/sleep").arg("30").spawn().unwrap();
+    let child = crate::process::background_command("/bin/sleep")
+        .arg("30")
+        .spawn()
+        .unwrap();
     let mut process = Process {
         child,
         writer: None,
@@ -346,6 +349,16 @@ fn measurement_cache_does_not_probe_named_aliases_again() {
     let subscription = Subscription::parse("A = anytls, node.example.invalid, 443, password=synthetic\nB = anytls, node.example.invalid, 443, password=synthetic\n").unwrap();
     let first = subscription.nodes()[0].to_sing_box(false).unwrap();
     let second = subscription.nodes()[1].to_sing_box(false).unwrap();
+    assert_eq!(
+        measurement_key(&first).unwrap().as_str(),
+        measurement_key(&second).unwrap().as_str()
+    );
+}
+
+#[test]
+fn measurement_cache_ignores_json_object_key_order() {
+    let first = json!({"type":"trojan","tag":"A","server":"node.example.invalid","tls":{"enabled":true,"server_name":"node.example.invalid"}});
+    let second = json!({"tls":{"server_name":"node.example.invalid","enabled":true},"server":"node.example.invalid","tag":"B","type":"trojan"});
     assert_eq!(
         measurement_key(&first).unwrap().as_str(),
         measurement_key(&second).unwrap().as_str()

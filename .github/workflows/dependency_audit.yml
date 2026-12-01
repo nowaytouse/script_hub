@@ -13,6 +13,7 @@ on:
       - 'crates/processor/about.hbs'
       - 'crates/processor/THIRD_PARTY_LICENSES.txt'
       - '.github/workflows/dependency_audit.yml'
+      - '.github/scripts/audit_curve25519.py'
   pull_request:
     paths:
       - 'crates/**/Cargo.toml'
@@ -24,6 +25,7 @@ on:
       - 'crates/processor/about.hbs'
       - 'crates/processor/THIRD_PARTY_LICENSES.txt'
       - '.github/workflows/dependency_audit.yml'
+      - '.github/scripts/audit_curve25519.py'
   schedule:
     - cron: '43 3 * * *'
   workflow_dispatch:
@@ -47,7 +49,6 @@ jobs:
           persist-credentials: false
       - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
         with:
-          toolchain: stable
           cache: false
       - name: Cache audit tool
         id: cache
@@ -61,7 +62,8 @@ jobs:
       - name: Audit locked dependencies
         run: |
           cargo audit --version
-          cargo audit --file Cargo.lock --deny unsound --deny yanked
+          python3 .github/scripts/audit_curve25519.py --test
+          python3 .github/scripts/audit_curve25519.py
       - name: Cache notice generator
         if: github.event_name != 'schedule'
         id: notice-tool

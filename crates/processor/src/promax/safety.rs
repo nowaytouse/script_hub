@@ -6,6 +6,8 @@ use serde::Serialize;
 use std::collections::HashSet;
 use std::net::IpAddr;
 
+pub(crate) const WHITELIST_PATH: &str = "rulesets/Sources/adblock_whitelist.list";
+
 static MEDIA_MARKER: Lazy<Regex> = Lazy::new(|| {
     Regex::new(
         r"(?i)(png|jpe?g|gif|webp|avif|heic|mp4|m3u8|images?|media|videos?|avatars?|thumbnails?|thumb|[0-9]{2,4}x[0-9]{2,4})",
@@ -160,12 +162,23 @@ fn mainland_functional_hostname(request: &str) -> Option<String> {
 static HOST_CANDIDATE: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"(?i)(?:[a-z0-9*?_-]+\.)+[a-z0-9*?_-]+").unwrap());
 
-/// Authentication, certificate validation, media transport and protected Apple diagnostics.
-/// Keep these outside interception without disabling WeatherKit or TV scripts.
+/// Operational Apple hosts shared by AdBlock routing and MITM exclusions.
+/// https://support.apple.com/101555
 pub const APPLE_CRITICAL_EXACT: &[&str] = &[
     "account.apple.com",
+    "albert.apple.com",
+    "appldnld.apple.com",
     "appleid.cdn-apple.com",
+    "apple-relay.apple.com",
+    "captive.apple.com",
+    "configuration.apple.com",
+    "doh.dns.apple.com",
+    "deviceenrollment.apple.com",
+    "deviceservices-external.apple.com",
+    "gdmf.apple.com",
+    "identity.apple.com",
     "idmsa.apple.com",
+    "iprofiles.apple.com",
     "gsa.apple.com",
     "gateway.icloud.com",
     "known-issues.apple.com",
@@ -181,7 +194,18 @@ pub const APPLE_CRITICAL_EXACT: &[&str] = &[
     "crl.apple.com",
     "ocsp.apple.com",
     "ocsp2.apple.com",
+    "ocsp.digicert.cn",
     "valid.apple.com",
+    "mdmenrollment.apple.com",
+    "mesu.apple.com",
+    "oscdn.apple.com",
+    "osrecovery.apple.com",
+    "ppq.apple.com",
+    "swcdn.apple.com",
+    "swdist.apple.com",
+    "swdownload.apple.com",
+    "swscan.apple.com",
+    "xp.apple.com",
     "audio-ssl.itunes.apple.com",
     "audio.itunes.apple.com",
     "aod-ssl.itunes.apple.com",
@@ -195,6 +219,9 @@ pub const APPLE_CRITICAL_SUFFIXES: &[&str] = &[
     "apple-cloudkit.com",
     "apple-livephotoskit.com",
     "apzones.com",
+    "appattest.apple.com",
+    "apps.apple.com",
+    "apps-marketplace.apple.com",
     "cdn-apple.com",
     "gc.apple.com",
     "icloud.com",
@@ -204,6 +231,8 @@ pub const APPLE_CRITICAL_SUFFIXES: &[&str] = &[
     "iwork.apple.com",
     "apple-dns.net",
     "music.apple.com",
+    "mzstatic.com",
+    "push.apple.com",
 ];
 
 /// Exact ad/analytics endpoints present in maintained upstream feeds already
@@ -252,6 +281,54 @@ const REVIEWED_EXACT_PRIVACY_HOSTS: &[(&str, &str)] = &[
     (
         "adstrategy.biz.weibo.com",
         "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    ),
+    (
+        "admarvel.s3.amazonaws.com",
+        super::browser_filter::ADGUARD_MOBILE_ADSERVERS,
+    ),
+    (
+        "adpublisher.s3.amazonaws.com",
+        super::browser_filter::ADGUARD_MOBILE_ADSERVERS,
+    ),
+    (
+        "ads-bidder-api.twitter.com",
+        super::browser_filter::ADGUARD_MOBILE_ADSERVERS,
+    ),
+    (
+        "goshare-fleet-ads.s3.ap-southeast-1.amazonaws.com",
+        super::browser_filter::ADGUARD_MOBILE_ADSERVERS,
+    ),
+    (
+        "mads.amazon.com",
+        super::browser_filter::ADGUARD_MOBILE_ADSERVERS,
+    ),
+    (
+        "nativead.s3.amazonaws.com",
+        super::browser_filter::ADGUARD_MOBILE_ADSERVERS,
+    ),
+    (
+        "supersonicads-a.akamaihd.net",
+        super::browser_filter::ADGUARD_MOBILE_ADSERVERS,
+    ),
+    (
+        "ads-img-al.xhscdn.com",
+        super::browser_filter::AWAVENUE_ADS_ONLY,
+    ),
+    (
+        "ads-img-bak.xhscdn.com",
+        super::browser_filter::AWAVENUE_ADS_ONLY,
+    ),
+    (
+        "ads-img-qc.xhscdn.com",
+        super::browser_filter::AWAVENUE_ADS_ONLY,
+    ),
+    (
+        "analytics.m7g.twitch.tv",
+        super::browser_filter::ADGUARD_TRACKING_SERVERS,
+    ),
+    (
+        "analytics.pgncs.notion.so",
+        super::browser_filter::ADGUARD_TRACKING_SERVERS,
     ),
 ];
 
@@ -444,6 +521,14 @@ impl SafetyPolicy {
             ip_networks: policy.protected_ips.len(),
             invalid_entries,
         };
+        policy
+            .protected_domains
+            .extend(APPLE_CRITICAL_EXACT.iter().map(|host| (*host).to_owned()));
+        policy.protected_suffixes.extend(
+            APPLE_CRITICAL_SUFFIXES
+                .iter()
+                .map(|host| (*host).to_owned()),
+        );
         policy.reversed_hosts = policy
             .protected_domains
             .iter()
@@ -522,6 +607,9 @@ impl SafetyPolicy {
     }
 
     pub fn functional_decision(&self, line: &str) -> SafetyDecision {
+        if super::functional::is_reviewed_x_web_script(line) {
+            return SafetyDecision::Keep;
+        }
         let request = functional_request_pattern(line);
         let normalized = request
             .replace(r"\\/", "/")
@@ -567,7 +655,7 @@ impl SafetyPolicy {
             .next()
             .unwrap_or("")
             .to_ascii_lowercase();
-        self.domain_is_protected(&hostname) || self.suffix_intersects(&hostname)
+        self.domain_is_protected(&hostname) || self.hierarchy_intersects(&hostname)
     }
 
     pub(crate) fn hostname_can_have_mainland_handler(&self, hostname: &str) -> bool {
@@ -594,8 +682,9 @@ impl SafetyPolicy {
     pub fn functional_host_patterns(functional_lines: &[String]) -> Vec<String> {
         let mut patterns: Vec<String> = functional_lines
             .iter()
-            .flat_map(|line| {
-                let request = functional_request_pattern(line);
+            .map(|line| (line, functional_request_pattern(line)))
+            .filter(|(_, request)| !is_proven_plain_http(request))
+            .flat_map(|(line, request)| {
                 if let Some(hostname) = literal_request_hostname(request) {
                     let mut references = vec![
                         format!("observed:{}", hostname_reference_token(&hostname)),
@@ -603,6 +692,9 @@ impl SafetyPolicy {
                     ];
                     if mainland_functional_hostname(request).is_some() {
                         references.push(format!("mainland-handler:{hostname}"));
+                    }
+                    if super::functional::is_reviewed_x_web_script(line) {
+                        references.push("reviewed-x-web:x.com".to_owned());
                     }
                     references
                 } else {
@@ -630,6 +722,13 @@ impl SafetyPolicy {
     pub fn hostname_is_referenced_by_patterns(&self, hostname: &str, patterns: &[String]) -> bool {
         let hostname = hostname.trim();
         if hostname.starts_with('-') {
+            return true;
+        }
+        if hostname == super::functional::X_WEB_HOST
+            && patterns
+                .binary_search_by(|pattern| pattern.as_str().cmp("reviewed-x-web:x.com"))
+                .is_ok()
+        {
             return true;
         }
         let hostname = hostname.split_once(':').map_or(hostname, |(host, _)| host);
@@ -747,11 +846,10 @@ impl SafetyPolicy {
     }
 
     fn suffix_intersects(&self, blocked: &str) -> bool {
-        self.hierarchy_intersects(blocked)
-            || self
-                .protected_keywords
-                .iter()
-                .any(|keyword| blocked.contains(keyword))
+        // An exact exception protects that host, while a suffix rule also
+        // matches its own apex and descendants. A child suffix cannot hit an
+        // exact exception on its parent.
+        self.domain_is_protected(blocked) || self.has_descendant(blocked)
     }
 
     fn hierarchy_intersects(&self, host: &str) -> bool {
@@ -761,16 +859,7 @@ impl SafetyPolicy {
     }
 
     fn has_ancestor(&self, host: &str, protected: &HashSet<String>) -> bool {
-        let mut candidate = host;
-        loop {
-            if protected.contains(candidate) {
-                return true;
-            }
-            let Some((_, parent)) = candidate.split_once('.') else {
-                return false;
-            };
-            candidate = parent;
-        }
+        crate::dns_name::ancestors(host).any(|candidate| protected.contains(candidate))
     }
 
     fn has_descendant(&self, host: &str) -> bool {
@@ -814,17 +903,42 @@ impl SafetyPolicy {
     }
 }
 
-pub(crate) fn functional_request_pattern(line: &str) -> &str {
-    if let Some((_, pattern)) = line.split_once("pattern=") {
-        return top_level_parameter_value(pattern);
-    }
+fn functional_request_pattern(line: &str) -> &str {
     let mut fields = line.split_whitespace();
     let first = fields.next().unwrap_or("");
     if first.starts_with("http-request") || first.starts_with("http-response") {
-        fields.next().unwrap_or(first)
-    } else {
-        first
+        return fields.next().unwrap_or(first);
     }
+    if !first.starts_with('^')
+        && !first.contains("://")
+        && !first.contains(r":\/\/")
+        && let Some((_, parameters)) = line.split_once('=')
+    {
+        let mut pattern = None;
+        let mut script_type = None;
+        for (key, value) in crate::smart_cleanup::split_script_parameters(parameters)
+            .into_iter()
+            .filter_map(|field| field.split_once('='))
+        {
+            if key.trim().eq_ignore_ascii_case("pattern") && pattern.is_none() {
+                pattern = Some(value.trim());
+            } else if key.trim().eq_ignore_ascii_case("type") && script_type.is_none() {
+                script_type = Some(value.trim());
+            }
+        }
+        if matches!(script_type, Some("http-request" | "http-response"))
+            && let Some(pattern) = pattern
+        {
+            return pattern;
+        }
+    }
+    first
+}
+
+fn is_proven_plain_http(request: &str) -> bool {
+    (request.starts_with("^http://") || request.starts_with(r"^http:\/\/"))
+        && (!request.contains('|')
+            || Expr::parse_tree(request).is_ok_and(|tree| !matches!(tree.expr, Expr::Alt(_))))
 }
 
 fn literal_request_hostname(request: &str) -> Option<String> {
@@ -853,36 +967,6 @@ fn literal_request_hostname(request: &str) -> Option<String> {
     } else {
         None
     }
-}
-
-fn top_level_parameter_value(value: &str) -> &str {
-    let mut quote = None;
-    let mut escaped = false;
-    let mut depths = [0_u32; 3];
-    for (index, character) in value.char_indices() {
-        if let Some(delimiter) = quote {
-            if character == delimiter && !escaped {
-                quote = None;
-            }
-            escaped = character == '\\' && !escaped;
-            if character != '\\' {
-                escaped = false;
-            }
-            continue;
-        }
-        match character {
-            '\'' | '"' => quote = Some(character),
-            '{' => depths[0] += 1,
-            '}' => depths[0] = depths[0].saturating_sub(1),
-            '[' => depths[1] += 1,
-            ']' => depths[1] = depths[1].saturating_sub(1),
-            '(' => depths[2] += 1,
-            ')' => depths[2] = depths[2].saturating_sub(1),
-            ',' if depths == [0, 0, 0] => return value[..index].trim(),
-            _ => {}
-        }
-    }
-    value.trim()
 }
 
 fn request_host_patterns(request: &str) -> Vec<String> {
@@ -1071,6 +1155,43 @@ mod tests {
             safety.functional_decision(
                 r"^https?:\/\/fuss10\.elemecdn\.com\/.+\/w\/750\/h\/\d{3,4} _ reject"
             ),
+            SafetyDecision::Quarantine("protected-functional-intersection")
+        );
+    }
+
+    #[test]
+    fn adobe_startup_endpoints_are_protected_by_real_whitelist() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../rulesets/Sources/adblock_whitelist.list");
+        let content = fs::read_to_string(path).unwrap();
+        let safety = SafetyPolicy::from_lines(content.lines());
+        for candidate in [
+            "DOMAIN-SUFFIX,adobe.io",
+            "DOMAIN,cc-api-data.adobe.io",
+            "DOMAIN,ims-na1.adobelogin.com",
+            "DOMAIN-SUFFIX,adobeoobe.com",
+            "DOMAIN-SUFFIX,cr.adobe.com",
+            "DOMAIN,na1r.services.adobe.com",
+            "DOMAIN,na2m-pr.licenses.adobe.com",
+            "DOMAIN,activate.adobe.com",
+        ] {
+            let rule = SurgeRule::parse(candidate).unwrap();
+            assert_eq!(
+                safety.decision(&rule),
+                SafetyDecision::Quarantine("protected-domain-intersection"),
+                "{candidate}"
+            );
+        }
+        for candidate in [
+            "DOMAIN,sstats.adobe.com",
+            "DOMAIN,notadobe.io",
+            "DOMAIN,adobe.io.example.test",
+        ] {
+            let rule = SurgeRule::parse(candidate).unwrap();
+            assert_eq!(safety.decision(&rule), SafetyDecision::Keep, "{candidate}");
+        }
+        assert_eq!(
+            safety.functional_decision(r"^https://cc-api-data\.adobe\.io/ _ reject"),
             SafetyDecision::Quarantine("protected-functional-intersection")
         );
     }
@@ -1443,6 +1564,37 @@ mod tests {
     }
 
     #[test]
+    fn functional_safety_uses_the_actual_matcher_not_embedded_pattern_text() {
+        let safety = SafetyPolicy::from_lines(["DOMAIN-SUFFIX,protected.test"]);
+        let script = r#"x = type=http-response, argument="pattern=^https://ordinary\.test/ads", Pattern = ^https://protected\.test/feed, script-path=https://example.test/a.js"#;
+        let map_local = r#"^https://protected\.test/feed data-type=text data="pattern=^https://ordinary\.test/ads""#;
+        for line in [script, map_local] {
+            assert_eq!(
+                safety.functional_decision(line),
+                SafetyDecision::Quarantine("protected-functional-intersection")
+            );
+        }
+
+        let valid = r#"x = type=http-response, argument="pattern=^https://unrelated\.test/ads", Pattern = ^https://ordinary\.test/ads, script-path=https://example.test/a.js"#;
+        let references = [valid.to_string()];
+        assert!(safety.hostname_is_referenced("ordinary.test", &references));
+        assert!(!safety.hostname_is_referenced("unrelated.test", &references));
+    }
+
+    #[test]
+    fn plain_http_does_not_justify_https_interception() {
+        let safety = SafetyPolicy::default();
+        let http_only = [r"^http:\/\/api\.example\.test/ads _ reject".to_string()];
+        assert!(!safety.hostname_is_referenced("api.example.test", &http_only));
+        let both = [r"^https?://api\.example\.test/ads _ reject".to_string()];
+        assert!(safety.hostname_is_referenced("api.example.test", &both));
+        let alternatives = [
+            r"^http://api\.example\.test/ads|^https://api\.example\.test/ads _ reject".to_string(),
+        ];
+        assert!(safety.hostname_is_referenced("api.example.test", &alternatives));
+    }
+
+    #[test]
     fn wildcard_mitm_hosts_refine_only_for_proven_literal_requests() {
         let safety = SafetyPolicy::default();
         let wildcard = vec!["*.example.com".to_string()];
@@ -1574,6 +1726,33 @@ mod tests {
         assert!(apple_host_pattern_is_critical("token.safebrowsing.apple"));
         assert!(!apple_host_pattern_is_critical("apple.example"));
         assert!(!apple_host_pattern_is_critical("weatherkit.apple.com"));
+    }
+
+    #[test]
+    fn documented_apple_services_share_block_and_mitm_protection() {
+        let safety = SafetyPolicy::from_lines(std::iter::empty::<&str>());
+        for host in [
+            "api.push.apple.com",
+            "your-app.apps.apple.com",
+            "updates.apps-marketplace.apple.com",
+            "device.appattest.apple.com",
+            "captive.apple.com",
+            "albert.apple.com",
+            "gdmf.apple.com",
+            "swcdn.apple.com",
+            "apple-relay.apple.com",
+            "doh.dns.apple.com",
+            "ocsp.digicert.cn",
+        ] {
+            let rule = SurgeRule::parse(&format!("DOMAIN,{host},REJECT")).unwrap();
+            assert_ne!(safety.decision(&rule), SafetyDecision::Keep, "{host}");
+            assert!(apple_host_pattern_is_critical(host), "{host}");
+        }
+        for host in ["api-adservices.apple.com", "iadsdk.apple.com"] {
+            let rule = SurgeRule::parse(&format!("DOMAIN,{host},REJECT")).unwrap();
+            assert_eq!(safety.decision(&rule), SafetyDecision::Keep);
+            assert!(!apple_host_pattern_is_critical(host));
+        }
     }
 
     #[test]

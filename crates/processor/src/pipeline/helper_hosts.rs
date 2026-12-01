@@ -5,7 +5,9 @@ use std::time::Duration;
 
 use crate::promax::source::{DownloadConfig, Downloader};
 
+pub(super) mod crush_cloud;
 mod iana;
+mod v2fly;
 
 const SNAPSHOT: &str = "modules/source/local/sukka-lan-hosts.txt";
 const MAX_SOURCE_BYTES: u64 = 64 * 1024;
@@ -14,6 +16,7 @@ const MAX_SOURCE_BYTES: u64 = 64 * 1024;
 enum Format {
     Sukka,
     Iana { ipv6: bool },
+    V2Fly,
 }
 
 #[derive(Clone, Copy)]
@@ -43,6 +46,12 @@ const FEEDS: &[Feed] = &[
         attribution: "IANA IPv6 Locally-Served DNS Zones (registry data: CC0-1.0)",
         format: Format::Iana { ipv6: true },
     },
+    Feed {
+        url: "https://api.github.com/repos/v2fly/domain-list-community/contents/data/private?ref=master",
+        snapshot: "modules/source/local/v2fly-device-hosts.txt",
+        attribution: "V2Fly/domain-list-community (source data: MIT)",
+        format: Format::V2Fly,
+    },
 ];
 
 pub(super) fn source_comments() -> impl Iterator<Item = String> {
@@ -62,11 +71,14 @@ const DEVICE_NAMES: &[&str] = &[
     "homerouter.cpe",
     "huaweimobilewifi.com",
     "instant.arubanetworks.com",
+    "leike.cc",
     "mobile.hotspot",
+    "my.router",
     "ntt.setup",
     "pi.hole",
     "repeater.asus.com",
     "router.asus.com",
+    "router.ctc",
     "routerlogin.com",
     "routerlogin.net",
     "setmeup.arubanetworks.com",
@@ -92,6 +104,19 @@ fn supported(name: &str) -> bool {
     } else {
         local_zone(name) || iana::local_zone(name) || DEVICE_NAMES.contains(&name)
     }
+}
+
+fn valid_name(name: &str) -> bool {
+    name.len() <= 253
+        && name.split('.').all(|label| {
+            !label.is_empty()
+                && label.len() <= 63
+                && !label.starts_with('-')
+                && !label.ends_with('-')
+                && label
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        })
 }
 
 fn filtered(source: &str) -> Result<BTreeSet<String>, String> {
@@ -136,17 +161,7 @@ fn filtered(source: &str) -> Result<BTreeSet<String>, String> {
         if name.ends_with(".skk.moe") && name.contains('_') {
             continue;
         }
-        if name.len() > 253
-            || name.split('.').any(|label| {
-                label.is_empty()
-                    || label.len() > 63
-                    || label.starts_with('-')
-                    || label.ends_with('-')
-                    || !label
-                        .bytes()
-                        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
-            })
-        {
+        if !valid_name(&name) {
             return Err("invalid hostname in Sukka LAN source".into());
         }
         if !supported(&name) {
@@ -173,8 +188,27 @@ fn publish_feed(root: &Path, feed: Feed, source: &str) -> Result<(), String> {
     let hosts = match feed.format {
         Format::Sukka => filtered(source)?,
         Format::Iana { ipv6 } => iana::filtered(source, ipv6)?,
+        Format::V2Fly => v2fly::filtered(source)?,
     };
-    let snapshot = root.join(feed.snapshot);
+    let text = format!(
+        "# Filtered local Host names from {}\n# {}\n{}\n",
+        feed.attribution,
+        feed.url,
+        hosts.into_iter().collect::<Vec<_>>().join("\n")
+    );
+    write_snapshot(root, feed.snapshot, &text)
+}
+
+fn write_snapshot(root: &Path, relative: &str, text: &str) -> Result<(), String> {
+    let snapshot = root.join(relative);
+    for parent in snapshot.ancestors().skip(1).take_while(|p| *p != root) {
+        if !fs::symlink_metadata(parent).is_ok_and(|m| m.is_dir()) {
+            return Err(format!(
+                "not a regular Host snapshot directory: {}",
+                parent.display()
+            ));
+        }
+    }
     match fs::symlink_metadata(&snapshot) {
         Ok(metadata) if !metadata.is_file() => {
             return Err("Host snapshot must be a regular file".into());
@@ -184,14 +218,8 @@ fn publish_feed(root: &Path, feed: Feed, source: &str) -> Result<(), String> {
         }
         _ => {}
     }
-    let text = format!(
-        "# Filtered local Host names from {}\n# {}\n{}\n",
-        feed.attribution,
-        feed.url,
-        hosts.into_iter().collect::<Vec<_>>().join("\n")
-    );
-    if !crate::safe_write_file_internal(&snapshot, &text, true) {
-        return Err("could not publish filtered local Host names".into());
+    if !crate::safe_write_file_internal(&snapshot, text, true) {
+        return Err(format!("could not publish Host snapshot: {relative}"));
     }
     Ok(())
 }
@@ -205,6 +233,11 @@ fn refresh_with(
         if let Err(error) = fetch(feed.url).and_then(|source| publish_feed(root, *feed, &source)) {
             failures.push(format!("{}: {error}", feed.url));
         }
+    }
+    if let Err(error) =
+        fetch(crush_cloud::SOURCE).and_then(|body| crush_cloud::publish(root, &body))
+    {
+        failures.push(format!("{}: {error}", crush_cloud::SOURCE));
     }
     if failures.is_empty() {
         Ok(())
@@ -223,11 +256,19 @@ pub(super) fn refresh(root: &Path) -> Result<(), String> {
         batch_timeout: Duration::from_secs(30),
         concurrency: 1,
         max_bytes: MAX_SOURCE_BYTES,
-        max_total_bytes: MAX_SOURCE_BYTES * FEEDS.len() as u64,
+        max_total_bytes: MAX_SOURCE_BYTES * (FEEDS.len() + 1) as u64,
         ..DownloadConfig::default()
     });
     refresh_with(root, |url| {
-        downloader.get(url).map_err(|error| error.to_string())
+        let response = if url.starts_with("https://api.github.com/") {
+            match std::env::var("GITHUB_TOKEN") {
+                Ok(token) if !token.is_empty() => downloader.get_github(url, &token),
+                _ => downloader.get(url),
+            }
+        } else {
+            downloader.get(url)
+        };
+        response.map_err(|error| error.to_string())
     })
 }
 
@@ -248,6 +289,7 @@ fn load_feed(root: &Path, feed: Feed) -> Result<BTreeSet<String>, String> {
         .map(|name| {
             let correct_source = match feed.format {
                 Format::Sukka => true,
+                Format::V2Fly => DEVICE_NAMES.contains(&name),
                 Format::Iana { ipv6 } => name
                     .strip_prefix("*.")
                     .unwrap_or(name)
@@ -281,18 +323,24 @@ pub(super) fn load(root: &Path) -> Result<Vec<String>, String> {
 pub(super) fn seed_test_snapshots(root: &Path) {
     fs::create_dir_all(root.join("modules/source/local")).unwrap();
     refresh_with(root, |url| {
-        if url == FEEDS[0].url {
-            Ok("# Size: 1\nDOMAIN,unifi\n### EOF ###".into())
-        } else {
-            let ipv6 = url == FEEDS[2].url;
-            let mut source = String::from("Zone,Description,Reference\n");
-            for host in iana::expected_hosts(ipv6)
-                .iter()
-                .filter(|host| !host.starts_with("*."))
-            {
-                source.push_str(&format!("{host},Local zone,[RFC]\n"));
+        if url == crush_cloud::SOURCE {
+            return Ok(
+                "[Host]\n*.node.daacc.org = server:https://fixture.daacc.org/dns-query".into(),
+            );
+        }
+        match FEEDS.iter().find(|feed| feed.url == url).unwrap().format {
+            Format::Sukka => Ok("# Size: 1\nDOMAIN,unifi\n### EOF ###".into()),
+            Format::V2Fly => Ok(v2fly::test_document(&v2fly::test_source())),
+            Format::Iana { ipv6 } => {
+                let mut source = String::from("Zone,Description,Reference\n");
+                for host in iana::expected_hosts(ipv6)
+                    .iter()
+                    .filter(|host| !host.starts_with("*."))
+                {
+                    source.push_str(&format!("{host},Local zone,[RFC]\n"));
+                }
+                Ok(source)
             }
-            Ok(source)
         }
     })
     .unwrap();
@@ -400,6 +448,84 @@ mod tests {
         fs::remove_dir_all(root).unwrap();
     }
 
+    #[test]
+    fn crush_rotation_reaches_both_clients_and_mirrors_without_importing_other_policy() {
+        let root = temp_root("helper-rotation");
+        seed_test_snapshots(&root);
+        let snapshot = root.join(crush_cloud::SNAPSHOT);
+        let old = fs::read_to_string(&snapshot).unwrap();
+        let update = "[General]\ndns-server = 1.1.1.1\n[Host]\n*.apple.com = server:system\n*.node.daacc.org = server:https://NEXT.daacc.org/v2/query\n[Rule]\nFINAL,REJECT";
+        // Other feeds can fail independently; the reviewed change still lands.
+        let mut attempted = Vec::new();
+        let failures = refresh_with(&root, |url| {
+            attempted.push(url.to_owned());
+            if url == crush_cloud::SOURCE {
+                Ok(update.into())
+            } else {
+                Err("offline".into())
+            }
+        })
+        .unwrap_err();
+        assert_eq!(
+            attempted
+                .iter()
+                .filter(|url| *url == crush_cloud::SOURCE)
+                .count(),
+            1
+        );
+        assert!(!failures.contains(crush_cloud::SOURCE));
+        assert_ne!(fs::read_to_string(&snapshot).unwrap(), old);
+        let saved = (
+            fs::read(&snapshot).unwrap(),
+            fs::metadata(&snapshot).unwrap().modified().unwrap(),
+        );
+        crush_cloud::publish(&root, &format!("#!version=tomorrow\n{update}")).unwrap();
+        for invalid in [
+            update.replace("NEXT.daacc.org", "daacc.org.example"),
+            update.replace("NEXT.daacc.org", "hidden.node.daacc.org"),
+            update.replace("NEXT.daacc.org", "user@one.daacc.org"),
+            update.replace("NEXT.daacc.org", "one.daacc.org:443"),
+            update.replace("https://", "http://"),
+            update.replace("v2/query", "v2/query?token=private"),
+            update.replace("*.node.daacc.org", "*.daacc.org"),
+            update.replace("[Host]", "[Script]"),
+            format!(
+                "{update}\n[Host]\n*.node.daacc.org = server:https://other.daacc.org/dns-query"
+            ),
+        ] {
+            assert!(crush_cloud::publish(&root, &invalid).is_err());
+        }
+        assert_eq!(
+            saved,
+            (
+                fs::read(&snapshot).unwrap(),
+                fs::metadata(&snapshot).unwrap().modified().unwrap()
+            )
+        );
+        crate::firewall_sync::refresh_security_modules(&root, "test").unwrap();
+        crate::url_rewriter::copy_github_variants(root.to_str().unwrap()).unwrap();
+        crate::firewall_sync::validate_published_helpers(&root).unwrap();
+        for (dir, ext) in [("surge", "sgmodule"), ("shadowrocket", "module")] {
+            for prefix in ["", "github/"] {
+                let path = format!("modules/{dir}/head_expanse/{prefix}🌟 AdBlock Helper .{ext}");
+                let body = fs::read_to_string(root.join(path)).unwrap();
+                assert!(body.contains("*.node.daacc.org = server:https://next.daacc.org/v2/query"));
+                assert!(body.contains("-next.daacc.org"));
+                for removed in [
+                    "fixture.daacc.org",
+                    "*.apple.com = server:system",
+                    "[General]",
+                    "[Rule]",
+                ] {
+                    assert!(!body.contains(removed));
+                }
+            }
+        }
+        fs::write(&snapshot, "[Host]\n*.daacc.org = server:system").unwrap();
+        assert!(crate::firewall_sync::validate_published_helpers(&root).is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
+
     #[cfg(unix)]
     #[test]
     fn source_refresh_does_not_follow_or_replace_snapshot_symlinks() {
@@ -493,7 +619,28 @@ DOMAIN,routerlogin.net.example.org
     }
 
     #[test]
-    #[ignore = "bounded live HTTPS requests to the official Sukka and IANA feeds"]
+    fn device_feed_updates_removals_and_keeps_last_good_data_on_invalid_input() {
+        let root = temp_root("helper-device-feed");
+        seed_test_snapshots(&root);
+        let feed = *FEEDS.last().unwrap();
+        let path = root.join(feed.snapshot);
+        let source = v2fly::test_source().replace("leike.cc\n", "");
+        publish_feed(&root, feed, &v2fly::test_document(&source)).unwrap();
+        assert!(!load_feed(&root, feed).unwrap().contains("leike.cc"));
+        let original = fs::read(&path).unwrap();
+        for invalid in ["<html>error</html>".to_string(), "a".repeat(65537)] {
+            assert!(publish_feed(&root, feed, &invalid).is_err());
+            assert_eq!(fs::read(&path).unwrap(), original);
+        }
+        for invalid in ["*.leike.cc\n", "*.lan\n", "apple.com\n"] {
+            fs::write(&path, invalid).unwrap();
+            assert!(load_feed(&root, feed).is_err());
+        }
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    #[ignore = "bounded live HTTPS requests to the official Helper feeds"]
     fn live_helper_refresh_runs_the_production_pipeline() {
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -509,10 +656,13 @@ DOMAIN,routerlogin.net.example.org
         assert!(!hosts.is_empty());
         let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let published_count = load(&repository).unwrap().len();
-        let snapshot_unchanged = FEEDS.iter().all(|feed| {
-            fs::read(root.join(feed.snapshot)).unwrap()
-                == fs::read(repository.join(feed.snapshot)).unwrap()
-        });
+        let snapshot_unchanged = FEEDS
+            .iter()
+            .map(|feed| feed.snapshot)
+            .chain([crush_cloud::SNAPSHOT])
+            .all(|path| {
+                fs::read(root.join(path)).unwrap() == fs::read(repository.join(path)).unwrap()
+            });
         let version = "live-test";
         let written = crate::firewall_sync::refresh_security_modules(&root, version).unwrap();
         let source = repository.join("rulesets/Sources/conf/SurgeConf_DirectPorts.list");

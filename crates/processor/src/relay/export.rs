@@ -9,6 +9,8 @@ use zeroize::Zeroizing;
 use super::RelayError;
 use super::model::{MAX_CONTENT, ModelError, PrivateJson, Subscription, quote_surge, valid_host};
 
+mod surge_vless;
+
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum OutputFormat {
@@ -51,15 +53,23 @@ pub fn export_subscription(
     format: OutputFormat,
 ) -> Result<Zeroizing<String>, RelayError> {
     let subscription = Subscription::parse(content).map_err(RelayError::Model)?;
+    export_parsed(&subscription, content, format)
+}
+
+pub(super) fn export_parsed(
+    subscription: &Subscription,
+    content: &str,
+    format: OutputFormat,
+) -> Result<Zeroizing<String>, RelayError> {
     subscription
         .validate_export_dependencies()
         .map_err(RelayError::Model)?;
     match format {
         OutputFormat::Surge if !subscription.is_surge_policy_list() => {
-            return surge(&subscription);
+            return surge(subscription);
         }
         OutputFormat::Mihomo if !subscription.is_mihomo_provider() => {
-            return mihomo(&subscription);
+            return mihomo(subscription);
         }
         OutputFormat::Surge => {
             for (index, node) in subscription.nodes().iter().enumerate() {
@@ -70,7 +80,7 @@ pub fn export_subscription(
                     })?;
             }
         }
-        OutputFormat::SingBox => return sing_box(&subscription),
+        OutputFormat::SingBox => return sing_box(subscription),
         _ => {}
     }
     Ok(Zeroizing::new(content.to_owned()))
@@ -105,9 +115,11 @@ fn surge(subscription: &Subscription) -> Result<Zeroizing<String>, RelayError> {
             index: index + 1,
             error,
         };
-        let mut normalized = node.export_sing_box().map_err(at_node)?;
+        let mut normalized = node.export_surge_projection().map_err(at_node)?;
         default_socks_version(&mut normalized.0);
+        super::model::http_upgrade::normalize_defaults(&mut normalized.0).map_err(at_node)?;
         let line = surge_node(&normalized.0).map_err(at_node)?;
+        surge_vless::normalize(&mut normalized.0);
         if output.len() + line.len() + 1 > MAX_CONTENT {
             return Err(RelayError::Model(ModelError::Render));
         }
@@ -115,7 +127,7 @@ fn surge(subscription: &Subscription) -> Result<Zeroizing<String>, RelayError> {
         output.push('\n');
         expected.push(normalized);
     }
-    verify_projection(&output, expected, Subscription::is_surge_policy_list)?;
+    verify_projection(&output, expected, OutputFormat::Surge)?;
     Ok(output)
 }
 
@@ -127,6 +139,8 @@ fn surge_node(source: &Value) -> Result<Zeroizing<String>, ModelError> {
         "server_port",
         "tcp_fast_open",
         "detour",
+        "ecn",
+        "tos",
     ];
     let object = source.as_object().ok_or(ModelError::Unsupported)?;
     let field = |key: &str| {
@@ -155,7 +169,11 @@ fn surge_node(source: &Value) -> Result<Zeroizing<String>, ModelError> {
         {
             ("ss", &["method", "password", "network"])
         }
-        kind @ ("trojan" | "anytls") => (kind, &["password", "tls"]),
+        kind @ ("trojan" | "anytls" | "hysteria2") => (kind, &["password", "tls"]),
+        "vless" => (
+            "vless",
+            &["uuid", "flow", "packet_encoding", "tls", "transport"],
+        ),
         _ => return Err(ModelError::Unsupported),
     };
     if object
@@ -193,12 +211,27 @@ fn surge_node(source: &Value) -> Result<Zeroizing<String>, ModelError> {
         };
         write!(row, ", udp-relay={udp}").map_err(|_| ModelError::Render)?;
     }
+    if let Some(tos) = object.get("tos") {
+        let byte = tos
+            .as_u64()
+            .and_then(|n| u8::try_from(n).ok())
+            .ok_or(ModelError::Unsupported)?;
+        write!(row, ", tos={byte}").map_err(|_| ModelError::Render)?;
+    }
+    if let Some(ecn) = object.get("ecn") {
+        let ecn = super::model::properties::EcnMode::from_value(ecn)?;
+        write!(row, ", ecn={}", ecn.as_str()).map_err(|_| ModelError::Render)?;
+    }
     if let Some(tfo) = object.get("tcp_fast_open") {
         let tfo = tfo.as_bool().ok_or(ModelError::Unsupported)?;
         write!(row, ", tfo={tfo}").map_err(|_| ModelError::Render)?;
     }
     if kind == "ss" {
         write!(row, ", encrypt-method={}", field("method")?).map_err(|_| ModelError::Render)?;
+    }
+    if kind == "vless" {
+        surge_vless::append(source, &mut row)?;
+        return Ok(row);
     }
     for key in ["username", "password"] {
         if object.contains_key(key) || (key == "password" && kind != "socks5") {
@@ -214,7 +247,7 @@ fn surge_node(source: &Value) -> Result<Zeroizing<String>, ModelError> {
             write!(row, ", {key}={}", value.as_str()).map_err(|_| ModelError::Render)?;
         }
     }
-    if matches!(kind, "trojan" | "anytls") {
+    if matches!(kind, "trojan" | "anytls" | "hysteria2") {
         let tls = source["tls"].as_object().ok_or(ModelError::Unsupported)?;
         if source["tls"]["enabled"] != true
             || tls
@@ -223,48 +256,56 @@ fn surge_node(source: &Value) -> Result<Zeroizing<String>, ModelError> {
         {
             return Err(ModelError::Unsupported);
         }
-        if let Some(insecure) = tls.get("insecure") {
-            if insecure.as_bool() != Some(false) {
-                return Err(ModelError::SecurityBlocked);
-            }
-            row.push_str(", skip-cert-verify=false");
-        }
-        if let Some(sni) = tls.get("server_name") {
-            let sni = sni
-                .as_str()
-                .filter(|sni| {
-                    valid_host(sni)
-                        && sni.parse::<std::net::IpAddr>().is_err()
-                        && !sni.eq_ignore_ascii_case("off")
-                })
-                .ok_or(ModelError::Unsupported)?;
-            write!(row, ", sni={sni}").map_err(|_| ModelError::Render)?;
-        }
-        if let Some(alpn) = tls.get("alpn") {
-            let protocols = alpn.as_array().ok_or(ModelError::Unsupported)?;
-            if protocols.is_empty() {
-                return Err(ModelError::Unsupported);
-            }
-            let mut joined = Zeroizing::new(String::new());
-            for value in protocols {
-                let protocol = value
-                    .as_str()
-                    .filter(|value| {
-                        (1..=255).contains(&value.len())
-                            && !value.contains(['#', ','])
-                            && value.bytes().all(|byte| byte.is_ascii_graphic())
-                    })
-                    .ok_or(ModelError::Unsupported)?;
-                if !joined.is_empty() {
-                    joined.push(',');
-                }
-                joined.push_str(protocol);
-            }
-            let quoted = quote_surge(&joined)?;
-            write!(row, ", alpn={}", quoted.as_str()).map_err(|_| ModelError::Render)?;
-        }
+        append_surge_tls_parameters(tls, &mut row)?;
     }
     Ok(row)
+}
+
+fn append_surge_tls_parameters(
+    tls: &serde_json::Map<String, Value>,
+    row: &mut Zeroizing<String>,
+) -> Result<(), ModelError> {
+    if let Some(insecure) = tls.get("insecure") {
+        if insecure.as_bool() != Some(false) {
+            return Err(ModelError::SecurityBlocked);
+        }
+        row.push_str(", skip-cert-verify=false");
+    }
+    if let Some(sni) = tls.get("server_name") {
+        let sni = sni
+            .as_str()
+            .filter(|sni| {
+                valid_host(sni)
+                    && sni.parse::<std::net::IpAddr>().is_err()
+                    && !sni.eq_ignore_ascii_case("off")
+            })
+            .ok_or(ModelError::Unsupported)?;
+        write!(row, ", sni={sni}").map_err(|_| ModelError::Render)?;
+    }
+    if let Some(alpn) = tls.get("alpn") {
+        let protocols = alpn.as_array().ok_or(ModelError::Unsupported)?;
+        if protocols.is_empty() {
+            return Err(ModelError::Unsupported);
+        }
+        let mut joined = Zeroizing::new(String::new());
+        for value in protocols {
+            let protocol = value
+                .as_str()
+                .filter(|value| {
+                    (1..=255).contains(&value.len())
+                        && !value.contains(['#', ','])
+                        && value.bytes().all(|byte| byte.is_ascii_graphic())
+                })
+                .ok_or(ModelError::Unsupported)?;
+            if !joined.is_empty() {
+                joined.push(',');
+            }
+            joined.push_str(protocol);
+        }
+        let quoted = quote_surge(&joined)?;
+        write!(row, ", alpn={}", quoted.as_str()).map_err(|_| ModelError::Render)?;
+    }
+    Ok(())
 }
 
 pub(super) fn is_surge_builtin_name(name: &str) -> bool {
@@ -300,7 +341,17 @@ fn mihomo(subscription: &Subscription) -> Result<Zeroizing<String>, RelayError> 
         };
         let mut normalized = node.export_sing_box().map_err(at_node)?;
         default_socks_version(&mut normalized.0);
-        let converted = mihomo_node(&normalized.0).map_err(at_node)?;
+        if normalized.0["type"] == "vless" && normalized.0["transport"]["type"] == "httpupgrade" {
+            super::model::http_upgrade::normalize_defaults(&mut normalized.0).map_err(at_node)?;
+            // Mihomo derives the TLS name from the Host header when servername is absent.
+            if normalized.0["tls"]["enabled"] == true
+                && normalized.0["tls"].get("server_name").is_none()
+            {
+                normalized.0["tls"]["server_name"] = normalized.0["server"].clone();
+            }
+        }
+        let mut converted = mihomo_node(&normalized.0).map_err(at_node)?;
+        converted.0.sort_all_objects();
         // A JSON object is a YAML flow mapping. Serialize it instead of
         // interpolating credentials and names into the YAML document.
         let mut row = Zeroizing::new(Vec::new());
@@ -315,25 +366,38 @@ fn mihomo(subscription: &Subscription) -> Result<Zeroizing<String>, RelayError> 
         expected.push(normalized);
     }
     let output = export_text(&output)?;
-    verify_projection(&output, expected, Subscription::is_mihomo_provider)?;
+    verify_projection(&output, expected, OutputFormat::Mihomo)?;
     Ok(output)
 }
 
 fn verify_projection(
     output: &str,
     expected: Vec<PrivateJson>,
-    matches_format: fn(&Subscription) -> bool,
+    format: OutputFormat,
 ) -> Result<(), RelayError> {
     let roundtrip =
         Subscription::parse(output).map_err(|_| RelayError::Model(ModelError::Render))?;
-    if !matches_format(&roundtrip) || roundtrip.nodes().len() != expected.len() {
+    let surge = format == OutputFormat::Surge;
+    let matches_format = if surge {
+        roundtrip.is_surge_policy_list()
+    } else {
+        roundtrip.is_mihomo_provider()
+    };
+    if !matches_format || roundtrip.nodes().len() != expected.len() {
         return Err(RelayError::Model(ModelError::Render));
     }
     for (index, (node, original)) in roundtrip.nodes().iter().zip(expected).enumerate() {
-        if !node
-            .export_sing_box()
-            .is_ok_and(|value| value.0 == original.0)
-        {
+        let projected = if surge {
+            node.export_surge_projection()
+        } else {
+            node.export_sing_box()
+        };
+        if !projected.is_ok_and(|mut value| {
+            if surge {
+                surge_vless::normalize(&mut value.0);
+            }
+            value.0 == original.0
+        }) {
             return Err(RelayError::ExportNode {
                 index: index + 1,
                 error: ModelError::Unsupported,
@@ -361,6 +425,9 @@ fn mihomo_node(source: &Value) -> Result<PrivateJson, ModelError> {
         {
             ("ss", &["method", "password"])
         }
+        Some("vless") if source["transport"]["type"] == "httpupgrade" => {
+            ("vless", &["uuid", "tls", "transport", "packet_encoding"])
+        }
         _ => return Err(ModelError::Unsupported),
     };
     if object
@@ -378,6 +445,9 @@ fn mihomo_node(source: &Value) -> Result<PrivateJson, ModelError> {
         "type": kind, "name": source["tag"], "server": source["server"],
         "port": source["server_port"], "udp": udp,
     }));
+    if kind == "vless" {
+        mihomo_http_upgrade(source, &mut converted.0)?;
+    }
     if let Some(detour) = source.get("detour") {
         let target = detour
             .as_str()
@@ -397,6 +467,54 @@ fn mihomo_node(source: &Value) -> Result<PrivateJson, ModelError> {
     Ok(converted)
 }
 
+fn mihomo_http_upgrade(source: &Value, node: &mut Value) -> Result<(), ModelError> {
+    use super::model::http_upgrade;
+    let transport = &source["transport"];
+    let host = transport["host"]
+        .as_str()
+        .filter(|s| http_upgrade::valid_authority(s))
+        .ok_or(ModelError::Unsupported)?;
+    let mut headers = serde_json::Map::new();
+    if let Some(values) = transport.get("headers") {
+        for (name, value) in values.as_object().ok_or(ModelError::Unsupported)? {
+            if !value
+                .as_str()
+                .is_some_and(|v| http_upgrade::valid_header(name, v))
+            {
+                return Err(ModelError::Unsupported);
+            }
+            headers.insert(name.to_owned(), value.clone());
+        }
+    }
+    headers.insert("Host".into(), host.into());
+    node["uuid"] = source["uuid"].clone();
+    node["network"] = "ws".into();
+    node["ws-opts"] = json!({"v2ray-http-upgrade": true, "headers": headers});
+    if let Some(path) = transport.get("path") {
+        if !path.as_str().is_some_and(http_upgrade::valid_path) {
+            return Err(ModelError::Unsupported);
+        }
+        node["ws-opts"]["path"] = path.clone();
+    }
+    if let Some(encoding) = source.get("packet_encoding") {
+        node["packet-encoding"] = encoding.clone();
+    }
+    if let Some(tls) = source.get("tls") {
+        node["tls"] = tls["enabled"].clone();
+        for (source_key, target_key) in [
+            ("server_name", "servername"),
+            ("alpn", "alpn"),
+            ("insecure", "skip-cert-verify"),
+        ] {
+            if let Some(value) = tls.get(source_key) {
+                node[target_key] = value.clone();
+            }
+        }
+    }
+    // The common projection check rejects any additional setting lost in this conversion.
+    Ok(())
+}
+
 fn export_text(output: &[u8]) -> Result<Zeroizing<String>, RelayError> {
     std::str::from_utf8(output)
         .map(|text| Zeroizing::new(text.to_owned()))
@@ -406,6 +524,13 @@ fn export_text(output: &[u8]) -> Result<Zeroizing<String>, RelayError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const VLESS_LINKS: &str = concat!(
+        "vless://11111111-1111-4111-8111-111111111111@raw.example.invalid:443?security=tls&flow=xtls-rprx-vision#VLESS%20Vision\n",
+        "vless://11111111-1111-4111-8111-111111111111@reality.example.invalid:443?security=reality&flow=xtls-rprx-vision&sni=identity.example.invalid&fp=chrome&pbk=dwrjY6KiAMPxKdlF7T4AWFXXBtsxeHCXtBQYeCOdZV4&sid=0123456789abcdef#VLESS%20REALITY\n",
+        "vless://11111111-1111-4111-8111-111111111111@ws.example.invalid:443?security=tls&type=ws&path=%2Fsocket&host=front.example.invalid#VLESS%20WS\n",
+        "vless://11111111-1111-4111-8111-111111111111@grpc.example.invalid:443?security=tls&type=grpc&serviceName=fixture&mode=multi&authority=front.example.invalid#VLESS%20gRPC\n",
+    );
 
     #[test]
     fn verified_proxy_chain_roundtrips_between_surge_mihomo_and_sing_box() {
@@ -432,6 +557,78 @@ mod tests {
     }
 
     #[test]
+    fn surge_policy_switches_and_tos_survive_validated_exports() {
+        let direct = "Entry = socks5, entry.example.invalid, 1080, ecn=true, tos=0X2e\n";
+        for (input, canonical) in [
+            (json!("auto"), "auto"),
+            (json!("on"), "on"),
+            (json!("off"), "off"),
+            (json!(true), "on"),
+            (json!(false), "off"),
+        ] {
+            let substore = json!([
+                {"type":"socks5","name":"Entry","server":"entry.example.invalid","port":1080},
+                {"type":"hysteria2","name":"Exit","server":"exit.example.invalid","port":443,"password":"fixture","sni":"tls.example.invalid","underlying-proxy":"Entry","ecn":input,"tos":"0x2e"}
+            ]).to_string();
+            let output = export_subscription(&substore, OutputFormat::Surge).unwrap();
+            let exit = output.lines().nth(1).unwrap();
+            for option in [
+                format!("ecn={canonical}"),
+                "tos=46".into(),
+                "underlying-proxy=\"Entry\"".into(),
+                "sni=tls.example.invalid".into(),
+            ] {
+                assert!(exit.contains(&option), "missing {option}");
+            }
+            assert_eq!(
+                export_subscription(&output, OutputFormat::Surge)
+                    .unwrap()
+                    .as_str(),
+                output.as_str()
+            );
+            for target in [OutputFormat::Mihomo, OutputFormat::SingBox] {
+                assert!(matches!(
+                    export_subscription(&substore, target),
+                    Err(RelayError::ExportNode { index: 2, .. })
+                ));
+            }
+        }
+        assert_eq!(
+            export_subscription(direct, OutputFormat::Surge)
+                .unwrap()
+                .as_str(),
+            direct
+        );
+    }
+
+    #[test]
+    fn invalid_policy_values_and_insecure_tls_fail_the_whole_surge_export() {
+        for bad in [
+            "ecn=unknown",
+            "tos=-1",
+            "tos=+1",
+            "tos=0x100",
+            "tos=256",
+            "ecn=on, skip-cert-verify=true",
+        ] {
+            let source = format!(
+                "First = socks5, first.example.invalid, 1080\nSecond = trojan, second.example.invalid, 443, password=fixture, {bad}\n"
+            );
+            assert!(
+                matches!(
+                    export_subscription(&source, OutputFormat::Surge),
+                    Err(RelayError::ExportNode { index: 2, .. })
+                ),
+                "{bad}"
+            );
+        }
+        for tos in ["0", "255", "0xff"] {
+            let input = format!("Test = socks5, fixture.example.invalid, 1080, tos={tos}\n");
+            assert!(export_subscription(&input, OutputFormat::Surge).is_ok());
+        }
+    }
+
+    #[test]
     fn sing_box_preserves_valid_udp_over_tcp_encodings() {
         for field in [json!(true), json!({"enabled": false, "version": 1})] {
             let source = json!([{
@@ -442,6 +639,26 @@ mod tests {
             assert_eq!(
                 serde_json::from_str::<Value>(&exported).unwrap()["outbounds"][0]["udp_over_tcp"],
                 field
+            );
+        }
+    }
+
+    #[test]
+    fn generated_subscription_documents_use_canonical_object_order() {
+        let source = r#"[{"type":"socks","tag":"Sample","server":"sample.example.invalid","server_port":1080}]"#;
+        for (format, expected) in [
+            (
+                OutputFormat::SingBox,
+                "{\"outbounds\":[{\"server\":\"sample.example.invalid\",\"server_port\":1080,\"tag\":\"Sample\",\"type\":\"socks\"}]}\n",
+            ),
+            (
+                OutputFormat::Mihomo,
+                "proxies:\n  - {\"name\":\"Sample\",\"port\":1080,\"server\":\"sample.example.invalid\",\"type\":\"socks5\",\"udp\":true}\n",
+            ),
+        ] {
+            assert_eq!(
+                export_subscription(source, format).unwrap().as_str(),
+                expected
             );
         }
     }
@@ -562,6 +779,7 @@ mod tests {
 
         let policies = export_subscription(SURGE_CONVERSION, OutputFormat::Surge).unwrap();
         let anytls = export_subscription(ANYTLS_JSON, OutputFormat::Surge).unwrap();
+        let vless = export_subscription(VLESS_LINKS, OutputFormat::Surge).unwrap();
         let chain = export_subscription(
             r#"[{"type":"socks","tag":"Entry","server":"entry.example.invalid","server_port":1080},
                 {"type":"socks","tag":"Exit","server":"exit.example.invalid","server_port":1080,"detour":"Entry"}]"#,
@@ -591,8 +809,8 @@ mod tests {
         let mut profile = std::fs::File::create_new(&path).unwrap();
         write!(
             profile,
-            "[Proxy]\n{}{}{}\n[Proxy Group]\n{group}\nCheck = select, Tokyo SOCKS, Shadowsocks, Trojan, Strict AnyTLS, Exit, 东京 🇯🇵\n[Rule]\nFINAL,Check\n",
-            policies.as_str(), anytls.as_str(), chain.as_str()
+            "[Proxy]\n{}{}{}{}\n[Proxy Group]\n{group}\nCheck = select, Tokyo SOCKS, Shadowsocks, Trojan, Strict AnyTLS, Exit, VLESS Vision, VLESS REALITY, VLESS WS, VLESS gRPC, 东京 🇯🇵\n[Rule]\nFINAL,Check\n",
+            policies.as_str(), anytls.as_str(), chain.as_str(), vless.as_str()
         )
         .unwrap();
         drop(profile);
@@ -758,11 +976,251 @@ mod tests {
 
     #[test]
     fn surge_export_rejects_shadowrocket_only_policy() {
-        let foreign = "alpha = vless, example.com, 443, username=synthetic\n";
+        let foreign = "alpha = ssr, example.invalid, 443, password=synthetic\n";
         assert!(matches!(
             export_subscription(foreign, OutputFormat::Surge),
             Err(RelayError::ExportNode { index: 1, .. })
         ));
+    }
+
+    #[test]
+    fn surge_vless_preserves_supported_transport_and_reality_settings() {
+        let output = export_subscription(VLESS_LINKS, OutputFormat::Surge).unwrap();
+        let rows: Vec<_> = output.lines().collect();
+        assert_eq!(rows.len(), 4);
+        assert!(rows[0].contains(", tls=true, flow=xtls-rprx-vision"));
+        assert!(rows[1].contains(", reality-public-key="));
+        assert!(rows[1].contains(", client-fingerprint=chromium-155"));
+        assert!(
+            rows[1]
+                .contains(", reality-short-id=\"0123456789abcdef\", sni=identity.example.invalid")
+        );
+        assert!(!rows[1].contains(", tls=true"));
+        assert!(
+            rows[2].contains(
+                ", ws=true, ws-path=\"/socket\", ws-headers=\"Host:front.example.invalid\""
+            )
+        );
+        assert!(rows[3].contains(", grpc=true, grpc-service-name=\"fixture\", grpc-mode=multi, grpc-authority=\"front.example.invalid\""));
+        assert_eq!(
+            export_subscription(&output, OutputFormat::Surge)
+                .unwrap()
+                .as_str(),
+            output.as_str()
+        );
+    }
+
+    #[test]
+    fn surge_tls_options_round_trip_natively_and_never_disappear_in_cross_export() {
+        use base64::{Engine as _, engine::general_purpose::STANDARD};
+        // A synthetic ECHConfigList envelope, not a usable server key.
+        let ech = STANDARD.encode([0, 5, 0xfe, 0x0d, 0, 1, 0]);
+        let baseline = concat!(
+            "[Proxy]\r\nBaseline = socks5, base.example.invalid, 1080\r\n",
+            "TLS = vless, example.invalid, 443, username=12345678-1234-4234-8234-123456789abc, ",
+            "tls=true, sni=identity.example.invalid, ws=true, ws-http-upgrade=true, ",
+            "ws-path=/upgrade, ws-headers=\"Host:front.example.invalid\"",
+        );
+        for format in [
+            OutputFormat::SingBox,
+            OutputFormat::Mihomo,
+            OutputFormat::Surge,
+        ] {
+            assert!(export_subscription(baseline, format).is_ok(), "{format:?}");
+        }
+        for options in [
+            "client-fingerprint=none".to_owned(),
+            format!("ech-config={ech}"),
+            format!("client-fingerprint=apple-26, ech-config=\"{ech}\""),
+        ] {
+            let input = format!("{baseline}, {options}\r\n");
+            assert_eq!(
+                export_subscription(&input, OutputFormat::Surge)
+                    .unwrap()
+                    .as_str(),
+                input
+            );
+            for format in [OutputFormat::SingBox, OutputFormat::Mihomo] {
+                let result = export_subscription(&input, format);
+                assert!(
+                    matches!(
+                        result,
+                        Err(RelayError::ExportNode {
+                            index: 2,
+                            error: ModelError::Unsupported
+                        })
+                    ),
+                    "{format:?}: {result:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn surge_tls_options_reject_incompatible_or_malformed_fields() {
+        let trojan = "TLS = trojan, example.invalid, 443, password=fixture";
+        let vless =
+            "TLS = vless, example.invalid, 443, username=11111111-1111-4111-8111-111111111111";
+        for input in [
+            format!("{trojan}, client-fingerprint=firefox"),
+            format!("{trojan}, ech-config=broken"),
+            format!("{trojan}, ech-config=AAH+"),
+            "TLS = http, example.invalid, 80, client-fingerprint=none".into(),
+            "TLS = hysteria2, example.invalid, 443, password=fixture, client-fingerprint=auto"
+                .into(),
+            format!(
+                "{vless}, ech-config=AAX+DQABAA==, sni=front.example.invalid, reality-public-key=dwrjY6KiAMPxKdlF7T4AWFXXBtsxeHCXtBQYeCOdZV4"
+            ),
+        ] {
+            assert!(
+                matches!(
+                    export_subscription(&input, OutputFormat::Surge),
+                    Err(RelayError::ExportNode {
+                        index: 1,
+                        error: ModelError::Unsupported
+                    })
+                ),
+                "{input}"
+            );
+            assert_eq!(
+                export_subscription(&input, OutputFormat::Original)
+                    .unwrap()
+                    .as_str(),
+                input
+            );
+        }
+    }
+
+    #[test]
+    fn surge_vless_converts_mihomo_headers_and_explicit_default_xudp() {
+        let provider = r#"proxies:
+  - {name: WS, type: vless, server: example.invalid, port: 443, uuid: fixture, udp: true, network: ws, ws-opts: {path: /socket, headers: {host: front.example.invalid, X-Test: fixture}}}
+"#;
+        let output = export_subscription(provider, OutputFormat::Surge).unwrap();
+        assert!(output.contains("ws-headers=\"X-Test:fixture|host:front.example.invalid\""));
+        let sing_box = r#"[{"type":"vless","tag":"XUDP","server":"example.invalid","server_port":443,"uuid":"fixture","packet_encoding":"xudp","tls":{"enabled":false}}]"#;
+        let output = export_subscription(sing_box, OutputFormat::Surge).unwrap();
+        assert_eq!(
+            output.as_str(),
+            "XUDP = vless, example.invalid, 443, username=\"fixture\"\n"
+        );
+    }
+
+    #[test]
+    fn vless_http_upgrade_round_trips_through_surge_with_explicit_host_and_tls() {
+        for input in [
+            r#"[Proxy]
+Fixture = vless, example.invalid, 443, username=12345678-1234-4234-8234-123456789abc, tls=true, sni=identity.example.invalid, ws=true, ws-http-upgrade=true, ws-path="/up?route=probe", ws-headers="Host:front.example.invalid|X-Test:fixture"
+"#,
+            r#"proxies:
+  - {name: Fixture, type: vless, server: example.invalid, port: 443, uuid: 12345678-1234-4234-8234-123456789abc, udp: true, tls: true, servername: identity.example.invalid, network: ws, ws-opts: {path: /up?route=probe, headers: {Host: front.example.invalid, X-Test: fixture}, v2ray-http-upgrade: true, v2ray-http-upgrade-fast-open: false}}
+"#,
+            r#"[{"type":"vless","tag":"Fixture","server":"example.invalid","server_port":443,"uuid":"12345678-1234-4234-8234-123456789abc","tls":{"enabled":true,"server_name":"identity.example.invalid"},"transport":{"type":"httpupgrade","path":"/up?route=probe","host":"front.example.invalid","headers":{"X-Test":"fixture"}}}]"#,
+        ] {
+            let surge = export_subscription(input, OutputFormat::Surge).unwrap();
+            assert!(surge.contains("ws=true, ws-http-upgrade=true"));
+            assert!(surge.contains("ws-path=\"/up?route=probe\""));
+            let projected = export_subscription(&surge, OutputFormat::SingBox).unwrap();
+            let json: Value = serde_json::from_str(&projected).unwrap();
+            let node = &json["outbounds"][0];
+            assert_eq!(node["tls"]["server_name"], "identity.example.invalid");
+            assert_eq!(
+                node["transport"],
+                json!({
+                    "type": "httpupgrade",
+                    "path": "/up?route=probe",
+                    "host": "front.example.invalid",
+                    "headers": {"X-Test": "fixture"}
+                })
+            );
+        }
+    }
+
+    #[test]
+    fn vless_http_upgrade_handles_share_links_and_preserves_distinct_host_defaults() {
+        let uri = "vless://12345678-1234-4234-8234-123456789abc@example.invalid:443?security=tls&sni=identity.example.invalid&type=httpupgrade&host=front.example.invalid&path=%2Fup#Fixture";
+        let surge = export_subscription(uri, OutputFormat::Surge).unwrap();
+        for source in [uri, surge.as_str()] {
+            let provider = export_subscription(source, OutputFormat::Mihomo).unwrap();
+            let projection = export_subscription(&provider, OutputFormat::SingBox).unwrap();
+            let projected: Value = serde_json::from_str(&projection).unwrap();
+            let node = &projected["outbounds"][0];
+            assert_eq!(node["transport"]["type"], "httpupgrade");
+            assert_eq!(node["transport"]["host"], "front.example.invalid");
+            assert_eq!(node["tls"]["server_name"], "identity.example.invalid");
+            assert_eq!(node["transport"]["path"], "/up");
+        }
+        assert!(surge.contains(
+            "ws-http-upgrade=true, ws-path=\"/up\", ws-headers=\"Host:front.example.invalid\""
+        ));
+        let sing_box = r#"[{"type":"vless","tag":"Fixture","server":"example.invalid","server_port":8080,"uuid":"12345678-1234-4234-8234-123456789abc","transport":{"type":"httpupgrade","host":"","path":"","headers":{}}}]"#;
+        let surge = export_subscription(sing_box, OutputFormat::Surge).unwrap();
+        assert!(surge.contains("ws-headers=\"Host:example.invalid:8080\""));
+        let surge = "Fixture = vless, example.invalid, 8080, username=12345678-1234-4234-8234-123456789abc, ws=true, ws-http-upgrade=true";
+        let projected = export_subscription(surge, OutputFormat::SingBox).unwrap();
+        let json: Value = serde_json::from_str(&projected).unwrap();
+        assert_eq!(json["outbounds"][0]["transport"]["host"], "example.invalid");
+    }
+
+    #[test]
+    fn vless_http_upgrade_refuses_non_equivalent_options_without_dropping_nodes() {
+        for input in [
+            "Fixture = vless, example.invalid, 443, username=12345678-1234-4234-8234-123456789abc, ws-http-upgrade=true",
+            "Fixture = vless, example.invalid, 443, username=12345678-1234-4234-8234-123456789abc, ws=true, ws-http-upgrade=true, ws-path=/up?%65d=64",
+            "vless://12345678-1234-4234-8234-123456789abc@example.invalid:443?security=tls&type=httpupgrade&path=%2Fup%3Fed%3D64#Fixture",
+            r#"proxies:
+  - {name: Fixture, type: vless, server: example.invalid, port: 443, uuid: 12345678-1234-4234-8234-123456789abc, tls: true, network: ws, ws-opts: {v2ray-http-upgrade: true, v2ray-http-upgrade-fast-open: true}}
+"#,
+            r#"[{"type":"vless","tag":"Fixture","server":"example.invalid","server_port":443,"uuid":"12345678-1234-4234-8234-123456789abc","transport":{"type":"httpupgrade","host":"front.example.invalid","headers":{"Host":"second.example.invalid"}}}]"#,
+        ] {
+            assert!(export_subscription(input, OutputFormat::Surge).is_err());
+            assert_eq!(
+                export_subscription(input, OutputFormat::Original)
+                    .unwrap()
+                    .as_str(),
+                input
+            );
+        }
+        let provider = r#"proxies:
+  - {name: Fixture, type: vless, server: example.invalid, port: 443, uuid: 12345678-1234-4234-8234-123456789abc, tls: true, network: ws, ws-opts: {v2ray-http-upgrade: true}}
+"#;
+        assert!(export_subscription(provider, OutputFormat::Surge).is_err());
+        let projected = export_subscription(provider, OutputFormat::SingBox).unwrap();
+        let json: Value = serde_json::from_str(&projected).unwrap();
+        assert_eq!(json["outbounds"][0]["network"], "tcp");
+    }
+
+    #[test]
+    fn surge_vless_conversion_refuses_unsupported_or_unsafe_options_without_dropping_nodes() {
+        let first = VLESS_LINKS.lines().next().unwrap();
+        for (query, expected) in [
+            ("security=tls&type=xhttp", ModelError::Unsupported),
+            ("security=none&type=grpc", ModelError::Unsupported),
+            (
+                "security=none&flow=xtls-rprx-vision",
+                ModelError::Unsupported,
+            ),
+            (
+                "security=tls&type=ws&flow=xtls-rprx-vision",
+                ModelError::Unsupported,
+            ),
+            ("security=tls&fp=firefox", ModelError::Unsupported),
+            ("security=tls&allowInsecure=1", ModelError::SecurityBlocked),
+        ] {
+            let input = format!(
+                "{first}\nvless://synthetic@blocked.example.invalid:443?{query}#Private%20fixture\n"
+            );
+            let error = export_subscription(&input, OutputFormat::Surge).unwrap_err();
+            assert!(
+                matches!(error, RelayError::ExportNode { index: 2, error } if error == expected)
+            );
+            assert_eq!(
+                export_subscription(&input, OutputFormat::Original)
+                    .unwrap()
+                    .as_str(),
+                input
+            );
+        }
     }
 
     #[test]

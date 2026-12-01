@@ -6,6 +6,14 @@ use std::process::{Command, ExitCode, Stdio};
 
 const MAX_GENERATED_FILE_BYTES: usize = 128 * 1024 * 1024;
 
+fn git_command() -> Command {
+    if matches!(std::env::var("SCRIPT_HUB_GUI_EVENTS").as_deref(), Ok("1")) {
+        crate::process::background_command("git")
+    } else {
+        Command::new("git")
+    }
+}
+
 fn read_batch_blob(
     input: &mut impl Write,
     output: &mut impl BufRead,
@@ -66,7 +74,7 @@ fn read_head_blob(
     output: &mut impl BufRead,
 ) -> Result<Option<Vec<u8>>, String> {
     if name.contains('\n') || name.contains('\r') {
-        let old = Command::new("git")
+        let old = git_command()
             .args([
                 "rev-parse",
                 "--verify",
@@ -87,7 +95,7 @@ fn read_head_blob(
 }
 
 fn discard_semantic_noop_changes(root: &Path) -> Result<(), String> {
-    let names = Command::new("git")
+    let names = git_command()
         .args([
             "diff",
             "--name-only",
@@ -144,7 +152,7 @@ fn discard_semantic_noop_changes(root: &Path) -> Result<(), String> {
         return Ok(());
     }
 
-    let mut cat_file = Command::new("git")
+    let mut cat_file = git_command()
         .args(["cat-file", "--batch"])
         .current_dir(root)
         .stdin(Stdio::piped())
@@ -217,6 +225,7 @@ fn run(
     singbox: Option<&Path>,
     quick: bool,
     adblock_only: bool,
+    strict_upstream: bool,
 ) -> Result<(), String> {
     emit_stage(Stage::Prepare);
     if !root
@@ -233,6 +242,18 @@ fn run(
         emit_stage(Stage::Functional);
         let failures = rust_processor::functional_update::run_functional_updates(root);
         if !failures.is_empty() {
+            if strict_upstream {
+                return Err(format!(
+                    "functional upstream refresh incomplete: {}",
+                    failures.join(", ")
+                ));
+            }
+            if std::env::var("GITHUB_ACTIONS").as_deref() == Ok("true") {
+                println!(
+                    "::warning title=Upstream refresh incomplete::{} functional source or bundle steps did not refresh. See the updater log for affected sources.",
+                    failures.len()
+                );
+            }
             eprintln!(
                 "[WARN] {} functional update step(s) reported failures: {}",
                 failures.len(),
@@ -242,11 +263,26 @@ fn run(
         emit_stage(Stage::General);
         let failures = rust_processor::general_update::run_general_updates(root);
         if !failures.is_empty() {
+            if strict_upstream {
+                return Err(format!(
+                    "general upstream refresh incomplete: {}",
+                    failures.join(", ")
+                ));
+            }
+            if std::env::var("GITHUB_ACTIONS").as_deref() == Ok("true") {
+                println!(
+                    "::warning title=Upstream refresh incomplete::{} general ruleset refresh errors. See the updater log for affected sources.",
+                    failures.len()
+                );
+            }
             eprintln!(
                 "[WARN] {} general ruleset(s) kept at their last validated version: {}",
                 failures.len(),
                 failures.join(", ")
             );
+        }
+        if singbox.is_some_and(Path::is_file) {
+            rust_processor::pipeline::geo_rulesets::refresh_or_keep_countries(root)?;
         }
     }
 
@@ -346,7 +382,7 @@ fn run(
         let providers = rust_processor::mihomo_generator::run_generator(root)?;
         println!("[INFO] synchronized {providers} policy-neutral Mihomo providers");
         discard_semantic_noop_changes(root)?;
-        let status = Command::new("git")
+        let status = git_command()
             .args(["diff", "--check"])
             .current_dir(root)
             .status()
@@ -368,6 +404,11 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
     let mut adblock_only = false;
     let mut exports_only = false;
     let mut classify_only = false;
+    let mut rewrites_only = false;
+    let mut geo_only = false;
+    let mut ipgeo_only = false;
+    let mut tools_only = false;
+    let mut strict_upstream = false;
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--root" => root = Some(arg_value(&mut args, "--root")),
@@ -378,9 +419,14 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
             "--adblock-only" => adblock_only = true,
             "--exports-only" => exports_only = true,
             "--classify-only" => classify_only = true,
+            "--rewrites-only" => rewrites_only = true,
+            "--geo-only" => geo_only = true,
+            "--ipgeo-only" => ipgeo_only = true,
+            "--tools-only" => tools_only = true,
+            "--strict-upstream" => strict_upstream = true,
             "--help" | "-h" => {
                 println!(
-                    "Usage: update --root <repository> [--execute|--unattended] [--singbox <path>] [--quick|--gaming-only|--adblock-only|--exports-only|--classify-only]"
+                    "Usage: update --root <repository> [--execute|--unattended] [--strict-upstream] [--singbox <path>] [--quick|--gaming-only|--adblock-only|--exports-only|--classify-only|--rewrites-only|--geo-only|--ipgeo-only|--tools-only]"
                 );
                 return ExitCode::SUCCESS;
             }
@@ -397,6 +443,10 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
         adblock_only,
         exports_only,
         classify_only,
+        rewrites_only,
+        geo_only,
+        ipgeo_only,
+        tools_only,
     ]
     .into_iter()
     .filter(|enabled| *enabled)
@@ -427,12 +477,62 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
         None => None,
     };
 
-    let result = if (exports_only || classify_only) && !execute {
+    let result = if tools_only && !execute {
+        println!("[INFO] dry run: tools refresh skipped");
+        Ok(())
+    } else if tools_only {
+        rust_processor::functional_update::refresh_tools_only(&root)
+    } else if (geo_only || ipgeo_only) && !execute {
+        println!("[INFO] dry run: ipgeo refresh skipped");
+        Ok(())
+    } else if ipgeo_only {
+        singbox
+            .as_deref()
+            .filter(|path| path.is_file())
+            .ok_or_else(|| "--ipgeo-only requires --singbox <executable>".to_owned())
+            .and_then(|path| {
+                rust_processor::pipeline::geo_rulesets::update_country_assets(&root, path)
+            })
+    } else if geo_only {
+        (|| {
+            let singbox = singbox
+                .as_ref()
+                .filter(|path| path.is_file())
+                .ok_or("--geo-only requires --singbox <executable>")?;
+            rust_processor::pipeline::geo_rulesets::refresh_or_keep_countries(&root)?;
+            rust_processor::general_update::refresh_geosite_supplements(&root)?;
+            rust_processor::url_rewriter::copy_github_variants(&root.to_string_lossy())?;
+            rust_processor::mihomo_generator::run_generator(&root)?;
+            if !rust_processor::srs_generator::run_srs_generator(
+                &root.to_string_lossy(),
+                &singbox.to_string_lossy(),
+            ) {
+                return Err("SRS generation failed".to_owned());
+            }
+            discard_semantic_noop_changes(&root)
+        })()
+    } else if rewrites_only && !execute {
+        println!("[INFO] dry run: rewrite normalization skipped");
+        Ok(())
+    } else if rewrites_only {
+        rust_processor::pipeline::rewrite_normalize::run(&root).and_then(|count| {
+            discard_semantic_noop_changes(&root)?;
+            println!("[INFO] normalized {count} native modules");
+            Ok(())
+        })
+    } else if (exports_only || classify_only) && !execute {
         println!("[INFO] dry run: client exports skipped");
         Ok(())
     } else if exports_only || classify_only {
         (|| {
             if classify_only {
+                // A changed AdBlock snapshot can expose previously pruned fallback members.
+                if root
+                    .join("rulesets/Sources/Links/GlobalProxy_sources.list")
+                    .is_file()
+                {
+                    rust_processor::general_update::consolidate_rulesets(&root)?;
+                }
                 rust_processor::general_update::enforce_category_boundaries(&root)?;
                 rust_processor::general_update::enforce_jp_ownership(&root)?;
                 rust_processor::general_update::split_published_rulesets(&root)?;
@@ -472,7 +572,14 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
             Ok(())
         })
     } else {
-        run(&root, execute, singbox.as_deref(), quick, adblock_only)
+        run(
+            &root,
+            execute,
+            singbox.as_deref(),
+            quick,
+            adblock_only,
+            strict_upstream,
+        )
     };
     match result {
         Ok(()) => {
@@ -498,7 +605,14 @@ mod tests {
         let root =
             std::env::temp_dir().join(format!("script-hub-dry-local-{}", std::process::id()));
         assert!(!root.exists());
-        for mode in ["--exports-only", "--classify-only"] {
+        for mode in [
+            "--exports-only",
+            "--classify-only",
+            "--rewrites-only",
+            "--geo-only",
+            "--ipgeo-only",
+            "--tools-only",
+        ] {
             assert_eq!(
                 run_cli(
                     [
@@ -512,6 +626,56 @@ mod tests {
             );
             assert!(!root.exists());
         }
+    }
+
+    #[test]
+    fn rewrites_only_normalizes_published_modules_and_shared_sources() {
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = std::env::temp_dir().join(format!("script-hub-rewrite-only-{unique}"));
+        let paths = [
+            root.join("modules/surge/head_expanse/Test.sgmodule"),
+            root.join("modules/shadowrocket/head_expanse/Test.module"),
+            root.join("modules/source/build/promax_splits/Test.sgmodule"),
+        ];
+        let input = "#!name=Synthetic\n[Body Rewrite]\nhttp-response ^https://example.test offset_ms\":\\d+ offset_ms\":99\n";
+        let expected = crate::rewrite_syntax::normalize_module(input).unwrap();
+        assert_ne!(expected, input);
+        for path in &paths {
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, input).unwrap();
+        }
+        assert!(
+            Command::new("git")
+                .args(["init", "--quiet"])
+                .current_dir(&root)
+                .status()
+                .unwrap()
+                .success()
+        );
+        assert_eq!(
+            run_cli(
+                [
+                    "--root".into(),
+                    root.to_string_lossy().into_owned(),
+                    "--execute".into(),
+                    "--rewrites-only".into(),
+                ]
+                .into_iter()
+            ),
+            ExitCode::SUCCESS
+        );
+        for path in paths {
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                expected,
+                "{}",
+                path.display()
+            );
+        }
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -608,6 +772,10 @@ mod tests {
             "--adblock-only",
             "--exports-only",
             "--classify-only",
+            "--rewrites-only",
+            "--geo-only",
+            "--ipgeo-only",
+            "--tools-only",
         ];
         for (index, first) in modes.iter().enumerate() {
             for second in &modes[index + 1..] {

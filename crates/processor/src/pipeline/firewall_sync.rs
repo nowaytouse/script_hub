@@ -1,3 +1,4 @@
+use super::helper_hosts::crush_cloud;
 use once_cell::sync::Lazy;
 use regex::Regex;
 use std::collections::HashSet;
@@ -272,25 +273,92 @@ const LOCAL_SYSTEM_DNS_HOSTS: &[&str] = &[
     "tendawifi.com",
 ];
 
-const ALIDNS_DOH_HOST: &str = "dns.alidns.com";
-// Bootstrap addresses only, not additional DNS servers. https://alidns.com/
-const ALIDNS_DOH_BOOTSTRAP: &str = "223.5.5.5, 223.6.6.6, 2400:3200::1, 2400:3200:baba::1";
+pub(crate) const ALIDNS_DOH_HOST: &str = "dns.alidns.com";
+pub(crate) const ALIDNS_DOH_BOOTSTRAP: &str =
+    "223.5.5.5, 223.6.6.6, 2400:3200::1, 2400:3200:baba::1";
+
+// Exact public resolver bootstrap addresses. These never select a DNS provider.
+// https://www.alidns.com/
+// https://developers.cloudflare.com/1.1.1.1/ip-addresses/
+// https://developers.google.com/speed/public-dns/docs/using
+// https://quad9.net/service/service-addresses-and-features/
+// https://adguard-dns.io/en/public-dns.html
+pub(crate) const PUBLIC_DOH_BOOTSTRAPS: &[(&str, &str)] = &[
+    (ALIDNS_DOH_HOST, ALIDNS_DOH_BOOTSTRAP),
+    (
+        "cloudflare-dns.com",
+        "1.1.1.1, 1.0.0.1, 2606:4700:4700::1111, 2606:4700:4700::1001",
+    ),
+    (
+        "dns.google",
+        "8.8.8.8, 8.8.4.4, 2001:4860:4860::8888, 2001:4860:4860::8844",
+    ),
+    (
+        "dns.quad9.net",
+        "9.9.9.9, 149.112.112.112, 2620:fe::fe, 2620:fe::9",
+    ),
+    (
+        "dns.adguard-dns.com",
+        "94.140.14.14, 94.140.15.15, 2a10:50c0::ad1:ff, 2a10:50c0::ad2:ff",
+    ),
+    // https://docs.controld.com/docs/control-d-ip-ranges
+    (
+        "freedns.controld.com",
+        "76.76.2.11, 76.76.10.11, 2606:1a40::11, 2606:1a40:1::11",
+    ),
+    // The short alias is the direct service, separate from the CDN-backed doh.dns.sb.
+    // https://dns.sb/doh/
+    ("doh.sb", "185.222.222.222, 45.11.45.11, 2a09::, 2a11::"),
+    // https://joindns4.eu/for-public
+    (
+        "unfiltered.joindns4.eu",
+        "86.54.11.100, 86.54.11.200, 2a13:1001::86:54:11:100, 2a13:1001::86:54:11:200",
+    ),
+    (
+        "protective.joindns4.eu",
+        "86.54.11.1, 86.54.11.201, 2a13:1001::86:54:11:1, 2a13:1001::86:54:11:201",
+    ),
+    // https://www.cira.ca/en/canadian-shield/configure/summary-cira-canadian-shield-dns-resolver-addresses/
+    (
+        "private.canadianshield.cira.ca",
+        "149.112.121.10, 149.112.122.10, 2620:10a:80bb::10, 2620:10a:80bc::10",
+    ),
+    // https://www.nic.cz/en/domains/tools/odvr/
+    (
+        "odvr.nic.cz",
+        "193.17.47.1, 185.43.135.1, 2001:148f:ffff::1, 2001:148f:fffe::1",
+    ),
+    // https://blog.uncensoreddns.org/dns-servers/
+    (
+        "anycast.uncensoreddns.org",
+        "91.239.100.100, 2001:67c:28a4::",
+    ),
+    (
+        "unicast.uncensoreddns.org",
+        "89.233.43.71, 2a01:3a0:53:53::",
+    ),
+    // https://forums.he.net/index.php?topic=3996.0
+    ("ordns.he.net", "74.82.42.42, 2001:470:20::2"),
+    // https://blogs.cisco.com/security/cisco-interop-discovery-of-designated-resolvers-protocol-implemented
+    ("doh.opendns.com", "146.112.41.2, 2620:119:fc::2"),
+];
 const ENCRYPTED_DNS_MITM_EXCLUSIONS: &[&str] = &[
-    ALIDNS_DOH_HOST,
-    "cloudflare-dns.com",
-    "dns.google",
-    "dns.quad9.net",
+    // DNSPod's provider hostnames are resolved dynamically as recommended by its operator.
+    "doh.pub",
+    "dot.pub",
     // Old Helper profiles may still select these endpoints; exempt them without adding resolvers.
     "adblock.dns.mullvad.net",
     "dns.digitale-gesellschaft.ch",
     "doh.applied-privacy.net",
+    "doh.dns.sb",
     "doh.ffmuc.net",
     "doh.libredns.gr",
-    "freedns.controld.com",
 ];
 
+pub(super) const HELPER_SURGE_FILE: &str = "🌟 AdBlock Helper .sgmodule";
+pub(super) const FIREWALL_SURGE_FILE: &str = "🔥 Firewall Port Blocker 🛡️🚫.sgmodule";
 const HELPER_OUTPUTS: &[(&str, &str, bool)] = &[
-    ("surge/head_expanse", "🌟 AdBlock Helper .sgmodule", false),
+    ("surge/head_expanse", HELPER_SURGE_FILE, false),
     (
         "shadowrocket/head_expanse",
         "🌟 AdBlock Helper .module",
@@ -308,7 +376,11 @@ const ALIDNS_OUTPUTS: &[(&str, &str, bool)] = &[
     ),
 ];
 
-fn helper_sections(shadowrocket: bool, upstream_hosts: &[String]) -> (Vec<String>, Vec<String>) {
+fn helper_sections(
+    shadowrocket: bool,
+    upstream_hosts: &[String],
+    split: &crush_cloud::Mapping,
+) -> (Vec<String>, Vec<String>) {
     let mut hosts: Vec<String> = LOCAL_SYSTEM_DNS_HOSTS
         .iter()
         .copied()
@@ -319,11 +391,20 @@ fn helper_sections(shadowrocket: bool, upstream_hosts: &[String]) -> (Vec<String
         .collect();
     hosts.sort_unstable();
     hosts.dedup();
+    hosts.extend(
+        PUBLIC_DOH_BOOTSTRAPS
+            .iter()
+            .map(|(host, addresses)| format!("{host} = {addresses}")),
+    );
+    hosts.push(split.host_line());
 
     let mut exclusions = crate::promax::safety::apple_mitm_exclusions();
     exclusions.extend(
         ENCRYPTED_DNS_MITM_EXCLUSIONS
             .iter()
+            .copied()
+            .chain(PUBLIC_DOH_BOOTSTRAPS.iter().map(|&(host, _)| host))
+            .chain([split.resolver.as_str()])
             .map(|host| format!("-{host}")),
     );
     exclusions.sort_unstable();
@@ -331,13 +412,18 @@ fn helper_sections(shadowrocket: bool, upstream_hosts: &[String]) -> (Vec<String
     (hosts, exclusions)
 }
 
-fn render_helper(shadowrocket: bool, version: &str, upstream_hosts: &[String]) -> String {
-    let (hosts, exclusions) = helper_sections(shadowrocket, upstream_hosts);
+fn render_helper(
+    shadowrocket: bool,
+    version: &str,
+    upstream_hosts: &[String],
+    split: &crush_cloud::Mapping,
+) -> String {
+    let (hosts, exclusions) = helper_sections(shadowrocket, upstream_hosts, split);
     let prefix = if shadowrocket { "[🚀SR] " } else { "" };
     let mut output = vec![
         "#!name=🌟 AdBlock Helper".to_string(),
         format!(
-            "#!desc={prefix}保留已有 DNS 与 DoH 设置。将指定局域网名称、设备入口和本地反查区交给当前系统 DNS，并排除 Apple 关键服务和加密 DNS 的 MITM。不改分流；需要 AliDNS 时另启用 AliDNS DoH 模块。"
+            "#!desc={prefix}保留全局 DNS 与分流。局域网名称及本地反查区交给系统 DNS，为常用 DoH 提供双栈引导地址；*.node.daacc.org 使用 Crush Cloud DoH。"
         ),
         "#!author=ScriptHub".to_string(),
         "#!category=『 🔝 Head Expanse › 首端扩域 』".to_string(),
@@ -348,6 +434,10 @@ fn render_helper(shadowrocket: bool, version: &str, upstream_hosts: &[String]) -
     if !upstream_hosts.is_empty() {
         output.extend(super::helper_hosts::source_comments());
     }
+    output.push(format!(
+        "# Reviewed Crush Cloud split DNS: {}",
+        crush_cloud::SOURCE
+    ));
     output.extend(hosts);
     output.extend([
         String::new(),
@@ -383,6 +473,7 @@ fn render_alidns(shadowrocket: bool, version: &str) -> String {
 fn dns_modules<'a>(
     version: &'a str,
     upstream_hosts: &'a [String],
+    split: &'a crush_cloud::Mapping,
 ) -> impl Iterator<Item = (&'static str, &'static str, String)> + 'a {
     HELPER_OUTPUTS
         .iter()
@@ -390,7 +481,7 @@ fn dns_modules<'a>(
             (
                 dir,
                 file,
-                render_helper(shadowrocket, version, upstream_hosts),
+                render_helper(shadowrocket, version, upstream_hosts, split),
             )
         })
         .chain(
@@ -412,11 +503,12 @@ fn render_firewall(shadowrocket: bool, version: &str) -> String {
 pub fn refresh_security_modules(root: &Path, version: &str) -> Result<usize, String> {
     let modules = root.join("modules");
     let upstream_hosts = super::helper_hosts::load(root)?;
-    let helpers = dns_modules(version, &upstream_hosts)
+    let split = crush_cloud::load(root)?;
+    let helpers = dns_modules(version, &upstream_hosts, &split)
         .map(|(dir, file, content)| (modules.join(dir).join(file), content));
     let firewalls = [
         (
-            modules.join("surge/head_expanse/🔥 Firewall Port Blocker 🛡️🚫.sgmodule"),
+            modules.join("surge/head_expanse").join(FIREWALL_SURGE_FILE),
             render_firewall(false, version),
         ),
         (
@@ -447,7 +539,8 @@ fn helper_dns_settings(content: &str) -> Vec<&str> {
 
 pub(crate) fn validate_published_helpers(root: &Path) -> Result<(), String> {
     let upstream_hosts = super::helper_hosts::load(root)?;
-    for (dir, file, expected) in dns_modules("", &upstream_hosts) {
+    let split = crush_cloud::load(root)?;
+    for (dir, file, expected) in dns_modules("", &upstream_hosts, &split) {
         let expected = helper_dns_settings(&expected);
         let dir = root.join("modules").join(dir);
         for path in [dir.join(file), dir.join("github").join(file)] {
@@ -483,13 +576,14 @@ mod tests {
             std::env::temp_dir().join(format!("script-hub-helper-guard-{}", std::process::id()));
         super::super::helper_hosts::seed_test_snapshots(&root);
         super::refresh_security_modules(&root, "test").unwrap();
-        for (dir, file, _) in super::dns_modules("test", &[]) {
+        let split = super::crush_cloud::load(&root).unwrap();
+        for (dir, file, _) in super::dns_modules("test", &[], &split) {
             let dir = root.join("modules").join(dir);
             fs::create_dir_all(dir.join("github")).unwrap();
             fs::copy(dir.join(file), dir.join("github").join(file)).unwrap();
         }
         super::validate_published_helpers(&root).unwrap();
-        for (dir, file, _) in super::dns_modules("test", &[]) {
+        for (dir, file, _) in super::dns_modules("test", &[], &split) {
             let dir = root.join("modules").join(dir);
             for path in [dir.join(file), dir.join("github").join(file)] {
                 let original = fs::read_to_string(&path).unwrap();
@@ -600,6 +694,10 @@ mod tests {
 
     #[test]
     fn helper_preserves_the_users_dns_provider() {
+        let split = super::crush_cloud::parse(
+            "[Host]\n*.node.daacc.org = server:https://fixture.daacc.org/dns-query",
+        )
+        .unwrap();
         for shadowrocket in [false, true] {
             let module = render_helper(
                 shadowrocket,
@@ -609,7 +707,12 @@ mod tests {
                     "*.16.172.in-addr.arpa".into(),
                     "home.arpa".into(),
                     "*.local".into(),
+                    "my.router".into(),
+                    "router.ctc".into(),
+                    "leike.cc".into(),
+                    "router.asus.com".into(),
                 ],
+                &split,
             );
             assert!(!module.contains("[General]"));
             assert!(!module.contains("use-local-host-item-for-proxy"));
@@ -623,6 +726,27 @@ mod tests {
                 .map(|line| line.split_once(" = ").unwrap())
             {
                 assert!(names.insert(host), "duplicate Host mapping: {host}");
+                if host == "*.node.daacc.org" {
+                    assert_eq!(mapping, "server:https://fixture.daacc.org/dns-query");
+                    continue;
+                }
+                if let Some((_, expected)) = super::PUBLIC_DOH_BOOTSTRAPS
+                    .iter()
+                    .find(|&&(resolver, _)| resolver == host)
+                {
+                    assert_eq!(mapping, *expected);
+                    let addresses: Vec<IpAddr> = mapping
+                        .split(',')
+                        .map(|ip| ip.trim().parse().unwrap())
+                        .collect();
+                    assert!(addresses.iter().any(IpAddr::is_ipv4));
+                    assert!(addresses.iter().any(IpAddr::is_ipv6));
+                    assert_eq!(
+                        addresses.iter().collect::<HashSet<_>>().len(),
+                        addresses.len()
+                    );
+                    continue;
+                }
                 assert_eq!(mapping, "server:system");
                 assert!(
                     !host.contains(['*', '?'])
@@ -648,6 +772,10 @@ mod tests {
                 "*.internal",
                 "*.16.172.in-addr.arpa",
                 "*.d.f.ip6.arpa",
+                "my.router",
+                "router.ctc",
+                "leike.cc",
+                "*.node.daacc.org",
             ] {
                 assert!(names.contains(required), "missing Host mapping: {required}");
             }
@@ -657,13 +785,19 @@ mod tests {
                 "*.icloud.com",
                 "a1.mzstatic.com",
                 "*.akamaized.net",
-                "cloudflare-dns.com",
-                ALIDNS_DOH_HOST,
+                "doh.pub",
+                "dot.pub",
+                "*.daacc.org",
+                "node.daacc.org",
+                "fixture.daacc.org",
                 "*.expertwifi.net",
                 "*.keenetic.net",
                 "*.tplinkwifi.net",
                 "tplinklogin.net",
                 "*.c.f.ip6.arpa",
+                "*.my.router",
+                "*.router.ctc",
+                "*.leike.cc",
             ] {
                 assert!(!names.contains(public_host));
             }
@@ -678,13 +812,21 @@ mod tests {
             assert!(excluded.contains("-account.apple.com"));
             assert!(excluded.contains("-dns.alidns.com"));
             assert!(excluded.contains("-cloudflare-dns.com"));
+            assert!(excluded.contains("-fixture.daacc.org"));
+            assert!(!excluded.contains("-*.daacc.org"));
+            for &(host, _) in super::PUBLIC_DOH_BOOTSTRAPS {
+                assert!(names.contains(host));
+                assert!(excluded.contains(format!("-{host}").as_str()));
+            }
             for host in [
+                "doh.pub",
+                "dot.pub",
                 "adblock.dns.mullvad.net",
                 "dns.digitale-gesellschaft.ch",
                 "doh.applied-privacy.net",
+                "doh.dns.sb",
                 "doh.ffmuc.net",
                 "doh.libredns.gr",
-                "freedns.controld.com",
             ] {
                 assert!(excluded.contains(format!("-{host}").as_str()));
                 assert!(!names.contains(host));

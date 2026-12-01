@@ -74,7 +74,11 @@ static ADBLOCK_FILENAME_ALLOWLIST: &[&str] = &[
     "WeChat.ADBlock.sgmodule",
 ];
 
-static FUNCTIONAL_BLOCK_LOCAL_SOURCES: &[&str] = &["Reddit.ADBlock.sgmodule"];
+static FUNCTIONAL_BLOCK_LOCAL_SOURCES: &[&str] = &[
+    "Reddit.ADBlock.sgmodule",
+    "script_hub.surge.sgmodule",
+    "Sub-Store-Beta.sgmodule",
+];
 
 static CATEGORIES: &[&str] = &[
     "Local",
@@ -141,8 +145,8 @@ static CATEGORY_META: Lazy<HashMap<&'static str, CategoryMeta>> = Lazy::new(|| {
     m.insert(
         "ThreatIntel_Ultimate",
         CategoryMeta {
-            label_zh: "威胁情报·终极",
-            desc: "HaGeZi DNS-Blocklists ultimate",
+            label_zh: "综合拦截·Ultimate",
+            desc: "HaGeZi Multi ULTIMATE（广告、跟踪与安全混合源）",
         },
     );
     m.insert(
@@ -198,6 +202,8 @@ static GROUP_HEAD_EXPANSE: &str = "『 🔝 Head Expanse › 首端扩域 』";
 static CDN_BASE_URL: &str = "https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/";
 static GITHUB_RAW_URL: &str = "https://raw.githubusercontent.com/nowaytouse/script_hub/master/";
 static RULES_PER_SHARD: usize = 100_000;
+const FUNCTIONAL_MANIFEST: &str = "rulesets/Sources/Links/AdBlock_functional_sources.list";
+type FunctionalSources = (Vec<(PathBuf, &'static str)>, Vec<String>);
 
 #[derive(Serialize, Deserialize)]
 struct CatalogItem {
@@ -313,7 +319,6 @@ pub struct AdBlockManager {
     quarantine: Vec<crate::promax::safety::QuarantineRecord>,
     rules: HashMap<String, HashMap<String, HashSet<String>>>, // policy -> category -> rules
     seen_rules: HashMap<String, HashSet<String>>,             // policy -> rules
-    seen_suffixes: HashMap<String, HashSet<String>>,          // policy -> suffixes
     source_exceptions: HashSet<String>,                       // AdGuard/ABP @@ domain exceptions
     reviewed_ip_drops: HashSet<String>,
     ip_rewrite_candidates: HashMap<String, HashSet<String>>,
@@ -334,7 +339,6 @@ impl AdBlockManager {
         let root_dir = root_dir.canonicalize().unwrap_or(root_dir);
         let mut rules = HashMap::new();
         let mut seen_rules = HashMap::new();
-        let mut seen_suffixes = HashMap::new();
 
         for policy in &["REJECT", "REJECT-DROP", "REJECT-NO-DROP", "DIRECT"] {
             let mut cats = HashMap::new();
@@ -343,7 +347,6 @@ impl AdBlockManager {
             }
             rules.insert(policy.to_string(), cats);
             seen_rules.insert(policy.to_string(), HashSet::new());
-            seen_suffixes.insert(policy.to_string(), HashSet::new());
         }
 
         let mut sections = HashMap::new();
@@ -366,7 +369,6 @@ impl AdBlockManager {
             quarantine: Vec::new(),
             rules,
             seen_rules,
-            seen_suffixes,
             source_exceptions: HashSet::new(),
             reviewed_ip_drops: HashSet::new(),
             ip_rewrite_candidates: HashMap::new(),
@@ -384,9 +386,7 @@ impl AdBlockManager {
     }
 
     pub fn load_whitelist(&mut self) -> Result<(), String> {
-        let path = self
-            .root_dir
-            .join("rulesets/Sources/adblock_whitelist.list");
+        let path = self.root_dir.join(crate::promax::safety::WHITELIST_PATH);
         let content = fs::read_to_string(&path).map_err(|error| {
             format!(
                 "required whitelist {} is unreadable: {error}",
@@ -551,7 +551,9 @@ impl AdBlockManager {
                     );
                     continue;
                 }
-                if kind != "auto" && kind != "domainset" {
+                if !matches!(kind.as_str(), "auto" | "domainset" | "browser-domains")
+                    || kind == "browser-domains" && policy != "REJECT"
+                {
                     println!(
                         "\x1b[0;33m[WARN]\x1b[0m Skipping invalid source kind in AdBlock manifest: {}",
                         line
@@ -604,8 +606,14 @@ impl AdBlockManager {
             .filter(|entry| entry.is_remote())
             .map(|entry| entry.source.clone())
             .collect();
-        let (functional_paths, functional_urls) = self.load_functional_source_paths();
-        urls.extend(functional_urls);
+        let (functional_paths, functional_urls) =
+            self.load_functional_source_paths().map_err(|error| {
+                vec![crate::promax::source::DownloadFailure {
+                    url: FUNCTIONAL_MANIFEST.to_owned(),
+                    error,
+                }]
+            })?;
+        urls.extend(functional_urls.iter().cloned());
 
         println!(
             "\x1b[0;32m[INFO]\x1b[0m Rust downloader resolving {} remote PROMAX source(s)",
@@ -617,6 +625,17 @@ impl AdBlockManager {
         let batch = downloader.download_many(urls);
         if !batch.failures.is_empty() {
             return Err(batch.failures);
+        }
+        let invalid: Vec<_> = functional_urls
+            .into_iter()
+            .filter_map(|url| {
+                Self::functional_remote_payload(&batch.contents, &url)
+                    .err()
+                    .map(|error| crate::promax::source::DownloadFailure { url, error })
+            })
+            .collect();
+        if !invalid.is_empty() {
+            return Err(invalid);
         }
         // Probe maintained replacements and explicitly licensed app dependencies,
         // not every embedded script or any client-gated resource.
@@ -900,7 +919,7 @@ impl AdBlockManager {
             };
             Cow::Owned(normalized)
         };
-        let mut parsed = match crate::promax::rule::SurgeRule::parse(&parse_candidate) {
+        let parsed = match crate::promax::rule::SurgeRule::parse(&parse_candidate) {
             Ok(rule) => rule,
             Err(parse_error) => {
                 self.quarantine
@@ -1045,26 +1064,6 @@ impl AdBlockManager {
             return;
         }
 
-        // Validated domain payloads are ASCII; borrow ancestor slices instead of joining labels.
-        if matches!(
-            parsed.kind,
-            crate::promax::rule::RuleKind::Domain | crate::promax::rule::RuleKind::DomainSuffix
-        ) {
-            parsed.payload.make_ascii_lowercase();
-            let policy_suffixes = self.seen_suffixes.get_mut(policy).unwrap();
-            if parsed.kind == crate::promax::rule::RuleKind::Domain {
-                let mut candidate = parsed.payload.as_str();
-                while let Some((_, parent)) = candidate.split_once('.') {
-                    if policy_suffixes.contains(candidate) {
-                        return;
-                    }
-                    candidate = parent;
-                }
-            } else {
-                policy_suffixes.insert(parsed.payload);
-            }
-        }
-
         let cat_bucket = self
             .rules
             .get_mut(policy)
@@ -1153,6 +1152,8 @@ impl AdBlockManager {
         }
         if self.safety.hostname_is_protected(hostname)
             && !self.safety.hostname_can_have_mainland_handler(hostname)
+            // Retention still requires the surviving, exact reviewed X response handler.
+            && hostname != super::functional::X_WEB_HOST
         {
             self.quarantine
                 .push(crate::promax::safety::QuarantineRecord {
@@ -1385,7 +1386,11 @@ impl AdBlockManager {
         let mut failures = Vec::new();
         let mut category_sources = HashMap::<String, usize>::new();
         self.verified_rolling_feeds.clear();
-        for entry in source_entries {
+        // Network feeds own a literal rule when browser feeds provide the same rule.
+        let (network, browser): (Vec<_>, Vec<_>) = source_entries
+            .iter()
+            .partition(|entry| entry.kind != "browser-domains");
+        for entry in network.into_iter().chain(browser) {
             let category = entry
                 .category
                 .clone()
@@ -1426,6 +1431,34 @@ impl AdBlockManager {
             } else {
                 entry.display_name(&self.root_dir)
             };
+
+            if entry.kind == "browser-domains" {
+                if super::browser_filter::category(&entry.source) != Some(category.as_str()) {
+                    failures.push(format!(
+                        "{}: browser source category is not reviewed",
+                        entry.display_name(&self.root_dir)
+                    ));
+                    continue;
+                }
+                match super::browser_filter::project(&entry.source, mod_text) {
+                    Ok(rules) => {
+                        println!(
+                            "[INFO] Projected {} browser filter host candidates: {}",
+                            rules.len(),
+                            entry.display_name(&self.root_dir)
+                        );
+                        self.current_source = provenance;
+                        for (line, rule) in rules {
+                            self.current_line = line;
+                            self.add_rule_line(&rule, &entry.policy, &category);
+                        }
+                    }
+                    Err(error) => {
+                        failures.push(format!("{}: {error}", entry.display_name(&self.root_dir)))
+                    }
+                }
+                continue;
+            }
 
             if entry.policy == "REJECT" {
                 match super::feed::verify_rolling_feed(&entry.source, &category, mod_text) {
@@ -1558,7 +1591,47 @@ impl AdBlockManager {
         for part in &mut parts {
             part.sort_unstable();
         }
+        Self::compact_domain_partition(&mut parts[0]);
         parts
+    }
+
+    fn compact_domain_partition(rows: &mut Vec<&str>) {
+        fn simple_domain(row: &str) -> Option<(bool, Cow<'_, str>)> {
+            let (kind, host) = row.split_once(',')?;
+            let suffix = match kind {
+                "DOMAIN" => false,
+                "DOMAIN-SUFFIX" => true,
+                _ => return None,
+            };
+            if host.contains(',') || !host.contains('.') {
+                return None;
+            }
+            let host = if host.bytes().any(|byte| byte.is_ascii_uppercase()) {
+                Cow::Owned(host.to_ascii_lowercase())
+            } else {
+                Cow::Borrowed(host)
+            };
+            Some((suffix, host))
+        }
+
+        let suffixes: HashSet<_> = rows
+            .iter()
+            .filter_map(|&row| simple_domain(row))
+            .filter_map(|(suffix, host)| suffix.then_some(host))
+            .collect();
+        let mut seen = HashSet::new();
+        // Each subscription keeps its own coverage. An optional category's
+        // broader matcher cannot replace a rule in this category.
+        rows.retain(|&row| {
+            let Some((suffix, host)) = simple_domain(row) else {
+                return true;
+            };
+            let covered = crate::dns_name::ancestors(host.as_ref())
+                .skip(usize::from(suffix))
+                .take_while(|candidate| candidate.contains('.'))
+                .any(|candidate| suffixes.contains(candidate));
+            !covered && seen.insert((suffix, host))
+        });
     }
 
     fn generate_ruleset(
@@ -1811,7 +1884,7 @@ impl AdBlockManager {
     fn integrate_functional_sections(
         &mut self,
         remote_contents: &HashMap<String, String>,
-    ) -> HashMap<String, usize> {
+    ) -> Result<HashMap<String, usize>, String> {
         println!(
             "\x1b[0;32m[INFO]\x1b[0m ============================================================"
         );
@@ -1834,29 +1907,23 @@ impl AdBlockManager {
         }
         let mitm_before = self.mitm_hosts.len();
 
-        let (local_paths, remote_urls) = self.load_functional_source_paths();
+        let (local_paths, remote_urls) = self.load_functional_source_paths()?;
         let mut seen_functional_content = HashSet::new();
 
         for u in remote_urls {
-            if let Some(content) = remote_contents.get(&u) {
-                let digest = format!("{:x}", md5::compute(content.as_bytes()));
-                if !seen_functional_content.insert(digest) {
-                    println!("\x1b[0;32m[INFO]\x1b[0m   ⊘ Duplicate functional content: {u}");
-                    continue;
-                }
-                let parts: Vec<&str> = u.split('/').collect();
-                println!(
-                    "\x1b[0;32m[INFO]\x1b[0m   + Functional remote: {}",
-                    parts.last().unwrap_or(&u.as_str())
-                );
-                let prepared = super::functional::prepare_functional_source(&u, content);
-                self.extract_from_text(&prepared, "REJECT", "Local", true, false, &u);
-            } else {
-                println!(
-                    "\x1b[0;33m[WARN]\x1b[0m   ⚠ Functional remote fetch failed: {}",
-                    u
-                );
+            let content = Self::functional_remote_payload(remote_contents, &u)?;
+            let digest = format!("{:x}", md5::compute(content.as_bytes()));
+            if !seen_functional_content.insert(digest) {
+                println!("\x1b[0;32m[INFO]\x1b[0m   ⊘ Duplicate functional content: {u}");
+                continue;
             }
+            let parts: Vec<&str> = u.split('/').collect();
+            println!(
+                "\x1b[0;32m[INFO]\x1b[0m   + Functional remote: {}",
+                parts.last().unwrap_or(&u.as_str())
+            );
+            let prepared = super::functional::prepare_functional_source(&u, content);
+            self.extract_from_text(&prepared, "REJECT", "Local", true, false, &u);
         }
 
         // Current official app modules own their scripts; do not re-add stale aggregate copies.
@@ -1878,8 +1945,15 @@ impl AdBlockManager {
                 .to_string();
             println!("\x1b[0;32m[INFO]\x1b[0m   + Functional ({}): {}", tag, rel);
 
-            let Ok(content) = fs::read_to_string(&path) else {
-                continue;
+            let content = fs::read_to_string(&path)
+                .map_err(|error| format!("cannot read functional source {rel}: {error}"))?;
+            let content = if path.ends_with("modules/source/local/BiliBili.ADBlock.sgmodule") {
+                super::functional::resolve_bili_adblock_arguments(&content)?
+            } else if path.ends_with("rulesets/Sources/LocalModules/IT之家去广告.beta.sgmodule")
+            {
+                super::functional::resolve_ithome_adblock_arguments(&content)?
+            } else {
+                content
             };
             let digest = format!("{:x}", md5::compute(content.as_bytes()));
             if !seen_functional_content.insert(digest) {
@@ -1890,6 +1964,7 @@ impl AdBlockManager {
                 .lines()
                 .filter(|line| {
                     super::script_resources::script_resource_url(line)
+                        .and_then(super::script_resources::app_resource_identity)
                         .is_none_or(|url| !official_app_scripts.contains(url))
                 })
                 .collect::<Vec<_>>()
@@ -1955,7 +2030,7 @@ impl AdBlockManager {
             "\x1b[0;32m[SUCCESS]\x1b[0m Functional sections merged: {}",
             summary
         );
-        added
+        Ok(added)
     }
 
     fn split_candidate_rejection(
@@ -2176,89 +2251,143 @@ impl AdBlockManager {
         }
     }
 
-    fn load_functional_source_paths(&self) -> (Vec<(PathBuf, &'static str)>, Vec<String>) {
+    fn functional_local_has_payload(path: &Path, content: &str) -> bool {
+        super::functional::has_active_payload(content)
+            || (path.ends_with("modules/source/local/YouTube.ADBlock.sgmodule")
+                && content.lines().any(|line| {
+                    let line = line.trim();
+                    line.starts_with("hostname =")
+                        && super::validation::validate_surge_section_line("MITM", line).is_empty()
+                })
+                && super::validation::validate_surge_module(content).is_empty())
+    }
+
+    fn functional_remote_payload<'a>(
+        contents: &'a HashMap<String, String>,
+        url: &str,
+    ) -> Result<&'a str, String> {
+        contents
+            .get(url)
+            .filter(|body| super::functional::has_active_payload(body))
+            .map(String::as_str)
+            .ok_or_else(|| {
+                format!(
+                    "missing or inactive functional module: {}",
+                    crate::redact_url(url)
+                )
+            })
+    }
+
+    fn load_functional_source_paths(&self) -> Result<FunctionalSources, String> {
         let mut paths = Vec::new();
         let mut remote_urls = Vec::new();
         let mut seen = HashSet::new();
 
-        let func_sources_file = self
+        let root = self
             .root_dir
-            .join("rulesets/Sources/Links/AdBlock_functional_sources.list");
-        if func_sources_file.exists()
-            && let Ok(file) = File::open(&func_sources_file)
-        {
-            let reader = BufReader::new(file);
-            for line in reader.lines().map_while(Result::ok) {
-                let line = line.trim();
-                if line.is_empty() || line.starts_with('#') {
-                    continue;
-                }
-                if line.starts_with("http://") || line.starts_with("https://") {
-                    remote_urls.push(line.to_string());
-                    continue;
-                }
-                let resolved = func_sources_file.parent().unwrap().join(line);
-                let norm = resolved.canonicalize().unwrap_or(resolved);
-                if seen.insert(norm.clone()) && norm.is_file() {
-                    let mode = self.resolve_module_ingest_mode(&norm, true);
-                    if mode == "skip" {
-                        let rel = norm
-                            .strip_prefix(&self.root_dir)
-                            .unwrap_or(&norm)
-                            .to_string_lossy()
-                            .to_string();
-                        println!(
-                            "\x1b[0;33m[WARN]\x1b[0m   ⊘ Skipped (no ad / unlock-only): {}",
-                            rel
-                        );
-                        continue;
-                    }
-                    paths.push((norm, mode));
-                }
+            .canonicalize()
+            .map_err(|error| format!("cannot resolve PROMAX root: {error}"))?;
+        let manifest = root.join(FUNCTIONAL_MANIFEST);
+        let content = fs::read_to_string(&manifest)
+            .map_err(|error| format!("cannot read {FUNCTIONAL_MANIFEST}: {error}"))?;
+        for (index, line) in content.lines().enumerate() {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
             }
+            if line.starts_with("http://") || line.starts_with("https://") {
+                remote_urls.push(line.to_string());
+                continue;
+            }
+            let norm = manifest
+                .parent()
+                .unwrap()
+                .join(line)
+                .canonicalize()
+                .map_err(|error| {
+                    format!(
+                        "{FUNCTIONAL_MANIFEST}:{} cannot resolve {line}: {error}",
+                        index + 1
+                    )
+                })?;
+            if !norm.starts_with(&root) || !norm.is_file() {
+                return Err(format!(
+                    "{FUNCTIONAL_MANIFEST}:{} expected a file inside the repository: {line}",
+                    index + 1
+                ));
+            }
+            if !seen.insert(norm.clone()) {
+                continue;
+            }
+            let body = fs::read_to_string(&norm).map_err(|error| {
+                format!(
+                    "{FUNCTIONAL_MANIFEST}:{} cannot read {line}: {error}",
+                    index + 1
+                )
+            })?;
+            // The YouTube split can legitimately have only MITM hosts. Optional
+            // discovered files may also be metadata-only after rules extraction.
+            if !Self::functional_local_has_payload(&norm, &body) {
+                return Err(format!(
+                    "{FUNCTIONAL_MANIFEST}:{} no usable entries in {line}",
+                    index + 1
+                ));
+            }
+            let mode = self.resolve_module_ingest_mode(&norm, true);
+            if mode == "skip" {
+                return Err(format!(
+                    "{FUNCTIONAL_MANIFEST}:{} declared source is not eligible for PROMAX: {line}",
+                    index + 1
+                ));
+            }
+            paths.push((norm, mode));
         }
 
-        // Local local modules dir
-        let local_dir = self.root_dir.join("modules/source/local");
-        if local_dir.is_dir()
-            && let Ok(entries) = fs::read_dir(local_dir)
-        {
-            let mut files: Vec<PathBuf> = entries.map_while(Result::ok).map(|e| e.path()).collect();
-            files.sort();
-            for f in files {
-                let name = f.file_name().unwrap().to_string_lossy().to_string();
-                if name.ends_with(".sgmodule") || name.ends_with(".module") {
-                    let norm = f.canonicalize().unwrap_or(f);
-                    if seen.insert(norm.clone()) {
-                        let mode = self.resolve_module_ingest_mode(&norm, false);
-                        if mode != "skip" {
-                            paths.push((norm, mode));
-                        }
-                    }
+        for relative in ["modules/source/local", "rulesets/Sources/LocalModules"] {
+            let entries = match fs::read_dir(root.join(relative)) {
+                Ok(entries) => entries,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(error) => {
+                    return Err(format!(
+                        "cannot read functional source directory {relative}: {error}"
+                    ));
                 }
-            }
-        }
-
-        // LocalModules dir
-        let local_modules_dir = self.root_dir.join("rulesets/Sources/LocalModules");
-        if local_modules_dir.is_dir()
-            && let Ok(entries) = fs::read_dir(local_modules_dir)
-        {
-            let mut files: Vec<PathBuf> = entries.map_while(Result::ok).map(|e| e.path()).collect();
+            };
+            let mut files = entries
+                .map(|entry| entry.map(|entry| entry.path()))
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|error| {
+                    format!("cannot list functional source directory {relative}: {error}")
+                })?;
             files.sort();
-            let protected = ["script_hub.surge.sgmodule"];
-            for f in files {
-                let name = f.file_name().unwrap().to_string_lossy().to_string();
-                if protected.contains(&name.as_str()) {
+            for file in files {
+                if file.ends_with("script_hub.surge.sgmodule")
+                    && relative == "rulesets/Sources/LocalModules"
+                {
                     continue;
                 }
-                if name.ends_with(".sgmodule") || name.ends_with(".module") {
-                    let norm = f.canonicalize().unwrap_or(f);
-                    if seen.insert(norm.clone()) {
-                        let mode = self.resolve_module_ingest_mode(&norm, false);
-                        if mode != "skip" {
-                            paths.push((norm, mode));
-                        }
+                if !matches!(
+                    file.extension().and_then(|ext| ext.to_str()),
+                    Some("sgmodule" | "module")
+                ) {
+                    continue;
+                }
+                let norm = file.canonicalize().map_err(|error| {
+                    format!(
+                        "cannot resolve functional source {}: {error}",
+                        file.display()
+                    )
+                })?;
+                if !norm.starts_with(&root) {
+                    return Err(format!(
+                        "functional source escapes repository: {}",
+                        file.display()
+                    ));
+                }
+                if seen.insert(norm.clone()) {
+                    let mode = self.resolve_module_ingest_mode(&norm, false);
+                    if mode != "skip" {
+                        paths.push((norm, mode));
                     }
                 }
             }
@@ -2271,7 +2400,7 @@ impl AdBlockManager {
             split_n,
             remote_urls.len()
         );
-        (paths, remote_urls)
+        Ok((paths, remote_urls))
     }
 
     fn generate_catalog_artifacts(
@@ -2283,7 +2412,7 @@ impl AdBlockManager {
             .format("%Y-%m-%d %H:%M:%S")
             .to_string();
 
-        let surge_promax_cdn = "modules/surge/head_expanse/🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).sgmodule";
+        let surge_promax_cdn = super::SURGE_PROMAX_PATH;
         let surge_promax_github = "modules/surge/head_expanse/github/🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).sgmodule";
 
         let sr_promax_cdn = "modules/shadowrocket/head_expanse/🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).module";
@@ -2838,8 +2967,11 @@ impl AdBlockManager {
             "# app2smile/rules + AdGuard CNAME + Steven Black original hosts: MIT; notices: rulesets/Sources/licenses/README.md"
                 .to_string(),
         );
-        let mut module_content =
-            crate::smart_cleanup::format_module_pub(&header_lines, &all_sections, false);
+        let mut module_content = super::inline::organize(&crate::smart_cleanup::format_module_pub(
+            &header_lines,
+            &all_sections,
+            false,
+        ));
 
         if url_source == "github" {
             let cdn_own = "https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/";
@@ -2981,7 +3113,13 @@ impl AdBlockManager {
         }
 
         if execute {
-            self.functional_stats = self.integrate_functional_sections(&remote_contents);
+            self.functional_stats = match self.integrate_functional_sections(&remote_contents) {
+                Ok(stats) => stats,
+                Err(error) => {
+                    eprintln!("[ERROR] Refusing functional PROMAX generation: {error}");
+                    return false;
+                }
+            };
             let (generated_rulesets, mut artifacts) = match self.generate_ruleset() {
                 Ok(generated) => generated,
                 Err(error) => {

@@ -1,4 +1,5 @@
 //! Rust-owned upstream refresh for functional modules and PROMAX build inputs.
+mod core_tools;
 
 use std::collections::HashMap;
 use std::fs;
@@ -18,19 +19,22 @@ struct RemoteSource {
     required: bool,
 }
 
+const BILI_ADBLOCK_FILE: &str = "BiliBili.ADBlock.sgmodule";
+const BILI_ADBLOCK_SURGE_URL: &str =
+    "https://github.com/Biliverse/ADBlock/releases/latest/download/BiliBili.ADBlock.sgmodule";
+const BILI_ADBLOCK_SHADOWROCKET: RemoteSource = RemoteSource {
+    label: "ADBlock settings (Shadowrocket)",
+    url: "https://github.com/Biliverse/ADBlock/releases/latest/download/BiliBili.ADBlock.srmodule",
+    required: true,
+};
+
 const LOCAL_SOURCES: &[(&str, &str)] = &[
-    (
-        "XWebAds.sgmodule",
-        "https://raw.githubusercontent.com/fmz200/wool_scripts/refs/heads/main/Surge/module/XWebAds.module",
-    ),
+    ("XWebAds.sgmodule", crate::promax::functional::X_WEB_SOURCE),
     (
         "Wool.ADBlock.sgmodule",
         "https://raw.githubusercontent.com/fmz200/wool_scripts/refs/heads/main/Surge/module/blockAds.module",
     ),
-    (
-        "BiliBili.ADBlock.sgmodule",
-        "https://github.com/Biliverse/ADBlock/releases/latest/download/BiliBili.ADBlock.sgmodule",
-    ),
+    (BILI_ADBLOCK_FILE, BILI_ADBLOCK_SURGE_URL),
     (
         "[Sukka] Enhance Better ADBlock for Surge.sgmodule",
         "https://ruleset.skk.moe/Modules/sukka_enhance_adblock.sgmodule",
@@ -39,10 +43,8 @@ const LOCAL_SOURCES: &[(&str, &str)] = &[
         "sukka_url_redirect.sgmodule",
         "https://ruleset.skk.moe/Modules/sukka_url_redirect.sgmodule",
     ),
-    (
-        "script_hub.surge.sgmodule",
-        "https://raw.githubusercontent.com/Script-Hub-Org/Script-Hub/main/modules/script-hub.surge.sgmodule",
-    ),
+    core_tools::HUB,
+    core_tools::STORE,
 ];
 
 const APPLE_OUTPUT: &str = "modules/surge/amplify_nexus/🍎 Apple服务增强合集.sgmodule";
@@ -126,6 +128,8 @@ const YOUTUBE: RemoteSource = RemoteSource {
     required: true,
 };
 const VIDEO_OUTPUT: &str = "modules/surge/amplify_nexus/📺 BiliBili + YouTube 增强合集.sgmodule";
+const VIDEO_SHADOWROCKET_OUTPUT: &str =
+    "modules/shadowrocket/amplify_nexus/📺 BiliBili + YouTube 增强合集.module";
 const BILIBILI_BUILD_SOURCE: &str = "rulesets/Sources/LocalModules/BiliBili.Functional.sgmodule";
 const YOUTUBE_BUILD_SOURCE: &str = "modules/source/local/YouTube.ADBlock.sgmodule";
 
@@ -212,22 +216,30 @@ fn downloader() -> Downloader {
 
 fn valid_module(content: &str) -> bool {
     let content = content.trim_start();
-    if content.len() < 80
-        || ["<!doctype html", "<html"].iter().any(|prefix| {
-            content
-                .get(..prefix.len())
-                .is_some_and(|candidate| candidate.eq_ignore_ascii_case(prefix))
-        })
-    {
+    if ["<!doctype html", "<html"].iter().any(|prefix| {
+        content
+            .get(..prefix.len())
+            .is_some_and(|candidate| candidate.eq_ignore_ascii_case(prefix))
+    }) {
         return false;
     }
 
-    let (mut has_name, mut has_section) = (false, false);
+    let (mut has_name, mut has_section, mut has_body) = (false, false, false);
     for line in content.lines() {
         let line = line.trim();
-        has_name |= line.starts_with("#!name");
-        has_section |= line.starts_with('[') && line.ends_with(']');
-        if has_name && has_section {
+        if !has_section && let Some((key, value)) = line.split_once('=') {
+            has_name |= key.trim() == "#!name" && !value.trim().is_empty();
+        }
+        if line.starts_with('[') && line.ends_with(']') && line.len() > 2 {
+            has_section = true;
+        } else if has_section
+            && !line.is_empty()
+            && !line.starts_with(['#', ';'])
+            && !line.starts_with("//")
+        {
+            has_body = true;
+        }
+        if has_name && has_body {
             return true;
         }
     }
@@ -452,6 +464,33 @@ fn publish_bundle(
             content,
             kind: ArtifactKind::Surge,
         }];
+        if request.op == "devtools_merge" {
+            let relative = Path::new(DEVTOOLS_OUTPUT)
+                .strip_prefix("modules/surge")
+                .expect("constant Surge path");
+            artifacts.push(GeneratedArtifact {
+                target: root
+                    .join("modules/shadowrocket")
+                    .join(relative)
+                    .with_extension("module"),
+                content: crate::promax::artifact::convert_surge_to_shadowrocket(
+                    &artifacts[0].content,
+                ),
+                kind: ArtifactKind::Shadowrocket,
+            });
+            let mirrors: Vec<_> = artifacts
+                .iter()
+                .map(|artifact| GeneratedArtifact {
+                    target: artifact
+                        .target
+                        .with_file_name("github")
+                        .join(artifact.target.file_name().expect("constant module name")),
+                    content: crate::url_rewriter::github_variant(&artifact.content).into_owned(),
+                    kind: artifact.kind,
+                })
+                .collect();
+            artifacts.extend(mirrors);
+        }
         if let Some(target) = adblock_target {
             artifacts.push(GeneratedArtifact {
                 target,
@@ -495,32 +534,64 @@ fn with_bundle_staging(
     result
 }
 
-fn sync_local_sources(root: &Path, downloader: &Downloader) {
+fn refresh_local_source(
+    target: &Path,
+    url: &str,
+    downloaded: Result<&str, &str>,
+) -> Result<(), String> {
+    if (url == core_tools::HUB.1 || url == core_tools::STORE.1)
+        && let Ok(body) = downloaded
+    {
+        core_tools::project(url, body)?;
+    }
+    let candidate = downloaded.and_then(|body| {
+        if url == crate::promax::functional::X_WEB_SOURCE {
+            crate::promax::functional::project_x_web_source(body).map(std::borrow::Cow::Owned)
+        } else if valid_module(body) && crate::promax::functional::has_active_payload(body) {
+            Ok(std::borrow::Cow::Borrowed(body))
+        } else {
+            Err("upstream supplied no usable module content")
+        }
+    });
+    let failure = match candidate {
+        Ok(content) if crate::safe_write_file_internal(target, &content, true) => return Ok(()),
+        Ok(_) => "cannot write refreshed source",
+        Err(error) => error,
+    };
+    let fallback = fs::read_to_string(target).is_ok_and(|content| {
+        valid_module(&content) && crate::promax::functional::has_active_payload(&content)
+    });
+    let disposition = if fallback {
+        "using the existing functional snapshot"
+    } else {
+        "no usable local snapshot"
+    };
+    Err(format!("{failure}; {disposition}"))
+}
+
+fn sync_local_sources(root: &Path, downloader: &Downloader) -> Vec<String> {
     let directory = root.join("modules/source/local");
     if let Err(error) = std::fs::create_dir_all(&directory) {
         eprintln!("[WARN] cannot create local functional source directory: {error}");
-        return;
+        return vec!["local functional source directory".into()];
     }
     let batch = downloader.download_many(LOCAL_SOURCES.iter().map(|(_, url)| *url));
+    let mut failures = Vec::new();
     for (name, url) in LOCAL_SOURCES {
-        match batch.contents.get(*url) {
-            Some(content) if valid_module(content) => {
-                if !crate::safe_write_file_internal(&directory.join(name), content, true) {
-                    eprintln!("[WARN] failed to publish local functional source: {name}");
-                }
-            }
-            Some(_) => eprintln!("[WARN] local functional source returned invalid content: {name}"),
-            None => {
-                let error = batch
-                    .failures
-                    .iter()
-                    .find(|failure| failure.url == *url)
-                    .map(|failure| failure.error.as_str())
-                    .unwrap_or("missing download result");
-                eprintln!("[WARN] keeping existing {name}: {error}");
-            }
+        let downloaded = batch.contents.get(*url).map(String::as_str).ok_or_else(|| {
+            batch
+                .failures
+                .iter()
+                .find(|failure| failure.url == *url)
+                .map(|failure| failure.error.as_str())
+                .unwrap_or("missing download result")
+        });
+        if let Err(error) = refresh_local_source(&directory.join(name), url, downloaded) {
+            eprintln!("[WARN] {name}: {error}");
+            failures.push((*name).to_owned());
         }
     }
+    failures
 }
 
 fn run_step(label: &str, result: Result<(), String>, failures: &mut Vec<String>) {
@@ -644,14 +715,83 @@ fn scope_biliverse_enhanced_storage(content: &str) -> String {
         .join("\n")
 }
 
+const BILI_PANE_UPSTREAM_HOSTS: &str = r"(?:biliverse\.github\.io|app\.bilibili\.com)";
+const BILI_PANE_UPSTREAM_PATTERN: &str =
+    r"^https:\/\/(?:biliverse\.github\.io|app\.bilibili\.com)\/api\/ADBlock(?:\?.*)?$";
+
+fn bilibili_adblock_panes(surge: &str, shadowrocket: &str) -> Result<[SourceInput; 2], String> {
+    let surge_meta = crate::merge_bundles::module_metadata_pub(surge);
+    let rocket_meta = crate::merge_bundles::module_metadata_pub(shadowrocket);
+    let version = surge_meta
+        .get("version")
+        .filter(|version| {
+            version.len() <= 24
+                && version.split('.').count() == 3
+                && version
+                    .split('.')
+                    .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
+        })
+        .ok_or_else(|| "ADBlock source has no recognized release version".to_string())?;
+    if rocket_meta.get("version") != Some(version) {
+        return Err("Biliverse ADBlock client releases do not match".into());
+    }
+
+    let asset = format!("https://github.com/Biliverse/ADBlock/releases/download/v{version}");
+    let surge_pane = format!(
+        r#"{BILI_PANE_UPSTREAM_PATTERN} data-type=file data="{asset}/BiliBili.ADBlock.boxjs.json" status-code=200 header="Content-Type:application/json; charset=utf-8|Cache-Control:no-store|X-PreferencePanes-Version:{version}""#
+    );
+    let rocket_pane = format!(
+        "PreferencePanes.Config.ADBlock = type=http-request, pattern={BILI_PANE_UPSTREAM_PATTERN}, script-path={asset}/config.bundle.js"
+    );
+
+    let pane = |content: &str, section: &str, expected: &str, url: &str| {
+        let mut current = "";
+        let mut matches = 0;
+        for line in content.lines().map(str::trim) {
+            if line.starts_with('[') && line.ends_with(']') {
+                current = line;
+            } else if current == section && line == expected {
+                matches += 1;
+            }
+        }
+        if matches != 1 {
+            return Err(format!(
+                "missing or changed official ADBlock pane in {section}"
+            ));
+        }
+        // The in-app origin is enough; GitHub Pages remains outside the MITM scope.
+        let line = expected.replace(BILI_PANE_UPSTREAM_HOSTS, r"app\.bilibili\.com");
+        Ok(SourceInput {
+            label: "ADBlock settings".into(),
+            url: url.into(),
+            content: format!("{section}\n{line}\n[MITM]\nhostname = %APPEND% app.bilibili.com\n"),
+        })
+    };
+    Ok([
+        pane(surge, "[Map Local]", &surge_pane, BILI_ADBLOCK_SURGE_URL)?,
+        pane(
+            shadowrocket,
+            "[Script]",
+            &rocket_pane,
+            BILI_ADBLOCK_SHADOWROCKET.url,
+        )?,
+    ])
+}
+
 fn publish_video_sources(
     root: &Path,
     mut bilibili: Vec<SourceInput>,
     youtube: SourceInput,
+    [surge_pane, rocket_pane]: [SourceInput; 2],
 ) -> Result<(), String> {
     for source in &mut bilibili {
         if source.label == "Enhanced" {
             source.content = scope_biliverse_enhanced_storage(&source.content);
+        } else if source.label == "Global" {
+            source.content = crate::merge_bundles::apply_module_argument_defaults(
+                &source.content,
+                crate::merge_bundles::BILIBILI_GLOBAL_DEFAULTS,
+            )?;
         }
         source.content = crate::url_rewriter::normalize_force_http_engine_hosts(&source.content);
     }
@@ -660,6 +800,7 @@ fn publish_video_sources(
         let youtube_path = staging.join("youtube.sgmodule");
         let ads_path = staging.join("youtube-ads.sgmodule");
         let combined_path = staging.join("video.sgmodule");
+        let rocket_path = staging.join("video-shadowrocket.sgmodule");
         let mut feature = MergeBundleRequest {
             op: "upstream_merge".into(),
             output_path: bili_path.to_string_lossy().into_owned(),
@@ -672,7 +813,6 @@ fn publish_video_sources(
                 ("author", "Biliverse, Maasea"),
             ]),
             sources: bilibili,
-            content_replacements: vec![[r#"ForceHost:"1""#.into(), r#"ForceHost:"2""#.into()]],
             ..MergeBundleRequest::default()
         };
         if !process_merge_bundle(&feature) {
@@ -700,15 +840,22 @@ fn publish_video_sources(
             ("name", "📺 BiliBili + YouTube 增强合集"),
             (
                 "desc",
-                "BiliBili 与 YouTube 功能增强；YouTube 广告构建源独立维护",
+                "BiliBili 与 YouTube 功能增强；ADBlock 去广告脚本由 PROMAX 提供，需同时启用",
             ),
             ("author", "Biliverse, Maasea"),
             ("icon", "https://www.bilibili.com/favicon.ico"),
             ("category", "『 🛠️ Amplify Nexus › 增幅枢纽 』"),
             ("tag", "BiliBili, YouTube, 增强"),
         ]);
+        feature.sources.push(surge_pane);
         if !process_merge_bundle(&feature) {
             return Err("cannot build the combined video module".into());
+        }
+        feature.sources.pop();
+        feature.sources.push(rocket_pane);
+        feature.output_path = rocket_path.to_string_lossy().into_owned();
+        if !process_merge_bundle(&feature) {
+            return Err("cannot build the Shadowrocket video module".into());
         }
         let functional = |path: &Path| {
             read_staged_bundle(path).map(|content| {
@@ -718,6 +865,14 @@ fn publish_video_sources(
         };
         let combined = functional(&combined_path)?;
         crate::merge_bundles::verify_video_defaults(&combined)?;
+        let rocket =
+            crate::promax::artifact::convert_surge_to_shadowrocket(&functional(&rocket_path)?);
+        crate::merge_bundles::verify_video_defaults(&rocket)?;
+        if !combined.contains(r"\/api\/ADBlock")
+            || !rocket.contains("PreferencePanes.Config.ADBlock")
+        {
+            return Err("ADBlock pane was lost while generating the video modules".into());
+        }
         publish_generated_artifacts(
             root,
             &[
@@ -725,6 +880,11 @@ fn publish_video_sources(
                     target: root.join(VIDEO_OUTPUT),
                     content: combined,
                     kind: ArtifactKind::Surge,
+                },
+                GeneratedArtifact {
+                    target: root.join(VIDEO_SHADOWROCKET_OUTPUT),
+                    content: rocket,
+                    kind: ArtifactKind::Shadowrocket,
                 },
                 GeneratedArtifact {
                     target: root.join(BILIBILI_BUILD_SOURCE),
@@ -746,10 +906,50 @@ fn merge_video(root: &Path, downloader: &Downloader) -> Result<(), String> {
     let youtube = fetch_sources(downloader, &[YOUTUBE])?
         .pop()
         .ok_or_else(|| "YouTube feature source unavailable".to_string())?;
-    publish_video_sources(root, bilibili, youtube)
+    let surge_adblock = fs::read_to_string(
+        root.join("modules/source/local").join(BILI_ADBLOCK_FILE),
+    )
+    .map_err(|error| format!("cannot read the Biliverse ADBlock source snapshot: {error}"))?;
+    let rocket_adblock = fetch_sources(downloader, &[BILI_ADBLOCK_SHADOWROCKET])?
+        .pop()
+        .ok_or_else(|| "Shadowrocket ADBlock source unavailable".to_string())?;
+    let panes = bilibili_adblock_panes(&surge_adblock, &rocket_adblock.content)?;
+    publish_video_sources(root, bilibili, youtube, panes)
 }
 
 const DEVTOOLS_OUTPUT: &str = "modules/surge/amplify_nexus/🧰 Script Hub 配套工具合集.sgmodule";
+fn verify_substore_resources(content: &str) -> Result<(), String> {
+    use crate::promax::script_resources::script_resource_url;
+
+    const RELEASE: &str = "https://github.com/sub-store-org/Sub-Store/releases/latest/download/";
+    let script_lines = content
+        .lines()
+        .map(str::trim)
+        .skip_while(|line| *line != "[Script]")
+        .skip(1)
+        .take_while(|line| !line.starts_with('['));
+    for (expected_label, asset) in [
+        ("Sub-Store Core", "sub-store-1.min.js"),
+        ("Sub-Store Simple", "sub-store-0.min.js"),
+        ("{{{sync}}}", "cron-sync-artifacts.min.js"),
+        ("{{{produce}}}", "cron-sync-artifacts.min.js"),
+    ] {
+        let mut matches = script_lines.clone().filter(|line| {
+            line.split_once('=')
+                .is_some_and(|(label, _)| label.trim() == expected_label)
+        });
+        let found = matches.next().and_then(script_resource_url);
+        if found.and_then(|url| url.strip_prefix(RELEASE)) != Some(asset)
+            || matches.next().is_some()
+        {
+            return Err(format!(
+                "{expected_label} must reference exactly one official rolling Sub-Store asset: {asset}"
+            ));
+        }
+    }
+    Ok(())
+}
+
 fn publish_devtools_sources(
     root: &Path,
     panel_sources: Vec<SourceInput>,
@@ -762,6 +962,7 @@ fn publish_devtools_sources(
         url: "local:crates/processor/assets/DevTools.Base.sgmodule".to_string(),
         content: BASE.to_string(),
     }];
+    sources.extend(core_tools::load(root)?);
     sources.extend(panel_sources);
     sources.extend(custom_sources);
     let mut header_meta = crate::merge_bundles::module_metadata_pub(BASE);
@@ -805,6 +1006,7 @@ fn publish_devtools_sources(
         request,
         Some(|content| {
             crate::merge_bundles::verify_tool_defaults(content)?;
+            verify_substore_resources(content)?;
             Ok(crate::url_rewriter::normalize_cdn_urls(strip_rule_section(
                 content,
             )))
@@ -822,6 +1024,24 @@ fn merge_devtools(
         fetch_sources(downloader, UTILITIES)?,
         fetch_custom_sources(downloader, custom_sources)?,
     )
+}
+
+/// Refresh only the two operator definitions, subscribed panels and their four publications.
+pub fn refresh_tools_only(root: &Path) -> Result<(), String> {
+    let custom: Vec<_> = custom_sources::load(root)?
+        .into_iter()
+        .filter(|source| source.category == SourceCategory::Devtools)
+        .collect();
+    let downloader = downloader();
+    for (file, url) in [core_tools::STORE, core_tools::HUB] {
+        let body = downloader.get(url).map_err(|e| format!("{file}: {e}"))?;
+        refresh_local_source(
+            &root.join("modules/source/local").join(file),
+            url,
+            Ok(&body),
+        )?;
+    }
+    merge_devtools(root, &downloader, &custom)
 }
 
 fn publish_apple_surge(root: &Path, mut sources: Vec<SourceInput>) -> Result<(), String> {
@@ -871,8 +1091,7 @@ fn publish_apple_shadowrocket(root: &Path, sources: &[SourceInput]) -> Result<()
 
 pub fn run_functional_updates(root: &Path) -> Vec<String> {
     let downloader = downloader();
-    sync_local_sources(root, &downloader);
-    let mut failures = Vec::new();
+    let mut failures = sync_local_sources(root, &downloader);
     run_step(
         "Helper local DNS sources",
         super::helper_hosts::refresh(root),
@@ -1024,7 +1243,8 @@ pub fn sync_shadowrocket_variants(root: &Path) -> Result<usize, String> {
             .path()
             .strip_prefix(&source)
             .map_err(|error| error.to_string())?;
-        if relative == Path::new("amplify_nexus/🍎 Apple服务增强合集.sgmodule")
+        if entry.path().ends_with(VIDEO_OUTPUT)
+            || relative == Path::new("amplify_nexus/🍎 Apple服务增强合集.sgmodule")
             || relative.parent() == Some(Path::new("head_expanse"))
                 && relative.file_name().and_then(|file| file.to_str())
                     == Some(super::firewall_sync::ALIDNS_SURGE_FILE)
@@ -1067,20 +1287,73 @@ pub fn sync_shadowrocket_variants(root: &Path) -> Result<usize, String> {
 
 #[cfg(test)]
 mod tests {
+    const ADBLOCK_SURGE_FIXTURE: &str = concat!(
+        "#!name = Biliverse ADBlock\n#!version = 0.7.5\n[Map Local]\n",
+        r#"^https:\/\/(?:biliverse\.github\.io|app\.bilibili\.com)\/api\/ADBlock(?:\?.*)?$ data-type=file data="https://github.com/Biliverse/ADBlock/releases/download/v0.7.5/BiliBili.ADBlock.boxjs.json" status-code=200 header="Content-Type:application/json; charset=utf-8|Cache-Control:no-store|X-PreferencePanes-Version:0.7.5""#,
+        "\n[Script]\nADBlock.handler = type=http-response, pattern=^https://app\\.bilibili\\.com/feed, script-path=https://example.test/ads.js\n",
+    );
+    const ADBLOCK_SHADOWROCKET_FIXTURE: &str = concat!(
+        "#!name = Biliverse ADBlock\n#!version = 0.7.5\n[Script]\n",
+        r#"PreferencePanes.Config.ADBlock = type=http-request, pattern=^https:\/\/(?:biliverse\.github\.io|app\.bilibili\.com)\/api\/ADBlock(?:\?.*)?$, script-path=https://github.com/Biliverse/ADBlock/releases/download/v0.7.5/config.bundle.js"#,
+        "\nADBlock.handler = type=http-response, pattern=^https://app\\.bilibili\\.com/feed, script-path=https://example.test/ads.js\n",
+    );
+
+    #[test]
+    fn video_pane_rejects_mismatched_versions_and_unreviewed_endpoints() {
+        let broken_rocket = [
+            ADBLOCK_SHADOWROCKET_FIXTURE.replacen("version = 0.7.5", "version = 0.7.6", 1),
+            ADBLOCK_SHADOWROCKET_FIXTURE.replace("https://github.com/", "https://example.test/"),
+            ADBLOCK_SHADOWROCKET_FIXTURE.replace(r"\/api\/ADBlock", r"\/api\/.*"),
+            ADBLOCK_SHADOWROCKET_FIXTURE.replace("[Script]", "[Rule]"),
+        ];
+        for broken in broken_rocket {
+            assert!(super::bilibili_adblock_panes(ADBLOCK_SURGE_FIXTURE, &broken).is_err());
+        }
+        let broken_surge = ADBLOCK_SURGE_FIXTURE.replace(
+            "X-PreferencePanes-Version:0.7.5",
+            "X-PreferencePanes-Version:0.7.4",
+        );
+        assert!(
+            super::bilibili_adblock_panes(&broken_surge, ADBLOCK_SHADOWROCKET_FIXTURE).is_err()
+        );
+    }
+
     #[test]
     fn published_video_and_tools_still_use_the_configured_defaults() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let video = std::fs::read_to_string(root.join(super::VIDEO_OUTPUT)).unwrap();
+        let shadowrocket_video =
+            std::fs::read_to_string(root.join(super::VIDEO_SHADOWROCKET_OUTPUT)).unwrap();
         let tools = std::fs::read_to_string(root.join(super::DEVTOOLS_OUTPUT)).unwrap();
         crate::merge_bundles::verify_video_defaults(&video).unwrap();
+        crate::merge_bundles::verify_video_defaults(&shadowrocket_video).unwrap();
         crate::merge_bundles::verify_tool_defaults(&tools).unwrap();
         let duplicated = tools.replace(
             "sync:\"# Sub-Store Sync\"",
             "sync:\"# Sub-Store Sync\",sync:\"# Sub-Store Sync\"",
         );
         assert!(crate::merge_bundles::verify_tool_defaults(&duplicated).is_err());
-        let renamed = video.replace("屏蔽Shorts按钮", "上游改名");
-        assert!(crate::merge_bundles::verify_video_defaults(&renamed).is_err());
+        let active_produce = tools.replace(
+            "produce:\"# Sub-Store Produce\"",
+            "produce:Sub-Store Produce",
+        );
+        assert!(crate::merge_bundles::verify_tool_defaults(&active_produce).is_err());
+        let ignore_notify = tools.replace(
+            "sync_success_notify={{{sync_success_notify}}}",
+            "sync_success_notify=true",
+        );
+        assert!(crate::merge_bundles::verify_tool_defaults(&ignore_notify).is_err());
+        let ignore_manual = tools.replace(
+            "update-interval={{{UPDATE-INTERVAL}}}",
+            "update-interval=30",
+        );
+        assert!(crate::merge_bundles::verify_tool_defaults(&ignore_manual).is_err());
+        for key in ["屏蔽Shorts按钮", "字幕翻译语言", "启用调试模式"] {
+            assert!(
+                crate::merge_bundles::verify_video_defaults(&video.replace(key, "上游改名"))
+                    .is_err()
+            );
+        }
     }
 
     #[test]
@@ -1101,17 +1374,21 @@ mod tests {
                     "[Script]\nBili = type=http-request,pattern=^https://bili.example.test/,script-path=https://example.test/bili.js,argument=Storage={{{Storage}}}\n",
                         "[MITM]\nhostname = %APPEND% bili.example.test, accounts.google.com\n",
                 )),
-                source("Global", "#!name=Global\n#!arguments = Storage:\"Argument\"\n[MITM]\nhostname = %APPEND% global.example.test\n"),
+                source("Global", "#!name=Global\n#!arguments = Storage:\"Argument\", ForceHost : \"1\"\n[Script]\nGlobal = type=http-request,pattern=^https://global.example.test/,script-path=https://example.test/global.js,argument=ForceHost={{{ForceHost}}}\n[MITM]\nhostname = %APPEND% global.example.test\n"),
             ],
             source("YouTube", concat!(
-                "#!name=YouTube\n#!arguments=Language:off,屏蔽上传按钮:true,屏蔽选段按钮:true,屏蔽Shorts按钮:true,字幕翻译语言:off\n",
+                "#!name=YouTube\n#!arguments=Language:off,屏蔽上传按钮:true,屏蔽选段按钮:true,屏蔽Shorts按钮:true,字幕翻译语言:\"ja\",启用调试模式:true\n",
                 "[Rule]\nDOMAIN,yt-ads.example.test,REJECT\n",
-                "[Script]\nYT = type=http-request,pattern=^https://youtubei.googleapis.com/,script-path=https://example.test/yt.js,argument=\"{{{屏蔽上传按钮}}},{{{屏蔽选段按钮}}},{{{屏蔽Shorts按钮}}}\"\n",
+                "[Script]\nYT = type=http-request,pattern=^https://youtubei.googleapis.com/,script-path=https://example.test/yt.js,argument=\"{{{屏蔽上传按钮}}},{{{屏蔽选段按钮}}},{{{屏蔽Shorts按钮}}},{{{字幕翻译语言}}},{{{启用调试模式}}}\"\n",
                 "YT Video = type=http-request,pattern=^https://.+\\.googlevideo\\.com/,script-path=https://example.test/video.js\n",
                 "[MITM]\nhostname = %APPEND% *.googlevideo.com, youtubei.googleapis.com\n",
             )),
+            super::bilibili_adblock_panes(ADBLOCK_SURGE_FIXTURE, ADBLOCK_SHADOWROCKET_FIXTURE)
+                .unwrap(),
         ).unwrap();
         let combined = std::fs::read_to_string(root.join(super::VIDEO_OUTPUT)).unwrap();
+        let rocket_path = root.join(super::VIDEO_SHADOWROCKET_OUTPUT);
+        let rocket = std::fs::read_to_string(&rocket_path).unwrap();
         let bili = std::fs::read_to_string(root.join(super::BILIBILI_BUILD_SOURCE)).unwrap();
         let ads = std::fs::read_to_string(root.join(super::YOUTUBE_BUILD_SOURCE)).unwrap();
         assert!(
@@ -1120,7 +1397,12 @@ mod tests {
         assert!(combined.contains("Enhanced.Storage:\"PersistentStore\",Storage:\"Argument\""));
         assert!(combined.contains("argument=Storage={{{Enhanced.Storage}}}"));
         assert!(combined.contains("屏蔽上传按钮:false,屏蔽选段按钮:false,屏蔽Shorts按钮:false"));
-        assert!(combined.contains("字幕翻译语言:\"zh-Hans\""));
+        for output in [&combined, &rocket, &bili] {
+            assert!(output.contains("ForceHost:\"2\""));
+            assert!(!output.contains("ForceHost:\"1\""));
+        }
+        assert!(combined.contains("字幕翻译语言:off,启用调试模式:false"));
+        assert!(rocket.contains("字幕翻译语言:off,启用调试模式:false"));
         assert!(combined.contains("force-http-engine-hosts = %APPEND% bili.example.test:80"));
         assert!(!combined.contains("*:8082"));
         assert!(!combined.contains("accounts.google.com"));
@@ -1128,6 +1410,23 @@ mod tests {
         assert!(!bili.contains("youtubei.googleapis.com"));
         assert!(ads.contains("yt-ads.example.test") && ads.contains("*.googlevideo.com"));
         assert!(!ads.contains("bili.example.test"));
+        let pane_pattern = r"^https:\/\/app\.bilibili\.com\/api\/ADBlock(?:\?.*)?$";
+        assert_eq!(combined.matches(pane_pattern).count(), 1);
+        assert_eq!(rocket.matches(pane_pattern).count(), 1);
+        assert!(combined.contains("X-PreferencePanes-Version:0.7.5"));
+        assert!(!combined.contains("PreferencePanes.Config.ADBlock"));
+        assert!(
+            rocket.contains("PreferencePanes.Config.ADBlock")
+                && rocket.contains("/v0.7.5/config.bundle.js")
+        );
+        assert!(!rocket.contains("BiliBili.ADBlock.boxjs.json"));
+        for output in [&combined, &rocket] {
+            assert!(!output.contains("ADBlock.handler"));
+            assert!(!output.contains("biliverse.github.io"));
+        }
+        assert!(!bili.contains("/api\\/ADBlock"));
+        assert_eq!(sync_shadowrocket_variants(&root).unwrap(), 0);
+        assert_eq!(std::fs::read_to_string(rocket_path).unwrap(), rocket);
         let _ = std::fs::remove_dir_all(root);
     }
 
@@ -1422,9 +1721,44 @@ mod tests {
         assert!(!valid_module("<!doctype html><html>not a module</html>"));
         assert!(!valid_module("  <!DOCTYPE HTML><html>not a module</html>"));
         assert!(!valid_module("#!name=too short\n[Script]\n"));
+        assert!(!valid_module(
+            "#!namespace=looks similar\n[Host]\nlan = server:system"
+        ));
+        assert!(!valid_module(&format!(
+            "#!name=empty\n[Script]\n# {}",
+            "comment".repeat(24)
+        )));
+        assert!(valid_module("#!name=DNS\n[Host]\nlan = server:system"));
         assert!(valid_module(
             "#!name=Fixture functional module with enough bytes for validation\n#!desc=fixture\n[Script]\nfixture = type=generic,script-path=https://example.test/a.js\n"
         ));
+    }
+
+    #[test]
+    fn local_functional_refresh_preserves_last_usable_snapshot() {
+        let root = temporary_root("local-functional-refresh");
+        let target = root.join("source.sgmodule");
+        let url = "https://example.test/source.sgmodule";
+        let previous = "#!name=Fixture adblock\n[Script]\nfixture = type=http-response,pattern=^https://ads\\.example/test,script-path=https://example.test/filter.js\n";
+        let invalid = "#!name=Long enough module placeholder without any active entries\n[Script]\n# no payload\n[MITM]\nhostname = ads.example";
+        assert!(
+            super::refresh_local_source(&target, url, Err("HTTP 404"))
+                .unwrap_err()
+                .contains("no usable local snapshot")
+        );
+        super::refresh_local_source(&target, url, Ok(previous)).unwrap();
+        for response in [Err("HTTP 404"), Ok(invalid)] {
+            assert!(
+                super::refresh_local_source(&target, url, response)
+                    .unwrap_err()
+                    .contains("using the existing functional snapshot")
+            );
+            assert_eq!(std::fs::read_to_string(&target).unwrap(), previous);
+        }
+        let updated = previous.replace("/test,", "/updated,");
+        super::refresh_local_source(&target, url, Ok(&updated)).unwrap();
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), updated);
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -1558,14 +1892,20 @@ mod tests {
     #[test]
     fn tools_keep_panels_and_core_when_custom_sources_are_removed() {
         let root = temporary_root("devtools-custom-marker");
+        let fixture_dir = root.join("modules/source/local");
+        std::fs::create_dir_all(&fixture_dir).unwrap();
+        let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../modules/source/local");
+        for (file, _) in [super::core_tools::STORE, super::core_tools::HUB] {
+            std::fs::copy(repository.join(file), fixture_dir.join(file)).unwrap();
+        }
         let custom_rule = "^https://custom-devtools\\.example\\.test/ads - reject";
         let panels = || {
             vec![SourceInput {
             label: "Fixture panel".to_string(),
             url: "https://example.test/panel.sgmodule".to_string(),
             content: concat!(
-                 "#!name=Fixture panel\n#!arguments=REFRESH:60,TITLE:\"One, two\",EVENT_SCRIPT_NAME:\"Active upstream event\"\n",
-                "[Panel]\nFixture = script-name=Fixture Panel,update-interval={{{REFRESH}}}\n",
+                 "#!name=Fixture panel\n#!arguments=REFRESH:60,TITLE:\"One, two\",EVENT_SCRIPT_NAME:\"Active upstream event\",PANEL_NAME:Network,UPDATE-INTERVAL:30\n",
+                "[Panel]\nFixture = script-name=Fixture Panel,update-interval={{{REFRESH}}}\n{{{PANEL_NAME}}} = script-name=Fixture Panel,update-interval={{{UPDATE-INTERVAL}}}\n",
                      "[Script]\nFixture Panel = type=generic,script-path=https://raw.githubusercontent.com/example/repo/main/panel.js\n",
                      "{{{EVENT_SCRIPT_NAME}}} = type=event,event-name=network-changed,script-path=https://example.test/panel.js\n",
             )
@@ -1602,11 +1942,49 @@ mod tests {
         let restored = std::fs::read_to_string(output).unwrap();
         assert!(!restored.contains("#!script-hub-custom-sources="));
         assert!(restored.contains("Sub-Store Core"));
+        let shadowrocket = crate::promax::artifact::convert_surge_to_shadowrocket(&restored);
+        assert!(crate::promax::validation::validate_shadowrocket_module(&shadowrocket).is_empty());
+        for module in [&restored, &shadowrocket] {
+            super::verify_substore_resources(module).unwrap();
+            let wrong_section = module.replacen("[Script]", "[Host]", 1);
+            assert!(super::verify_substore_resources(&wrong_section).is_err());
+            let stale = module.replacen(
+                "/releases/latest/download/",
+                "/releases/download/2.36.37/",
+                1,
+            );
+            let error = super::verify_substore_resources(&stale).unwrap_err();
+            assert!(error.contains("Sub-Store Core"));
+            let module_meta = crate::merge_bundles::module_metadata_pub(module);
+            assert!(module_meta["arguments"].contains("https://sub.xream.eu.org\""));
+            assert!(!module_meta["arguments"].contains("cors:\"*\""));
+            assert!(!module.contains("github_com_sub-store-org_"));
+            assert!(
+                module
+                    .contains("qx-rewrite|surge-module|shadowrocket-module|loon-plugin|all-module")
+            );
+            for script in [
+                "script-hub.js",
+                "Rewrite-Parser.js",
+                "rule-parser.js",
+                "script-converter.js",
+            ] {
+                let expected =
+                    format!("https://cdn.jsdelivr.net/gh/Script-Hub-Org/Script-Hub@main/{script}");
+                let mut matching = module
+                    .lines()
+                    .filter_map(crate::promax::script_resources::script_resource_url)
+                    .filter(|url| *url == expected);
+                assert!(matching.next().is_some());
+                assert!(matching.next().is_none());
+            }
+        }
         let metadata = crate::merge_bundles::module_metadata_pub(&restored);
         assert!(metadata["arguments"].contains("ability:http-client-policy"));
         assert!(metadata["arguments"].contains("sync:\"# Sub-Store Sync\""));
         assert!(metadata["arguments"].contains("EVENT_SCRIPT_NAME:\"# 网络信息变化\""));
         assert!(metadata["arguments"].contains("REFRESH:60"));
+        assert!(metadata["arguments"].contains("UPDATE-INTERVAL:-1"));
         assert!(metadata["arguments"].contains("TITLE:\"One, two\""));
         assert!(restored.contains("[Panel]\nFixture = script-name=Fixture Panel"));
         assert!(restored.lines().any(|line| {
@@ -1639,6 +2017,27 @@ mod tests {
         let error = publish_devtools_sources(&root, changed_upstream, Vec::new()).unwrap_err();
         assert!(error.contains("EVENT_SCRIPT_NAME"));
         assert_eq!(std::fs::read_to_string(output).unwrap(), dated);
+        let hub = fixture_dir.join(super::core_tools::HUB.0);
+        let before = std::fs::read_to_string(&hub).unwrap();
+        let changed = before.replace("edit\\/", "upstream-edit\\/");
+        assert_ne!(before, changed);
+        super::refresh_local_source(&hub, super::core_tools::HUB.1, Ok(&changed)).unwrap();
+        publish_devtools_sources(&root, panels(), Vec::new()).unwrap();
+        for (client, ext) in [("surge", "sgmodule"), ("shadowrocket", "module")] {
+            for mirror in ["", "github/"] {
+                let file = root.join(format!(
+                    "modules/{client}/amplify_nexus/{mirror}🧰 Script Hub 配套工具合集.{ext}"
+                ));
+                let content = std::fs::read_to_string(file).unwrap();
+                assert_eq!(content.matches("upstream-edit\\/").count(), 1);
+                assert!(!content.contains("($|edit\\/"));
+            }
+        }
+        let wrong_origin = changed.replace("raw.githubusercontent.com/", "other.example/");
+        assert!(
+            super::refresh_local_source(&hub, super::core_tools::HUB.1, Ok(&wrong_origin)).is_err()
+        );
+        assert_eq!(std::fs::read_to_string(&hub).unwrap(), changed);
         let _ = std::fs::remove_dir_all(root);
     }
 }

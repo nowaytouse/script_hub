@@ -2,3 +2,10 @@
 # This is not a general service classification and does not select a policy.
 DOMAIN-SUFFIX,microsoftonline.com
 DOMAIN-SUFFIX,amazonaws.com
+# Keep public China-service overrides out of the shared AI and SocialMedia classifications.
+DOMAIN-SUFFIX,snssdk.com
+DOMAIN-SUFFIX,deepseek.com
+DOMAIN-SUFFIX,minimaxi.com
+DOMAIN-SUFFIX,minimax.io
+DOMAIN-SUFFIX,myhuaweicloud.com
+DOMAIN-SUFFIX,qianwen.com

@@ -15,8 +15,11 @@ pub mod library_refresh;
 pub mod library_store;
 pub mod model;
 pub mod plan;
+pub mod profile;
 pub mod resolve;
 pub mod schedule;
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+pub(crate) mod session_schedule;
 
 use serde::Deserialize;
 use std::{
@@ -415,7 +418,7 @@ fn execute(
         Some(input::Source::Gist(_)) => "gist",
         Some(input::Source::Https { .. }) => "https",
         None if script_source.kind == "collection" => "collection",
-        None => "local",
+        None => input::script_source_kind(config.source.trim(), &config.source_file),
     };
     let prepared = if model::pipeline::has_resolution(&config.processing.pipeline) {
         let session = resolve::Session::new(cancel);

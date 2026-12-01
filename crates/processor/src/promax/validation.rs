@@ -27,13 +27,23 @@ const SECTIONS: &[&str] = &[
 ];
 
 pub fn validate_surge_module(content: &str) -> Vec<ValidationError> {
-    validate_module(content, true)
+    match super::inline::expand(content) {
+        Ok(expanded) => validate_module(expanded.as_deref().unwrap_or(content), true),
+        Err(message) => vec![error(1, "invalid-promax-inline-ruleset", message)],
+    }
 }
 
 /// Validate a Shadowrocket module while retaining shared PROMAX safety checks.
 ///
 /// Both clients support no-resolve; unsupported Surge sections remain dialect-specific.
 pub fn validate_shadowrocket_module(content: &str) -> Vec<ValidationError> {
+    if !matches!(super::inline::expand(content), Ok(None)) {
+        return vec![error(
+            1,
+            "unsupported-section",
+            "Shadowrocket needs flattened PROMAX rule sets",
+        )];
+    }
     validate_module(content, false)
 }
 
@@ -250,6 +260,10 @@ fn validate_ip_rewrite(
 /// malformed regexes and incomplete scripts can be quarantined without
 /// invalidating the whole generated product.
 pub fn validate_surge_section_line(section: &str, line: &str) -> Vec<ValidationError> {
+    // Source admission repairs losslessly representable quoting before the
+    // stricter publication checks; do not drop a valid upstream JSON rewrite.
+    let normalized = crate::rewrite_syntax::normalize_section_line(section, line);
+    let line = normalized.as_deref().unwrap_or(line);
     let mut errors = Vec::new();
     match section {
         "General" => {
@@ -1087,12 +1101,25 @@ fn validate_host(line_number: usize, line: &str, errors: &mut Vec<ValidationErro
 }
 
 fn validate_map_local(line_number: usize, line: &str, errors: &mut Vec<ValidationError>) {
+    if let Err(reason) = crate::rewrite_syntax::map_local::validate(line) {
+        errors.push(error(
+            line_number,
+            "invalid-map-local-fields",
+            reason.to_string(),
+        ));
+    }
     validate_regex_entry("Map Local", line_number, line, errors);
-    let data_type = line
-        .split_whitespace()
-        .find_map(|field| field.strip_prefix("data-type="))
+    let Ok(fields) = crate::rewrite_syntax::map_local::fields(line) else {
+        return;
+    };
+    let parameter = |name: &str| {
+        fields
+            .iter()
+            .skip(1)
+            .find_map(|field| field.strip_prefix(name))
+    };
+    let data_type = parameter("data-type=")
         .unwrap_or("file")
-        .trim_matches(['\'', '"'])
         .to_ascii_lowercase();
     if !matches!(data_type.as_str(), "file" | "text" | "tiny-gif" | "base64") {
         errors.push(error(
@@ -1101,22 +1128,15 @@ fn validate_map_local(line_number: usize, line: &str, errors: &mut Vec<Validatio
             format!("unsupported Map Local data-type: {data_type}"),
         ));
     }
-    if data_type != "tiny-gif"
-        && !line
-            .split_whitespace()
-            .any(|field| field.starts_with("data="))
-    {
+    if data_type != "tiny-gif" && parameter("data=").is_none() {
         errors.push(error(
             line_number,
             "missing-map-local-data",
             "Map Local requires data unless data-type=tiny-gif",
         ));
     }
-    if let Some(status) = line
-        .split_whitespace()
-        .find_map(|field| field.strip_prefix("status-code="))
+    if let Some(status) = parameter("status-code=")
         && !status
-            .trim_matches(['\'', '"'])
             .parse::<u16>()
             .is_ok_and(|status| (200..=999).contains(&status))
     {
@@ -1128,32 +1148,102 @@ fn validate_map_local(line_number: usize, line: &str, errors: &mut Vec<Validatio
     }
 }
 
+/// Publication grammar, without the lossless source-admission repair step.
+pub fn validate_published_rewrite(section: &str, line: &str) -> Vec<ValidationError> {
+    let mut errors = Vec::new();
+    if section == "Map Local" {
+        validate_map_local(1, line, &mut errors);
+    } else {
+        validate_regex_entry(section, 1, line, &mut errors);
+    }
+    errors
+}
+
 fn validate_regex_entry(
     section: &str,
     line_number: usize,
     line: &str,
     errors: &mut Vec<ValidationError>,
 ) {
-    let mut fields = line.split_whitespace();
-    let first = fields.next().unwrap_or("");
-    let pattern = if section == "Body Rewrite" && first.starts_with("http-") {
-        fields.next()
+    if section == "Body Rewrite" {
+        use crate::rewrite_syntax::BodyRewrite;
+        let source = match BodyRewrite::parse_source(line) {
+            Ok(source) => source,
+            Err(reason) => {
+                errors.push(error(
+                    line_number,
+                    "invalid-rewrite-fields",
+                    reason.to_string(),
+                ));
+                return;
+            }
+        };
+        if let BodyRewrite::Regex { .. } = &source {
+            if BodyRewrite::parse_strict(line).as_ref() != Ok(&source) {
+                errors.push(error(
+                    line_number,
+                    "ambiguous-rewrite-fields",
+                    "body rewrite quoting changes the client field values",
+                ));
+                return;
+            }
+            for search in source.regexes() {
+                if let Err(reason) = Regex::new(search) {
+                    errors.push(error(
+                        line_number,
+                        "invalid-body-search-regex",
+                        reason.to_string(),
+                    ));
+                }
+            }
+        }
+        if let Err(reason) = Regex::new(source.pattern()) {
+            errors.push(error(
+                line_number,
+                "invalid-section-regex",
+                reason.to_string(),
+            ));
+        }
+        return;
+    }
+    if matches!(section, "URL Rewrite" | "Header Rewrite") {
+        if let Ok(fields) = crate::rewrite_syntax::parse_source(line) {
+            let index = usize::from(
+                section == "Header Rewrite"
+                    && fields.first().is_some_and(|field| {
+                        matches!(field.as_str(), "http-request" | "http-response")
+                    }),
+            );
+            if let Some(pattern) = fields.get(index)
+                && let Err(reason) = Regex::new(pattern)
+            {
+                errors.push(error(
+                    line_number,
+                    "invalid-section-regex",
+                    reason.to_string(),
+                ));
+                return;
+            }
+        }
+        if let Err(reason) = crate::rewrite_syntax::http::validate(section, line) {
+            errors.push(error(line_number, "invalid-rewrite-fields", reason));
+        }
+    } else if let Some(pattern) = crate::rewrite_syntax::map_local::fields(line)
+        .ok()
+        .and_then(|fields| fields.first().cloned())
+    {
+        if let Err(reason) = Regex::new(&pattern) {
+            errors.push(error(
+                line_number,
+                "invalid-section-regex",
+                reason.to_string(),
+            ));
+        }
     } else {
-        Some(first)
-    };
-    let Some(pattern) = pattern.filter(|pattern| !pattern.is_empty()) else {
         errors.push(error(
             line_number,
             "invalid-section-regex",
             "missing request pattern",
-        ));
-        return;
-    };
-    if let Err(regex_error) = Regex::new(pattern) {
-        errors.push(error(
-            line_number,
-            "invalid-section-regex",
-            regex_error.to_string(),
         ));
     }
 }
@@ -1183,6 +1273,13 @@ fn validate_surge_script(line_number: usize, line: &str, errors: &mut Vec<Valida
             line_number,
             "obsolete-script-resource",
             "script resource has a maintained replacement; refusing the retired 404/TLS proxy reference",
+        ));
+    }
+    if super::script_resources::is_unreviewed_mlxx(line) {
+        errors.push(error(
+            line_number,
+            "unreviewed-mlxx-handler",
+            "Mlxx response rewriting is only reviewed for the launch and trial-box ad endpoints",
         ));
     }
     let valid = match script_type {
@@ -1816,6 +1913,24 @@ RULE-SET,https://example.test/unfiltered.list,PROXY
     }
 
     #[test]
+    fn rejects_mixed_mlxx_matcher_in_both_published_dialects() {
+        let module = r"#!name=PROMAX fixture
+[Script]
+mlxx = type=http-response,pattern=^https://api\.bevol\.com/(?:personal/page|appmain/app/home/launch)$,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/mlxx/mlxx.js
+";
+        for validation in [
+            validate_surge_module(module),
+            validate_shadowrocket_module(module),
+        ] {
+            assert!(
+                validation
+                    .iter()
+                    .any(|error| error.code == "unreviewed-mlxx-handler")
+            );
+        }
+    }
+
+    #[test]
     fn validates_real_body_rewrite_pattern_and_surge_regex_dialect() {
         let fixture = r#"#!name=PROMAX fixture
 [Body Rewrite]
@@ -2046,6 +2161,88 @@ skip-server-cert-verify = true
                 (2, "tls-verification-disabled"),
                 (3, "tls-downgrade-rewrite"),
             ]
+        );
+    }
+}
+
+#[cfg(test)]
+mod rewrite_contract_tests {
+    use super::*;
+
+    #[test]
+    fn source_admission_repairs_quotes_but_publication_requires_lossless_fields() {
+        let raw =
+            r#"http-response ^https://example\.test/cms offset_ms":\d+ offset_ms":99999999999999"#;
+        assert!(validate_surge_section_line("Body Rewrite", raw).is_empty());
+        assert!(!validate_published_rewrite("Body Rewrite", raw).is_empty());
+        let fixed = crate::rewrite_syntax::normalize_section_line("Body Rewrite", raw).unwrap();
+        let module = format!("#!name=Synthetic rewrite\n[Body Rewrite]\n{fixed}\n");
+        assert!(validate_surge_module(&module).is_empty());
+        assert!(validate_shadowrocket_module(&module).is_empty());
+    }
+
+    #[test]
+    fn publication_checks_search_regex_arity_phase_and_each_replacement_pair() {
+        for row in [
+            "http-response ^https://example.test [bad value",
+            "http-response ^https://example.test good value [bad value",
+            "http-response ^https://example.test search",
+            "http-other ^https://example.test search value",
+            "http-response [bad search value",
+        ] {
+            assert!(
+                !validate_published_rewrite("Body Rewrite", row).is_empty(),
+                "{row}"
+            );
+        }
+        assert!(
+            validate_published_rewrite(
+                "Body Rewrite",
+                "http-response ^https://example.test first one second two"
+            )
+            .is_empty()
+        );
+        assert!(
+            !validate_published_rewrite(
+                "Header Rewrite",
+                "http-response ^https://example.test header-add X"
+            )
+            .is_empty()
+        );
+        assert!(
+            !validate_published_rewrite("URL Rewrite", "^https://example.test target 999")
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn map_local_uses_its_own_grammar_instead_of_http_rewrite_arity() {
+        assert!(
+            validate_surge_section_line(
+                "Map Local",
+                r#"^https://example\.test data-type=text data="{}""#
+            )
+            .is_empty()
+        );
+    }
+
+    #[test]
+    fn map_local_parameters_are_not_read_from_inside_quoted_response_values() {
+        let valid = r#"^https://example\.test data="literal data-type=bad status-code=0" data-type=text status-code=200"#;
+        assert!(validate_published_rewrite("Map Local", valid).is_empty());
+        let missing =
+            r#"^https://example\.test data-type=text header="X-Note: placeholder data=inside""#;
+        assert!(
+            validate_published_rewrite("Map Local", missing)
+                .iter()
+                .any(|error| error.code == "missing-map-local-data")
+        );
+        let invalid =
+            r#"^https://example\.test data-type=text data="status-code=200" status-code=0"#;
+        assert!(
+            validate_published_rewrite("Map Local", invalid)
+                .iter()
+                .any(|error| error.code == "invalid-map-local-status")
         );
     }
 }

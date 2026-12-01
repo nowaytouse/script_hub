@@ -1,7 +1,118 @@
 # Changes
 
+[简体中文](CHANGELOG.zh-CN.md)
+
 ## Unreleased
 
+- Bring catalog search and saved subscriptions into their workspaces; add a native current-view summary and honor the system motion preference. Review template-specific sources before refreshing and publishing. The Surge sample enables hybrid networking and IPv6 VIF, and caps manual throughput tests.
+
+- Group desktop tools into the resource library, Rust Sub-Store and settings. Try the real preview/export path with offline sample nodes; local output needs no Gist. Move About and developer history under Settings, with separate display and file log levels.
+- Generate all four clients’ routing from the current public Surge baseline; keep JM sites and known CDNs in JP before broad proxy rules. Refresh reviewed advertising inputs from AdGuard Base and 1Hosts Lite.
+- Preserve supported Surge client fingerprints and ECH on native export, and reject conversions that would silently drop them.
+
+- Set Surge ECN, TCP Fast Open and UDP relay from the desktop processing form. Migrate old ECN toggles and current Sub-Store quick settings. Validated Surge exports preserve ECN and the IP ToS byte on supported policies, including single-port Hysteria 2. Other target formats report unrepresentable policy settings during their compatibility check.
+
+- Build a private FlClash or Mihomo profile from a local YAML template and a reviewed subscription or collection. Select a proxy group in the desktop relay or use the offline relay CLI. Preserve supported VLESS HTTPUpgrade settings, including distinct HTTP Host and TLS server names, across Surge, Mihomo and sing-box.
+
+- Convert ipgeo Community releases into separate Country and ASN databases, verified before publication, and derive the sing-box country rules from the same data.
+
+- Follow the Crush Cloud DoH endpoint for `*.node.daacc.org` in both Helpers without changing global DNS or routing. Refresh Script Hub and Sub-Store Beta module definitions for both tools bundles; preserve manual-first defaults. Rolling GitHub branch feeds prefer the publisher before the CDN.
+
+- Restore macOS desktop text by enabling GPUI's native font rasterizer when default features are disabled.
+
+- Add subscriptions in batches with an optional ordered collection. Save a relay preview's reviewed source and processing steps to the subscription library. Configure protocol and region filters, sorting, and result limits with native forms.
+
+- Open desktop panels directly. Detect local project files in the background, remove the project picker and startup switch, and keep Git tools under Tasks. Hide Windows console windows for Git, the task worker, and sing-box.
+
+- Browse and copy rule sets from the bundled public catalog. Opening a project page automatically loads an available workspace, while the Workspace page lets you switch projects manually.
+
+- Use GPUI for the Script Hub desktop application on Windows and macOS. Retire the classic renderer, its launch switch, and its renderer-only dependencies.
+
+- Clear the previous project's task, source, and template context when choosing another workspace. A failed selection leaves project actions unavailable until a valid workspace is opened. Select or clear all changed files in the repository view before reviewing a commit.
+
+- Review and edit original relay nodes individually, inspect prepared names and endpoints, test connectivity with explicit approval, and check local and Gist formats independently. Manual publishing can update an existing public Gist with one-time approval. Use an encrypted or session-only subscription library, review Hub and Sub-Store imports, exchange age-encrypted backups, duplicate items, order collection members, refresh caches, and save publication preferences.
+
+- Search pages with Ctrl+K or Command+K, see workspace and task status in the overview, and filter task logs by search terms or warnings. Review settings and temporary library edits before closing the application.
+
+- Manage custom rule sources and local task history in GPUI. Edit and reorder subscription processing steps, review imports and exports of operation plans, and schedule synchronization to an existing secret Gist after reviewing a preview. The native Help page includes privacy and licensing information, and `--demo` opens the native offline demonstration with bundled sample data.
+
+- Remove the separate FlClash Preview module publications, generator, and standalone local PROMAX export. FlClash RS installs the shared Surge modules, and the 217heidai bundle supplies a Mihomo provider for local profile routing.
+
+- Share the Surge module catalog and canonical install links with FlClash RS. The shared PROMAX uses external rulesets to keep its module small. Refresh the Cargo lockfile.
+
+- Export the protected complete 217heidai DNS source for Surge, Shadowrocket, Mihomo, FlClash Preview, sing-box and AdGuard Home. Compact redundant DNS matches within each shared AdBlock category after evaluating source exceptions and service protections.
+
+- Protect Adobe.io and the Adobe sign-in, licensing, and deployment endpoints from shared AdBlock rules. Mark compiled sing-box rulesets as binary so update CI can still reject whitespace errors in text files.
+
+- Export a single local FlClash PROMAX from the complete 217heidai DNS release with source exceptions, protected-service checks, deduplication and the existing load budget. Register the original full releases, add reviewed AdGuard tracking hosts to shared Privacy rules, and synchronize the Apple service bundle with shared MITM exclusions.
+
+- Share operational Apple host protection between AdBlock routing and MITM exclusions. Cover push, app downloads, device enrollment, system updates, certificate validation, Apple DNS and Private Relay.
+
+- Feed 217heidai's maintained supplement, reviewed AdGuard Mobile Ads hosts, and the AWAvenue Only.Ads list into the shared advertising compiler. Project unconditional blocks to exact hostname rules with per-source exceptions and shared service protections.
+
+- Expand the single FlClash Preview PROMAX module to about 31 MB at its existing GitHub Raw URL. Include the complete Advertising and HaGeZi TIF Medium domain categories and supplemental phishing domains alongside Local, Anti-AD, Privacy and firewall ports. Expand the reviewed URL Rewrite, inline Map Local and native Body Rewrite entries on exact MITM hosts. Cap publication at 36 MiB and 850,000 active entries.
+
+- Publish an installable FlClash Preview AdBlock Helper for MITM exclusions and share the expanded public IPv4/IPv6 resolver mappings with the FlClash template. Retire the duplicate standalone FlClash Firewall after verifying its supported port rules are already in PROMAX.
+
+- Add certificate-verified IPv6 AliDNS bootstrap and a synthetic AAAA range to IPv6-enabled FlClash exports. Generate dual-stack AliDNS host mappings for the bundled native templates and public resolver mappings for the Surge and Shadowrocket AdBlock Helper without changing resolver selection.
+
+- Protect reviewed IP lookup websites, APIs and assets from broad advertising and HaGeZi Multi ULTIMATE blocks. Match exact host and suffix boundaries consistently so dedicated tracking subdomains remain eligible for blocking and normal routing still selects the egress.
+
+- Use unified latency measurement, concurrent TCP connections, a memory-conservative GEO loader, and two encrypted DNS bootstrap resolvers in the bundled FlClash export. FlClash Preview applies its app-wide GEO settings and selected overrides at runtime.
+
+- Use laincat's dedicated IPtoASN database for the existing IP-ASN rules in the bundled FlClash export. Keep the AIO country MMDB and the inherited weekly GEO update setting.
+
+- Add reviewed V2Fly GeoSite service domains to the existing AI, US streaming and social media rulesets, respecting Japan's Hulu routing.
+
+- Extend the existing Google, Apple, gaming and US media rulesets with selected MetaCubeX GeoSite sources. Compile country snapshots from the same AIO MMDB into the existing sing-box ruleset family and retain the Surge country fallback order during export.
+
+- Use GeoIP All in One for the bundled Surge database and inherit its MMDB source and weekly updates in FlClash. Add manual Shadowrocket Country URL guidance; keep sing-box on supported native rule sets.
+
+- Share lossless Body, Header, URL Rewrite and Map Local field handling across native module generation, cleanup and publication. Preserve literal JSON quotes and multiple replacement pairs, reject malformed published fields, and regenerate Surge, Shadowrocket and FlClash Preview modules through the same checks.
+
+- Make module link copying available without opening a workspace using an embedded public catalog, and add FlClash Preview alongside Surge and Shadowrocket.
+
+- Generate FlClash-Surge from the encrypted Surge template with subscription slots only, supported group behavior, provider health checks and encrypted DNS. Preserve source routing without extra advertising rulesets, document smart-group approximations, and keep Windows DNS-guard export usable.
+
+- Publish FlClash Preview PROMAX as one module combining supported routing, rewrites and scripts from the source's explicitly declared public inputs, with exact duplicate removal, source/license notices and compatibility accounting. Retire the separate routing shards without adding advertising providers to the template; existing device installations require manual migration.
+- Remove an unreferenced cached script flagged by Windows Defender as an HTML redirector; keep antivirus protection and the published module inputs unchanged.
+
+- Refresh the encrypted client templates from the current grouped Surge profile, project nested rulesets into native formats, and use a dedicated Cloudflare UDP relay probe.
+- Organize local PROMAX firewall and IP pre-match rules into named Surge rulesets while retaining external shards and equivalent flat Shadowrocket rules.
+- Expand JP with reviewed Japanese service and adult-domain feeds, plus `exloli.org` and `elegra.ph`, without moving unrelated services.
+
+- Keep GitHub API cooldowns from stopping independent module and ruleset downloads, and deduplicate scripts by their complete request patterns.
+- Follow Sub-Store's official rolling script releases in the utilities bundle and keep reviewed, quiet video and utility defaults across refreshes.
+- Follow rolling Rust nightly for local builds and CI.
+- Keep working PROMAX inputs when upstream returns an empty module, and reject incomplete functional builds instead of silently dropping declared sources.
+- Prefer official app2smile handlers over duplicate CDN aliases, use actual request patterns to retain MITM hosts, and limit Mlxx to its two reviewed ad endpoints.
+- Follow fmz200’s Shadowrocket X Web Ads module in PROMAX, with a bounded local response filter for the reviewed timeline and post-detail endpoints.
+
+- Default to the current encrypted template library, retire legacy template selection and GitHub ruleset aliases, and derive FlClash and sing-box profiles from the Surge routing baseline.
+- Enable direct encrypted DNS and IPv6 in the Shadowrocket template; use Microsoft NCSI for direct checks and GrapheneOS HTTPS for proxy checks.
+- Include the published native AdBlock providers in the FlClash and sing-box templates.
+
+- Import and export supported Surge VLESS policies in Subscription Relay. Show the minimum Surge versions before export and stop rather than drop nodes when conversion cannot preserve their settings.
+- Reject directory-style export paths for FlClash on Windows, including paths with a trailing separator under a verbatim prefix.
+- Reject ambiguous Windows filenames for plaintext exports before they can resolve to another file or an alternate data stream.
+- Clarify that copying or exporting a FlClash configuration produces unencrypted YAML containing any entered subscription URLs. The bundled template library stays encrypted.
+- Refresh the SQLite, SVG rendering, regex and public-suffix dependencies while retaining the age security hold.
+
+- Split Microsoft into exact sign-in and service rulesets, include GitHub in the latter, and update public sample exports to use the two current subscriptions.
+
+- Refresh reviewed network-safe Brave, uBO Privacy, uBO Badware and Greek filter subsets without flattening browser-only rules or ambiguous exceptions.
+- Restore the native Bilibili ADBlock preference-pane endpoint and resolve its script defaults without duplicating ad handlers.
+- Restore GitHub service ownership, add exact Microsoft sign-in and Microsoft 365 coverage, and render the same split for Surge, Shadowrocket, FlClash, Mihomo and sing-box.
+- Document how to unlock, customize, and export the bundled public configuration templates.
+
+- Add opt-in Windows TUN strict DNS settings to FlClash template export, including TCP and UDP interception, HTTPS-only resolvers, and the local-file China DNS policy.
+- Add FlClash/Mihomo YAML templates with structured subscription sanitization and export.
+
+- Follow V2Fly's maintained private-device feed with exact, reviewed Host mappings and last-good recovery; keep routing and global DNS settings unchanged.
+- Scope authenticated GitHub feed reads to the official API without redirects; keep updater builds and external SRS compilation separate from those credentials.
+- Clarify backup import counts and identify deletion targets and collection dependencies before confirmation.
+- Migrate Sub-Store's explicit first-name duplicate deletion into a native, editable operation without silently changing linked-node identity.
+- Resolve the withdrawn serde-saphyr release using the latest non-yanked registry version, and refresh compatible psl, svgtypes, and winnow patches while retaining the age security hold.
 - Expand DNS Helpers with IANA's locally-served IPv4 and IPv6 reverse zones, independently validated and refreshed alongside Sukka's LAN feed without changing routing or global DNS providers.
 - Reject self-referential Host aliases during upstream merge and publication checks; keep DNS Helpers free of unreviewed public-domain overrides.
 - Temporarily pin age exactly to 0.11.5 while retaining locked dependency audits.

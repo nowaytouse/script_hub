@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
+use std::mem::DropGuard;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -128,6 +129,32 @@ pub enum Density {
     Compact,
 }
 
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub enum LogLevel {
+    Off,
+    Error,
+    Warning,
+    Info,
+    #[default]
+    All,
+}
+
+impl LogLevel {
+    pub const OPTIONS: [Self; 5] = [Self::Off, Self::Error, Self::Warning, Self::Info, Self::All];
+
+    pub fn includes(self, line: &str) -> bool {
+        let marker = line.trim_start().split_once(']').map(|(marker, _)| marker);
+        let level = match marker {
+            Some("[ERROR" | "[GUI ERROR" | "[FATAL") => Self::Error,
+            Some("[WARN" | "[WARNING") => Self::Warning,
+            Some("[DEBUG" | "[TRACE") => Self::All,
+            _ => Self::Info,
+        };
+        self >= level
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(default)]
 pub struct Preferences {
@@ -140,12 +167,13 @@ pub struct Preferences {
     pub scale_percent: u16,
     pub window: WindowSize,
     pub density: Density,
-    /// Opening protected folders is opt-in; merely launching the GUI stays local
-    /// to its own settings until a workspace is explicitly opened.
-    pub reopen_workspace: bool,
+    pub enable_transitions: bool,
     pub record_history: bool,
     pub developer_mode: bool,
     pub diagnostic_logs: bool,
+    pub gui_log_level: LogLevel,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file_log_level: Option<LogLevel>,
 }
 
 impl Default for Preferences {
@@ -160,15 +188,32 @@ impl Default for Preferences {
             scale_percent: 100,
             window: WindowSize::default(),
             density: Density::default(),
-            reopen_workspace: false,
+            enable_transitions: true,
             record_history: true,
             developer_mode: false,
             diagnostic_logs: false,
+            gui_log_level: LogLevel::All,
+            file_log_level: None,
         }
     }
 }
 
 impl Preferences {
+    pub fn effective_file_log_level(&self) -> LogLevel {
+        if !self.record_history || !self.developer_mode {
+            return LogLevel::Off;
+        }
+        self.configured_file_log_level()
+    }
+
+    pub fn configured_file_log_level(&self) -> LogLevel {
+        self.file_log_level.unwrap_or(if self.diagnostic_logs {
+            LogLevel::All
+        } else {
+            LogLevel::Off
+        })
+    }
+
     pub fn validate(&self) -> Result<(), String> {
         if self.version != 1 {
             return Err(format!(
@@ -346,7 +391,9 @@ pub fn save(path: &Path, preferences: &Preferences) -> Result<(), String> {
     }
 
     let (mut file, temp_path) = create_temp_file(parent, path.file_name().unwrap_or_default())?;
-    let mut staging = StagingFile::new(temp_path);
+    let staging = DropGuard::new(temp_path, |path| {
+        let _ = fs::remove_file(path);
+    });
     file.write_all(&bytes)
         .and_then(|()| file.flush())
         .and_then(|()| file.sync_all())
@@ -355,13 +402,13 @@ pub fn save(path: &Path, preferences: &Preferences) -> Result<(), String> {
 
     // On platforms where rename cannot replace an existing destination this
     // safely fails while retaining the old file; no delete-before-rename gap.
-    fs::rename(&staging.path, path).map_err(|error| {
+    fs::rename(&*staging, path).map_err(|error| {
         format!(
             "cannot atomically replace preferences {}: {error}",
             path.display()
         )
     })?;
-    staging.committed = true;
+    DropGuard::dismiss(staging);
     Ok(())
 }
 
@@ -400,34 +447,38 @@ fn create_temp_file(
     ))
 }
 
-struct StagingFile {
-    path: PathBuf,
-    committed: bool,
-}
-
-impl StagingFile {
-    fn new(path: PathBuf) -> Self {
-        Self {
-            path,
-            committed: false,
-        }
-    }
-}
-
-impl Drop for StagingFile {
-    fn drop(&mut self) {
-        if !self.committed {
-            let _ = fs::remove_file(&self.path);
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     static TEST_SEQUENCE: AtomicUsize = AtomicUsize::new(0);
+
+    #[test]
+    fn log_levels_round_trip_and_keep_the_legacy_opt_in() {
+        assert!(Preferences::default().enable_transitions);
+        let mut preferences: Preferences = serde_json::from_str(
+            r#"{"developer_mode":true,"diagnostic_logs":true,"enable_transitions":false}"#,
+        )
+        .unwrap();
+        assert_eq!(preferences.effective_file_log_level(), LogLevel::All);
+        assert_eq!(preferences.gui_log_level, LogLevel::All);
+        assert!(!preferences.enable_transitions);
+
+        preferences.gui_log_level = LogLevel::Off;
+        preferences.enable_transitions = true;
+        preferences.file_log_level = Some(LogLevel::Warning);
+        let mut stored: Preferences =
+            serde_json::from_str(&serde_json::to_string(&preferences).unwrap()).unwrap();
+        assert_eq!(stored.gui_log_level, LogLevel::Off);
+        assert!(stored.enable_transitions);
+        assert_eq!(stored.effective_file_log_level(), LogLevel::Warning);
+        assert!(stored.effective_file_log_level().includes("[ERROR] failed"));
+        assert!(stored.effective_file_log_level().includes("[WARN] retry"));
+        assert!(!stored.effective_file_log_level().includes("[INFO] done"));
+        stored.record_history = false;
+        assert_eq!(stored.effective_file_log_level(), LogLevel::Off);
+    }
 
     struct TestDir(PathBuf);
 

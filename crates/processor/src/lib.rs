@@ -1,15 +1,21 @@
 //! Shared ruleset processing, artifact publication and desktop update workflows.
 
+mod dns_name;
 mod filesystem;
+mod module_header;
+mod process;
 mod rulesets;
 
 pub mod app;
 #[cfg(all(feature = "gui", any(target_os = "windows", target_os = "macos")))]
-pub mod gui;
+mod desktop;
+#[cfg(all(feature = "gui", any(target_os = "windows", target_os = "macos")))]
+pub mod gpui_ui;
 pub mod pipeline;
 pub mod promax;
 #[cfg(feature = "gui")]
 pub mod relay;
+pub mod rewrite_syntax;
 pub mod runtime;
 pub mod transforms;
 #[cfg(feature = "gui")]
@@ -27,6 +33,8 @@ pub use pipeline::{
     module_catalog, srs_generator,
 };
 pub use runtime::job as gui_job;
+#[cfg(feature = "gui")]
+pub use runtime::repository::source_review;
 pub use transforms::{mitm_manager, smart_cleanup, url_rewriter};
 
 pub(crate) fn redact_url(url: &str) -> String {
