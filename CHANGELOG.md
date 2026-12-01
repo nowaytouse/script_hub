@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- Module and unlocked template copy buttons confirm in place and can be pressed again.
+
+- Open the library directly on Modules and switch between Modules, Rulesets and Templates without scrolling past another catalog.
+
 - Bring catalog search and saved subscriptions into their workspaces; add a native current-view summary and honor the system motion preference. Review template-specific sources before refreshing and publishing. The Surge sample enables hybrid networking and IPv6 VIF, and caps manual throughput tests.
 
 - Group desktop tools into the resource library, Rust Sub-Store and settings. Try the real preview/export path with offline sample nodes; local output needs no Gist. Move About and developer history under Settings, with separate display and file log levels.

@@ -223,22 +223,25 @@ impl Hub {
                     )
                     .when_some(compact_copy, |node, index| {
                         node.child(
-                            button(
-                                "copy-visible-module",
-                                self.tr(Text::CopyGithub),
-                                palette,
-                                true,
-                            )
-                            .on_click(cx.listener(
-                                move |hub, _, _, cx| {
+                            self.copy_feedback
+                                .button(
+                                    ("copy-visible-module", index),
+                                    self.preferences.language,
+                                    self.tr(Text::CopyGithub),
+                                    palette,
+                                    true,
+                                )
+                                .on_click(cx.listener(move |hub, _, _, cx| {
                                     let links = selected_module_urls(
                                         &hub.module_catalog().modules,
                                         &BTreeSet::from([index]),
                                         true,
                                     );
-                                    hub.copy(links, cx);
-                                },
-                            )),
+                                    if !links.is_empty() {
+                                        hub.copy(links, cx);
+                                        hub.copy_feedback.mark(("copy-visible-module", index), cx);
+                                    }
+                                })),
                         )
                     })
                     .when(count != 0, |node| {
@@ -255,30 +258,46 @@ impl Hub {
                             })),
                         )
                         .children([false, true].map(|github| {
-                            button(
-                                if github {
-                                    "copy-modules-github"
-                                } else {
-                                    "copy-modules-cdn"
-                                },
-                                self.tr(if github {
-                                    Text::CopySelectedGithub
-                                } else {
-                                    Text::CopySelectedCdn
-                                }),
-                                palette,
-                                false,
-                            )
-                            .on_click(cx.listener(
-                                move |hub, _, _, cx| {
+                            self.copy_feedback
+                                .button(
+                                    (
+                                        if github {
+                                            "copy-modules-github"
+                                        } else {
+                                            "copy-modules-cdn"
+                                        },
+                                        0,
+                                    ),
+                                    self.preferences.language,
+                                    self.tr(if github {
+                                        Text::CopySelectedGithub
+                                    } else {
+                                        Text::CopySelectedCdn
+                                    }),
+                                    palette,
+                                    false,
+                                )
+                                .on_click(cx.listener(move |hub, _, _, cx| {
                                     let links = selected_module_urls(
                                         &hub.module_catalog().modules,
                                         &hub.checked_modules,
                                         github,
                                     );
-                                    hub.copy(links, cx);
-                                },
-                            ))
+                                    if !links.is_empty() {
+                                        hub.copy(links, cx);
+                                        hub.copy_feedback.mark(
+                                            (
+                                                if github {
+                                                    "copy-modules-github"
+                                                } else {
+                                                    "copy-modules-cdn"
+                                                },
+                                                0,
+                                            ),
+                                            cx,
+                                        );
+                                    }
+                                }))
                         }))
                     }),
             )
@@ -424,30 +443,46 @@ impl Hub {
                 |node| {
                     node.child(div().flex().gap_2().flex_wrap().children([true, false].map(
                         |github| {
-                            button(
-                                if github {
-                                    "copy-module-github"
-                                } else {
-                                    "copy-module-cdn"
-                                },
-                                self.tr(if github {
-                                    Text::CopyGithub
-                                } else {
-                                    Text::CopyCdn
-                                }),
-                                palette,
-                                github,
-                            )
-                            .on_click(cx.listener(
-                                move |hub, _, _, cx| {
+                            self.copy_feedback
+                                .button(
+                                    (
+                                        if github {
+                                            "copy-module-github"
+                                        } else {
+                                            "copy-module-cdn"
+                                        },
+                                        index,
+                                    ),
+                                    self.preferences.language,
+                                    self.tr(if github {
+                                        Text::CopyGithub
+                                    } else {
+                                        Text::CopyCdn
+                                    }),
+                                    palette,
+                                    github,
+                                )
+                                .on_click(cx.listener(move |hub, _, _, cx| {
                                     let links = selected_module_urls(
                                         &hub.module_catalog().modules,
                                         &BTreeSet::from([index]),
                                         github,
                                     );
-                                    hub.copy(links, cx);
-                                },
-                            ))
+                                    if !links.is_empty() {
+                                        hub.copy(links, cx);
+                                        hub.copy_feedback.mark(
+                                            (
+                                                if github {
+                                                    "copy-module-github"
+                                                } else {
+                                                    "copy-module-cdn"
+                                                },
+                                                index,
+                                            ),
+                                            cx,
+                                        );
+                                    }
+                                }))
                         },
                     )))
                 },

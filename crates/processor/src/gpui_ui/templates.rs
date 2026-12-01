@@ -96,6 +96,7 @@ pub(super) struct Templates {
     plaintext: bool,
     strict_dns: bool,
     error: Option<String>,
+    copy_feedback: super::CopyFeedback,
     notice: Option<Text>,
     busy: bool,
     picking: bool,
@@ -147,6 +148,7 @@ impl Templates {
             plaintext: false,
             strict_dns: false,
             error: None,
+            copy_feedback: Default::default(),
             notice: None,
             busy: false,
             picking: false,
@@ -353,6 +355,7 @@ impl Templates {
         {
             keys.push(String::new());
         }
+        self.copy_feedback = Default::default();
         self.slots = keys
             .into_iter()
             .map(|key| (key, cx.new(|cx| TextInput::new("", true, cx))))
@@ -811,8 +814,17 @@ impl Templates {
                 cx.write_to_clipboard(ClipboardItem::new_string(output.to_string()));
                 self.notice = Some(Text::Copied);
                 self.error = None;
-                self.plaintext = false;
-                cx.notify();
+                self.copy_feedback.mark(
+                    (
+                        if subscription {
+                            "vault-copy-sub"
+                        } else {
+                            "vault-copy-config"
+                        },
+                        0,
+                    ),
+                    cx,
+                );
             }
             Err(error) => self.display_error(error, cx),
         }
@@ -1439,8 +1451,9 @@ impl Templates {
             .child(
                 actions()
                     .child(action(
-                        button(
-                            "vault-copy-config",
+                        self.copy_feedback.button(
+                            ("vault-copy-config", 0),
+                            self.language,
                             self.t(Text::VaultCopyConfiguration),
                             p,
                             false,
@@ -1457,8 +1470,9 @@ impl Templates {
                     ))
                     .when(self.slots.iter().any(|(key, _)| key.is_empty()), |node| {
                         node.child(action(
-                            button(
-                                "vault-copy-sub",
+                            self.copy_feedback.button(
+                                ("vault-copy-sub", 0),
+                                self.language,
                                 self.t(Text::VaultCopySubscription),
                                 p,
                                 false,

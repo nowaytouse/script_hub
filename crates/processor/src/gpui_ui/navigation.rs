@@ -1,4 +1,4 @@
-use super::{Hub, Page, Palette, button, heading, panel};
+use super::{Hub, Page, Palette, button, panel};
 use crate::desktop::i18n::Text;
 use gpui::{App, Context, Div, Focusable, FontWeight, Window, div, prelude::*};
 
@@ -271,58 +271,43 @@ impl Hub {
         )
     }
 
-    pub(super) fn overview_page(&self, palette: Palette, cx: &mut Context<Self>) -> Div {
-        let title = |label: &'static str| {
-            div()
-                .text_lg()
-                .font_weight(FontWeight::SEMIBOLD)
-                .child(label)
-        };
-        let language = self.preferences.language;
-        let actions = |pages: &[Page], cx: &mut Context<Self>| {
-            div()
-                .flex()
-                .flex_wrap()
-                .gap_2()
-                .children(pages.iter().copied().map(|page| {
-                    button(
-                        ("overview-open", page as usize),
-                        page.label(language),
-                        palette,
-                        false,
-                    )
-                    .on_click(cx.listener(move |hub, _, _, cx| hub.navigate(page, cx)))
+    pub(super) fn library_switcher(&self, palette: Palette, cx: &mut Context<Self>) -> Div {
+        div().flex().flex_wrap().gap_1().children(
+            [Page::Modules, Page::Rules, Page::Templates].map(|page| {
+                button(
+                    ("library-page", page as usize),
+                    page.label(self.preferences.language),
+                    palette,
+                    self.page == page,
+                )
+                .on_click(cx.listener(move |hub, _, _, cx| {
+                    if hub.page != page {
+                        hub.navigate(page, cx);
+                    }
                 }))
-        };
-        div()
-            .flex()
-            .flex_col()
-            .gap_5()
-            .child(heading(
-                self.tr(Text::Overview),
-                self.tr(Text::OverviewDescription),
-                palette,
-            ))
-            .child(
-                panel(palette)
-                    .p_5()
-                    .gap_3()
-                    .child(title(self.tr(Text::QuickStart)))
-                    .child(actions(&[Page::Templates], cx))
-                    .child(div().text_sm().text_color(palette.muted).child(format!(
-                        "{} {}   ·   {} {}",
-                        self.surge.modules.len(),
-                        self.tr(Text::ModuleCount),
-                        self.surge.rules.len(),
-                        self.tr(Text::RuleCount),
-                    ))),
-            )
+            }),
+        )
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn copy_feedback_is_scoped_and_repeatable() {
+        let now = std::time::Instant::now();
+        let mut feedback = super::super::CopyFeedback::default();
+        let key = ("config", 0);
+        assert!(!feedback.active(key, now));
+        feedback.last = Some((key, now + std::time::Duration::from_secs(1)));
+        assert!(feedback.active(key, now));
+        assert!(!feedback.active(("other", 0), now));
+        let boundary = now + std::time::Duration::from_secs(1);
+        assert!(!feedback.active(key, boundary));
+        feedback.last = Some((key, boundary + std::time::Duration::from_secs(1)));
+        assert!(feedback.active(key, boundary));
+    }
 
     #[test]
     fn every_searchable_page_has_a_workspace() {

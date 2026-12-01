@@ -185,6 +185,46 @@ pub(super) fn button(
         .child(title.into())
 }
 
+#[derive(Default)]
+struct CopyFeedback {
+    last: Option<((&'static str, usize), std::time::Instant)>,
+    reset: Option<gpui::Task<()>>,
+}
+
+impl CopyFeedback {
+    fn active(&self, key: (&'static str, usize), now: std::time::Instant) -> bool {
+        self.last
+            .is_some_and(|(target, end)| target == key && now < end)
+    }
+
+    fn mark<V: 'static>(&mut self, key: (&'static str, usize), cx: &mut Context<V>) {
+        let delay = std::time::Duration::from_millis(1500);
+        self.last = Some((key, std::time::Instant::now() + delay));
+        cx.notify();
+        self.reset = Some(cx.spawn(async move |view, cx| {
+            cx.background_executor().timer(delay).await;
+            let _ = view.update(cx, |_, cx| cx.notify());
+        }));
+    }
+
+    fn button(
+        &self,
+        key: (&'static str, usize),
+        language: Language,
+        title: &'static str,
+        palette: Palette,
+        primary: bool,
+    ) -> Stateful<Div> {
+        let copied = self.active(key, std::time::Instant::now());
+        let label: SharedString = if copied {
+            format!("✓ {}", text(language, Text::Copied)).into()
+        } else {
+            title.into()
+        };
+        button(key, label, palette, primary || copied)
+    }
+}
+
 pub(super) fn panel(palette: Palette) -> Div {
     div()
         .flex()
@@ -325,6 +365,7 @@ struct Hub {
     support: Entity<Support>,
     demo: Option<WindowHandle<demo::Demo>>,
     logo: Arc<Image>,
+    copy_feedback: CopyFeedback,
     message: Option<String>,
     confirm_quit: bool,
 }
@@ -386,7 +427,7 @@ impl Hub {
         templates.update(cx, |state, cx| state.set_language(language, cx));
         subscriptions.update(cx, |state, cx| state.set_language(language, cx));
         Self {
-            page: Page::Overview,
+            page: Page::Modules,
             titled_page: None,
             main_focus: cx.focus_handle().tab_stop(false),
             root: None,
@@ -419,6 +460,7 @@ impl Hub {
                 ImageFormat::Png,
                 include_bytes!("../../assets/logo.png").to_vec(),
             )),
+            copy_feedback: CopyFeedback::default(),
             message,
             confirm_quit: false,
         }
@@ -462,6 +504,11 @@ impl Hub {
     }
 
     fn navigate(&mut self, page: Page, cx: &mut Context<Self>) {
+        let page = if page == Page::Overview {
+            Page::Modules
+        } else {
+            page
+        };
         self.reduce_motion = system_reduce_motion();
         self.close_page_search(cx);
         self.page = page;
@@ -699,22 +746,27 @@ impl Hub {
                             .font_weight(FontWeight::SEMIBOLD)
                             .child(self.page.section_label(self.preferences.language)),
                     )
-                    .when(self.page != self.page.section(), |view| {
-                        let section = self.page.section();
-                        view.child(
-                            button(
-                                "back-to-workspace",
-                                self.local(
-                                    "Back to workspace",
-                                    "返回工作区",
-                                    "ワークスペースに戻る",
+                    .when(
+                        self.page != self.page.section() && self.page.section() != Page::Overview,
+                        |view| {
+                            let section = self.page.section();
+                            view.child(
+                                button(
+                                    "back-to-workspace",
+                                    self.local(
+                                        "Back to workspace",
+                                        "返回工作区",
+                                        "ワークスペースに戻る",
+                                    ),
+                                    palette,
+                                    false,
+                                )
+                                .on_click(
+                                    cx.listener(move |hub, _, _, cx| hub.navigate(section, cx)),
                                 ),
-                                palette,
-                                false,
                             )
-                            .on_click(cx.listener(move |hub, _, _, cx| hub.navigate(section, cx))),
-                        )
-                    })
+                        },
+                    )
                     .when(self.page == Page::Settings, |view| {
                         view.child(
                             button("open-about", self.tr(Text::About), palette, false).on_click(
@@ -808,24 +860,25 @@ impl Render for Hub {
             24.
         };
         let content = match self.page {
-            Page::Overview => {
-                let modules = self.modules_page(window, palette, cx);
-                let rules = self.rules_page(palette, cx);
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_6()
-                    .child(self.overview_page(palette, cx))
-                    .child(modules)
-                    .child(rules)
-                    .into_any_element()
+            Page::Overview | Page::Modules => {
+                self.modules_page(window, palette, cx).into_any_element()
             }
-            Page::Modules => self.modules_page(window, palette, cx).into_any_element(),
             Page::Rules => self.rules_page(palette, cx).into_any_element(),
             Page::Templates => self.templates.clone().into_any_element(),
             Page::Subscriptions | Page::Relay => self.subscriptions.clone().into_any_element(),
             Page::Settings => self.settings_page(palette, cx).into_any_element(),
             Page::About => self.support.clone().into_any_element(),
+        };
+        let content = if self.page.section() == Page::Overview {
+            div()
+                .flex()
+                .flex_col()
+                .gap_3()
+                .child(self.library_switcher(palette, cx))
+                .child(content)
+                .into_any_element()
+        } else {
+            content
         };
         let content = if should_animate(self.preferences.enable_transitions, self.reduce_motion) {
             div()
