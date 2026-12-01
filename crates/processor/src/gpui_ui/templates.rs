@@ -367,6 +367,23 @@ impl Templates {
         cx.notify();
     }
 
+    pub(super) fn accessible_summary(&self) -> String {
+        if self.selected().is_none() {
+            return self
+                .t(if self.vault.is_none() {
+                    Text::VaultLocked
+                } else {
+                    Text::VaultUnlocked
+                })
+                .into();
+        }
+        let mut lines = vec![self.t(Text::VaultClipboardWarning)];
+        if self.notice == Some(Text::Copied) {
+            lines.push(self.t(Text::Copied));
+        }
+        lines.join("\n")
+    }
+
     fn selected(&self) -> Option<&Template> {
         self.vault.as_ref()?.library().templates.get(self.selected)
     }

@@ -164,8 +164,20 @@ impl Hub {
                         );
                     }
                 }
+                if self.page == Page::Modules && self.copy_feedback.last.is_some() {
+                    lines.insert(
+                        0,
+                        self.local(
+                            "Last module link copy: successful.",
+                            "上次模块链接复制成功。",
+                            "前回のモジュールリンクのコピーに成功しました。",
+                        )
+                        .into(),
+                    );
+                }
                 lines.join("\n")
             }
+            Page::Templates => self.templates.read(cx).accessible_summary(),
             Page::Relay | Page::Subscriptions => self.subscriptions.read(cx).accessible_summary(cx),
             _ => self
                 .local(
