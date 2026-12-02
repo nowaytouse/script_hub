@@ -1,7 +1,7 @@
 # Ruleset: GlobalProxy
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 39768
+# Rules: 39769
 DOMAIN,083link.brsserver.com.br
 DOMAIN,10.speedtesttvzamora.com
 DOMAIN,1010.hkspeedtest.com
@@ -1908,6 +1908,7 @@ DOMAIN,fibraturbo.brsserver.com.br
 DOMAIN,fibretest.kcom.com
 DOMAIN,fiddle.fastly.dev
 DOMAIN,fiddle.jshell.net
+DOMAIN,file-paa.zoom.us
 DOMAIN,file.ahu.moe
 DOMAIN,file.izanm.org
 DOMAIN,file.zoom.us
@@ -2480,6 +2481,7 @@ DOMAIN,img.atlasobscura.com
 DOMAIN,img.atom.com
 DOMAIN,img.atwiki.jp
 DOMAIN,img.badgesize.io
+DOMAIN,img.cf.47news.jp
 DOMAIN,img.clerk.com
 DOMAIN,img.community.ui.com
 DOMAIN,img.decrypt.co
@@ -16589,6 +16591,7 @@ DOMAIN,static.contentpass.net
 DOMAIN,static.convertio.co
 DOMAIN,static.corespeed.io
 DOMAIN,static.cracked.ax
+DOMAIN,static.cracked.sh
 DOMAIN,static.crunchyroll.com
 DOMAIN,static.crypto.com
 DOMAIN,static.deepl.com
@@ -19882,7 +19885,6 @@ DOMAIN-SUFFIX,99ppt.com
 DOMAIN-SUFFIX,9anime.cz
 DOMAIN-SUFFIX,9anime.id
 DOMAIN-SUFFIX,9anime.ws
-DOMAIN-SUFFIX,9bis.com
 DOMAIN-SUFFIX,9bis.net
 DOMAIN-SUFFIX,9cache.com
 DOMAIN-SUFFIX,9cdn.net
@@ -20497,6 +20499,7 @@ DOMAIN-SUFFIX,alibabacloud.com.hk
 DOMAIN-SUFFIX,alibabacloud.com.my
 DOMAIN-SUFFIX,alibabacloud.com.sg
 DOMAIN-SUFFIX,alibabacloud.com.tw
+DOMAIN-SUFFIX,alibabacloudsso.com
 DOMAIN-SUFFIX,alibabaplanet.com
 DOMAIN-SUFFIX,alibabausercontent.com
 DOMAIN-SUFFIX,alienware.ae
@@ -23442,7 +23445,6 @@ DOMAIN-SUFFIX,cloudchoose.com
 DOMAIN-SUFFIX,cloudcone.com
 DOMAIN-SUFFIX,cloudcone.net
 DOMAIN-SUFFIX,cloudconvert.com
-DOMAIN-SUFFIX,cloudcraze.com
 DOMAIN-SUFFIX,cloudcredibility.com
 DOMAIN-SUFFIX,cloudec.jp
 DOMAIN-SUFFIX,cloudencent.com
@@ -24165,7 +24167,6 @@ DOMAIN-SUFFIX,dcgqt.com
 DOMAIN-SUFFIX,dckgjt.com
 DOMAIN-SUFFIX,dd-static.net
 DOMAIN-SUFFIX,ddc.com.tw
-DOMAIN-SUFFIX,ddex.io
 DOMAIN-SUFFIX,ddg.co
 DOMAIN-SUFFIX,ddg.gg
 DOMAIN-SUFFIX,ddh.gg
@@ -32318,7 +32319,6 @@ DOMAIN-SUFFIX,nxtdig.com.tw
 DOMAIN-SUFFIX,nxtv.jp
 DOMAIN-SUFFIX,nxxllt.com
 DOMAIN-SUFFIX,ny1.com
-DOMAIN-SUFFIX,nyaa.eu
 DOMAIN-SUFFIX,nyaa.land
 DOMAIN-SUFFIX,nyaa.net
 DOMAIN-SUFFIX,nyaa.si
@@ -34699,6 +34699,7 @@ DOMAIN-SUFFIX,sinct.com
 DOMAIN-SUFFIX,sineva-robot.com
 DOMAIN-SUFFIX,sing-box.app
 DOMAIN-SUFFIX,sing68.com
+DOMAIN-SUFFIX,singaporeair.com
 DOMAIN-SUFFIX,singaporepools.com.sg
 DOMAIN-SUFFIX,singlelogin.app
 DOMAIN-SUFFIX,singlelogin.me

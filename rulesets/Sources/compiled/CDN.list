@@ -1,7 +1,7 @@
 # Ruleset: CDN
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 3681
+# Rules: 3679
 DOMAIN,3dna.nationbuilder.com
 DOMAIN,4gtvimg2.4gtv.tv
 DOMAIN,a-tiles.locationiq.com
@@ -1168,6 +1168,7 @@ DOMAIN,fdn2.gsmarena.com
 DOMAIN,featureflags.netlify.com
 DOMAIN,fiddle.fastly.dev
 DOMAIN,fiddle.jshell.net
+DOMAIN,file-paa.zoom.us
 DOMAIN,file.ahu.moe
 DOMAIN,file.izanm.org
 DOMAIN,file.zoom.us
@@ -1497,6 +1498,7 @@ DOMAIN,img.atlasobscura.com
 DOMAIN,img.atom.com
 DOMAIN,img.atwiki.jp
 DOMAIN,img.badgesize.io
+DOMAIN,img.cf.47news.jp
 DOMAIN,img.clerk.com
 DOMAIN,img.community.ui.com
 DOMAIN,img.connatix.com
@@ -3638,10 +3640,6 @@ DOMAIN-WILDCARD,cdn*.pigav.com
 DOMAIN-WILDCARD,cdn*.porn87.com
 DOMAIN-WILDCARD,cdn*.pornhost.com
 DOMAIN-WILDCARD,cdn-*.microsoft.com
-DOMAIN-WILDCARD,cdn-msp?.18comic.org
-DOMAIN-WILDCARD,cdn-msp?.18comic.vip
-DOMAIN-WILDCARD,cdn-msp?.jmcomic-zzz.one
-DOMAIN-WILDCARD,cdn-msp?.jmcomic.me
 DOMAIN-WILDCARD,cdn.*.dmm.co.jp
 DOMAIN-WILDCARD,cdn.*.microsoft.com
 DOMAIN-WILDCARD,cdn.*.office.net
