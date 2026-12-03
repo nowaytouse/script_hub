@@ -101,13 +101,9 @@ mod tests {
     #[test]
     fn bundled_surge_exposes_its_effective_rulesets() {
         let docs = include_str!("../../../../../docs/TEMPLATES.md");
-        let password = docs
-            .split_once("```text\n")
-            .unwrap()
-            .1
-            .lines()
-            .next()
-            .unwrap();
+        let password = crate::vault::tests::documented_sample_password(docs);
+        let crlf = docs.lines().collect::<Vec<_>>().join("\r\n");
+        assert!(password == crate::vault::tests::documented_sample_password(&crlf));
         let vault = super::super::unlock_for_display(
             include_bytes!("../../../assets/templates.vault"),
             password,

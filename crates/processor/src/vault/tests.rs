@@ -16,7 +16,7 @@ fn fixture() -> Library {
     }
 }
 
-fn documented_sample_password(document: &str) -> &str {
+pub(super) fn documented_sample_password(document: &str) -> &str {
     let mut lines = document.lines();
     let mut password = None;
     while let Some(line) = lines.next() {
