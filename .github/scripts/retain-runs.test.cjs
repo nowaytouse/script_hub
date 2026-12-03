@@ -303,7 +303,7 @@ test('automatic workflow explains protected active excess without cancelling or 
 test('privileged workflow uses only default-branch code and cannot recursively trigger itself', () => {
   const workflow = readFileSync(require('node:path').join(__dirname, '../workflows/actions_retention.yml'), 'utf8');
   const listeners = workflow.match(/workflows: \[([^\]]+)\]/)[1].split(',').map((value) => value.trim());
-  assert.deepEqual(listeners, ['Guard Generated Tree', 'Rust GUI', 'Dependency Audit', 'Update Rulesets', 'Dependency Graph']);
+  assert.deepEqual(listeners, ['Guard Generated Tree', 'Rust GUI', 'Dependency Audit', 'Update Rulesets', 'Publish GeoSite', 'Dependency Graph']);
   assert.ok(!listeners.includes('Actions Retention'));
   assert.ok(workflow.includes('ref: ${{ github.event.repository.default_branch }}'));
   assert.ok(workflow.includes('persist-credentials: false'));

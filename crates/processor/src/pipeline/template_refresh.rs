@@ -331,15 +331,14 @@ fn refresh_with(
             .as_nanos()
     );
     let temporary = std::env::temp_dir().join(unique);
-    let mut builder = std::fs::DirBuilder::new();
     #[cfg(unix)]
-    {
+    let created = {
         use std::os::unix::fs::DirBuilderExt;
-        builder.mode(0o700);
-    }
-    builder
-        .create(&temporary)
-        .map_err(|e| format!("cannot create temporary directory: {e}"))?;
+        std::fs::DirBuilder::new().mode(0o700).create(&temporary)
+    };
+    #[cfg(not(unix))]
+    let created = std::fs::create_dir(&temporary);
+    created.map_err(|e| format!("cannot create temporary directory: {e}"))?;
     let work = temporary.join("worktree");
     let work_arg = work.to_str().ok_or("temporary path is not UTF-8")?;
     if let Err(error) = git(root, &["worktree", "add", "--detach", work_arg, &head]) {
