@@ -359,6 +359,8 @@ pub(crate) const PUBLIC_DOH_BOOTSTRAPS: &[(&str, &str)] = &[
     ("doh.opendns.com", "146.112.41.2, 2620:119:fc::2"),
 ];
 const ENCRYPTED_DNS_MITM_EXCLUSIONS: &[&str] = &[
+    // 18Bit publishes a routed DoH hostname, not fixed resolver IPs.
+    "doh.18bit.cn",
     // DNSPod's provider hostnames are resolved dynamically as recommended by its operator.
     "doh.pub",
     "dot.pub",
@@ -839,6 +841,7 @@ mod tests {
                 "dot.pub",
                 "adblock.dns.mullvad.net",
                 "dns.digitale-gesellschaft.ch",
+                "doh.18bit.cn",
                 "doh.applied-privacy.net",
                 "doh.dns.sb",
                 "doh.ffmuc.net",

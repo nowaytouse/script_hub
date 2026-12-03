@@ -20,11 +20,18 @@ const DNS_RESOLVERS: &[&str] = &[
     "fallback",
     "direct-nameserver",
 ];
-const CN_DOH: &str = "https://dns.alidns.com/dns-query#DIRECT";
-// AliDNS IPv6 certificates use the provider name, not the IPv6 address.
-pub(super) const DNS6_BOOTSTRAP: [&str; 2] = [
+pub(super) const DNS_BOOTSTRAP: [&str; 4] = [
+    "https://223.5.5.5/dns-query#DIRECT",
+    "https://223.6.6.6/dns-query#DIRECT",
+    "https://1.1.1.1/dns-query#DIRECT",
+    "https://9.9.9.9/dns-query#DIRECT&name-cert-verify=dns.quad9.net",
+];
+// Bind literal IPv6 bootstrap connections to the published TLS identity.
+pub(super) const DNS6_BOOTSTRAP: [&str; 4] = [
     "https://[2400:3200::1]/dns-query#DIRECT&name-cert-verify=dns.alidns.com",
     "https://[2400:3200:baba::1]/dns-query#DIRECT&name-cert-verify=dns.alidns.com",
+    "https://[2606:4700:4700::1111]/dns-query#DIRECT&name-cert-verify=cloudflare-dns.com",
+    "https://[2620:fe::fe]/dns-query#DIRECT&name-cert-verify=dns.quad9.net",
 ];
 
 #[derive(Clone, Copy)]
@@ -638,7 +645,7 @@ fn encrypted_resolver(value: &Value, bootstrap: bool) -> Result<(), VaultError> 
         || url.host().is_none()
         || (bootstrap && !matches!(url.host(), Some(url::Host::Ipv4(_) | url::Host::Ipv6(_))))
         || !(matches!(url.fragment(), None | Some("DIRECT"))
-            || bootstrap && DNS6_BOOTSTRAP.contains(&address))
+            || bootstrap && (DNS_BOOTSTRAP.contains(&address) || DNS6_BOOTSTRAP.contains(&address)))
     {
         return Err(VaultError::Format);
     }
@@ -666,6 +673,11 @@ fn guard_windows_dns(root: &mut Value) -> Result<(), VaultError> {
             encrypted_resolver(resolver, *key == "default-nameserver")?;
         }
     }
+    let direct_resolvers = dns
+        .get("proxy-server-nameserver")
+        .filter(|value| value.as_array().is_some_and(|items| !items.is_empty()))
+        .unwrap_or(&dns["nameserver"])
+        .clone();
     let policies = dns
         .entry("nameserver-policy")
         .or_insert_with(|| Value::Object(Map::new()))
@@ -683,9 +695,7 @@ fn guard_windows_dns(root: &mut Value) -> Result<(), VaultError> {
             encrypted_resolver(upstreams, false)?;
         }
     }
-    policies
-        .entry("geosite:cn")
-        .or_insert_with(|| CN_DOH.into());
+    policies.entry("geosite:cn").or_insert(direct_resolvers);
     dns.insert("enable".into(), true.into());
 
     let tun = root

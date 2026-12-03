@@ -94,8 +94,49 @@ fn bundled_throughput_section_passes_native_parser() {
 }
 
 #[test]
+#[ignore = "requires sing-box 1.14+ and Mihomo on PATH"]
+fn bundled_dns_passes_native_cores() {
+    let vault = template::unlock_for_display(
+        include_bytes!("../../assets/templates.vault"),
+        documented_sample_password(include_str!("../../../../docs/TEMPLATES.md")),
+    )
+    .unwrap();
+    for entry in &vault.library().templates {
+        let (bin, args, config) = match entry.client {
+            Client::SingBox => ("sing-box", ["check", "-c"], entry.content.clone()),
+            Client::FlClash => {
+                let yaml: serde_json::Value = serde_saphyr::from_str(&entry.content).unwrap();
+                // Limit this core check to DNS so it cannot fetch rules or subscriptions.
+                let config = serde_json::json!({"dns":yaml["dns"], "hosts":yaml["hosts"], "ipv6":yaml["ipv6"], "rules":["MATCH,DIRECT"]});
+                ("mihomo", ["-t", "-f"], config.to_string())
+            }
+            _ => continue,
+        };
+        let file = std::env::temp_dir().join(format!(
+            "hub-dns-{bin}-{}-{}.json",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        write_private(&file, config.as_bytes(), false).unwrap();
+        let status = std::process::Command::new(bin)
+            .args(args)
+            .arg(&file)
+            .status();
+        fs::remove_file(file).unwrap();
+        assert!(
+            status.unwrap().success(),
+            "{bin} rejected the bundled DNS settings"
+        );
+    }
+}
+
+#[test]
 fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
     const GEOIP_URL: &str = crate::pipeline::geo_rulesets::MMDB_URL;
+    const DOH: &str = "https://dns.alidns.com/dns-query, https://cloudflare-dns.com/dns-query, https://doh.18bit.cn/dns-query, https://dns.quad9.net/dns-query";
     const DIRECT_PROBE: &str = "http://www.msftconnecttest.com/connecttest.txt";
     const PROXY_PROBE: &str = "https://connectivitycheck.grapheneos.network/generate_204";
     let group_probe =
@@ -226,6 +267,11 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             assert!(!subscriptions.is_empty());
             assert!(template::is_flclash_config(&rendered));
             let config: serde_json::Value = serde_saphyr::from_str(&rendered).unwrap();
+            assert_eq!(
+                config["dns"]["nameserver"],
+                serde_json::json!(DOH.split(", ").collect::<Vec<_>>())
+            );
+            assert_eq!(config["dns"]["ipv6"], true);
             assert_eq!(config["unified-delay"], true);
             assert_eq!(config["tcp-concurrent"], true);
             assert_eq!(config["geodata-loader"], "memconservative");
@@ -234,8 +280,12 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 serde_json::json!([
                     "https://223.5.5.5/dns-query#DIRECT",
                     "https://223.6.6.6/dns-query#DIRECT",
+                    "https://1.1.1.1/dns-query#DIRECT",
+                    "https://9.9.9.9/dns-query#DIRECT&name-cert-verify=dns.quad9.net",
                     "https://[2400:3200::1]/dns-query#DIRECT&name-cert-verify=dns.alidns.com",
-                    "https://[2400:3200:baba::1]/dns-query#DIRECT&name-cert-verify=dns.alidns.com"
+                    "https://[2400:3200:baba::1]/dns-query#DIRECT&name-cert-verify=dns.alidns.com",
+                    "https://[2606:4700:4700::1111]/dns-query#DIRECT&name-cert-verify=cloudflare-dns.com",
+                    "https://[2620:fe::fe]/dns-query#DIRECT&name-cert-verify=dns.quad9.net"
                 ])
             );
             assert_eq!(config["dns"]["fake-ip-range6"], "fdfe:dcba:9876::1/64");
@@ -321,6 +371,13 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 );
             }
             if template.client == Client::Surge {
+                assert_eq!(settings.get("encrypted-dns-server"), Some(&DOH));
+                let ips: Vec<std::net::IpAddr> = settings["dns-server"]
+                    .split(", ")
+                    .map(|s| s.parse().unwrap())
+                    .collect();
+                assert_eq!(ips.iter().filter(|ip| ip.is_ipv4()).count(), 3);
+                assert_eq!(ips.iter().filter(|ip| ip.is_ipv6()).count(), 3);
                 assert_eq!(settings.get("all-hybrid"), Some(&"true"));
                 assert_eq!(settings.get("ipv6"), Some(&"true"));
                 assert_eq!(settings.get("ipv6-vif"), Some(&"always"));
@@ -381,10 +438,9 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                     ("ipv6", "true"),
                     ("dns-direct-system", "false"),
                     ("dns-direct-fallback-proxy", "false"),
-                    (
-                        "direct-dns-server",
-                        "https://dns.alidns.com/dns-query, https://doh.pub/dns-query",
-                    ),
+                    ("direct-dns-server", DOH),
+                    ("dns-server", DOH),
+                    ("fallback-dns-server", DOH),
                 ] {
                     assert!(
                         settings.get(key) == Some(&value),
@@ -395,6 +451,27 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
         }
         if template.client == Client::SingBox {
             let config: serde_json::Value = serde_json::from_str(&rendered).unwrap();
+            let servers = config["dns"]["servers"].as_array().unwrap();
+            let endpoints = servers
+                .iter()
+                .filter(|server| server["type"] == "https")
+                .map(|s| {
+                    format!(
+                        "https://{}{}",
+                        s["server"].as_str().unwrap(),
+                        s["path"].as_str().unwrap()
+                    )
+                })
+                .collect::<Vec<_>>();
+            assert_eq!(endpoints.join(", "), DOH);
+            assert_eq!(
+                servers
+                    .iter()
+                    .find(|s| s["server"] == "doh.18bit.cn")
+                    .unwrap()["domain_resolver"],
+                "doh-2"
+            );
+            assert_eq!(config["dns"]["final"], "doh-4");
             let rules = config["route"]["rules"].as_array().unwrap();
             let jp = rules
                 .iter()

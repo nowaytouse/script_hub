@@ -1,6 +1,6 @@
 //! Client projections of the unlocked bundled Surge profile, not a general profile converter.
 
-use super::flclash::DNS6_BOOTSTRAP;
+use super::flclash::{DNS_BOOTSTRAP, DNS6_BOOTSTRAP};
 use super::{Client, Template, VaultError, inline_comment, links, slot_ranges};
 use crate::pipeline::firewall_sync::PUBLIC_DOH_BOOTSTRAPS;
 use crate::pipeline::geo_rulesets::{ASN_URL, MMDB_URL};
@@ -9,10 +9,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 const RAW: &str = "https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/";
 const CDN: &str = "https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/";
-const DNS_BOOTSTRAP: [&str; 2] = [
-    "https://223.5.5.5/dns-query#DIRECT",
-    "https://223.6.6.6/dns-query#DIRECT",
-];
 const LOCAL_PROXY: &str = "script-hub-proxy";
 const DOWNLOAD_CLIENT: &str = "ruleset-download";
 // Snapshot from the Surge manual. Unlike SYSTEM, all LAN entries are portable.
@@ -216,15 +212,66 @@ fn include_members<'a>(
     Ok(())
 }
 
-fn derived_dns(general: &BTreeMap<&str, &str>) -> Result<Value, VaultError> {
-    const DEFAULT: &str = "https://dns.alidns.com/dns-query";
-    let nameservers = if let Some(source) = general.get("encrypted-dns-server") {
-        fields(source)
-            .map(|value| endpoint(value.trim_matches('"'), true).map(str::to_owned))
-            .collect::<Result<Vec<_>, _>>()?
-    } else {
-        vec![DEFAULT.to_owned()]
-    };
+fn doh_endpoints<'a>(general: &BTreeMap<&str, &'a str>) -> Result<Vec<&'a str>, VaultError> {
+    fields(
+        general
+            .get("encrypted-dns-server")
+            .copied()
+            .unwrap_or("https://dns.alidns.com/dns-query"),
+    )
+    .map(|value| endpoint(value.trim_matches('"'), true))
+    .collect()
+}
+
+fn sing_dns(endpoints: &[&str], hosts: &Map<String, Value>) -> Result<Value, VaultError> {
+    let mut servers = vec![json!({"type":"hosts", "tag":"dns-hosts", "predefined":hosts})];
+    let mut rules = Vec::new();
+    let mut tags = Vec::new();
+    // Resolve dynamic DoH names over a published, certificate-validating IP endpoint.
+    // The static providers use the dual-stack host table without a network lookup.
+    let cloudflare = endpoints
+        .iter()
+        .position(|&endpoint| endpoint == "https://cloudflare-dns.com/dns-query")
+        .map(|index| format!("doh-{}", index + 1));
+    for (index, &endpoint) in endpoints.iter().enumerate() {
+        let url = url::Url::parse(endpoint).map_err(|_| VaultError::Format)?;
+        let host = url.host().ok_or(VaultError::Format)?;
+        let tag = format!("doh-{}", index + 1);
+        let mut server = json!({"type":"https", "tag":tag, "server":match host {
+            url::Host::Ipv6(ip) => ip.to_string(),
+            _ => host.to_string(),
+        }, "path":url.path()});
+        if let Some(port) = url.port() {
+            server["server_port"] = port.into();
+        }
+        if let url::Host::Domain(name) = host {
+            server["domain_resolver"] = if hosts.contains_key(name) {
+                "dns-hosts"
+            } else if let Some(tag) = &cloudflare {
+                tag.as_str()
+            } else {
+                if !servers.iter().any(|s| s["tag"] == "dns-bootstrap") {
+                    servers.push(json!({"type":"https","tag":"dns-bootstrap",
+                        "server":"cloudflare-dns.com","domain_resolver":"dns-hosts"}));
+                }
+                "dns-bootstrap"
+            }
+            .into();
+        }
+        servers.push(server);
+        tags.push(tag);
+    }
+    let (last, preceding) = tags.split_last().ok_or(VaultError::Format)?;
+    for tag in preceding {
+        rules.push(json!({"action":"evaluate","server":tag,"timeout":"3s"}));
+        for rcode in ["NOERROR", "NXDOMAIN"] {
+            rules.push(json!({"match_response":true,"response_rcode":rcode,"action":"respond"}));
+        }
+    }
+    Ok(json!({"servers":servers,"rules":rules,"final":last}))
+}
+
+fn derived_dns(general: &BTreeMap<&str, &str>, nameservers: &[&str]) -> Result<Value, VaultError> {
     if nameservers.is_empty() {
         return Err(VaultError::Format);
     }
@@ -246,10 +293,11 @@ fn derived_dns(general: &BTreeMap<&str, &str>) -> Result<Value, VaultError> {
     // outbound rules. Pin normal resolvers too, so an empty proxy group cannot
     // prevent the subscriptions needed to populate that group from resolving.
     let nameservers = nameservers
-        .into_iter()
+        .iter()
+        .copied()
         .map(|value| {
             if follow_rules {
-                value
+                value.to_owned()
             } else {
                 format!("{value}#DIRECT")
             }
@@ -747,7 +795,7 @@ pub(super) fn project(
 
     let mut yaml_rules = Vec::new();
     let mut yaml_providers = Map::new();
-    let mut sing_rules = Vec::new();
+    let mut sing_rules = vec![json!({"inbound":"local","port":53,"action":"hijack-dns"})];
     let mut sing_providers = BTreeMap::new();
     let uses_bundled_country = general
         .get("geoip-maxmind-url")
@@ -926,7 +974,8 @@ pub(super) fn project(
     if final_policy == "REJECT" {
         sing_rules.push(json!({"action":"reject"}));
     }
-    let dns = derived_dns(&general)?;
+    let endpoints = doh_endpoints(&general)?;
+    let dns = derived_dns(&general, &endpoints)?;
     let ipv6 = dns["ipv6"].as_bool().ok_or(VaultError::Format)?;
     let hosts = PUBLIC_DOH_BOOTSTRAPS
         .iter()
@@ -938,6 +987,7 @@ pub(super) fn project(
             (host.to_owned(), json!(addresses))
         })
         .collect::<Map<_, _>>();
+    let sing_dns = sing_dns(&endpoints, &hosts)?;
     let mut yaml = json!({
         "mode":"rule", "allow-lan":false, "ipv6":ipv6, "dns":dns, "hosts":hosts,
         "unified-delay":true, "tcp-concurrent":true, "geodata-loader":"memconservative",
@@ -946,6 +996,7 @@ pub(super) fn project(
     });
     inherit_geoip(&general, &mut yaml)?;
     let sing = json!({
+        "dns":sing_dns,
         "inbounds":[{"type":"mixed", "tag":"local", "listen":"127.0.0.1", "listen_port":7890}],
         "outbounds":outbounds,
         "http_clients":[{"tag":DOWNLOAD_CLIENT, "detour":"direct"}],
@@ -954,6 +1005,7 @@ pub(super) fn project(
             "rule_set":sing_providers.into_values().collect::<Vec<_>>(),
             "final":if final_policy == "REJECT" { LOCAL_PROXY } else { sing_policy(final_policy) },
             "default_http_client":DOWNLOAD_CLIENT,
+            "default_domain_resolver":"doh-1",
         }
     });
     let mut yaml_content = String::from(
@@ -1050,7 +1102,12 @@ mod tests {
         );
         let sing: Value = serde_json::from_str(&output[1].content).unwrap();
         let rules = sing["route"]["rules"].as_array().unwrap();
-        let (adblock, fallback) = rules.split_last().unwrap();
+        let (dns, routes) = rules.split_first().unwrap();
+        assert_eq!(
+            dns,
+            &json!({"inbound":"local","port":53,"action":"hijack-dns"})
+        );
+        let (adblock, fallback) = routes.split_last().unwrap();
         assert_eq!(adblock["action"], "reject");
         assert_eq!(fallback.len(), 5);
         assert_eq!(fallback[0]["domain"], json!(["service.example.test"]));
@@ -1296,6 +1353,8 @@ mod tests {
         );
         let value: Value = serde_json::from_str(&output[1].content).unwrap();
         let sing_rules = value["route"]["rules"].as_array().unwrap();
+        assert_eq!(sing_rules[0]["action"], "hijack-dns");
+        let sing_rules = &sing_rules[1..];
         assert_eq!(sing_rules[0]["outbound"], "direct");
         assert_eq!(sing_rules[1]["domain_suffix"], json!(["local"]));
         assert_eq!(sing_rules[pinned]["domain"], json!(["pinned.example"]));
@@ -1519,7 +1578,11 @@ mod tests {
                 json!([DNS_BOOTSTRAP, DNS6_BOOTSTRAP].concat())
             );
         }
-        let ipv4_only = derived_dns(&BTreeMap::from([("ipv6", "false")])).unwrap();
+        let ipv4_only = derived_dns(
+            &BTreeMap::from([("ipv6", "false")]),
+            &["https://test.example/"],
+        )
+        .unwrap();
         assert_eq!(ipv4_only["default-nameserver"], json!(DNS_BOOTSTRAP));
         assert!(ipv4_only.get("fake-ip-range6").is_none());
     }

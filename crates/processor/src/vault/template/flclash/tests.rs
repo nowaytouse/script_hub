@@ -72,7 +72,7 @@ fn windows_dns_opt_in_preserves_source_and_round_trips_the_local_profile() {
     );
     assert_eq!(
         effective.0["dns"]["nameserver-policy"]["geosite:cn"],
-        CN_DOH
+        normal.0["dns"]["nameserver"]
     );
     assert_eq!(
         effective.0["dns"]["nameserver-policy"]["example.test"],
