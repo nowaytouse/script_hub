@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Serve the full, Mihomo-tested GeoSite database from the project's own rolling release for FlClash.
+
 - Module and unlocked template copy buttons confirm in place and can be pressed again.
 
 - Open the library directly on Modules and switch between Modules, Rulesets and Templates without scrolling past another catalog.

@@ -217,6 +217,10 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             assert_eq!(config["geodata-mode"], false);
             assert_eq!(config["geox-url"]["mmdb"], GEOIP_URL);
             assert_eq!(
+                config["geox-url"]["geosite"],
+                "https://github.com/nowaytouse/script_hub/releases/download/geosite/geosite.dat"
+            );
+            assert_eq!(
                 config["geox-url"]["asn"],
                 crate::pipeline::geo_rulesets::ASN_URL
             );

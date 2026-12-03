@@ -302,6 +302,8 @@ fn inherit_geoip(general: &BTreeMap<&str, &str>, yaml: &mut Value) -> Result<(),
         // The bundled rulesets already use IP-ASN. Mihomo expects a dedicated
         // ASN database alongside the inherited Country MMDB.
         yaml["geox-url"]["asn"] = ASN_URL.into();
+        yaml["geox-url"]["geosite"] =
+            "https://github.com/nowaytouse/script_hub/releases/download/geosite/geosite.dat".into();
     }
     yaml["geo-auto-update"] = (!disabled).into();
     yaml["geo-update-interval"] = 168.into();
