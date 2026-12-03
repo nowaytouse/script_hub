@@ -2,7 +2,7 @@ name: Actions Retention
 
 on:
   workflow_run:
-    workflows: [Guard Generated Tree, Rust GUI, Dependency Audit, Update Rulesets, Dependency Graph]
+    workflows: [Guard Generated Tree, Rust GUI, Dependency Audit, Update Rulesets, Publish GeoSite, Dependency Graph]
     types: [completed]
   workflow_dispatch:
     inputs:

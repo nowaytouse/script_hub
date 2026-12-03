@@ -1,0 +1,13 @@
+# Offline Mihomo parser fixture, never used as a routing template.
+geodata-mode: false
+geodata-loader: memconservative
+geox-url:
+  geosite: https://127.0.0.1:1/no-download
+rules:
+  - GEOSITE,cn,DIRECT
+  - GEOSITE,apple,DIRECT
+  - GEOSITE,google,DIRECT
+  - GEOSITE,geolocation-!cn,DIRECT
+  - GEOSITE,category-ads-all,DIRECT
+  - GEOSITE,ru-blocked,DIRECT
+  - MATCH,DIRECT

@@ -1,0 +1,99 @@
+name: Publish GeoSite
+on:
+  schedule:
+    - cron: '37 3 * * *'
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: publish-geosite
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      REPO: ${{ github.repository }}
+      UPSTREAM: runetfreedom/russia-v2ray-rules-dat
+      GH_PROMPT_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: rulesets/GeoData
+      - name: Compare upstream release with the published asset
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$UPSTREAM/releases/latest" > "$RUNNER_TEMP/source.json"
+          tag=$(jq -er '.tag_name | select(test("^[0-9]{12}$"))' "$RUNNER_TEMP/source.json")
+          read -r size digest < <(jq -er '.assets[] | select(.name=="geosite.dat") | [.size,.digest] | @tsv' "$RUNNER_TEMP/source.json")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ && "$size" =~ ^[0-9]+$ ]]
+          (( size > 0 && size <= 268435456 ))
+          gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | select(.tag_name=="geosite") | .assets[] | select(.name=="geosite.dat") | [.digest,.label] | @tsv' > "$RUNNER_TEMP/current"
+          {
+            echo "tag=$tag"
+            echo "digest=${digest#sha256:}"
+            echo "size=$size"
+          } >> "$GITHUB_OUTPUT"
+          if ! awk -F '\t' -v d="$digest" '$1==d || index($2, "source-"d" output-"$1" ")==1 {found=1} END {exit !found}' "$RUNNER_TEMP/current"; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Verify full database with Mihomo before publishing
+        if: steps.source.outputs.changed == 'true'
+        working-directory: ${{ runner.temp }}
+        env:
+          TAG: ${{ steps.source.outputs.tag }}
+          SHA: ${{ steps.source.outputs.digest }}
+          SIZE: ${{ steps.source.outputs.size }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 2 --max-time 180 --max-filesize "$SIZE" -o source.dat "https://github.com/$UPSTREAM/releases/download/$TAG/geosite.dat"
+          test "$(stat -c %s source.dat)" = "$SIZE"
+          echo "$SHA  source.dat" | sha256sum -c -
+          # Preserve native protobuf bytes. Unwrap gzip transport only, with a size ceiling.
+          if [[ "$(od -An -tx1 -N2 source.dat | tr -d ' ')" == 1f8b ]]; then
+            (ulimit -f 262144; gzip -dc source.dat > GeoSite.dat)
+          else
+            mv source.dat GeoSite.dat
+          fi
+          curl -fsSL --retry 2 --max-time 90 -o mihomo.gz https://github.com/MetaCubeX/mihomo/releases/download/v1.19.34/mihomo-linux-amd64-compatible-v1.19.34.gz
+          echo '2763f5b414527f7baf6dc57e3f82f3ab561eedf34bfd7c2f2cde1f7e592efe06  mihomo.gz' | sha256sum -c -
+          gzip -dc mihomo.gz > mihomo && chmod 700 mihomo
+          # A failed local parse must not be rescued by Mihomo's default downloader.
+          ./mihomo -t -d "$PWD" -f "$GITHUB_WORKSPACE/rulesets/GeoData/geosite-check.yaml" > check.log 2>&1 || { cat check.log; exit 1; }
+          ! grep -qi 'start download' check.log || exit 1
+          test "$(grep -Ec 'Finished initial GeoSite rule .* records: [1-9][0-9]*' check.log)" = 6
+          mv GeoSite.dat candidate.dat
+      - name: Promote verified asset on the project release
+        if: steps.source.outputs.changed == 'true'
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.source.outputs.digest }}
+        run: |
+          set -euo pipefail
+          api="repos/$REPO/releases"
+          if ! gh release view geosite -R "$REPO" >/dev/null; then
+            gh release create geosite -R "$REPO" --target "$GITHUB_SHA" --latest=false --title 'GeoSite database' --notes-file "$GITHUB_WORKSPACE/rulesets/GeoData/GEOSITE.md"
+          fi
+          # Upload and verify a spare asset before touching the stable URL.
+          verified=$(sha256sum candidate.dat | cut -d' ' -f1)
+          gh release upload geosite "candidate.dat#source-sha256:$SHA output-sha256:$verified upstream-${{ steps.source.outputs.tag }}" -R "$REPO" --clobber
+          release=$(gh api "$api/tags/geosite")
+          candidate=$(jq -er '.assets[] | select(.name=="candidate.dat") | .id' <<< "$release")
+          jq -e --arg sha "sha256:$verified" '.assets[] | select(.name=="candidate.dat" and .digest==$sha)' <<< "$release" >/dev/null
+          old=$(jq -r '.assets[] | select(.name=="geosite.dat") | .id' <<< "$release")
+          rename() { gh api -X PATCH "$api/assets/$1" -f "name=$2" --silent; }
+          if [[ -n "$old" ]]; then rename "$old" "previous-$old.dat"; fi
+          if ! rename "$candidate" geosite.dat; then
+            if [[ -n "$old" ]]; then rename "$old" geosite.dat; fi
+            exit 1
+          fi
+          if [[ -n "$old" ]]; then gh api -X DELETE "$api/assets/$old" --silent; fi
