@@ -22,6 +22,8 @@ FlClash 条目为 `FlClash-Surge.yaml`，解锁后从当前内置 Surge 源模�
 
 Surge 使用 `example.com@1.1.1.1` 测试 UDP 中继，独立于常用 DNS 和 HTTPS 测速设置。区域分组在 Surge 内联，在其他客户端展开。小火箭会展开 Surge 文档列出的 LAN 条目（含 `.local` 和特殊用途网段），并沿用外层的 `no-resolve`。Surge 专有的 SYSTEM、MTProto 匹配、扩展匹配和 FINAL 的 DNS 失败选项不会转换成小火箭规则。
 
+日本、美国和港澳台策略组按节点标签匹配旗帜、简繁地名、英文、地区码及常见机场码。短代码支持编号（例如 HK01、TPE-2），避免把 AUS 当作美国节点。Surge 的 [Host] 区建议使用 AdBlock Helper 提供 AliDNS 的双栈地址映射；要切换全局解析器时可单独启用 AliDNS DoH (Opt-In)。
+
 重新导出配置即可使用新的[国家与 ASN 数据库](../rulesets/GeoData/README.md)。Surge 自动更新国家库，ASN 库随 App 更新；FlClash（Mihomo）每周检查两份 MMDB 和[项目自维护的 GeoSite 域名库](../rulesets/GeoData/GEOSITE.md)。小火箭需将模板注释中的两个地址分别填入 **设置 → GeoLite2 数据库 → 国家 / ASN** 并更新。sing-box 在原兜底位置使用同源国家 SRS。
 
 Surge 模板在 iOS 上开启混合网络，可能使用蜂窝流量；虚拟接口始终启用 IPv6。若应用在纯 IPv4 网络上无法连接，可把 `ipv6-vif` 改回 `auto`。Mac 的手动吞吐测速使用 Cloudflare：每个方向两条连接、限时 8 秒、上传上限 25 MB。这不是自动延迟探测。

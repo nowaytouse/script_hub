@@ -28,6 +28,8 @@ Surge enables hybrid networking on iOS (cellular data may be used) and always en
 
 FlClash inherits the Surge source's declared routing rules. Install advertising modules separately from the shared Surge catalog on FlClash RS. See the [module guide](FLCLASH_RS.md). The template does not activate MITM or grant script permissions. sing-box retains its existing native AdBlock providers and does not execute these modules. Script Hub checks its own ruleset references against the bundled catalog, not third-party availability.
 
+Japan, US and Hong Kong/Macao/Taiwan groups match flags, Chinese and English place names, region codes and common airport codes. Numbered labels such as HK01 and TPE-2 are supported. Bounded codes keep AUS out of the US group. In Surge, enable AdBlock Helper for AliDNS host addresses. Enable AliDNS DoH (Opt-In) separately to select it as the global resolver.
+
 1. Select a template for your client and enable **Show full template** to read its original text.
 2. Use **Edit template → Apply changes** to adjust policy groups or rule order, or edit a copy in your own text editor. To keep edits in the app, choose **Save encrypted library** with a project available. This writes a local copy, not the public sample. Save before switching apps: automatic locking discards unsaved changes.
 3. Fill any subscription fields needed by the client, acknowledge the plaintext warning, then choose **Copy configuration** or **Export configuration** to a path outside the repository. Import the result as a new profile and keep your existing profile until the new one works.

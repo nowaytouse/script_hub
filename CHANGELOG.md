@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Regional policy filters recognize common scripts, cities and bounded codes for Japan, the US and Hong Kong/Macao/Taiwan. The Surge sample recommends AdBlock Helper for AliDNS host mapping. Helper adds dual-stack bootstrap addresses for Cloudflare Families and two Quad9 variants.
+
 - Serve the full, Mihomo-tested GeoSite database from the project's own rolling release for FlClash.
 
 - Module and unlocked template copy buttons confirm in place and can be pressed again.

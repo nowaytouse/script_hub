@@ -46,8 +46,6 @@ pub(crate) fn unlock_for_display(
                 template
                     .content
                     .replace_range(start..end, &format!("{shadowrocket_rules}\n"));
-            }
-            if matches!(template.client, Client::Surge | Client::Shadowrocket) {
                 add_native_dns_bootstrap(&mut template.content)?;
             }
         }

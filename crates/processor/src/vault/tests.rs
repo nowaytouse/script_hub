@@ -165,6 +165,42 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                     "Private {private_setting} leaked into bundled template"
                 );
             }
+            for (group, examples) in [
+                ("日本", &["JP01", "東京", "🇯🇵", "[KIX]", "Osaka"][..]),
+                ("美国", &["US02", "美國", "🇺🇸", "Los-Angeles", "JFK"]),
+                (
+                    "港澳台",
+                    &[
+                        "HK01",
+                        "Hong Kong",
+                        "九龍",
+                        "🇲🇴",
+                        "Macao",
+                        "MO-2",
+                        "臺灣",
+                        "TPE",
+                    ],
+                ),
+            ] {
+                let pattern = rendered
+                    .lines()
+                    .find(|line| {
+                        line.split_once('=')
+                            .is_some_and(|(name, _)| name.trim() == group)
+                    })
+                    .and_then(|line| line.split_once("policy-regex-filter="))
+                    .map(|(_, tail)| tail.split(',').next().unwrap().trim())
+                    .expect("missing region filter");
+                let regex = regex::Regex::new(pattern).unwrap();
+                for label in examples {
+                    assert!(regex.is_match(label), "{group} missed {label}");
+                }
+                for label in ["AUS-01", "RUS-02", "Network", "JPG", "2Hop", "macOS"] {
+                    assert!(!regex.is_match(label), "{group} matched {label}");
+                }
+            }
+            assert!(!rendered.lines().any(|line| line.starts_with("台湾 =")
+                || line.split(',').any(|field| field.trim() == "台湾")));
             let direct = rendered.find("/Microsoft_direct.list");
             let proxy = rendered.find("/Microsoft_proxy.list");
             assert!(
@@ -268,7 +304,13 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                     }
                 }
             }
-            assert_eq!(bootstrap_count, 1);
+            assert_eq!(
+                bootstrap_count,
+                usize::from(template.client == Client::Shadowrocket)
+            );
+            if template.client == Client::Surge {
+                assert!(rendered.contains("AdBlock Helper"));
+            }
             for (key, expected) in [
                 ("internet-test-url", DIRECT_PROBE),
                 ("proxy-test-url", PROXY_PROBE),
