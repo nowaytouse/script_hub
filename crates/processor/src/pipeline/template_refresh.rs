@@ -619,7 +619,9 @@ mod tests {
             .is_err()
         );
         assert_eq!(
-            std::fs::read_to_string(behind.join("rulesets/example")).unwrap(),
+            std::fs::read_to_string(behind.join("rulesets/example"))
+                .unwrap()
+                .replace("\r\n", "\n"),
             "remote\n"
         );
         clean(&behind).unwrap();
