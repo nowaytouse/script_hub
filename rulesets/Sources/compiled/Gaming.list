@@ -1,7 +1,7 @@
 # Ruleset: Gaming
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 1110
+# Rules: 1122
 
 DOMAIN-SUFFIX,xbox
 DOMAIN-SUFFIX,playstation
@@ -32,14 +32,17 @@ DOMAIN-SUFFIX,kiwi.jp
 DOMAIN-SUFFIX,pvp.net
 DOMAIN-SUFFIX,rblx.co
 DOMAIN-SUFFIX,rbx.com
+DOMAIN-SUFFIX,ruyi.cn
 DOMAIN-SUFFIX,sdo.com
 DOMAIN-SUFFIX,sih.app
 DOMAIN-SUFFIX,supr.cl
 DOMAIN-SUFFIX,twyx.cn
 DOMAIN-SUFFIX,ubi.com
+DOMAIN-SUFFIX,wan.com
 DOMAIN-SUFFIX,wmsj.cn
 DOMAIN-SUFFIX,xbox.co
 DOMAIN-SUFFIX,xbox.eu
+DOMAIN-SUFFIX,123u.com
 DOMAIN-SUFFIX,2kct.onl
 DOMAIN-SUFFIX,3839.com
 DOMAIN-SUFFIX,4399.com
@@ -55,7 +58,9 @@ DOMAIN-SUFFIX,dayz.com
 DOMAIN-SUFFIX,doom.com
 DOMAIN-SUFFIX,hero.com
 DOMAIN-SUFFIX,king.com
+DOMAIN-SUFFIX,ku25.com
 DOMAIN-SUFFIX,ledu.com
+DOMAIN-SUFFIX,lezi.com
 DOMAIN-SUFFIX,nexon.io
 DOMAIN-SUFFIX,phira.cn
 DOMAIN-SUFFIX,pogo.com
@@ -75,6 +80,7 @@ DOMAIN-SUFFIX,xbox.com
 DOMAIN-SUFFIX,xbox.org
 DOMAIN-SUFFIX,xoyo.com
 DOMAIN-SUFFIX,yysls.cn
+DOMAIN-SUFFIX,zt-g.com
 DOMAIN-SUFFIX,17173.com
 DOMAIN-SUFFIX,1ycdn.com
 DOMAIN-SUFFIX,37wan.net
@@ -83,6 +89,7 @@ DOMAIN-SUFFIX,5wyxi.com
 DOMAIN-SUFFIX,66rpg.com
 DOMAIN-SUFFIX,71acg.com
 DOMAIN-SUFFIX,71acg.net
+DOMAIN-SUFFIX,7road.com
 DOMAIN-SUFFIX,arcaea.cn
 DOMAIN-SUFFIX,arma3.com
 DOMAIN-SUFFIX,cdncl.net
@@ -103,6 +110,7 @@ DOMAIN-SUFFIX,hoyo.link
 DOMAIN-SUFFIX,i3839.com
 DOMAIN-SUFFIX,ihykb.com
 DOMAIN-SUFFIX,itch.zone
+DOMAIN-SUFFIX,juwan.com
 DOMAIN-SUFFIX,laohu.com
 DOMAIN-SUFFIX,maxis.com
 DOMAIN-SUFFIX,mhyurl.cn
@@ -173,6 +181,7 @@ DOMAIN-SUFFIX,gaijin.net
 DOMAIN-SUFFIX,garena.com
 DOMAIN-SUFFIX,goblox.com
 DOMAIN-SUFFIX,hayday.com
+DOMAIN-SUFFIX,huanle.com
 DOMAIN-SUFFIX,joyjoy.net
 DOMAIN-SUFFIX,konami.com
 DOMAIN-SUFFIX,konami.net
@@ -388,6 +397,7 @@ DOMAIN-SUFFIX,rbxinfra.net
 DOMAIN-SUFFIX,riotgames.jp
 DOMAIN-SUFFIX,riotgames.tv
 DOMAIN-SUFFIX,roblocks.com
+DOMAIN-SUFFIX,sanguosha.cn
 DOMAIN-SUFFIX,seagroup.com
 DOMAIN-SUFFIX,skinswap.com
 DOMAIN-SUFFIX,spearhead.kr
@@ -454,6 +464,7 @@ DOMAIN-SUFFIX,konamiopen.jp
 DOMAIN-SUFFIX,kraftonde.com
 DOMAIN-SUFFIX,lolfanart.net
 DOMAIN-SUFFIX,lolstatic.com
+DOMAIN-SUFFIX,lovengame.com
 DOMAIN-SUFFIX,loverslab.com
 DOMAIN-SUFFIX,mhystatic.com
 DOMAIN-SUFFIX,minecraft.net
@@ -497,6 +508,7 @@ DOMAIN-SUFFIX,wmsjsteam.com
 DOMAIN-SUFFIX,wowsblitz.com
 DOMAIN-SUFFIX,xenoblade.com
 DOMAIN-SUFFIX,yingxiong.com
+DOMAIN-SUFFIX,yokagames.com
 DOMAIN-SUFFIX,yokaverse.com
 DOMAIN-SUFFIX,zjshulong.com
 DOMAIN-SUFFIX,4399youpai.com
@@ -935,6 +947,7 @@ DOMAIN-SUFFIX,cygames.co.jp
 DOMAIN-SUFFIX,dota2.wmsj.cn
 DOMAIN-SUFFIX,eakorea.co.kr
 DOMAIN-SUFFIX,lolshop.co.kr
+DOMAIN,hsr.onelink.me
 DOMAIN,lv.queniujq.cn
 DOMAIN,rtm.tnt-ea.com
 DOMAIN-SUFFIX,gog.qtlglb.com
@@ -1112,4 +1125,3 @@ DOMAIN-KEYWORD,epicgames
 DOMAIN-KEYWORD,steambroadcast
 DOMAIN-KEYWORD,steamstore
 DOMAIN-KEYWORD,steamuserimages
-DOMAIN,hsr.onelink.me
