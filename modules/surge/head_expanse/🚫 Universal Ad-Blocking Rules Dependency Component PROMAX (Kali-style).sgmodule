@@ -1,10 +1,10 @@
-#!name=🚫 Universal Ad-Blocking Rules (PROMAX) - [2026-11-30]
+#!name=🚫 Universal Ad-Blocking Rules (PROMAX) - [2026-12-05]
 #!desc=按用途分片(24片) + 应用内去广告(Port Reject=77, IP Rewrite=1193, URL Rewrite=546, Map Local=1245, Script=272, Body Rewrite=90, MITM=765); 索引 rulesets/AdBlock/catalog.json
 #!author=ScriptHub-Automated
 #!icon=https://cdn.jsdelivr.net/gh/luestr/IconResource@main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Firewall, Dependency, HTTPDNS, Script
-#!date=2026-11-30 23:43:08
+#!date=2026-12-05 05:04:06
 #!requirement=CORE_VERSION>=6010000
 # app2smile/rules + AdGuard CNAME + Steven Black original hosts: MIT; notices: rulesets/Sources/licenses/README.md
 
@@ -1227,6 +1227,9 @@ RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlo
 RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Advertising_02.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Advertising_03.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Advertising_04.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
+RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Advertising_05.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
+RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Advertising_06.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
+RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Advertising_07.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 # ── 隐私追踪 · Privacy / tracking-protection / 防追踪列表 ──
 RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Privacy.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Privacy_other_extra.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
@@ -1246,10 +1249,7 @@ RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlo
 RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_ThreatIntel_Ultimate_01.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_ThreatIntel_Ultimate_02.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 # ── 威胁情报·TIF · HaGeZi TIF medium 威胁情报 ──
-RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_ThreatIntel_TIF_01.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
-RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_ThreatIntel_TIF_02.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
-RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_ThreatIntel_TIF_03.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
-RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_ThreatIntel_TIF_04.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
+RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_ThreatIntel_TIF.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 # ── 威胁情报·补充 · HaGeZi / skk 其它威胁与钓鱼域名集 ──
 RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_ThreatIntel.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 # Merged REJECT complex rules (209)
@@ -1566,7 +1566,7 @@ URL-REGEX,^https:\/\/uts-front\.line-apps\.com\/event$,REJECT-DROP
 URL-REGEX,^https:\/\/uts-front\.line-apps\.com\/settings$,REJECT-DROP
 URL-REGEX,^https:\/\/w\.line\.me\/adp\/api\/ad\/v\d\/,REJECT-DROP
 URL-REGEX,^https?:\/\/api-cloudim\.api\.weibo\.com\/v1\/log\/,REJECT-DROP
-# Merged REJECT-NO-DROP complex rules (40)
+# Merged REJECT-NO-DROP complex rules (45)
 DOMAIN,livewebbs2pcdn.msstatic.com,REJECT-NO-DROP
 DOMAIN,qn-cdnfile1pcdn.msstatic.com,REJECT-NO-DROP
 DOMAIN,stun.douyucdn.cn,REJECT-NO-DROP
@@ -1585,22 +1585,27 @@ DOMAIN-SUFFIX,onethingpcs.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,p2cdn.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,p2p.huya.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,p2p.qq.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,p2p.tracker.tv.sohu.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,p2perrorlog.douyucdn.cn,REJECT-NO-DROP
 DOMAIN-SUFFIX,p2plog.douyucdn.cn,REJECT-NO-DROP
 DOMAIN-SUFFIX,p2ptun.qq.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,p2pupdate.gamedl.qq.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,p2pupgrade.gamedl.qq.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,p2pvod-ws.douyucdn.cn,REJECT-NO-DROP
 DOMAIN-SUFFIX,pcdn.yximgs.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,pkoplink.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,ppio.cloud,REJECT-NO-DROP
 DOMAIN-SUFFIX,saxysec.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,stun.qqlive.qq.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,szbdyd.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,tianwenca.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,tp2p.kg.qq.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,uhabo.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,xycdn.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,yfcdn.net,REJECT-NO-DROP
 DOMAIN-SUFFIX,yfcloud.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,yfp2p.net,REJECT-NO-DROP
+DOMAIN-SUFFIX,yirujs.com,REJECT-NO-DROP
 DOMAIN-WILDCARD,dyp2p-*.douyucdn.cn,REJECT-NO-DROP
 DOMAIN-WILDCARD,p2p*.qq.com,REJECT-NO-DROP
 DOMAIN-WILDCARD,p2p-*.douyucdn.cn,REJECT-NO-DROP

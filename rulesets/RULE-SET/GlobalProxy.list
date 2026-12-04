@@ -1,7 +1,7 @@
 # Ruleset: GlobalProxy
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 39777
+# Rules: 39762
 DOMAIN,083link.brsserver.com.br
 DOMAIN,10.speedtesttvzamora.com
 DOMAIN,1010.hkspeedtest.com
@@ -1667,6 +1667,7 @@ DOMAIN,digi-ookla01.digi.com.my
 DOMAIN,digi-ookla02.digi.com.my
 DOMAIN,digi-ookla03.digi.com.my
 DOMAIN,diginetweb.net.br
+DOMAIN,digitalassets.tesla.com
 DOMAIN,digitalhub.fifa.com
 DOMAIN,dims.apnews.com
 DOMAIN,dingookla01.maxis.com.my
@@ -16580,6 +16581,7 @@ DOMAIN,static.cdnlogo.com
 DOMAIN,static.chaika.moe
 DOMAIN,static.change.org
 DOMAIN,static.chessarena.com
+DOMAIN,static.chrome-stats.com
 DOMAIN,static.cloud.coveo.com
 DOMAIN,static.cloudcachetci.com
 DOMAIN,static.cnbeta.com.tw
@@ -19609,7 +19611,6 @@ DOMAIN-SUFFIX,2gis.uz
 DOMAIN-SUFFIX,2google.com
 DOMAIN-SUFFIX,2handsmt.com
 DOMAIN-SUFFIX,2img.net
-DOMAIN-SUFFIX,2lib.org
 DOMAIN-SUFFIX,2ppt.com
 DOMAIN-SUFFIX,2w.ru
 DOMAIN-SUFFIX,2zzt.com
@@ -19661,7 +19662,6 @@ DOMAIN-SUFFIX,3dxt.com
 DOMAIN-SUFFIX,3hhinvestment.com
 DOMAIN-SUFFIX,3kismet.com
 DOMAIN-SUFFIX,3labtest.com
-DOMAIN-SUFFIX,3lib.net
 DOMAIN-SUFFIX,3lsoft.com
 DOMAIN-SUFFIX,3qit.com
 DOMAIN-SUFFIX,3sjt.com
@@ -20968,7 +20968,6 @@ DOMAIN-SUFFIX,armorgames.com
 DOMAIN-SUFFIX,arnoldrenderer.com
 DOMAIN-SUFFIX,arphic.com
 DOMAIN-SUFFIX,arphic.com.tw
-DOMAIN-SUFFIX,art1lib.com
 DOMAIN-SUFFIX,artcam.com
 DOMAIN-SUFFIX,artcamexpress.com
 DOMAIN-SUFFIX,artcaminsignia.com
@@ -21348,7 +21347,6 @@ DOMAIN-SUFFIX,b-ok.africa
 DOMAIN-SUFFIX,b-ok.asia
 DOMAIN-SUFFIX,b-ok.cc
 DOMAIN-SUFFIX,b-ok.global
-DOMAIN-SUFFIX,b-ok.org
 DOMAIN-SUFFIX,b2c-contenthub.com
 DOMAIN-SUFFIX,b2c-digest.ru
 DOMAIN-SUFFIX,b37mrtl.ru
@@ -22366,7 +22364,6 @@ DOMAIN-SUFFIX,boobstagram.com
 DOMAIN-SUFFIX,book-catalog.ru
 DOMAIN-SUFFIX,book.com.tw
 DOMAIN-SUFFIX,book1917.live
-DOMAIN-SUFFIX,book4you.org
 DOMAIN-SUFFIX,bookbrainz.org
 DOMAIN-SUFFIX,bookclubcorner.com
 DOMAIN-SUFFIX,bookclubgirl.com
@@ -22379,10 +22376,8 @@ DOMAIN-SUFFIX,bookmybridgestonetyre.com
 DOMAIN-SUFFIX,books.com.tw
 DOMAIN-SUFFIX,booksc.eu
 DOMAIN-SUFFIX,booksc.me
-DOMAIN-SUFFIX,booksc.org
 DOMAIN-SUFFIX,booksc.xyz
 DOMAIN-SUFFIX,bookshome.info
-DOMAIN-SUFFIX,bookshome.net
 DOMAIN-SUFFIX,bookshome.world
 DOMAIN-SUFFIX,booksinprint.com
 DOMAIN-SUFFIX,booktopia.com.au
@@ -24184,7 +24179,6 @@ DOMAIN-SUFFIX,de-rt.com
 DOMAIN-SUFFIX,de-rt.org
 DOMAIN-SUFFIX,de-rtnews.com
 DOMAIN-SUFFIX,de-rtnews.net
-DOMAIN-SUFFIX,de1lib.org
 DOMAIN-SUFFIX,deadhouse.org
 DOMAIN-SUFFIX,deadline.com
 DOMAIN-SUFFIX,dealbay.com
@@ -26551,7 +26545,6 @@ DOMAIN-SUFFIX,gcdn.co
 DOMAIN-SUFFIX,gcgzjt.com
 DOMAIN-SUFFIX,gcl-et.com
 DOMAIN-SUFFIX,gcloudcstest.com
-DOMAIN-SUFFIX,gclubs.com
 DOMAIN-SUFFIX,gcmasia.com
 DOMAIN-SUFFIX,gcopt.com
 DOMAIN-SUFFIX,gcore.com
@@ -26712,7 +26705,6 @@ DOMAIN-SUFFIX,getws1.com
 DOMAIN-SUFFIX,getwsj.com
 DOMAIN-SUFFIX,getwsone.com
 DOMAIN-SUFFIX,getzola.org
-DOMAIN-SUFFIX,gfashion.com
 DOMAIN-SUFFIX,gfiber.com
 DOMAIN-SUFFIX,gfnormal00at.com
 DOMAIN-SUFFIX,gfnormal01at.com
@@ -26916,7 +26908,6 @@ DOMAIN-SUFFIX,gmossp.jp
 DOMAIN-SUFFIX,gmp4.com
 DOMAIN-SUFFIX,gnc.com
 DOMAIN-SUFFIX,gnci.org.hk
-DOMAIN-SUFFIX,gnews.org
 DOMAIN-SUFFIX,gnice-it.com
 DOMAIN-SUFFIX,gnict.com
 DOMAIN-SUFFIX,gnome.org
@@ -27132,7 +27123,6 @@ DOMAIN-SUFFIX,gtlrxt.com
 DOMAIN-SUFFIX,gtm-host.com
 DOMAIN-SUFFIX,gtranslate.net
 DOMAIN-SUFFIX,gtricks.com
-DOMAIN-SUFFIX,gtv.org
 DOMAIN-SUFFIX,gtv1.org
 DOMAIN-SUFFIX,gtvmediagroupfairfund.com
 DOMAIN-SUFFIX,gtyztpt.com
@@ -27655,7 +27645,6 @@ DOMAIN-SUFFIX,hikinggfw.org
 DOMAIN-SUFFIX,hikiot.com
 DOMAIN-SUFFIX,hikosen.co.jp
 DOMAIN-SUFFIX,hillstonenet.com
-DOMAIN-SUFFIX,himalaya.exchange
 DOMAIN-SUFFIX,himalayan-foundation.org
 DOMAIN-SUFFIX,himemix.com
 DOMAIN-SUFFIX,himg.nl
@@ -27684,7 +27673,6 @@ DOMAIN-SUFFIX,hk.chinamobile.com
 DOMAIN-SUFFIX,hk.gradconnection.com
 DOMAIN-SUFFIX,hk.jiepang.com
 DOMAIN-SUFFIX,hk01.com
-DOMAIN-SUFFIX,hk1lib.org
 DOMAIN-SUFFIX,hkbookcity.com
 DOMAIN-SUFFIX,hkbu.hk
 DOMAIN-SUFFIX,hkcgart.com
@@ -29943,7 +29931,6 @@ DOMAIN-SUFFIX,librewolf.dev
 DOMAIN-SUFFIX,librewolf.net
 DOMAIN-SUFFIX,libsolutions.app
 DOMAIN-SUFFIX,libsolutions.domains
-DOMAIN-SUFFIX,libsolutions.net
 DOMAIN-SUFFIX,licat.com
 DOMAIN-SUFFIX,licdn.com
 DOMAIN-SUFFIX,licensebuttons.net
@@ -30244,7 +30231,6 @@ DOMAIN-SUFFIX,lzzypic.com
 DOMAIN-SUFFIX,m-power.com
 DOMAIN-SUFFIX,m.moegirl.org
 DOMAIN-SUFFIX,m2m.com
-DOMAIN-SUFFIX,ma1lib.org
 DOMAIN-SUFFIX,mabbank.com
 DOMAIN-SUFFIX,macaddress.io
 DOMAIN-SUFFIX,macaodaily.com
@@ -33376,6 +33362,7 @@ DOMAIN-SUFFIX,qdznjt.com
 DOMAIN-SUFFIX,qeqnet.com
 DOMAIN-SUFFIX,qerwsoft.com
 DOMAIN-SUFFIX,qfrost.com
+DOMAIN-SUFFIX,qgcmz.com
 DOMAIN-SUFFIX,qgirl.com.tw
 DOMAIN-SUFFIX,qhsat.com
 DOMAIN-SUFFIX,qhxcjt.com
@@ -33900,13 +33887,11 @@ DOMAIN-SUFFIX,rocmgov.org
 DOMAIN-SUFFIX,rojo.com
 DOMAIN-SUFFIX,roku.com
 DOMAIN-SUFFIX,rokutime.com
-DOMAIN-SUFFIX,rolfoundation.org
 DOMAIN-SUFFIX,rolia.net
 DOMAIN-SUFFIX,rolls-roycecullinan.com
 DOMAIN-SUFFIX,rolls-roycemotorcars.com
 DOMAIN-SUFFIX,rolls-roycemotorcarsna.com
 DOMAIN-SUFFIX,rollupjs.org
-DOMAIN-SUFFIX,rolsociety.org
 DOMAIN-SUFFIX,romanovs100.com
 DOMAIN-SUFFIX,ronbaymat.com
 DOMAIN-SUFFIX,rongbst.com
@@ -34456,7 +34441,6 @@ DOMAIN-SUFFIX,sftcdn.net
 DOMAIN-SUFFIX,sftuk.org
 DOMAIN-SUFFIX,sfunpay.com
 DOMAIN-SUFFIX,sfwljt.com
-DOMAIN-SUFFIX,sg1lib.org
 DOMAIN-SUFFIX,sgcheck.ru
 DOMAIN-SUFFIX,sgmart.com
 DOMAIN-SUFFIX,sgr.com.br
@@ -37821,6 +37805,7 @@ DOMAIN-SUFFIX,wadax.ne.jp
 DOMAIN-SUFFIX,waffle1999.com
 DOMAIN-SUFFIX,wahbouproduct.com
 DOMAIN-SUFFIX,waifu2x.net
+DOMAIN-SUFFIX,waifulabs.com
 DOMAIN-SUFFIX,waildberies.ru
 DOMAIN-SUFFIX,wainao.me
 DOMAIN-SUFFIX,wakatime.com
@@ -38661,6 +38646,7 @@ DOMAIN-SUFFIX,xn--pssu7cz8nr8ibkx1e8a.xn--j6w193g
 DOMAIN-SUFFIX,xn--ptua509t.com
 DOMAIN-SUFFIX,xn--q41am8x.com
 DOMAIN-SUFFIX,xn--qoq462m.com
+DOMAIN-SUFFIX,xn--tiq30f9x7a5ym3tz.com
 DOMAIN-SUFFIX,xn--tkry91n.com
 DOMAIN-SUFFIX,xn--u2u927b.com
 DOMAIN-SUFFIX,xn--ubt498knmf.com
@@ -39325,7 +39311,6 @@ DOMAIN-SUFFIX,z-lib.fm
 DOMAIN-SUFFIX,z-lib.fo
 DOMAIN-SUFFIX,z-lib.gd
 DOMAIN-SUFFIX,z-lib.gl
-DOMAIN-SUFFIX,z-lib.org
 DOMAIN-SUFFIX,z-library.ec
 DOMAIN-SUFFIX,z-library.se
 DOMAIN-SUFFIX,z-library.sk
