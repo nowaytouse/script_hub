@@ -191,7 +191,9 @@ jobs:
 
     - name: Validate generated modules
       id: generated_validation
-      run: cargo run --locked --manifest-path crates/processor/Cargo.toml --bin validate -- --root "$GITHUB_WORKSPACE"
+      run: |
+        node --test .github/scripts/response-scripts.test.cjs
+        cargo run --locked --manifest-path crates/processor/Cargo.toml --bin validate -- --root "$GITHUB_WORKSPACE"
 
     - name: Publish generated tree
       id: publication

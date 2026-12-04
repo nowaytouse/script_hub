@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Refresh the FamilyMart, CoCo and Qingju PROMAX response scripts from reviewed upstream field deletions. Clean responses pass through without reserialization. X timeline filtering skips parsing responses without ad markers and compacts changed lists in place.
+
 - Use AliDNS, Cloudflare and AdGuard DNS in the bundled dual-stack DNS profiles. AdBlock Helper also recognizes Quad9’s optional 9.9.9.12 service.
 
 - Route reviewed Bethesda, Riot, Epic, Battle.net and GOG patch hosts through the existing Gaming Download ruleset.

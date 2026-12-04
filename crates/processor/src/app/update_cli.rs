@@ -408,6 +408,7 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
     let mut geo_only = false;
     let mut ipgeo_only = false;
     let mut tools_only = false;
+    let mut scripts_only = false;
     let mut strict_upstream = false;
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -423,10 +424,11 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
             "--geo-only" => geo_only = true,
             "--ipgeo-only" => ipgeo_only = true,
             "--tools-only" => tools_only = true,
+            "--scripts-only" => scripts_only = true,
             "--strict-upstream" => strict_upstream = true,
             "--help" | "-h" => {
                 println!(
-                    "Usage: update --root <repository> [--execute|--unattended] [--strict-upstream] [--singbox <path>] [--quick|--gaming-only|--adblock-only|--exports-only|--classify-only|--rewrites-only|--geo-only|--ipgeo-only|--tools-only]"
+                    "Usage: update --root <repository> [--execute|--unattended] [--strict-upstream] [--singbox <path>] [--quick|--gaming-only|--adblock-only|--exports-only|--classify-only|--rewrites-only|--geo-only|--ipgeo-only|--tools-only|--scripts-only]"
                 );
                 return ExitCode::SUCCESS;
             }
@@ -447,6 +449,7 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
         geo_only,
         ipgeo_only,
         tools_only,
+        scripts_only,
     ]
     .into_iter()
     .filter(|enabled| *enabled)
@@ -477,7 +480,12 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
         None => None,
     };
 
-    let result = if tools_only && !execute {
+    let result = if scripts_only && !execute {
+        println!("[INFO] dry run: script refresh skipped");
+        Ok(())
+    } else if scripts_only {
+        rust_processor::functional_update::refresh_response_scripts(&root)
+    } else if tools_only && !execute {
         println!("[INFO] dry run: tools refresh skipped");
         Ok(())
     } else if tools_only {

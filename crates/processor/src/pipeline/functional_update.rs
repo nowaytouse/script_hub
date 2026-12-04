@@ -1,5 +1,10 @@
 //! Rust-owned upstream refresh for functional modules and PROMAX build inputs.
 mod core_tools;
+mod response_scripts;
+
+pub fn refresh_response_scripts(root: &Path) -> Result<(), String> {
+    response_scripts::refresh(root)
+}
 
 use std::collections::HashMap;
 use std::fs;
@@ -1092,6 +1097,10 @@ fn publish_apple_shadowrocket(root: &Path, sources: &[SourceInput]) -> Result<()
 pub fn run_functional_updates(root: &Path) -> Vec<String> {
     let downloader = downloader();
     let mut failures = sync_local_sources(root, &downloader);
+    if let Err(error) = refresh_response_scripts(root) {
+        eprintln!("[WARN] Response scripts kept at their last validated version: {error}");
+        failures.push("Upstream response scripts".to_string());
+    }
     run_step(
         "Helper local DNS sources",
         super::helper_hosts::refresh(root),

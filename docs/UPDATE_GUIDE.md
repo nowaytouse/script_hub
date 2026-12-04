@@ -20,6 +20,8 @@ cargo run --locked --bin validate -- --root .
 
 `--tools-only --execute` refreshes the Script Hub and Sub-Store Beta definitions and panel sources, then publishes the Surge and Shadowrocket tools bundles and their GitHub mirrors locally. The scheduled full update also refreshes these sources and the scoped Crush Cloud DNS mapping. Unknown handlers or invalid DNS endpoints do not replace the last good inputs. Manual rules, safety boundaries and restricted snapshots (including Kelee Speedtest) are not rolling feeds.
 
+The full update also refreshes the FamilyMart, CoCo and Qingju response scripts. Use `--scripts-only --execute` to refresh just these three. The compiler accepts reviewed field deletions and retains the last validated script when an upstream introduces other behavior. Run `node --test .github/scripts/response-scripts.test.cjs` to verify the generated handlers and the X timeline filter.
+
 ## Template upstreams
 
 Open **Resource Library → Rulesets → Template sources** in an official checkout. Unlock the bundled sample, select the final list, then its contributing manifest. Add or remove a public source and review its local diff. Record it before refreshing. The full refresh validates the outputs; publishing is a separate confirmation tied to the reviewed revision. A failed or stale refresh cannot be published here. Local inputs, compiled snapshots and non-template resources are not editable in this view.

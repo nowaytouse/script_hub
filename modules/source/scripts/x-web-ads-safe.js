@@ -15,10 +15,13 @@
     function rewrite() {
         const operation = /^https:\/\/x\.com\/i\/api\/graphql\/[A-Za-z0-9_-]+\/(HomeTimeline|HomeLatestTimeline|TweetDetail)(?:\?|$)/.exec($request.url);
         const status = $response.status ?? $response.statusCode;
-        if (!operation || !Number.isInteger(status) || status < 200 || status >= 300 ||
-            typeof $response.body !== "string" || $response.body.length > 1048576) return {};
-
-        const data = JSON.parse($response.body);
+        if (!operation || !Number.isInteger(status) || status < 200 || status >= 300) return {};
+        const body = $response.body;
+        if (typeof body !== "string" || body.length > 1048576) return {};
+        // Both supported ad markers contain "promoted". Escaped JSON keys and IDs
+        // still take the full parser path.
+        if (!body.includes("promoted") && !body.includes("\\u")) return {};
+        const data = JSON.parse(body);
         if (!object(data) || data.errors?.length) return {};
         const detail = operation[1] === "TweetDetail";
         const instructions = detail
@@ -33,24 +36,31 @@
             if (entries === undefined) continue;
             if (!Array.isArray(entries)) return {};
 
-            const keptEntries = [];
+            let kept = 0;
             for (const entry of entries) {
                 if (!object(entry)) return {};
                 if (promoted(entry, entry.content?.itemContent)) continue;
                 if (detail && entry.content?.items !== undefined) {
                     const items = entry.content.items;
-                    if (!Array.isArray(items) || !items.every(object)) return {};
-                    const keptItems = items.filter(item => !promoted(item, item.item?.itemContent ?? item.itemContent));
-                    if (keptItems.length !== items.length) {
-                        if (!keptItems.length) continue;
-                        entry.content.items = keptItems;
+                    if (!Array.isArray(items)) return {};
+                    let keptItems = 0;
+                    for (const item of items) {
+                        if (!object(item)) return {};
+                        if (promoted(item, item.item?.itemContent ?? item.itemContent)) continue;
+                        if (items[keptItems] !== item) items[keptItems] = item;
+                        keptItems++;
+                    }
+                    if (keptItems !== items.length) {
+                        if (!keptItems) continue;
+                        items.length = keptItems;
                         changed = true;
                     }
                 }
-                keptEntries.push(entry);
+                if (entries[kept] !== entry) entries[kept] = entry;
+                kept++;
             }
-            if (keptEntries.length !== entries.length) {
-                instruction.entries = keptEntries;
+            if (kept !== entries.length) {
+                entries.length = kept;
                 changed = true;
             }
         }
