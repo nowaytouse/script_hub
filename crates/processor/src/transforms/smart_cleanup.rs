@@ -37,6 +37,8 @@ static PRIORITY_ORDER: &[&str] = &[
     "StreamTW_ip.list",
     "Spotify.list",
     "Spotify_ip.list",
+    // Package hosts are routed before the broader publisher rules in the templates.
+    "Gaming_Download.list",
     "Gaming.list",
     "Gaming_ip.list",
     "Google.list",
@@ -1836,6 +1838,45 @@ mod ruleset_cleanup_tests {
         let output = fs::read_to_string(path).unwrap();
         assert!(output.contains("DOMAIN-SUFFIX,service.example\n"));
         assert!(output.contains("DOMAIN-KEYWORD,other.example\n"));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn game_downloads_keep_reviewed_patch_hosts_under_publisher_suffixes() {
+        let root = cleanup_fixture("game-patch-owner");
+        let dir = root.join("rulesets/RULE-SET");
+        fs::write(
+            dir.join("Gaming.list"),
+            "DOMAIN-SUFFIX,publisher.example\nDOMAIN,patch.publisher.example\n",
+        )
+        .unwrap();
+        fs::write(
+            dir.join("Gaming_Download.list"),
+            "DOMAIN,patch.publisher.example\nDOMAIN,blocked.publisher.example\n",
+        )
+        .unwrap();
+        fs::write(
+            root.join("rulesets/AdBlock/AdBlock_Tracking_01.list"),
+            "DOMAIN,blocked.publisher.example\n",
+        )
+        .unwrap();
+
+        run_cleanup(root.to_str().unwrap()).unwrap();
+
+        let downloads = fs::read_to_string(dir.join("Gaming_Download.list")).unwrap();
+        let publisher = fs::read_to_string(dir.join("Gaming.list")).unwrap();
+        assert!(
+            downloads
+                .lines()
+                .any(|line| line == "DOMAIN,patch.publisher.example")
+        );
+        assert!(!downloads.contains("blocked.publisher.example"));
+        assert!(
+            publisher
+                .lines()
+                .any(|line| line == "DOMAIN-SUFFIX,publisher.example")
+        );
+        assert!(!publisher.contains("DOMAIN,patch.publisher.example"));
         fs::remove_dir_all(root).unwrap();
     }
 
