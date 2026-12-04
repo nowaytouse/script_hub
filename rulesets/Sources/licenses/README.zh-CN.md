@@ -14,7 +14,7 @@
 | [Steven Black — 仅作者原始 hosts](https://github.com/StevenBlack/hosts/tree/master/data/StevenBlack) | [MIT](StevenBlack-MIT.txt) |
 | [MetaCubeX](https://github.com/MetaCubeX/meta-rules-dat) | [GPL-3.0](https://github.com/MetaCubeX/meta-rules-dat/blob/master/LICENSE) |
 | [HaGeZi](https://github.com/hagezi/dns-blocklists) | [GPL-3.0](https://github.com/hagezi/dns-blocklists/blob/main/LICENSE) |
-| [V2Fly 私有设备名称](https://github.com/v2fly/domain-list-community/blob/master/data/private) | [MIT](V2Fly-MIT.txt) |
+| [V2Fly 私有设备名称及经审核的服务域名](https://github.com/v2fly/domain-list-community) | [MIT](V2Fly-MIT.txt) |
 | [Brave 第一方过滤器 — 仅已审核广告主机](https://github.com/brave/adblock-lists/blob/master/brave-lists/brave-firstparty.txt) | [MPL-2.0](https://github.com/brave/adblock-lists/blob/master/LICENSE) |
 | [uBlock Origin uAssets — 已审核隐私主机及 Badware 网络子集](https://github.com/uBlockOrigin/uAssets/tree/master/filters) | [GPL-3.0](https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE) |
 | [AdGuard 基础过滤器广告服务器](https://github.com/AdguardTeam/AdguardFilters/blob/master/BaseFilter/sections/adservers.txt)，仅限已审核的精确广告主机 | [GPL-3.0](https://github.com/AdguardTeam/AdguardFilters/blob/master/LICENSE) |

@@ -18,7 +18,7 @@ The FlClash entry is `FlClash-Surge.yaml`, generated from the unlocked bundled S
 
 After unlocking, choose Surge, Shadowrocket, FlClash or sing-box. The companion rule orders are generated from the same bundled Surge baseline, using only the rule formats each client supports. Explicit Japan rules run before the broader US fallback. GitHub belongs to `Microsoft_proxy`; for exported profiles still using retired ruleset links, export a fresh copy. Existing files are not rewritten.
 
-The bundled profiles use AliDNS, Cloudflare, 18Bit and Quad9 over HTTPS. AliDNS, Cloudflare and Quad9 publish IPv4 and IPv6 bootstrap addresses. The Helper leaves the 18Bit hostname dynamic and excludes all four DoH hosts from HTTPS interception. An IPv6 connection to 18Bit depends on the addresses its DNS returns. sing-box handles DNS sent to port 53 through the local proxy in the listed order, trying the next resolver on failure. Its direct outbound resolves destination names using AliDNS.
+The bundled profiles use AliDNS, Cloudflare and Quad9 over HTTPS with their published IPv4 and IPv6 bootstrap addresses. AdBlock Helper excludes all three DoH hosts from HTTPS interception. sing-box handles DNS sent to port 53 through the local proxy in the listed order, trying the next resolver on failure. Its direct outbound resolves destination names using AliDNS.
 
 Surge and Shadowrocket use [Microsoft NCSI](https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-ncsi-guidance) (HTTP 200) for direct checks and the [GrapheneOS HTTPS endpoint](https://grapheneos.org/faq#default-connections) (204) for proxy and group checks. The direct probe uses plaintext HTTP; either service can see the source address of its probe.
 

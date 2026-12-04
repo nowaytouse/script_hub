@@ -482,6 +482,21 @@ const V2FLY_GEOSITE: &str =
 fn reviewed_v2fly_rules(source: &str) -> Option<&'static [(Kind, &'static str)]> {
     use Kind::DomainSuffix;
     Some(match source.strip_prefix(V2FLY_GEOSITE)? {
+        // The upstream game-download category also contains store, marketing and OS update hosts.
+        "category-game-platforms-download" => &[
+            (Kind::Domain, "cloudflare.epicgamescdn.com"),
+            (Kind::Domain, "content.cdp.bethesda.net"),
+            (Kind::Domain, "download.cdp.bethesda.net"),
+            (Kind::Domain, "eu.cdn.blizzard.com"),
+            (Kind::Domain, "gog-cdn-fastly-cp77.gog.com"),
+            (Kind::Domain, "gog-cdn-fastly.gog.com"),
+            (Kind::Domain, "kr.cdn.blizzard.com"),
+            (Kind::Domain, "lol.secure.dyn.riotcdn.net"),
+            (Kind::Domain, "riot-client.secure.dyn.riotcdn.net"),
+            (Kind::Domain, "us.cdn.blizzard.com"),
+            (Kind::Domain, "valorant.secure.dyn.riotcdn.net"),
+            (Kind::Domain, "wildrift.secure.dyn.riotcdn.net"),
+        ],
         "elevenlabs" => &[
             (DomainSuffix, "elevenlabs.com"),
             (DomainSuffix, "elevenlabs.io"),
@@ -550,6 +565,12 @@ fn geosite_supplements_keep_exact_and_suffix_semantics() {
     );
     assert!(portable_geosite("fixture", "DOMAIN,host.test,unexpected-policy").is_err());
 
+    let games = format!("{V2FLY_GEOSITE}category-game-platforms-download");
+    let mixed = "full:download.cdp.bethesda.net\nfull:recommendations-api.gog.com\nfull:dl.delivery.mp.microsoft.com @cn\ndomain:us.cdn.blizzard.com\ninclude:steam\n";
+    assert_eq!(
+        portable_geosite(&games, mixed).unwrap(),
+        "DOMAIN,download.cdp.bethesda.net\n"
+    );
     let hulu = format!("{V2FLY_GEOSITE}hulu");
     let input = "domain:hulu.com # US service\nhulu.jp\nhulu.playback.edge.bamgrid.com\nfull:hulu.playback.edge.bamgrid.com\ninclude:disney\n";
     assert_eq!(

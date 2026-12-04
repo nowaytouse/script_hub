@@ -4,7 +4,9 @@
 
 ## Unreleased
 
-- Use AliDNS, Cloudflare, 18Bit and Quad9 in the bundled DNS profiles. The Helper preserves dynamic 18Bit discovery and exempts its DoH traffic from interception.
+- Use AliDNS, Cloudflare and Quad9 in the bundled dual-stack DNS profiles. AdBlock Helper also recognizes Quad9’s optional 9.9.9.12 service.
+
+- Route reviewed Bethesda, Riot, Epic, Battle.net and GOG patch hosts through the existing Gaming Download ruleset.
 
 - Regional policy filters recognize common scripts, cities and bounded codes for Japan, the US and Hong Kong/Macao/Taiwan. The Surge sample recommends AdBlock Helper for AliDNS host mapping. Helper adds dual-stack bootstrap addresses for Cloudflare Families and two Quad9 variants.
 

@@ -136,7 +136,7 @@ fn bundled_dns_passes_native_cores() {
 #[test]
 fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
     const GEOIP_URL: &str = crate::pipeline::geo_rulesets::MMDB_URL;
-    const DOH: &str = "https://dns.alidns.com/dns-query, https://cloudflare-dns.com/dns-query, https://doh.18bit.cn/dns-query, https://dns.quad9.net/dns-query";
+    const DOH: &str = "https://dns.alidns.com/dns-query, https://cloudflare-dns.com/dns-query, https://dns.quad9.net/dns-query";
     const DIRECT_PROBE: &str = "http://www.msftconnecttest.com/connecttest.txt";
     const PROXY_PROBE: &str = "https://connectivitycheck.grapheneos.network/generate_204";
     let group_probe =
@@ -464,14 +464,23 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 })
                 .collect::<Vec<_>>();
             assert_eq!(endpoints.join(", "), DOH);
-            assert_eq!(
-                servers
+            for server in servers.iter().filter(|server| server["type"] == "https") {
+                assert_eq!(server["domain_resolver"], "dns-hosts");
+                let host = server["server"].as_str().unwrap();
+                let addresses =
+                    servers.iter().find(|s| s["tag"] == "dns-hosts").unwrap()["predefined"][host]
+                        .as_array()
+                        .unwrap();
+                let ips = addresses
                     .iter()
-                    .find(|s| s["server"] == "doh.18bit.cn")
-                    .unwrap()["domain_resolver"],
-                "doh-2"
-            );
-            assert_eq!(config["dns"]["final"], "doh-4");
+                    .map(|value| value.as_str().unwrap().parse::<std::net::IpAddr>().unwrap())
+                    .collect::<Vec<_>>();
+                assert!(
+                    ips.iter().any(std::net::IpAddr::is_ipv4)
+                        && ips.iter().any(std::net::IpAddr::is_ipv6)
+                );
+            }
+            assert_eq!(config["dns"]["final"], "doh-3");
             let rules = config["route"]["rules"].as_array().unwrap();
             let jp = rules
                 .iter()
