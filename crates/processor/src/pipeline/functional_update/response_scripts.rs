@@ -1,4 +1,4 @@
-//! Compile reviewed upstream JSON deletions into local response handlers.
+//! Compile reviewed upstream behavior into local response handlers.
 use std::{path::Path, sync::LazyLock};
 
 use regex::Regex;
@@ -8,30 +8,53 @@ use crate::promax::source::{DownloadConfig, Downloader};
 struct Recipe {
     upstream: &'static str,
     filename: &'static str,
-    allowed: &'static [&'static str],
+    behavior: Behavior,
+}
+
+enum Behavior {
+    DeleteFields(&'static [&'static str]),
+    Reviewed {
+        source: &'static str,
+        runtime: &'static str,
+    },
 }
 
 const RECIPES: &[Recipe] = &[
     Recipe {
-        upstream: "FamilyMart.js",
+        upstream: "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/FamilyMart.js",
         filename: "raw_githubusercontent_com_624a43_FamilyMart.js",
-        allowed: &["topBanner"],
+        behavior: Behavior::DeleteFields(&["topBanner"]),
     },
     Recipe {
-        upstream: "coco.js",
+        upstream: "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/coco.js",
         filename: "raw_githubusercontent_com_17662b_CoCo.js",
-        allowed: &["top_background_url", "bottom_banner_list"],
+        behavior: Behavior::DeleteFields(&["top_background_url", "bottom_banner_list"]),
     },
     Recipe {
-        upstream: "qingju.js",
+        upstream: "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/qingju.js",
         filename: "raw_githubusercontent_com_b80858_Qingju.js",
-        allowed: &["bannerInfoConfig"],
+        behavior: Behavior::DeleteFields(&["bannerInfoConfig"]),
+    },
+    Recipe {
+        upstream: "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/ems.js",
+        filename: "raw_githubusercontent_com_677fdb_EMS.js",
+        behavior: Behavior::Reviewed {
+            source: include_str!("reviewed/ems.js"),
+            runtime: include_str!("ems.js"),
+        },
+    },
+    Recipe {
+        upstream: "https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/MeiTuanNoAd.js",
+        filename: "raw_githubusercontent_com_b02c6b_MeiTuan.js",
+        behavior: Behavior::Reviewed {
+            source: include_str!("reviewed/meituan.js"),
+            runtime: include_str!("meituan.js"),
+        },
     },
 ];
-const BASE: &str = "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/";
 const RUNTIME: &str = include_str!("delete_fields.js");
 
-fn compile(recipe: &Recipe, source: &str) -> Result<String, String> {
+fn compile_deletions(allowed: &[&str], source: &str) -> Result<String, String> {
     static BODY: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"\A\s*(?:let|const|var)\s+obj\s*=\s*JSON\.parse\(\s*\$response\.body\s*\)\s*;\s*((?:delete\s+obj\.data\.[A-Za-z_][A-Za-z_0-9]*\s*;\s*)+)\$done\(\s*\{\s*body\s*:\s*JSON\.stringify\(\s*obj\s*\)\s*\}\s*\)\s*;?\s*\z").unwrap()
     });
@@ -41,7 +64,7 @@ fn compile(recipe: &Recipe, source: &str) -> Result<String, String> {
     let mut fields = Vec::new();
     for capture in KEY.captures_iter(body.get(1).unwrap().as_str()) {
         let key = capture.get(1).unwrap().as_str();
-        if !recipe.allowed.contains(&key) {
+        if !allowed.contains(&key) {
             return Err(format!("unreviewed data field {key}"));
         }
         if !fields.contains(&key) {
@@ -49,12 +72,23 @@ fn compile(recipe: &Recipe, source: &str) -> Result<String, String> {
         }
     }
     let fields = serde_json::to_string(&fields).map_err(|e| e.to_string())?;
+    Ok(RUNTIME.replace("/*fields*/[]", &fields))
+}
+
+fn compile(recipe: &Recipe, input: &str) -> Result<String, String> {
+    let runtime = match recipe.behavior {
+        Behavior::DeleteFields(allowed) => compile_deletions(allowed, input)?,
+        Behavior::Reviewed { source, runtime } => {
+            if source.trim().replace("\r\n", "\n") != input.trim().replace("\r\n", "\n") {
+                return Err("upstream behavior needs review".into());
+            }
+            runtime.to_owned()
+        }
+    };
     Ok(format!(
-        "// Generated from {BASE}{} by Script Hub.\n{}",
+        "// Generated from {} by Script Hub.\n{}",
         recipe.upstream,
-        RUNTIME
-            .replace("\r\n", "\n")
-            .replace("/*fields*/[]", &fields)
+        runtime.replace("\r\n", "\n")
     ))
 }
 
@@ -64,15 +98,12 @@ pub(super) fn refresh(root: &Path) -> Result<(), String> {
         max_total_bytes: 8192 * RECIPES.len() as u64,
         ..DownloadConfig::default()
     });
-    let urls: Vec<_> = RECIPES
-        .iter()
-        .map(|r| format!("{BASE}{}", r.upstream))
-        .collect();
-    let batch = downloader.download_many(&urls);
+    let batch = downloader.download_many(RECIPES.iter().map(|r| r.upstream));
     let mut errors = Vec::new();
-    for (recipe, url) in RECIPES.iter().zip(urls) {
+    for recipe in RECIPES {
+        let url = recipe.upstream;
         let result = (|| {
-            let source = batch.contents.get(&url).ok_or_else(|| {
+            let source = batch.contents.get(url).ok_or_else(|| {
                 batch
                     .failures
                     .iter()
@@ -103,6 +134,20 @@ pub(super) fn refresh(root: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reviewed_programs_accept_line_endings_but_reject_changed_logic() {
+        for recipe in RECIPES {
+            if let Behavior::Reviewed { source, .. } = recipe.behavior {
+                let lf = source.replace("\r\n", "\n");
+                assert_eq!(
+                    compile(recipe, &lf).unwrap(),
+                    compile(recipe, &lf.replace('\n', "\r\n")).unwrap()
+                );
+                assert!(compile(recipe, &format!("{source}\nextra();")).is_err());
+            }
+        }
+    }
 
     #[test]
     fn only_complete_reviewed_programs_are_projected() {

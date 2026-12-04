@@ -20,7 +20,7 @@ cargo run --locked --bin validate -- --root .
 
 `--tools-only --execute` 拉取 Script Hub、Sub-Store Beta 的模块定义和面板来源，并在本地生成 Surge、小火箭的工具合集及其 GitHub 镜像。定时全量更新也会刷新这些来源和 Crush Cloud 的限定域名解析。未知脚本或无效 DNS 端点不会覆盖上次有效输入。手写规则、安全边界和受限快照（如 Kelee 测速）不属于滚动源。
 
-完整更新也会同步全家、CoCo 和青桔的响应脚本。使用 `--scripts-only --execute` 可单独刷新这三项。编译器只接受已核对的字段删除操作，发现上游增加其他行为时会保留该脚本的上次验证版本。运行 `node --test .github/scripts/response-scripts.test.cjs` 可复核生成的脚本和 X 时间线过滤。
+完整更新会刷新五个响应脚本，也可使用 `--scripts-only --execute` 单独运行。全家、CoCo 和青桔按已核对的字段删除规则生成。EMS 和美团在上游代码与审核样本一致时生成优化版；不一致时会报告对应来源，并保留该脚本上次验证通过的版本。运行 `node --test .github/scripts/response-scripts.test.cjs` 可检查生成的脚本和 X 时间线过滤。
 
 ## 模板规则集上游
 

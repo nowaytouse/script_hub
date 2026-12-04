@@ -74,3 +74,52 @@ test('X skips clean timelines and filters only reviewed entries and detail items
     assert.deepEqual(run(script, JSON.stringify(detail([...rows, null])), 'TweetDetail'),
         { body: undefined, parses: 1, writes: 0 });
 });
+
+function reviewedPair(name, published) {
+    const dir = join(root, 'crates/processor/src/pipeline/functional_update');
+    const original = readFileSync(join(dir, 'reviewed', name + '.js'), 'utf8');
+    const runtime = readFileSync(join(dir, name + '.js'), 'utf8').replaceAll('\r\n', '\n');
+    const actual = read(published);
+    assert.equal(actual.slice(actual.indexOf('\n') + 1), runtime);
+    return [new Script(original), new Script(actual)];
+}
+
+test('EMS preserves clean nested JSON and filters the same modules as upstream', () => {
+    const [original, script] = reviewedPair('ems', 'raw_githubusercontent_com_677fdb_EMS.js');
+    const outer = inner => JSON.stringify({ info: { moduleJson: inner }, keep: 7 });
+    const clean = outer('[ { "moduleName": "寄件" } ]');
+    assert.deepEqual(run(script, clean), { body: undefined, parses: 0, writes: 0 });
+    assert.equal(run(original, clean).writes, 2);
+    for (const name of ['"开屏广告"', '"开屏\\u5e7f告"', '["广告"]']) {
+        const mixed = outer('[{"moduleName":"寄件"},{"moduleName":' + name + '},{"moduleName":"查件"}]');
+        assert.deepEqual(run(script, mixed), run(original, mixed));
+    }
+    const plain = outer('[{"moduleName":"广告"}]');
+    const escaped = plain.replace('广告', '\\u5e7f\\u544a');
+    assert.deepEqual(run(script, escaped), run(original, escaped));
+    for (const body of [outer('[{"moduleName":"寄件","label":"广告"}]'), outer('[{"moduleName":"广告"},null]'), outer('广告!'), '广告!']) {
+        const result = run(script, body);
+        assert.equal(result.body, undefined);
+        assert.equal(result.writes, 0);
+    }
+});
+
+test('Meituan retains upstream tab order, duplicates and truthy-field semantics', () => {
+    const [original, script] = reviewedPair('meituan', 'raw_githubusercontent_com_b02c6b_MeiTuan.js');
+    for (const data of [
+        [null, {name:'我的'}, {name:'广告'}, {name:'首页'}, {name:'神券'}, {name:'我的'}],
+        [{ name:'其他' }], { oneCentBuy: { offer: 3 }, keep: 5 },
+    ]) {
+        const input = JSON.stringify({data, keep: 12});
+        assert.deepEqual(run(script, input), run(original, input));
+    }
+    for (const data of [[], [{name:'我的'}], {}, null, {oneCentBuy: false}, {oneCentBuy: 0}]) {
+        const input = JSON.stringify({data});
+        assert.deepEqual(run(script, input), { body: undefined, parses: 1, writes: 0 });
+        assert.equal(run(original, input).writes, 1);
+    }
+    assert.deepEqual(run(script, '{"id":9007199254740993}'), { body: undefined, parses: 0, writes: 0 });
+    const escaped = '{"\\u0064ata":{"oneCentBuy":true}}';
+    assert.deepEqual(run(script, escaped), run(original, escaped));
+    assert.equal(run(script, '{"data":').body, undefined);
+});

@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Skip clean nested EMS responses in PROMAX and avoid rebuilding unchanged Meituan menus in WeChat Enhance. Both scripts use the existing URLs and take part in the scheduled upstream check.
+
 - Refresh the FamilyMart, CoCo and Qingju PROMAX response scripts from reviewed upstream field deletions. Clean responses pass through without reserialization. X timeline filtering skips parsing responses without ad markers and compacts changed lists in place.
 
 - Use AliDNS, Cloudflare and AdGuard DNS in the bundled dual-stack DNS profiles. AdBlock Helper also recognizes Quad9’s optional 9.9.9.12 service.
