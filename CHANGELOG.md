@@ -4,7 +4,7 @@
 
 ## Unreleased
 
-- Use AliDNS, Cloudflare and Quad9 in the bundled dual-stack DNS profiles. AdBlock Helper also recognizes Quad9’s optional 9.9.9.12 service.
+- Use AliDNS, Cloudflare and AdGuard DNS in the bundled dual-stack DNS profiles. AdBlock Helper also recognizes Quad9’s optional 9.9.9.12 service.
 
 - Route reviewed Bethesda, Riot, Epic, Battle.net and GOG patch hosts through the existing Gaming Download ruleset.
 

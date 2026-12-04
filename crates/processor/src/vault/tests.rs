@@ -136,7 +136,7 @@ fn bundled_dns_passes_native_cores() {
 #[test]
 fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
     const GEOIP_URL: &str = crate::pipeline::geo_rulesets::MMDB_URL;
-    const DOH: &str = "https://dns.alidns.com/dns-query, https://cloudflare-dns.com/dns-query, https://dns.quad9.net/dns-query";
+    const DOH: &str = "https://dns.alidns.com/dns-query, https://cloudflare-dns.com/dns-query, https://dns.adguard-dns.com/dns-query";
     const DIRECT_PROBE: &str = "http://www.msftconnecttest.com/connecttest.txt";
     const PROXY_PROBE: &str = "https://connectivitycheck.grapheneos.network/generate_204";
     let group_probe =
@@ -281,11 +281,11 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                     "https://223.5.5.5/dns-query#DIRECT",
                     "https://223.6.6.6/dns-query#DIRECT",
                     "https://1.1.1.1/dns-query#DIRECT",
-                    "https://9.9.9.9/dns-query#DIRECT&name-cert-verify=dns.quad9.net",
+                    "https://94.140.14.14/dns-query#DIRECT&name-cert-verify=dns.adguard-dns.com",
                     "https://[2400:3200::1]/dns-query#DIRECT&name-cert-verify=dns.alidns.com",
                     "https://[2400:3200:baba::1]/dns-query#DIRECT&name-cert-verify=dns.alidns.com",
                     "https://[2606:4700:4700::1111]/dns-query#DIRECT&name-cert-verify=cloudflare-dns.com",
-                    "https://[2620:fe::fe]/dns-query#DIRECT&name-cert-verify=dns.quad9.net"
+                    "https://[2a10:50c0::ad1:ff]/dns-query#DIRECT&name-cert-verify=dns.adguard-dns.com"
                 ])
             );
             assert_eq!(config["dns"]["fake-ip-range6"], "fdfe:dcba:9876::1/64");
