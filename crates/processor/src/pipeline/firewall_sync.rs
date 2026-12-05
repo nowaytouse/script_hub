@@ -380,8 +380,14 @@ pub(crate) const SYSTEM_SET: &str = "rulesets/AdBlockHelper/LocalDNS.list";
 const SYSTEM_SET_KEY: &str = "RULE-SET:https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlockHelper/LocalDNS.list";
 const SYSTEM_SET_RAW_KEY: &str = "RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/LocalDNS.list";
 
-pub(crate) fn is_helper_system_binding(key: &str, value: &str) -> bool {
-    matches!(key, SYSTEM_SET_KEY | SYSTEM_SET_RAW_KEY) && value == "server:system"
+const APPLE_SET_KEY: &str = "RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/RULE-SET/Apple.list";
+const APPLE_RESOLVER: &str = "server:https://dns.alidns.com/dns-query";
+
+pub(crate) fn is_helper_set_binding(key: &str, value: &str) -> bool {
+    matches!(
+        (key, value),
+        (SYSTEM_SET_KEY | SYSTEM_SET_RAW_KEY, "server:system") | (APPLE_SET_KEY, APPLE_RESOLVER)
+    )
 }
 
 fn system_hosts(shadowrocket: bool, upstream: &[String]) -> BTreeSet<&str> {
@@ -478,10 +484,15 @@ fn render_helper(
 ) -> String {
     let (hosts, exclusions) = helper_sections(shadowrocket, upstream_hosts, split);
     let prefix = if shadowrocket { "[🚀SR] " } else { "" };
+    let apple_dns = if shadowrocket {
+        ""
+    } else {
+        "Apple.list 中的域名使用 AliDNS DoH。"
+    };
     let mut output = vec![
         "#!name=🌟 AdBlock Helper".to_string(),
         format!(
-            "#!desc={prefix}保留全局 DNS 与分流。局域网名称及本地反查区交给系统 DNS，为常用 DoH 提供双栈引导地址；*.node.daacc.org 使用 Crush Cloud DoH。"
+            "#!desc={prefix}保留全局 DNS 与分流。局域网名称及本地反查区交给系统 DNS，为常用 DoH 提供双栈引导地址；*.node.daacc.org 使用 Crush Cloud DoH。{apple_dns}"
         ),
         "#!author=ScriptHub".to_string(),
         "#!category=『 🔝 Head Expanse › 首端扩域 』".to_string(),
@@ -497,6 +508,9 @@ fn render_helper(
         crush_cloud::SOURCE
     ));
     output.extend(hosts);
+    if !shadowrocket {
+        output.push(format!("{APPLE_SET_KEY} = {APPLE_RESOLVER}"));
+    }
     output.extend([
         String::new(),
         "[MITM]".to_string(),
@@ -827,12 +841,17 @@ mod tests {
                 usize::from(!shadowrocket)
             );
             let mut names = HashSet::new();
+            assert_eq!(hosts.contains(super::APPLE_SET_KEY), !shadowrocket);
             for (host, mapping) in hosts
                 .lines()
                 .filter(|line| !line.starts_with('#'))
                 .map(|line| line.split_once(" = ").unwrap())
             {
                 assert!(names.insert(host), "duplicate Host mapping: {host}");
+                if host == super::APPLE_SET_KEY {
+                    assert_eq!(mapping, super::APPLE_RESOLVER);
+                    continue;
+                }
                 if host == "*.node.daacc.org" {
                     assert_eq!(mapping, "server:https://fixture.daacc.org/dns-query");
                     continue;

@@ -1303,6 +1303,8 @@ pub fn split_gaming_rules(root: &Path) -> Result<(), String> {
         return Err("Gaming Download and Play classification endpoints overlap".to_string());
     }
     let mut web = BTreeSet::new();
+    let direct_boundary =
+        RuleBoundary::from_rules(&read_optional_rules(&directory.join("Direct.list"))?);
     for rule in legacy {
         if download_boundary.covers(&rule) {
             download.insert(rule);
@@ -1310,10 +1312,12 @@ pub fn split_gaming_rules(root: &Path) -> Result<(), String> {
             play.insert(rule);
         } else if rule.starts_with("DOMAIN,") || rule.starts_with("DOMAIN-SUFFIX,") {
             // Shared Microsoft sign-in also serves non-game apps; keep its normal routing.
-            if !matches!(
-                rule.split(',').nth(1),
-                Some("login.live.com" | "logincdn.msauth.net")
-            ) {
+            if !direct_boundary.covers(&rule)
+                && !matches!(
+                    rule.split(',').nth(1),
+                    Some("login.live.com" | "logincdn.msauth.net")
+                )
+            {
                 web.insert(rule);
             }
         }
@@ -3044,6 +3048,11 @@ mod tests {
         let legacy = "DOMAIN-SUFFIX,epicgames.com\nDOMAIN,download.epicgames.com\nDOMAIN,match.epicgames.com\nDOMAIN-SUFFIX,patchy-game.test\nDOMAIN,login.live.com\nDOMAIN-KEYWORD,epicgames\nPROCESS-NAME,launcher.exe\n";
         fs::write(rules.join("Gaming.list"), legacy).unwrap();
         fs::write(
+            rules.join("Direct.list"),
+            "DOMAIN-SUFFIX,patchy-game.test\n",
+        )
+        .unwrap();
+        fs::write(
             rules.join("Gaming_Download.list"),
             "DOMAIN-SUFFIX,game-cdn.example\n",
         )
@@ -3064,7 +3073,7 @@ mod tests {
         assert!(download.contains("DOMAIN,download.epicgames.com"));
         let web = fs::read_to_string(rules.join("Gaming_Web.list")).unwrap();
         assert!(web.contains("DOMAIN-SUFFIX,epicgames.com"));
-        assert!(web.contains("DOMAIN-SUFFIX,patchy-game.test"));
+        assert!(!web.contains("DOMAIN-SUFFIX,patchy-game.test"));
         assert!(!web.contains("download.epicgames.com"));
         assert!(!web.contains("match.epicgames.com"));
         assert!(!web.contains("login.live.com"));
