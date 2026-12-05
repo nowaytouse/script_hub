@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- Rule generation and validation now avoid indexing unused domain relationships, reparsing simple records through the quoted-field scanner, and retaining a second full set of Mihomo providers. Unchanged publications skip semantic comparison; DNS protections and routing precedence are unchanged.
+- Rust Sub-Store previews skip region detection when neither regional sorting nor automatic renaming is requested.
+- The FamilyMart, CoCo and Qingju response handlers leave replies with no data envelope untouched without parsing JSON, including when an unrelated field mentions an ad key. Escaped JSON keys are still inspected.
+
 - PROMAX limits the upstream Lawson handler to its five active endpoints and avoids rewriting unchanged movie recommendations. Both projections are checked against their upstream scripts during scheduled updates.
 
 - PROMAX skips JSON processing for clean Foliday component pages and X timelines that only mention promotions in post text. WeChat Enhance also leaves unrelated Meituan object responses untouched.

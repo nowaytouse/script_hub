@@ -1252,6 +1252,34 @@ fn mainland_telemetry_and_ad_paths_are_not_operational_allow_exceptions() {
 }
 
 #[test]
+fn catalog_counts_first_matching_artifact_and_missing_shards() {
+    use crate::promax::artifact::{ArtifactKind, GeneratedArtifact};
+
+    let root = std::env::temp_dir().join("promax-catalog-index-fixture");
+    let manager = AdBlockManager::new(root.clone());
+    let paths = vec![
+        "rulesets/AdBlock/AdBlock_Advertising.list".to_string(),
+        "rulesets/AdBlock/AdBlock_Advertising_2.list".to_string(),
+    ];
+    let artifacts = vec![
+        GeneratedArtifact {
+            target: root.join(&paths[0]),
+            content: "# comment\n\nDOMAIN,one.fixture.test\n DOMAIN,two.fixture.test \n".into(),
+            kind: ArtifactKind::ExternalRuleset,
+        },
+        GeneratedArtifact {
+            target: root.join(&paths[0]),
+            content: "DOMAIN,ignored.fixture.test\n".into(),
+            kind: ArtifactKind::ExternalRuleset,
+        },
+    ];
+    let metadata = manager.generate_catalog_artifacts(&paths, &artifacts);
+    let catalog: serde_json::Value = serde_json::from_str(&metadata[0].content).unwrap();
+    assert_eq!(catalog["shards"][0]["rule_count"], 2);
+    assert_eq!(catalog["shards"][1]["rule_count"], 0);
+}
+
+#[test]
 fn published_index_refresh_is_english_and_preserves_local_inputs() {
     let unique = SystemTime::now()
         .duration_since(UNIX_EPOCH)

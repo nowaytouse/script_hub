@@ -128,6 +128,18 @@ pub struct SurgeRule {
 
 impl SurgeRule {
     pub fn parse(line: &str) -> Result<Self, RuleError> {
+        // Most published provider lines are two unquoted fields with no policy or options.
+        if let Some((kind, payload)) = line.split_once(',')
+            && !payload.contains([',', '"'])
+            && !kind.contains('"')
+        {
+            return Self::from_fields(
+                RuleKind::parse(kind)?,
+                payload.trim().to_owned(),
+                Vec::new(),
+                None,
+            );
+        }
         let mut fields = split_fields(line.trim())?;
         if fields.len() < 2 {
             return Err(RuleError("missing rule payload".to_string()));
@@ -169,6 +181,15 @@ impl SurgeRule {
         } else {
             fields[1..end].join(",")
         };
+        Self::from_fields(kind, payload, options, policy)
+    }
+
+    fn from_fields(
+        kind: RuleKind,
+        payload: String,
+        options: Vec<String>,
+        policy: Option<String>,
+    ) -> Result<Self, RuleError> {
         if payload.is_empty() {
             return Err(RuleError("empty rule payload".to_string()));
         }
@@ -480,6 +501,24 @@ pub(crate) fn split_fields(line: &str) -> Result<Vec<String>, RuleError> {
 #[cfg(test)]
 mod tests {
     use super::SurgeRule;
+
+    #[test]
+    fn simple_provider_lines_match_the_quoted_parser() {
+        for (kind, payload) in [
+            ("domain-suffix", "example.com"),
+            ("DOMAIN", " bad/name "),
+            ("IP-CIDR6", "2001:db8::/48"),
+            ("URL-REGEX", "^ab+$"),
+            ("DOMAIN", ""),
+            ("unknown", "payload"),
+            ("PROCESS-NAME", "应用 test"),
+        ] {
+            assert_eq!(
+                SurgeRule::parse(&format!("  {kind} , {payload}  ")),
+                SurgeRule::parse(&format!("  \"{kind}\" , \"{payload}\" "))
+            );
+        }
+    }
 
     #[test]
     fn quoted_url_regex_keeps_commas_and_peels_policy() {

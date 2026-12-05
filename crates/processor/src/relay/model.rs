@@ -930,13 +930,15 @@ impl Subscription {
             })
             .count();
         let mut names: Vec<Zeroizing<String>> = Vec::with_capacity(self.nodes.len());
-        let mut regions = Vec::with_capacity(self.nodes.len());
+        let mut regions = Vec::with_capacity(if options.sort { self.nodes.len() } else { 0 });
         let mut used = HashSet::new();
         let mut name_bytes = 0usize;
         for (index, node) in self.nodes.iter().enumerate() {
             if removed[index] {
                 names.push(node.name.clone());
-                regions.push(*b"ZZ");
+                if options.sort {
+                    regions.push(*b"ZZ");
+                }
                 continue;
             }
             let override_name = overrides[index].and_then(|edit| edit.name.as_deref());
@@ -960,12 +962,15 @@ impl Subscription {
                     return Err(ModelError::InvalidEdit);
                 }
             }
-            let replaced = if override_name.is_some() || edits.find.is_empty() {
-                node.name().to_owned()
+            let replaced;
+            let edited = if let Some(name) = override_name {
+                name
+            } else if edits.find.is_empty() {
+                node.name()
             } else {
-                node.name().replace(&edits.find, &edits.replace)
+                replaced = node.name().replace(&edits.find, &edits.replace);
+                &replaced
             };
-            let edited = override_name.unwrap_or(&replaced);
             if edited != node.name()
                 && (edited.is_empty() || edited.len() > 512 || edited.chars().any(char::is_control))
             {
@@ -977,13 +982,17 @@ impl Subscription {
             if name_bytes > MAX_CONTENT {
                 return Err(ModelError::InvalidEdit);
             }
-            let prefix = format!("{} | ", node.protocol().to_uppercase());
-            let original = edited.strip_prefix(&prefix).unwrap_or(edited);
-            let region = local_region(original);
-            regions.push(region.unwrap_or(*b"ZZ"));
-            let base = if !options.rename {
-                edited.to_owned()
-            } else {
+            let prefix = (options.rename || options.sort)
+                .then(|| format!("{} | ", node.protocol().to_uppercase()));
+            let original = prefix
+                .as_deref()
+                .and_then(|p| edited.strip_prefix(p))
+                .unwrap_or(edited);
+            let region = prefix.as_ref().and_then(|_| local_region(original));
+            if options.sort {
+                regions.push(region.unwrap_or(*b"ZZ"));
+            }
+            let base = if let Some(prefix) = prefix.filter(|_| options.rename) {
                 let body = if let Some([first, second]) = region {
                     let marker = format!("[{}{}] ", char::from(first), char::from(second));
                     if original.starts_with(&marker) {
@@ -995,10 +1004,12 @@ impl Subscription {
                     original.to_owned()
                 };
                 format!("{prefix}{body}")
+            } else {
+                edited.to_owned()
             };
             let mut candidate = base.clone();
             let mut suffix = 2usize;
-            while !removed[index] && !used.insert(candidate.clone()) {
+            while !used.insert(candidate.clone()) {
                 if edit_active {
                     return Err(ModelError::InvalidEdit);
                 }

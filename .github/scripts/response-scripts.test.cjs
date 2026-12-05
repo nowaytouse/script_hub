@@ -45,7 +45,11 @@ for (const [file, reviewed] of [
             const changed = run(script, '{"data":{"' + name + '":false,"keep":7}}');
             assert.deepEqual(changed, { body: '{"data":{"keep":7}}', parses: 1, writes: 1 });
         }
-        for (const text of ['{"data":[],"label":"' + key + '"}', '{"data":{},"other":{"' + key + '":3}}', '{"' + key + '":']) {
+        assert.deepEqual(run(script, '{"other":{"' + key + '":3}}'), { body: undefined, parses: 0, writes: 0 });
+        assert.deepEqual(run(script, '{"' + key + '":'), { body: undefined, parses: 0, writes: 0 });
+        assert.deepEqual(run(script, '{"\\u0064ata":{"' + key + '":false,"keep":7}}'),
+            { body: '{"data":{"keep":7}}', parses: 1, writes: 1 });
+        for (const text of ['{"data":[],"label":"' + key + '"}', '{"data":{},"other":{"' + key + '":3}}']) {
             assert.deepEqual(run(script, text), { body: undefined, parses: 1, writes: 0 });
         }
     });

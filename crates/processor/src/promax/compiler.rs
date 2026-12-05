@@ -2484,6 +2484,12 @@ impl AdBlockManager {
             },
         );
 
+        let mut artifacts_by_path = HashMap::with_capacity(ruleset_artifacts.len());
+        for artifact in ruleset_artifacts {
+            artifacts_by_path
+                .entry(&artifact.target)
+                .or_insert(artifact);
+        }
         let mut shards = Vec::new();
         for rs_path in generated_rulesets {
             let filename = rs_path.split('/').next_back().unwrap();
@@ -2494,9 +2500,8 @@ impl AdBlockManager {
                 .and_then(|caps| caps[1].parse::<usize>().ok())
                 .unwrap_or(1);
             let full_path = self.root_dir.join(rs_path);
-            let rule_count = ruleset_artifacts
-                .iter()
-                .find(|artifact| artifact.target == full_path)
+            let rule_count = artifacts_by_path
+                .get(&full_path)
                 .map(|artifact| {
                     artifact
                         .content

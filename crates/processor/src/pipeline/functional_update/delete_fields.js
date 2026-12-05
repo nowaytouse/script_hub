@@ -3,7 +3,7 @@
     function rewrite(body) {
         // JSON permits Unicode escapes in property names.
         if (typeof body !== "string" ||
-            (!fields.some(key => body.includes('"' + key + '"')) && !body.includes("\\u"))) return {};
+            ((!fields.some(key => body.includes('"' + key + '"')) || !body.includes('"data"')) && !body.includes("\\u"))) return {};
         const value = JSON.parse(body);
         const data = value && value.data;
         if (!data || typeof data !== "object" || Array.isArray(data)) return {};

@@ -278,6 +278,9 @@ impl Downloader {
             .into_iter()
             .map(|url| url.as_ref().to_string())
             .collect();
+        if urls.is_empty() {
+            return DownloadBatch::default();
+        }
         let mut requested_concurrency = std::env::var("SCRIPTHUB_DOWNLOAD_CONCURRENCY")
             .ok()
             .and_then(|value| value.parse::<usize>().ok())
@@ -343,7 +346,6 @@ impl Downloader {
                     )
                 }),
         );
-        results.sort_by(|left, right| left.0.cmp(&right.0));
         let success_count = results.iter().filter(|(_, result)| result.is_ok()).count();
         let mut batch = DownloadBatch {
             contents: HashMap::with_capacity(success_count),
@@ -360,6 +362,7 @@ impl Downloader {
                 }),
             }
         }
+        batch.failures.sort_unstable_by(|a, b| a.url.cmp(&b.url));
         batch
     }
 
@@ -1127,7 +1130,15 @@ mod tests {
 
         let batch = Downloader::new(config).download_many(urls);
 
-        assert_eq!(batch.failures.len(), 2);
+        assert!(
+            batch
+                .failures
+                .iter()
+                .map(|failure| failure.url.as_str())
+                .eq(urls)
+        );
+        let empty = Downloader::new(test_config(1024)).download_many(Vec::<String>::new());
+        assert!(empty.contents.is_empty() && empty.failures.is_empty());
     }
 
     #[test]

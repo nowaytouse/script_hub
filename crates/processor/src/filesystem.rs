@@ -103,24 +103,28 @@ pub(crate) fn verify_missing_directory(directory: &Path) -> Result<(), String> {
 }
 
 fn normalize_generated_text(content: &str) -> String {
-    let mut lines = content.lines().map(str::trim_end).collect::<Vec<_>>();
-    while lines.last().is_some_and(|line| line.is_empty()) {
-        lines.pop();
+    let mut output = String::with_capacity(content.len());
+    let mut end = 0;
+    for line in content.lines().map(str::trim_end) {
+        output.push_str(line);
+        output.push('\n');
+        if !line.is_empty() {
+            end = output.len();
+        }
     }
-    if lines.is_empty() {
-        String::new()
-    } else {
-        lines.join("\n") + "\n"
-    }
+    output.truncate(end);
+    output
 }
 
 pub fn safe_write_file_internal(p: &std::path::Path, content_str: &str, atomic: bool) -> bool {
     let mut normalized_content = normalize_generated_text(content_str);
 
     // Semantic Check
-    if p.exists()
-        && let Ok(old_content) = std::fs::read_to_string(p)
-    {
+    if let Ok(old_content) = std::fs::read_to_string(p) {
+        // Identical canonical bytes also imply identical semantics.
+        if old_content == normalized_content {
+            return true;
+        }
         let old_stripped = url_rewriter::semantic_content_for_path_pub(p, &old_content);
         let new_stripped = url_rewriter::semantic_content_for_path_pub(p, &normalized_content);
         if old_stripped == new_stripped {
@@ -215,6 +219,11 @@ mod tests {
             "# comment\nvalue\n"
         );
         assert_eq!(normalize_generated_text(""), "");
+        assert_eq!(normalize_generated_text("  \n \t\r\n"), "");
+        assert_eq!(
+            normalize_generated_text("\r\n  first\u{2002}\r\n\t\nlast"),
+            "\n  first\n\nlast\n"
+        );
     }
 
     #[test]

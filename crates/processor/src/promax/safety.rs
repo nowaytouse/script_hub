@@ -398,23 +398,39 @@ pub struct ProtectionStats {
 }
 
 pub fn apple_host_pattern_is_critical(pattern: &str) -> bool {
+    // An ancestor of a protected host is risky itself, but its other children are not.
+    static HOSTS: Lazy<HashSet<&'static str>> = Lazy::new(|| {
+        APPLE_CRITICAL_EXACT
+            .iter()
+            .chain(APPLE_CRITICAL_SUFFIXES)
+            .copied()
+            .collect()
+    });
+    static PARENTS: Lazy<HashSet<&'static str>> = Lazy::new(|| {
+        HOSTS
+            .iter()
+            .flat_map(|host| crate::dns_name::ancestors(host).skip(1))
+            .collect()
+    });
+    static LONGEST: Lazy<usize> =
+        Lazy::new(|| HOSTS.iter().map(|host| host.len()).max().unwrap_or(0));
     let pattern = pattern
         .trim()
         .trim_start_matches('-')
         .trim_start_matches("*.")
         .split(':')
         .next()
-        .unwrap_or("")
-        .to_ascii_lowercase();
-    APPLE_CRITICAL_EXACT.iter().any(|host| {
-        pattern == *host
-            || host.ends_with(&format!(".{pattern}"))
-            || pattern.ends_with(&format!(".{host}"))
-    }) || APPLE_CRITICAL_SUFFIXES.iter().any(|suffix| {
-        pattern == *suffix
-            || suffix.ends_with(&format!(".{pattern}"))
-            || pattern.ends_with(&format!(".{suffix}"))
-    })
+        .unwrap_or("");
+    let lower;
+    let pattern = if pattern.bytes().any(|byte| byte.is_ascii_uppercase()) {
+        lower = pattern.to_ascii_lowercase();
+        lower.as_str()
+    } else {
+        pattern
+    };
+    (pattern.len() <= *LONGEST && PARENTS.contains(pattern))
+        || crate::dns_name::ancestors(pattern)
+            .any(|name| name.len() <= *LONGEST && HOSTS.contains(name))
 }
 
 impl ProtectionStats {
@@ -752,16 +768,18 @@ impl SafetyPolicy {
         if normalized.is_empty() {
             return false;
         }
-        let has_glob = normalized.contains(['*', '?']);
-        let glob = has_glob.then(|| wildcard_regex(&normalized));
-        if patterns
-            .iter()
-            .filter_map(|pattern| pattern.strip_prefix("host:"))
-            .any(|host| {
-                glob.as_ref()
-                    .map_or_else(|| normalized == host, |glob| glob.is_match(host))
-            })
-        {
+        let matches_host = if normalized.contains(['*', '?']) {
+            let glob = wildcard_regex(&normalized);
+            patterns[patterns.partition_point(|pattern| pattern.as_str() < "host:")..]
+                .iter()
+                .map_while(|pattern| pattern.strip_prefix("host:"))
+                .any(|host| glob.is_match(host))
+        } else {
+            patterns
+                .binary_search(&format!("host:{normalized}"))
+                .is_ok()
+        };
+        if matches_host {
             return true;
         }
         if token.len() < 4 {
@@ -797,8 +815,9 @@ impl SafetyPolicy {
             }
             let glob = wildcard_regex(pattern_host);
             let mut matches: Vec<String> = patterns
+                [patterns.partition_point(|pattern| pattern.as_str() < "host:")..]
                 .iter()
-                .filter_map(|pattern| pattern.strip_prefix("host:"))
+                .map_while(|pattern| pattern.strip_prefix("host:"))
                 .filter(|hostname| glob.is_match(hostname))
                 .map(|hostname| match port {
                     Some(port) => format!("{hostname}:{port}"),
@@ -1126,6 +1145,31 @@ mod tests {
     };
     use crate::promax::rule::{RuleKind, SurgeRule};
     use std::{collections::BTreeSet, fs, path::Path};
+
+    #[test]
+    fn indexed_apple_intersections_match_label_boundaries_in_both_directions() {
+        for &host in super::APPLE_CRITICAL_EXACT
+            .iter()
+            .chain(super::APPLE_CRITICAL_SUFFIXES)
+        {
+            assert!(apple_host_pattern_is_critical(&format!(
+                " -*.{}:443 ",
+                host.to_ascii_uppercase()
+            )));
+            assert!(apple_host_pattern_is_critical(&format!("a.b.{host}")));
+            assert!(crate::dns_name::ancestors(host).all(apple_host_pattern_is_critical));
+        }
+        for unrelated in [
+            "noticloud.com",
+            "unprotected.example.com",
+            "icloud.com.example",
+            "x.digicert.cn",
+            "",
+            ".",
+        ] {
+            assert!(!apple_host_pattern_is_critical(unrelated), "{unrelated}");
+        }
+    }
 
     #[test]
     fn commerce_login_and_shared_image_hosts_are_protected_by_real_whitelist() {
@@ -1669,6 +1713,24 @@ mod tests {
 
         assert!(safety.hostname_is_referenced_by_patterns("api*.example.test", &patterns));
         assert!(safety.hostname_is_referenced_by_patterns("api?.example.test", &patterns));
+    }
+
+    #[test]
+    fn indexed_mitm_matching_keeps_exact_wildcard_and_fallback_behavior() {
+        let safety = SafetyPolicy::default();
+        let patterns = SafetyPolicy::functional_host_patterns(&[
+            r"^https://api\.example\.test/ads _ reject".to_string(),
+            r"^https://img\.example\.test/ads _ reject".to_string(),
+            r"^https://api[0-9]+\.other\.test/ads _ reject".to_string(),
+        ]);
+        assert!(safety.hostname_is_referenced_by_patterns("API.example.test", &patterns));
+        assert!(!safety.hostname_is_referenced_by_patterns("missing.example.test", &patterns));
+        assert!(safety.hostname_is_referenced_by_patterns("*.example.test:443", &patterns));
+        assert!(safety.hostname_is_referenced_by_patterns("*.other.test", &patterns));
+        assert_eq!(
+            safety.refine_mitm_hosts(&["*.example.test:443".to_string()], &patterns),
+            vec!["api.example.test:443", "img.example.test:443"]
+        );
     }
 
     #[test]

@@ -1350,7 +1350,7 @@ struct RuleBoundary {
     domains: HashSet<String>,
     suffixes: HashSet<String>,
     other: HashSet<String>,
-    reversed_hosts: Vec<String>,
+    reversed_hosts: std::cell::OnceCell<Vec<String>>,
     ip_networks: Vec<IpNetwork>,
 }
 
@@ -1390,11 +1390,11 @@ impl RuleBoundary {
         for rule in rules {
             boundary.insert(rule);
         }
-        boundary.finish();
         boundary
     }
 
     fn insert(&mut self, rule: &str) {
+        self.reversed_hosts.take();
         let mut fields = rule.split(',');
         match (fields.next(), fields.next()) {
             (Some(kind), Some(value)) if kind.eq_ignore_ascii_case("DOMAIN") => {
@@ -1419,20 +1419,6 @@ impl RuleBoundary {
         }
     }
 
-    fn finish(&mut self) {
-        let capacity = self.domains.len().saturating_add(self.suffixes.len());
-        let mut reversed_hosts = Vec::with_capacity(capacity);
-        reversed_hosts.extend(
-            self.domains
-                .iter()
-                .chain(&self.suffixes)
-                .map(|host| reverse_domain_labels(host)),
-        );
-        self.reversed_hosts = reversed_hosts;
-        self.reversed_hosts.sort();
-        self.reversed_hosts.dedup();
-    }
-
     fn suffix_ancestor(&self, host: &str) -> bool {
         crate::dns_name::ancestors(host).any(|candidate| self.suffixes.contains(candidate))
     }
@@ -1440,8 +1426,19 @@ impl RuleBoundary {
     fn has_descendant(&self, suffix: &str) -> bool {
         let mut prefix = reverse_domain_labels(suffix);
         prefix.push('.');
-        let index = self.reversed_hosts.partition_point(|host| host < &prefix);
-        self.reversed_hosts
+        let hosts = self.reversed_hosts.get_or_init(|| {
+            let mut hosts: Vec<_> = self
+                .domains
+                .iter()
+                .chain(&self.suffixes)
+                .map(|host| reverse_domain_labels(host))
+                .collect();
+            hosts.sort();
+            hosts.dedup();
+            hosts
+        });
+        let index = hosts.partition_point(|host| host < &prefix);
+        hosts
             .get(index)
             .is_some_and(|host| host.starts_with(&prefix))
     }
@@ -1541,7 +1538,6 @@ fn read_adblock_boundary(
             }
         }
     }
-    boundary.finish();
     Ok((boundary, apple_overlaps))
 }
 
@@ -1786,7 +1782,6 @@ fn proxy_specialized_boundary(directory: &Path) -> Result<RuleBoundary, String> 
             }
         }
     }
-    boundary.finish();
     Ok(boundary)
 }
 
@@ -3492,6 +3487,19 @@ mod tests {
         assert!(!proxy.contains("store.apple.test"));
         assert!(proxy.contains("DOMAIN-SUFFIX,shared.test"));
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn boundary_builds_descendant_index_only_when_needed_and_invalidates_it() {
+        let mut boundary = super::RuleBoundary::default();
+        boundary.insert("DOMAIN,one.example.test");
+        assert!(boundary.covers("DOMAIN,one.example.test"));
+        assert!(boundary.reversed_hosts.get().is_none());
+        assert!(boundary.intersects("DOMAIN-SUFFIX,example.test"));
+        assert!(boundary.reversed_hosts.get().is_some());
+        boundary.insert("DOMAIN,two.other.test");
+        assert!(boundary.reversed_hosts.get().is_none());
+        assert!(boundary.intersects("DOMAIN-SUFFIX,other.test"));
     }
 
     #[test]
