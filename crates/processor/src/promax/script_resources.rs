@@ -236,6 +236,18 @@ pub fn normalize_script_line(line: &str) -> String {
         return line.to_string();
     };
     let url = &line[start..end];
+    if matches!(
+        url,
+        "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/foliday.js"
+            | "https://cdn.jsdelivr.net/gh/zirawell/R-Store@main/Res/Scripts/AntiAd/foliday.js"
+    ) {
+        return format!(
+            "{}{}{}",
+            &line[..start],
+            "https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/raw_githubusercontent_com_bc070f_foliday.js",
+            &line[end..]
+        );
+    }
     let replacement = replacement_for(url);
     if is_current_mlxx_resource(url) || replacement == Some(MLXX_RESOURCE) {
         let Some(pattern) = mlxx_pattern(line) else {
@@ -358,6 +370,31 @@ mod tests {
             super::app_resource_identity(&raw.replace("/nowaytouse/", "/other/")),
             None
         );
+    }
+
+    #[test]
+    fn foliday_projection_only_changes_the_reviewed_script_url() {
+        let raw =
+            "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/foliday.js";
+        let cdn = "https://cdn.jsdelivr.net/gh/zirawell/R-Store@main/Res/Scripts/AntiAd/foliday.js";
+        let line = |url: &str| {
+            format!(
+                "f = type=http-response,pattern=^https://apis.example/test,requires-body=1,script-path={url}"
+            )
+        };
+        let expected = line(
+            "https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/raw_githubusercontent_com_bc070f_foliday.js",
+        );
+        for url in [raw, cdn] {
+            assert_eq!(normalize_script_line(&line(url)), expected);
+        }
+        for unchanged in [
+            &expected,
+            &line(&raw.replace("/main/", "/pinned/")),
+            &line(&format!("{raw}?custom=1")),
+        ] {
+            assert_eq!(&normalize_script_line(unchanged), unchanged);
+        }
     }
 
     #[test]

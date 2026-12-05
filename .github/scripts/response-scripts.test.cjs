@@ -61,6 +61,7 @@ test('X skips clean timelines and filters only reviewed entries and detail items
         return { data: { home: { home_timeline_urt: { instructions: [{ entries: rows }] } } } };
     }
     assert.deepEqual(run(script, JSON.stringify(home([entries[0]]))), { body: undefined, parses: 0, writes: 0 });
+    assert.deepEqual(run(script, JSON.stringify(home([{entryId:'first', text:'We promoted the event'}]))), { body: undefined, parses: 0, writes: 0 });
     for (const op of ['HomeTimeline', 'HomeLatestTimeline']) {
         const escaped = JSON.stringify(home(entries)).replace('promoted', '\\u0070romoted');
         assert.equal(run(script, escaped, op).body, JSON.stringify(home([entries[0], entries[2]])));
@@ -113,7 +114,7 @@ test('Meituan retains upstream tab order, duplicates and truthy-field semantics'
         const input = JSON.stringify({data, keep: 12});
         assert.deepEqual(run(script, input), run(original, input));
     }
-    for (const data of [[], [{name:'我的'}], {}, null, {oneCentBuy: false}, {oneCentBuy: 0}]) {
+    for (const data of [[], [{name:'我的'}], {oneCentBuy: false}, {oneCentBuy: 0}]) {
         const input = JSON.stringify({data});
         assert.deepEqual(run(script, input), { body: undefined, parses: 1, writes: 0 });
         assert.equal(run(original, input).writes, 1);
@@ -122,4 +123,24 @@ test('Meituan retains upstream tab order, duplicates and truthy-field semantics'
     const escaped = '{"\\u0064ata":{"oneCentBuy":true}}';
     assert.deepEqual(run(script, escaped), run(original, escaped));
     assert.equal(run(script, '{"data":').body, undefined);
+    for (const data of [{}, null, {title:'菜单', images:['cover.jpg']}]) {
+        assert.deepEqual(run(script, JSON.stringify({data})), { body: undefined, parses: 0, writes: 0 });
+    }
+});
+
+test('Foliday skips clean pages and preserves upstream filtering on changed pages', () => {
+    const [original, script] = reviewedPair('foliday', 'raw_githubusercontent_com_bc070f_foliday.js');
+    const op = 'getPageComponents';
+    const ad = {componentCode:'TCMP_home_followingadvertising'};
+    const pack = list => JSON.stringify({data:{pageComponents:list}, title:'首页'});
+    const clean = pack([{componentCode:'banner', image:'cover.jpg'}, null]);
+    assert.deepEqual(run(script, clean, op), {body:undefined, parses:0, writes:0});
+    assert.equal(run(original, clean, op).writes, 1);
+    const mixed = pack([ad, null, {componentCode:'store'}, ad]);
+    for (const body of [mixed, mixed.replaceAll('TCMP', '\\u0054CMP'), pack([ad])]) {
+        assert.deepEqual(run(script, body, op), run(original, body, op));
+    }
+    assert.deepEqual(run(script, mixed, 'other'), {body:undefined, parses:0, writes:0});
+    assert.deepEqual(run(script, pack([{title:ad.componentCode}]), op), {body:undefined, parses:1, writes:0});
+    assert.equal(run(script, mixed.slice(0,-1), op).body, undefined);
 });

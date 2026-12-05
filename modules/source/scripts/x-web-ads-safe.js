@@ -20,7 +20,8 @@
         if (typeof body !== "string" || body.length > 1048576) return {};
         // Both supported ad markers contain "promoted". Escaped JSON keys and IDs
         // still take the full parser path.
-        if (!body.includes("promoted") && !body.includes("\\u")) return {};
+        if (!body.includes("\\u") && (!body.includes("promoted") ||
+            !/"(?:entryId"\s*:\s*"promoted(?:-|")|promotedMetadata"\s*:)/.test(body))) return {};
         const data = JSON.parse(body);
         if (!object(data) || data.errors?.length) return {};
         const detail = operation[1] === "TweetDetail";

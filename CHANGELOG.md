@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- PROMAX skips JSON processing for clean Foliday component pages and X timelines that only mention promotions in post text. WeChat Enhance also leaves unrelated Meituan object responses untouched.
+
 - FlClash exports include the project GeoSite download independently of the country database. The GeoData directory also provides all three resource URLs for manual setup.
 
 - Surge Helper resolves Apple rule-set domains through AliDNS without changing routing. DuckDuckGo and mainland miHoYo now follow dedicated upstream lists; direct-owned game domains no longer enter the gaming web fallback.

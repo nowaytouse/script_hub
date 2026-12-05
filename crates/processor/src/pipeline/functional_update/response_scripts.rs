@@ -51,6 +51,14 @@ const RECIPES: &[Recipe] = &[
             runtime: include_str!("meituan.js"),
         },
     },
+    Recipe {
+        upstream: "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/foliday.js",
+        filename: "raw_githubusercontent_com_bc070f_foliday.js",
+        behavior: Behavior::Reviewed {
+            source: include_str!("reviewed/foliday.js"),
+            runtime: include_str!("foliday.js"),
+        },
+    },
 ];
 const RUNTIME: &str = include_str!("delete_fields.js");
 

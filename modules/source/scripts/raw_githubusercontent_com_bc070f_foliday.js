@@ -1,29 +1,24 @@
-/********************************
-Foliday Remove Ads - Version 1.0
-Please note that you may need to reinstall app for script to work.
-
-QuantumultX rewrite link:
-https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/QuanX/Adblock/Applet/Wechat/F/复游会/rewrite/foliday.conf
-
-Surge module link:
-https://raw.githubusercontent.com/zirawell/R-Store/main/Rule/Surge/Adblock/Applet/Wechat/F/复游会/foliday.sgmodule
-********************************/
-
-const url = $request.url;
-if (!$response.body) $done({});
-let body = $response.body;
-
-if (url.includes("getPageComponents")) {
-    let obj = JSON.parse(body);
-    if (obj?.data?.pageComponents?.length > 0) {
-        obj.data.pageComponents = obj.data.pageComponents.filter(
-            (i) =>
-                ![
-                    "TCMP_home_followingadvertising",   // TCMP小程序首页底部广告
-                ]?.includes(i?.componentCode)
-        );
+// Generated from https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/foliday.js by Script Hub.
+(function () {
+    function rewrite() {
+        if (!$request.url.includes("getPageComponents")) return {};
+        const body = $response.body;
+        const ad = "TCMP_home_followingadvertising";
+        if (typeof body !== "string" || (!body.includes(ad) && !body.includes("\\u"))) return {};
+        const page = JSON.parse(body);
+        const components = page?.data?.pageComponents;
+        if (!Array.isArray(components)) return {};
+        let kept = 0;
+        for (let i = 0; i < components.length; i++) {
+            if (components[i]?.componentCode === ad) continue;
+            if (i !== kept) components[kept] = components[i];
+            kept++;
+        }
+        if (kept === components.length) return {};
+        components.length = kept;
+        return { body: JSON.stringify(page) };
     }
-    body = JSON.stringify(obj);
-}
-
-$done({body});
+    let result = {};
+    try { result = rewrite(); } catch { /* Leave malformed responses unchanged. */ }
+    $done(result);
+})();

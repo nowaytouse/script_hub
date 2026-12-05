@@ -1,7 +1,8 @@
 (function () {
     const tabs = ["首页", "神券", "我的"];
     function rewrite(body) {
-        if (typeof body !== "string" || (!body.includes('"data"') && !body.includes("\\u"))) return {};
+        if (typeof body !== "string" || (!body.includes("\\u") &&
+            !body.includes('"oneCentBuy"') && !/"data"\s*:\s*\[/.test(body))) return {};
         const page = JSON.parse(body);
         const data = page?.data;
         if (Array.isArray(data)) {
