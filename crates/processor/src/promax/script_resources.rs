@@ -230,12 +230,75 @@ pub(crate) fn is_unreviewed_mlxx(line: &str) -> bool {
     })
 }
 
-/// Repair known script references; narrow the mixed Mlxx handler before admission.
+fn replace_pattern_and_url(
+    line: &str,
+    pattern: &str,
+    target: &str,
+    start: usize,
+    end: usize,
+    url: &str,
+) -> String {
+    let span = pattern.as_ptr().addr() - line.as_ptr().addr();
+    let mut updated = line.to_owned();
+    // Parameter order varies across upstreams; replace from right to left.
+    let mut edits = [(start, end, url), (span, span + pattern.len(), target)];
+    edits.sort_unstable_by_key(|edit| std::cmp::Reverse(edit.0));
+    for (a, b, text) in edits {
+        updated.replace_range(a..b, text);
+    }
+    updated
+}
+
+/// Project only recognized upstream resources and request matchers.
 pub fn normalize_script_line(line: &str) -> String {
     let Some((start, end)) = script_path_range(line) else {
         return line.to_string();
     };
     let url = &line[start..end];
+    if matches!(
+        url,
+        "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/lawson.js"
+            | "https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/lawson.js"
+    ) {
+        let Some((_, fields)) = line.split_once('=') else {
+            return line.to_string();
+        };
+        let Some(pattern) = crate::smart_cleanup::split_script_parameters(fields)
+            .into_iter()
+            .find_map(|field| field.strip_prefix("pattern="))
+        else {
+            return line.to_string();
+        };
+        let narrowed = match pattern.replace(r"\/", "/").as_str() {
+            r"^https://lawsonapi\.yorentown\.com/area/sh-lawson/app/v1/" => {
+                r"^https://lawsonapi\.yorentown\.com/area/sh-lawson/app/v1/(?:home/(?:getReservation|getRecommendations|getConfigInfo)/|mina/systemSetting)\?"
+            }
+            r"^https://lawsonapi\.yorentown\.com/portal/app/globalLaunch/listAdvert" => {
+                r"^https://lawsonapi\.yorentown\.com/portal/app/globalLaunch/listAdvert\?"
+            }
+            _ => return line.to_string(),
+        };
+        return replace_pattern_and_url(
+            line,
+            pattern,
+            narrowed,
+            start,
+            end,
+            "https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/raw_githubusercontent_com_eac411_lawson.js",
+        );
+    }
+    if matches!(
+        url,
+        "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/dianyinglieshou.js"
+            | "https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/dianyinglieshou.js"
+    ) {
+        return format!(
+            "{}{}{}",
+            &line[..start],
+            "https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/raw_githubusercontent_com_6fc47b_dianyinglieshou.js",
+            &line[end..]
+        );
+    }
     if matches!(
         url,
         "https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/foliday.js"
@@ -262,17 +325,7 @@ pub fn normalize_script_line(line: &str) -> String {
         } else {
             return line.to_string();
         };
-        let span = pattern.as_ptr().addr() - line.as_ptr().addr();
-        let mut updated = line.to_string();
-        let mut changes = [
-            (start, end, MLXX_RESOURCE),
-            (span, span + pattern.len(), target),
-        ];
-        changes.sort_unstable_by_key(|change| std::cmp::Reverse(change.0));
-        for (start, end, text) in changes {
-            updated.replace_range(start..end, text);
-        }
-        return updated;
+        return replace_pattern_and_url(line, pattern, target, start, end, MLXX_RESOURCE);
     }
     let Some(replacement) = replacement else {
         return line.to_string();
@@ -394,6 +447,29 @@ mod tests {
             &line(&format!("{raw}?custom=1")),
         ] {
             assert_eq!(&normalize_script_line(unchanged), unchanged);
+        }
+    }
+
+    #[test]
+    fn lawson_projection_is_exact_and_independent_of_parameter_order() {
+        let url = "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/lawson.js";
+        let broad = r"^https:\/\/lawsonapi\.yorentown\.com\/area\/sh-lawson\/app\/v1\/";
+        for fields in [
+            format!("pattern={broad},requires-body=true,script-path={url}"),
+            format!("script-path={url},requires-body=true,pattern={broad}"),
+        ] {
+            let line = format!("lawson = type=http-response,{fields}");
+            let normalized = normalize_script_line(&line);
+            assert!(normalized.contains("getReservation|getRecommendations|getConfigInfo"));
+            assert!(normalized.contains("raw_githubusercontent_com_eac411_lawson.js"));
+            assert!(normalized.contains("requires-body=true"));
+            assert_eq!(normalize_script_line(&normalized), normalized);
+            for other in [
+                line.replace("/main/", "/pinned/"),
+                line.replace("sh-lawson", "other"),
+            ] {
+                assert_eq!(normalize_script_line(&other), other);
+            }
         }
     }
 

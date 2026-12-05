@@ -14,7 +14,7 @@ function run(script, body, operation = 'HomeTimeline') {
     let calls = 0, parses = 0, writes = 0, result;
     script.runInNewContext({
         $response: { status: 200, body },
-        $request: { url: 'https://x.com/i/api/graphql/id/' + operation },
+        $request: { url: operation.startsWith('https://') ? operation : 'https://x.com/i/api/graphql/id/' + operation },
         JSON: {
             parse(text) { parses++; return JSON.parse(text); },
             stringify(value) { writes++; return JSON.stringify(value); }
@@ -84,6 +84,56 @@ function reviewedPair(name, published) {
     assert.equal(actual.slice(actual.indexOf('\n') + 1), runtime);
     return [new Script(original), new Script(actual)];
 }
+
+test('Lawson only wakes the reviewed handler on its five effective endpoints', () => {
+    const file = 'raw_githubusercontent_com_eac411_lawson.js';
+    const [original, script] = reviewedPair('lawson', file);
+    const base = 'https://lawsonapi.yorentown.com', app = '/area/sh-lawson/app/v1/';
+    const cases = [
+        ['/portal/app/globalLaunch/listAdvert?', { data:[1] }],
+        [app+'home/getReservation/?', {data:{offer:1}}],
+        [app+'home/getRecommendations/?', {data:'offer'}],
+        [app+'home/getConfigInfo/?', {data:{dysmorphismPictureList:[1],keep:1}}],
+        [app+'mina/systemSetting?', {data:[{type:'HOMETAB',openFlg:true},{type:'other'}]}],
+    ];
+    for (const [client, ext] of [['surge','sgmodule'],['shadowrocket','module']]) {
+        for (const mirror of ['', 'github']) {
+            const name = '🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).'+ext;
+            const rules = readFileSync(join(root,'modules',client,'head_expanse',mirror,name),'utf8')
+                .split(/\r?\n/).filter(line => line.includes('script-path=') && line.endsWith('/'+file));
+            assert.equal(rules.length, 2);
+            const patterns = rules.map(line => new RegExp(line.match(/pattern=([^,]+)/)[1]));
+            for (const [path] of cases) assert.equal(patterns.filter(rx => rx.test(base+path+'a=1')).length, 1);
+            for (const path of ['orders','login','payment','home/account?next=/mina/systemSetting?', 'home/getConfigInfoExtra/?']) {
+                assert.ok(patterns.every(rx => !rx.test(base+app+path)));
+            }
+        }
+    }
+    for (const [path, payload] of cases) {
+        const body=JSON.stringify(payload), url=base+path+'a=1';
+        assert.deepEqual(run(script,body,url),run(original,body,url));
+    }
+    const tabs=base+cases[4][0];
+    assert.deepEqual(run(script,'{"data":[{"type":"other"}]}',tabs),{body:undefined,parses:0,writes:0});
+    assert.deepEqual(run(script,'{"data":[{"type":"HOMETAB","openFlg":false,"typeValue":{}}]}',tabs),{body:undefined,parses:1,writes:0});
+    const escaped='{"data":[{"type":"HOME\\u0054AB"}]}';
+    assert.deepEqual(run(script,escaped,tabs),run(original,escaped,tabs));
+    assert.equal(run(script,'{"data":',base+cases[0][0]).body,undefined);
+});
+
+test('movie recommendations retain media and filter only the upstream ad types', () => {
+    const [original, script] = reviewedPair('dianyinglieshou','raw_githubusercontent_com_6fc47b_dianyinglieshou.js');
+    const url='https://app-v1.ecoliving168.com/api/v1/movie/index_recommend?x=1';
+    const clean='{"data":[{"list":[{"cover":"poster.jpg","id":9007199254740993}]}]}';
+    assert.deepEqual(run(script,clean,url),{body:undefined,parses:0,writes:0});
+    const typed='{"data":[{"list":[{"type":"3","cover":"poster.jpg"}]}]}';
+    assert.deepEqual(run(script,typed,url),{body:undefined,parses:1,writes:0});
+    const mixed='{"data":[{"layout":"advert_self"},{"list":[{"type":0.3e1},{"type":"3"},{"cover":"poster.jpg"}]}]}';
+    for (const body of [mixed,mixed.replace("advert_self","advert_\\u0073elf")]) {
+        assert.deepEqual(run(script,body,url),run(original,body,url));
+    }
+    assert.equal(run(script,'{"data":[{"layout":"advert_self"}, null]}',url).body,undefined);
+});
 
 test('EMS preserves clean nested JSON and filters the same modules as upstream', () => {
     const [original, script] = reviewedPair('ems', 'raw_githubusercontent_com_677fdb_EMS.js');

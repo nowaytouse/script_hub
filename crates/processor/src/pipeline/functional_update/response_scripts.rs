@@ -59,6 +59,22 @@ const RECIPES: &[Recipe] = &[
             runtime: include_str!("foliday.js"),
         },
     },
+    Recipe {
+        upstream: "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/lawson.js",
+        filename: "raw_githubusercontent_com_eac411_lawson.js",
+        behavior: Behavior::Reviewed {
+            source: include_str!("reviewed/lawson.js"),
+            runtime: include_str!("lawson.js"),
+        },
+    },
+    Recipe {
+        upstream: "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/dianyinglieshou.js",
+        filename: "raw_githubusercontent_com_6fc47b_dianyinglieshou.js",
+        behavior: Behavior::Reviewed {
+            source: include_str!("reviewed/dianyinglieshou.js"),
+            runtime: include_str!("dianyinglieshou.js"),
+        },
+    },
 ];
 const RUNTIME: &str = include_str!("delete_fields.js");
 

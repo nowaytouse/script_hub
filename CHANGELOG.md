@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- PROMAX limits the upstream Lawson handler to its five active endpoints and avoids rewriting unchanged movie recommendations. Both projections are checked against their upstream scripts during scheduled updates.
+
 - PROMAX skips JSON processing for clean Foliday component pages and X timelines that only mention promotions in post text. WeChat Enhance also leaves unrelated Meituan object responses untouched.
 
 - FlClash exports include the project GeoSite download independently of the country database. The GeoData directory also provides all three resource URLs for manual setup.
