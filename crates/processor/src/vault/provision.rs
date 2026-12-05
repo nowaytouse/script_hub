@@ -142,19 +142,22 @@ mod tests {
     use super::*;
     use crate::vault::{read_bounded, unlock};
     use std::fs;
+    use std::sync::atomic::{AtomicUsize, Ordering};
     use std::time::{SystemTime, UNIX_EPOCH};
 
     struct TestDirectory(PathBuf);
 
     impl TestDirectory {
         fn new() -> Self {
+            static SEQUENCE: AtomicUsize = AtomicUsize::new(0);
             let unique = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .unwrap()
                 .as_nanos();
             let path = std::env::temp_dir().canonicalize().unwrap().join(format!(
-                "script-hub-provision-{}-{unique}",
-                std::process::id()
+                "script-hub-provision-{}-{unique}-{}",
+                std::process::id(),
+                SEQUENCE.fetch_add(1, Ordering::Relaxed)
             ));
             fs::create_dir(&path).unwrap();
             Self(path)
