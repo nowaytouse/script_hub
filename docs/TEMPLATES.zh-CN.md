@@ -28,6 +28,8 @@ Surge 使用 `example.com@1.1.1.1` 测试 UDP 中继，独立于常用 DNS 和 H
 
 重新导出配置即可使用新的[国家与 ASN 数据库](../rulesets/GeoData/README.md)。Surge 自动更新国家库，ASN 库随 App 更新；FlClash（Mihomo）每周检查两份 MMDB 和[项目自维护的 GeoSite 域名库](../rulesets/GeoData/GEOSITE.md)。小火箭需将模板注释中的两个地址分别填入 **设置 → GeoLite2 数据库 → 国家 / ASN** 并更新。sing-box 在原兜底位置使用同源国家 SRS。
 
+在 FlClash 的 **资源 → Geo → GEOSITE** 中编辑资源地址，填入[直链](https://github.com/nowaytouse/script_hub/releases/download/geosite/geosite.dat)，保存后更新该项。资源页显示的是本地文件大小和修改时间，不是订阅地址。三个 Geo 地址也可从[配置片段](../rulesets/GeoData/flclash-geo.yaml)复制；不要把片段作为完整订阅导入。
+
 Surge 模板在 iOS 上开启混合网络，可能使用蜂窝流量；虚拟接口始终启用 IPv6。若应用在纯 IPv4 网络上无法连接，可把 `ipv6-vif` 改回 `auto`。Mac 的手动吞吐测速使用 Cloudflare：每个方向两条连接、限时 8 秒、上传上限 25 MB。这不是自动延迟探测。
 
 FlClash 继承 Surge 源模板声明的分流规则。FlClash RS 从 Surge 共用目录单独安装广告模块，详见[模块指南](FLCLASH_RS.zh-CN.md)。模板不激活 MITM 或授予脚本权限。sing-box 保留现有原生 AdBlock 规则提供方，不执行这些模块。导出会按 App 内置目录校验本项目的规则集引用，不检查第三方地址的实时可用性。

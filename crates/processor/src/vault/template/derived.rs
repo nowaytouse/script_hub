@@ -323,7 +323,18 @@ fn derived_dns(general: &BTreeMap<&str, &str>, nameservers: &[&str]) -> Result<V
 }
 
 fn inherit_geoip(general: &BTreeMap<&str, &str>, yaml: &mut Value) -> Result<(), VaultError> {
+    // GeoSite is a domain database, independent of the source's country MMDB.
+    const GEOSITE: &str =
+        "https://github.com/nowaytouse/script_hub/releases/download/geosite/geosite.dat";
+    yaml["geox-url"] = json!({"geosite": GEOSITE});
+    let disabled = general
+        .get("disable-geoip-db-auto-update")
+        .map(|value| boolean(value))
+        .transpose()?;
     let Some(source) = general.get("geoip-maxmind-url") else {
+        if let Some(disabled) = disabled {
+            yaml["geo-auto-update"] = (!disabled).into();
+        }
         return Ok(());
     };
     let source = endpoint(source.trim_matches('"'), true)?;
@@ -339,21 +350,14 @@ fn inherit_geoip(general: &BTreeMap<&str, &str>, yaml: &mut Value) -> Result<(),
     {
         return Err(VaultError::Format);
     }
-    let disabled = general
-        .get("disable-geoip-db-auto-update")
-        .map(|value| boolean(value))
-        .transpose()?
-        .unwrap_or(false);
     yaml["geodata-mode"] = false.into();
-    yaml["geox-url"] = json!({"mmdb":source});
+    yaml["geox-url"]["mmdb"] = source.into();
     if source == MMDB_URL {
         // The bundled rulesets already use IP-ASN. Mihomo expects a dedicated
         // ASN database alongside the inherited Country MMDB.
         yaml["geox-url"]["asn"] = ASN_URL.into();
-        yaml["geox-url"]["geosite"] =
-            "https://github.com/nowaytouse/script_hub/releases/download/geosite/geosite.dat".into();
     }
-    yaml["geo-auto-update"] = (!disabled).into();
+    yaml["geo-auto-update"] = (!disabled.unwrap_or(false)).into();
     yaml["geo-update-interval"] = 168.into();
     Ok(())
 }
@@ -1152,7 +1156,12 @@ mod tests {
             let projections = derive(&source).unwrap();
             let yaml: Value = serde_saphyr::from_str(&projections[0].content).unwrap();
             assert_eq!(yaml["geodata-mode"], false);
-            assert_eq!(yaml["geox-url"], json!({"mmdb":url}));
+            assert_eq!(yaml["geox-url"]["mmdb"], url);
+            assert_eq!(
+                yaml["geox-url"]["geosite"],
+                "https://github.com/nowaytouse/script_hub/releases/download/geosite/geosite.dat"
+            );
+            assert!(yaml["geox-url"].get("asn").is_none());
             assert_eq!(yaml["geo-auto-update"], enabled);
             assert_eq!(yaml["geo-update-interval"], 168);
             super::super::flclash::subscription_slots(&projections[0]).unwrap();
@@ -1191,18 +1200,21 @@ mod tests {
     }
 
     #[test]
-    fn profiles_without_a_custom_geoip_url_keep_default_geo_settings() {
+    fn geosite_without_a_country_url_preserves_explicit_update_preferences() {
         for general in ["", "disable-geoip-db-auto-update = true"] {
             let projections = derive(&geoip_fixture(general)).unwrap();
             let yaml: Value = serde_saphyr::from_str(&projections[0].content).unwrap();
-            for key in [
-                "geodata-mode",
-                "geox-url",
-                "geo-auto-update",
-                "geo-update-interval",
-            ] {
+            assert_eq!(
+                yaml.get("geo-auto-update").and_then(Value::as_bool),
+                (!general.is_empty()).then_some(false)
+            );
+            for key in ["geodata-mode", "geo-update-interval"] {
                 assert!(yaml.get(key).is_none());
             }
+            assert_eq!(
+                yaml["geox-url"],
+                json!({"geosite":"https://github.com/nowaytouse/script_hub/releases/download/geosite/geosite.dat"})
+            );
         }
     }
 

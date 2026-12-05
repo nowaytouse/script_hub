@@ -301,6 +301,11 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 crate::pipeline::firewall_sync::PUBLIC_DOH_BOOTSTRAPS.len()
             );
             assert_eq!(config["geodata-mode"], false);
+            let geo_fragment: serde_json::Value = serde_saphyr::from_str(include_str!(
+                "../../../../rulesets/GeoData/flclash-geo.yaml"
+            ))
+            .unwrap();
+            assert_eq!(config["geox-url"], geo_fragment["geox-url"]);
             assert_eq!(config["geox-url"]["mmdb"], GEOIP_URL);
             assert_eq!(
                 config["geox-url"]["geosite"],

@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- FlClash exports include the project GeoSite download independently of the country database. The GeoData directory also provides all three resource URLs for manual setup.
+
 - Surge Helper resolves Apple rule-set domains through AliDNS without changing routing. DuckDuckGo and mainland miHoYo now follow dedicated upstream lists; direct-owned game domains no longer enter the gaming web fallback.
 
 - AdBlock Helper binds its dedicated LocalDNS rule set to the system resolver in Surge. FlClash RS and Shadowrocket keep equivalent inline mappings from the same reviewed inputs.

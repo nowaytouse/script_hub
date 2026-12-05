@@ -1,7 +1,12 @@
 name: Publish GeoSite
 on:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/geosite.yml'
+      - 'rulesets/GeoData/geosite-check.yaml'
   schedule:
-    - cron: '37 3 * * *'
+    - cron: '37 3,15 * * *'
   workflow_dispatch:
 
 permissions: {}
@@ -36,7 +41,15 @@ jobs:
           read -r size digest < <(jq -er '.assets[] | select(.name=="geosite.dat") | [.size,.digest] | @tsv' "$RUNNER_TEMP/source.json")
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ && "$size" =~ ^[0-9]+$ ]]
           (( size > 0 && size <= 268435456 ))
-          gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[] | select(.tag_name=="geosite") | .assets[] | select(.name=="geosite.dat") | [.digest,.label] | @tsv' > "$RUNNER_TEMP/current"
+          status=$(curl -sS --retry 2 --max-time 30 -w '%{http_code}' -o "$RUNNER_TEMP/release.json" \
+            -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$REPO/releases/tags/geosite")
+          case "$status" in
+            200) jq -er '.assets | arrays' "$RUNNER_TEMP/release.json" >/dev/null
+                 jq -r '.assets[] | select(.name=="geosite.dat" and .state=="uploaded" and .size>0) | [.digest,.label] | @tsv' "$RUNNER_TEMP/release.json" > "$RUNNER_TEMP/current" ;;
+            404) : > "$RUNNER_TEMP/current" ;;
+            *) echo "::error::Cannot read GeoSite release (HTTP $status)"; exit 1 ;;
+          esac
+          echo "release_status=$status" >> "$GITHUB_OUTPUT"
           {
             echo "tag=$tag"
             echo "digest=${digest#sha256:}"
@@ -46,7 +59,7 @@ jobs:
             echo 'changed=true' >> "$GITHUB_OUTPUT"
           fi
       - name: Verify full database with Mihomo before publishing
-        if: steps.source.outputs.changed == 'true'
+        if: steps.source.outputs.changed == 'true' || github.event_name == 'push'
         working-directory: ${{ runner.temp }}
         env:
           TAG: ${{ steps.source.outputs.tag }}
@@ -80,7 +93,7 @@ jobs:
         run: |
           set -euo pipefail
           api="repos/$REPO/releases"
-          if ! gh release view geosite -R "$REPO" >/dev/null; then
+          if [[ "${{ steps.source.outputs.release_status }}" == 404 ]]; then
             gh release create geosite -R "$REPO" --target "$GITHUB_SHA" --latest=false --title 'GeoSite database' --notes-file "$GITHUB_WORKSPACE/rulesets/GeoData/GEOSITE.md"
           fi
           # Upload and verify a spare asset before touching the stable URL.
@@ -96,4 +109,6 @@ jobs:
             if [[ -n "$old" ]]; then rename "$old" geosite.dat; fi
             exit 1
           fi
+          gh api "$api/assets/$candidate" | jq -e --arg sha "sha256:$verified" \
+            '.name=="geosite.dat" and .state=="uploaded" and .digest==$sha' >/dev/null
           if [[ -n "$old" ]]; then gh api -X DELETE "$api/assets/$old" --silent; fi
