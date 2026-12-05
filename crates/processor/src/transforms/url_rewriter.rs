@@ -223,6 +223,10 @@ fn canonical_adblock_catalog_json(value: serde_json::Value) -> serde_json::Value
 }
 
 pub fn semantic_content_for_path_pub(path: &Path, text: &str) -> String {
+    // The Helper publication guard also verifies upstream attribution and rule order.
+    if path.ends_with(crate::firewall_sync::SYSTEM_SET) {
+        return text.replace("\r\n", "\n");
+    }
     if path
         .extension()
         .is_some_and(|extension| extension == "json")

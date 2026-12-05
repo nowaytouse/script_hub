@@ -1,7 +1,7 @@
 use super::helper_hosts::crush_cloud;
 use once_cell::sync::Lazy;
 use regex::Regex;
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::fs;
 use std::path::Path;
 
@@ -376,6 +376,44 @@ const ENCRYPTED_DNS_MITM_EXCLUSIONS: &[&str] = &[
 ];
 
 pub(super) const HELPER_SURGE_FILE: &str = "🌟 AdBlock Helper .sgmodule";
+pub(crate) const SYSTEM_SET: &str = "rulesets/AdBlockHelper/LocalDNS.list";
+const SYSTEM_SET_KEY: &str = "RULE-SET:https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlockHelper/LocalDNS.list";
+const SYSTEM_SET_RAW_KEY: &str = "RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/LocalDNS.list";
+
+pub(crate) fn is_helper_system_binding(key: &str, value: &str) -> bool {
+    matches!(key, SYSTEM_SET_KEY | SYSTEM_SET_RAW_KEY) && value == "server:system"
+}
+
+fn system_hosts(shadowrocket: bool, upstream: &[String]) -> BTreeSet<&str> {
+    LOCAL_SYSTEM_DNS_HOSTS
+        .iter()
+        .copied()
+        .chain(upstream.iter().map(String::as_str))
+        // Surge already resolves Bonjour names through the system.
+        .filter(|host| shadowrocket || !matches!(*host, "local" | "*.local"))
+        .collect()
+}
+
+fn render_system_set(upstream: &[String]) -> String {
+    let names = system_hosts(false, upstream);
+    let mut lines =
+        vec!["# AdBlock Helper: system DNS for local names and reverse zones".to_owned()];
+    lines.extend(super::helper_hosts::source_comments());
+    for &name in &names {
+        if let Some(apex) = name.strip_prefix("*.") {
+            if names.contains(apex) {
+                lines.push(format!("DOMAIN-SUFFIX,{apex}"));
+            } else {
+                lines.push(format!("DOMAIN-WILDCARD,{name}"));
+            }
+        } else if !names.contains(format!("*.{name}").as_str()) {
+            lines.push(format!("DOMAIN,{name}"));
+        }
+    }
+    lines.push(String::new());
+    lines.join("\n")
+}
+
 pub(super) const FIREWALL_SURGE_FILE: &str = "🔥 Firewall Port Blocker 🛡️🚫.sgmodule";
 const HELPER_OUTPUTS: &[(&str, &str, bool)] = &[
     ("surge/head_expanse", HELPER_SURGE_FILE, false),
@@ -401,16 +439,16 @@ fn helper_sections(
     upstream_hosts: &[String],
     split: &crush_cloud::Mapping,
 ) -> (Vec<String>, Vec<String>) {
-    let mut hosts: Vec<String> = LOCAL_SYSTEM_DNS_HOSTS
-        .iter()
-        .copied()
-        .chain(upstream_hosts.iter().map(String::as_str))
-        // Surge already uses the system resolver library for Bonjour names.
-        .filter(|host| shadowrocket || !matches!(*host, "local" | "*.local"))
-        .map(|host| format!("{host} = server:system"))
-        .collect();
-    hosts.sort_unstable();
-    hosts.dedup();
+    let mut hosts = Vec::new();
+    if !shadowrocket {
+        hosts.push(format!("{SYSTEM_SET_KEY} = server:system"));
+    }
+    // FlClash RS shares the Surge module and reads literal Host keys.
+    hosts.extend(
+        system_hosts(shadowrocket, upstream_hosts)
+            .into_iter()
+            .map(|host| format!("{host} = server:system")),
+    );
     hosts.extend(
         PUBLIC_DOH_BOOTSTRAPS
             .iter()
@@ -524,6 +562,11 @@ pub fn refresh_security_modules(root: &Path, version: &str) -> Result<usize, Str
     let modules = root.join("modules");
     let upstream_hosts = super::helper_hosts::load(root)?;
     let split = crush_cloud::load(root)?;
+    let set_path = root.join(SYSTEM_SET);
+    fs::create_dir_all(set_path.parent().unwrap()).map_err(|e| e.to_string())?;
+    if !crate::safe_write_file_internal(&set_path, &render_system_set(&upstream_hosts), true) {
+        return Err(format!("failed to refresh {SYSTEM_SET}"));
+    }
     let helpers = dns_modules(version, &upstream_hosts, &split)
         .map(|(dir, file, content)| (modules.join(dir).join(file), content));
     let firewalls = [
@@ -560,10 +603,19 @@ fn helper_dns_settings(content: &str) -> Vec<&str> {
 pub(crate) fn validate_published_helpers(root: &Path) -> Result<(), String> {
     let upstream_hosts = super::helper_hosts::load(root)?;
     let split = crush_cloud::load(root)?;
+    let set = crate::filesystem::read_public_bounded(root, &root.join(SYSTEM_SET), 256 * 1024)?;
+    if set != render_system_set(&upstream_hosts) {
+        return Err(format!(
+            "DNS helper ruleset differs from validated generation: {SYSTEM_SET}"
+        ));
+    }
     for (dir, file, expected) in dns_modules("", &upstream_hosts, &split) {
-        let expected = helper_dns_settings(&expected);
         let dir = root.join("modules").join(dir);
-        for path in [dir.join(file), dir.join("github").join(file)] {
+        let mirror = crate::url_rewriter::github_variant(&expected);
+        for (path, body) in [
+            (dir.join(file), expected.as_str()),
+            (dir.join("github").join(file), mirror.as_ref()),
+        ] {
             if !fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.is_file()) {
                 return Err(format!(
                     "missing regular DNS helper publication: {}",
@@ -572,7 +624,7 @@ pub(crate) fn validate_published_helpers(root: &Path) -> Result<(), String> {
             }
             let current = fs::read_to_string(&path)
                 .map_err(|error| format!("cannot read {}: {error}", path.display()))?;
-            if helper_dns_settings(&current) != expected {
+            if helper_dns_settings(&current) != helper_dns_settings(body) {
                 return Err(format!(
                     "DNS helper settings differ from validated generation: {}",
                     path.display()
@@ -591,6 +643,24 @@ mod tests {
     use std::net::IpAddr;
 
     #[test]
+    fn system_set_preserves_exact_wildcard_and_bonjour_boundaries() {
+        let set = super::render_system_set(&[
+            "*.sub.example".into(),
+            "device.example".into(),
+            "home.arpa".into(),
+        ]);
+        let rules: HashSet<_> = set.lines().filter(|s| !s.starts_with('#')).collect();
+        assert!(rules.contains("DOMAIN-WILDCARD,*.sub.example"));
+        assert!(!rules.contains("DOMAIN-SUFFIX,sub.example"));
+        assert!(rules.contains("DOMAIN,device.example"));
+        assert!(!rules.contains("DOMAIN-SUFFIX,device.example"));
+        assert!(rules.contains("DOMAIN-SUFFIX,home.arpa"));
+        assert!(!rules.contains("DOMAIN,home.arpa"));
+        assert!(!rules.iter().any(|line| line.ends_with(",local")));
+        assert!(!rules.contains("DOMAIN,dns.alidns.com"));
+    }
+
+    #[test]
     fn publication_guard_rejects_dns_drift_in_a_helper_mirror() {
         let root =
             std::env::temp_dir().join(format!("script-hub-helper-guard-{}", std::process::id()));
@@ -600,9 +670,19 @@ mod tests {
         for (dir, file, _) in super::dns_modules("test", &[], &split) {
             let dir = root.join("modules").join(dir);
             fs::create_dir_all(dir.join("github")).unwrap();
-            fs::copy(dir.join(file), dir.join("github").join(file)).unwrap();
+            let content = fs::read_to_string(dir.join(file)).unwrap();
+            fs::write(
+                dir.join("github").join(file),
+                crate::url_rewriter::github_variant(&content).as_bytes(),
+            )
+            .unwrap();
         }
         super::validate_published_helpers(&root).unwrap();
+        let rules = root.join(super::SYSTEM_SET);
+        let original = fs::read_to_string(&rules).unwrap();
+        fs::write(&rules, format!("{original}DOMAIN-SUFFIX,example.com\n")).unwrap();
+        assert!(super::validate_published_helpers(&root).is_err());
+        fs::write(&rules, original).unwrap();
         for (dir, file, _) in super::dns_modules("test", &[], &split) {
             let dir = root.join("modules").join(dir);
             for path in [dir.join(file), dir.join("github").join(file)] {
@@ -739,6 +819,13 @@ mod tests {
             assert!(!module.contains("force-syslib"));
             let (_, host_section) = module.split_once("[Host]\n").unwrap();
             let (hosts, mitm) = host_section.split_once("\n\n[MITM]\n").unwrap();
+            assert_eq!(
+                hosts
+                    .lines()
+                    .filter(|line| line.starts_with(super::SYSTEM_SET_KEY))
+                    .count(),
+                usize::from(!shadowrocket)
+            );
             let mut names = HashSet::new();
             for (host, mapping) in hosts
                 .lines()

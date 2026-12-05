@@ -1074,6 +1074,9 @@ fn validate_host(line_number: usize, line: &str, errors: &mut Vec<ValidationErro
     };
     let host = host.trim();
     let resolver = crate::strip_inline_comment(resolver);
+    if crate::firewall_sync::is_helper_system_binding(host, resolver.trim()) {
+        return;
+    }
     if host.is_empty()
         || resolver.is_empty()
         || host.contains("://")

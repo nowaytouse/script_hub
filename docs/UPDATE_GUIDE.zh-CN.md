@@ -20,6 +20,8 @@ cargo run --locked --bin validate -- --root .
 
 `--tools-only --execute` 拉取 Script Hub、Sub-Store Beta 的模块定义和面板来源，并在本地生成 Surge、小火箭的工具合集及其 GitHub 镜像。定时全量更新也会刷新这些来源和 Crush Cloud 的限定域名解析。未知脚本或无效 DNS 端点不会覆盖上次有效输入。手写规则、安全边界和受限快照（如 Kelee 测速）不属于滚动源。
 
+AdBlock Helper 在 Surge 模块的 `[Host]` 中引用[专用 LocalDNS 规则集](../rulesets/AdBlockHelper/LocalDNS.list)，命中后交给系统 DNS。路由器管理域名按完整名称匹配，局域网及反查区按已审核的范围匹配子域。FlClash RS 和 Shadowrocket 使用同源生成的逐项映射；规则集删除域名时，同步刷新模块即可移除旧条目。各家 DoH 的 IPv4/IPv6 引导地址和分域 DNS 继续由模块提供。
+
 完整更新会刷新五个响应脚本，也可使用 `--scripts-only --execute` 单独运行。全家、CoCo 和青桔按已核对的字段删除规则生成。EMS 和美团在上游代码与审核样本一致时生成优化版；不一致时会报告对应来源，并保留该脚本上次验证通过的版本。运行 `node --test .github/scripts/response-scripts.test.cjs` 可检查生成的脚本和 X 时间线过滤。
 
 ## 模板规则集上游

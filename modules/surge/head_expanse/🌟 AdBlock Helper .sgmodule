@@ -3,7 +3,7 @@
 #!author=ScriptHub
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, DNS, Apple Safety
-#!version=2026.12.03
+#!version=2026.12.04
 
 [Host]
 # Local names selected from SukkaW/Surge (source data: AGPL-3.0): https://ruleset.skk.moe/Modules/Rules/sukka_local_dns_mapping/lan_without_real_ip.conf
@@ -11,6 +11,7 @@
 # Local names selected from IANA IPv6 Locally-Served DNS Zones (registry data: CC0-1.0): https://www.iana.org/assignments/locally-served-dns-zones/ipv6.csv
 # Local names selected from V2Fly/domain-list-community (source data: MIT): https://api.github.com/repos/v2fly/domain-list-community/contents/data/private?ref=master
 # Reviewed Crush Cloud split DNS: https://raw.githubusercontent.com/crushcloud91/Crush-Cloud/main/crushcloud-dns.sgmodule
+RULE-SET:https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlockHelper/LocalDNS.list = server:system
 *.0.in-addr.arpa = server:system
 *.10.in-addr.arpa = server:system
 *.100.100.in-addr.arpa = server:system

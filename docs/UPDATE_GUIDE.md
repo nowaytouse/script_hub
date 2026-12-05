@@ -20,6 +20,8 @@ cargo run --locked --bin validate -- --root .
 
 `--tools-only --execute` refreshes the Script Hub and Sub-Store Beta definitions and panel sources, then publishes the Surge and Shadowrocket tools bundles and their GitHub mirrors locally. The scheduled full update also refreshes these sources and the scoped Crush Cloud DNS mapping. Unknown handlers or invalid DNS endpoints do not replace the last good inputs. Manual rules, safety boundaries and restricted snapshots (including Kelee Speedtest) are not rolling feeds.
 
+AdBlock Helper maps its [LocalDNS rule set](../rulesets/AdBlockHelper/LocalDNS.list) to the system resolver in the Surge module. Exact router names stay exact. Local forward and reverse zones include subdomains only where reviewed. FlClash RS and Shadowrocket use inline mappings generated from the same inputs. Refresh the module along with the list to retire removed inline names. Resolver-specific IPv4/IPv6 bootstrap addresses and split DNS remain in the module.
+
 The full update refreshes five response scripts. Use `--scripts-only --execute` to run this step on its own. FamilyMart, CoCo and Qingju use reviewed field deletions. EMS and Meituan use optimized handlers while their upstream code matches the reviewed snapshot. A mismatch retains the last validated handler and reports the affected source. Run `node --test .github/scripts/response-scripts.test.cjs` to check the generated handlers and the X timeline filter.
 
 ## Template upstreams
