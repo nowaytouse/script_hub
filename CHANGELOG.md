@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Extend international search and research coverage with exact public SearXNG hosts and service-specific upstreams. Add literal AliDNS mappings for core Apple domains in both Helper formats, five local device names, and dual-stack bootstrap addresses for AdGuard Unfiltered/Family and CIRA Protected/Family.
+
 - Rule generation and validation now avoid indexing unused domain relationships, reparsing simple records through the quoted-field scanner, and retaining a second full set of Mihomo providers. Unchanged publications skip semantic comparison; DNS protections and routing precedence are unchanged.
 - Rust Sub-Store previews skip region detection when neither regional sorting nor automatic renaming is requested.
 - The FamilyMart, CoCo and Qingju response handlers leave replies with no data envelope untouched without parsing JSON, including when an unrelated field mentions an ad key. Escaped JSON keys are still inspected.

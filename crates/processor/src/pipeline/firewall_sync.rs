@@ -255,6 +255,10 @@ const LOCAL_SYSTEM_DNS_HOSTS: &[&str] = &[
     "orbilogin.net",
     "www.orbilogin.com",
     "www.orbilogin.net",
+    // NETGEAR range extender setup: https://kb.netgear.com/29746/
+    "mywifiext",
+    "www.mywifiext.net",
+    "www.mywifiext.com",
     "aplogin.com",
     "aplogin.net",
     "miwifi.com",
@@ -268,6 +272,10 @@ const LOCAL_SYSTEM_DNS_HOSTS: &[&str] = &[
     "tplinkplc.net",
     "tplinkrepeater.net",
     "fritz.box",
+    // https://uk.fritz.com/service/knowledge-base/dok/FRITZ-Box-3490/412_Opening-the-user-interface-of-FRITZ-Repeater/
+    "fritz.repeater",
+    // https://uk.fritz.com/service/knowledge-base/dok/FRITZ-Box-3490/1189_Opening-the-FRITZ-Powerline-user-interface/
+    "fritz.powerline",
     "melogin.cn",
     "falogin.cn",
     "tendawifi.com",
@@ -321,6 +329,14 @@ pub(crate) const PUBLIC_DOH_BOOTSTRAPS: &[(&str, &str)] = &[
         "dns.adguard-dns.com",
         "94.140.14.14, 94.140.15.15, 2a10:50c0::ad1:ff, 2a10:50c0::ad2:ff",
     ),
+    (
+        "unfiltered.adguard-dns.com",
+        "94.140.14.140, 94.140.14.141, 2a10:50c0::1:ff, 2a10:50c0::2:ff",
+    ),
+    (
+        "family.adguard-dns.com",
+        "94.140.14.15, 94.140.15.16, 2a10:50c0::bad1:ff, 2a10:50c0::bad2:ff",
+    ),
     // https://docs.controld.com/docs/control-d-ip-ranges
     (
         "freedns.controld.com",
@@ -342,6 +358,14 @@ pub(crate) const PUBLIC_DOH_BOOTSTRAPS: &[(&str, &str)] = &[
     (
         "private.canadianshield.cira.ca",
         "149.112.121.10, 149.112.122.10, 2620:10a:80bb::10, 2620:10a:80bc::10",
+    ),
+    (
+        "protected.canadianshield.cira.ca",
+        "149.112.121.20, 149.112.122.20, 2620:10a:80bb::20, 2620:10a:80bc::20",
+    ),
+    (
+        "family.canadianshield.cira.ca",
+        "149.112.121.30, 149.112.122.30, 2620:10a:80bb::30, 2620:10a:80bc::30",
     ),
     // https://www.nic.cz/en/domains/tools/odvr/
     (
@@ -381,7 +405,21 @@ const SYSTEM_SET_KEY: &str = "RULE-SET:https://cdn.jsdelivr.net/gh/nowaytouse/sc
 const SYSTEM_SET_RAW_KEY: &str = "RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/LocalDNS.list";
 
 const APPLE_SET_KEY: &str = "RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/RULE-SET/Apple.list";
+// Literal fallbacks for clients which only interpret individual Host keys.
+// https://support.apple.com/en-us/101555
+const APPLE_DNS_ZONES: &[&str] = &[
+    "apple.com",
+    "apple.com.cn",
+    "icloud.com",
+    "icloud.com.cn",
+    "mzstatic.com",
+    "cdn-apple.com",
+];
 const APPLE_RESOLVER: &str = "server:https://dns.alidns.com/dns-query";
+
+pub(crate) fn is_apple_alidns_binding(host: &str, resolver: &str) -> bool {
+    resolver == APPLE_RESOLVER && APPLE_DNS_ZONES.contains(&host.strip_prefix("*.").unwrap_or(host))
+}
 
 pub(crate) fn is_helper_set_binding(key: &str, value: &str) -> bool {
     matches!(
@@ -460,6 +498,10 @@ fn helper_sections(
             .iter()
             .map(|(host, addresses)| format!("{host} = {addresses}")),
     );
+    for zone in APPLE_DNS_ZONES {
+        hosts.push(format!("{zone} = {APPLE_RESOLVER}"));
+        hosts.push(format!("*.{zone} = {APPLE_RESOLVER}"));
+    }
     hosts.push(split.host_line());
 
     let mut exclusions = crate::promax::safety::apple_mitm_exclusions();
@@ -485,7 +527,7 @@ fn render_helper(
     let (hosts, exclusions) = helper_sections(shadowrocket, upstream_hosts, split);
     let prefix = if shadowrocket { "[🚀SR] " } else { "" };
     let apple_dns = if shadowrocket {
-        ""
+        "Apple 与 iCloud 常用域名使用 AliDNS DoH。"
     } else {
         "Apple.list 中的域名使用 AliDNS DoH。"
     };
@@ -848,7 +890,9 @@ mod tests {
                 .map(|line| line.split_once(" = ").unwrap())
             {
                 assert!(names.insert(host), "duplicate Host mapping: {host}");
-                if host == super::APPLE_SET_KEY {
+                if host == super::APPLE_SET_KEY
+                    || super::APPLE_DNS_ZONES.contains(&host.trim_start_matches("*."))
+                {
                     assert_eq!(mapping, super::APPLE_RESOLVER);
                     continue;
                 }
@@ -905,10 +949,12 @@ mod tests {
             ] {
                 assert!(names.contains(required), "missing Host mapping: {required}");
             }
+            for zone in super::APPLE_DNS_ZONES {
+                assert!(names.contains(zone) && names.contains(format!("*.{zone}").as_str()));
+            }
             for public_host in [
                 "account.apple.com",
-                "*.apple.com",
-                "*.icloud.com",
+                "*.akadns.net",
                 "a1.mzstatic.com",
                 "*.akamaized.net",
                 "doh.pub",

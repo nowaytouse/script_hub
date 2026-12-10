@@ -420,11 +420,12 @@ pub fn validate_apple_compatibility(content: &str, implicit_reject: bool) -> Vec
             if let Some((host, resolver)) = line.split_once('=')
                 && crate::promax::safety::apple_host_pattern_is_critical(host)
                 && !resolver.trim().eq_ignore_ascii_case("server:system")
+                && !crate::firewall_sync::is_apple_alidns_binding(host.trim(), resolver.trim())
             {
                 errors.push(error(
                     line_number,
                     "apple-critical-host-mapping",
-                    "Apple critical hosts must use server:system instead of fixed or third-party DNS",
+                    "Apple critical hosts require system DNS or a reviewed Apple-zone AliDNS binding",
                 ));
             }
             continue;
@@ -2068,6 +2069,16 @@ account.apple.com = server:system
 hostname = %INSERT% -account.apple.com, -*.icloud.com, weatherkit.apple.com
 "#;
         assert_eq!(validate_apple_compatibility(fixture, false), Vec::new());
+    }
+
+    #[test]
+    fn apple_split_dns_permits_only_reviewed_zone_and_resolver_pairs() {
+        let endpoint = "server:https://dns.alidns.com/dns-query";
+        let fixture = format!(
+            "[Host]\napple.com = {endpoint}\n*.icloud.com = {endpoint}\naccount.apple.com = {endpoint}\n*.apple.com = server:https://untrusted.example/dns-query\napple.com = 192.0.2.1"
+        );
+        let hits = validate_apple_compatibility(&fixture, false);
+        assert_eq!(hits.iter().map(|e| e.line).collect::<Vec<_>>(), [4, 5, 6]);
     }
 
     #[test]

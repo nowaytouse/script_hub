@@ -583,6 +583,66 @@ fn geosite_supplements_keep_exact_and_suffix_semantics() {
     assert!(portable_geosite(&hulu, "hulu.com @ads\nregexp:hulu.com\n").is_err());
 }
 
+const SEARXNG_INSTANCES: &str =
+    "https://raw.githubusercontent.com/searxng/searx-instances/master/searxinstances/instances.yml";
+
+fn searxng_hosts(content: &str) -> Result<String, String> {
+    // Only the top-level HTTPS origins identify public instances. Nested URLs
+    // describe alternate transports and must never turn into routing rules.
+    let mut rules = BTreeSet::new();
+    for line in content.lines() {
+        let Some(origin) = line.strip_prefix("https://") else {
+            continue;
+        };
+        let Some(host) = origin
+            .trim_end()
+            .strip_suffix(": {}")
+            .or_else(|| origin.trim_end().strip_suffix(':'))
+        else {
+            continue;
+        };
+        let host = host.trim_end_matches('/');
+        if host.split('.').count() < 2
+            || host.parse::<std::net::IpAddr>().is_ok()
+            || [
+                "onion",
+                "local",
+                "localhost",
+                "internal",
+                "arpa",
+                "test",
+                "invalid",
+            ]
+            .contains(&host.rsplit('.').next().unwrap_or_default())
+            || !host.split('.').all(|label| {
+                !label.is_empty()
+                    && label.len() <= 63
+                    && !label.starts_with('-')
+                    && !label.ends_with('-')
+                    && label
+                        .bytes()
+                        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+            })
+        {
+            continue;
+        }
+        if let Some(rule) = crate::normalize_rule(&format!("DOMAIN,{host}")) {
+            rules.insert(rule);
+        }
+    }
+    if rules.is_empty() {
+        return Err("no public HTTPS search instance hosts in SearXNG source".into());
+    }
+    Ok(rules.into_iter().collect::<Vec<_>>().join("\n"))
+}
+
+#[test]
+fn search_instances_are_exact_public_origins() {
+    let sample = "https://search.example.org: {}\nhttps://search.example.org/:\n  additional_urls:\n    https://alias.example.net: redirect\nhttps://bad.local: {}\nhttps://example.org/search: {}\nhttps://127.0.0.1: {}\nhttps://user@example.org: {}\n";
+    assert_eq!(searxng_hosts(sample).unwrap(), "DOMAIN,search.example.org");
+    assert!(searxng_hosts("unexpected format").is_err());
+}
+
 fn remote_content(
     remote_urls: &[String],
     downloads: &HashMap<String, String>,
@@ -601,7 +661,9 @@ fn remote_content(
             if !first_source {
                 output.push('\n');
             }
-            if is_geosite_supplement(url) {
+            if url == SEARXNG_INSTANCES {
+                output.push_str(&searxng_hosts(content)?);
+            } else if is_geosite_supplement(url) {
                 output.push_str(&portable_geosite(url, content)?);
             } else {
                 output.push_str(content);
