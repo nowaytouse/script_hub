@@ -6,7 +6,7 @@ Rules · Modules · Rust
 
 [Rules](rulesets/RULE-SET/) · [PROMAX](modules/surge/head_expanse/) · [Modules](modules/) · [Desktop](crates/processor/README.md) · [FlClash RS](docs/FLCLASH_RS.md)
 
-[Changes](CHANGELOG.md) · [Maintenance](docs/UPDATE_GUIDE.md) · [Sources](rulesets/Sources/Links/)
+[Changes](CHANGELOG.md) · [Maintenance](docs/UPDATE_GUIDE.md) · [Sources](rulesets/Sources/Links/) · [Imported projects](integrations/README.md)
 
 Matches provided here. Routes chosen by you.
 

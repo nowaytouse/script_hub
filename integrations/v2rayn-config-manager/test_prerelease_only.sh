@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 cd ~/Downloads/GitHub/config-manager-auto-update
 
 echo "=== 编译 Release 版本 ==="

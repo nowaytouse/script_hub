@@ -1,4 +1,4 @@
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
 
 # Sing-box Manager 启用脚本
 # 用途：编译、配置和启动工具

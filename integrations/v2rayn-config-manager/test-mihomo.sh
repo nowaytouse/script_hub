@@ -1,4 +1,4 @@
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
 echo "Testing mihomo update functionality..."
 ./target/release/singbox-manager --version
 echo ""

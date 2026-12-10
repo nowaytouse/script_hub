@@ -1,4 +1,4 @@
-#!/opt/homebrew/bin/bash
+#!/usr/bin/env bash
 echo "=== 性能基准测试 ==="
 echo ""
 echo "测试 1: 完整更新时间"
