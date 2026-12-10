@@ -1,18 +1,12 @@
-mod cli;
-mod config;
-mod interactive;
-mod subscription;
-mod types;
-mod updater;
-
 use clap::Parser;
+use singbox_manager::{cli, interactive::InteractiveCLI};
 use std::path::PathBuf;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Sing-box Configuration and Core Auto-Update Tool - Pure Rust CLI Version
 #[derive(Parser, Debug)]
-#[command(author, version, about, long_about = None)]
+#[command(author, about, long_about = None, disable_version_flag = true)]
 struct Args {
     /// Interactive menu mode
     #[arg(short, long)]
@@ -49,7 +43,7 @@ async fn main() {
 
     // Interactive mode
     if args.interactive {
-        let cli = crate::interactive::InteractiveCLI::new(args.config);
+        let cli = InteractiveCLI::new(args.config);
         if let Err(e) = cli.run().await {
             eprintln!("Program error: {}", e);
             std::process::exit(1);

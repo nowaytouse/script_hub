@@ -3,7 +3,7 @@ use std::io::{self, Write};
 use std::path::PathBuf;
 
 use crate::config::{load_config_sync, save_config_sync};
-use crate::types::{Config, MihomoCoreUpdate, SingboxCoreUpdate};
+use crate::types::MihomoCoreUpdate;
 use crate::updater::{CoreUpdater, MihomoUpdater};
 
 fn read_input(prompt: &str) -> io::Result<String> {
@@ -277,11 +277,9 @@ impl InteractiveCLI {
             }));
         }
 
-        config.singbox_core_update = SingboxCoreUpdate {
-            enabled,
-            check_prerelease,
-            install_paths,
-        };
+        config.singbox_core_update.enabled = enabled;
+        config.singbox_core_update.check_prerelease = check_prerelease;
+        config.singbox_core_update.install_paths = install_paths;
 
         save_config_sync(&self.config_path, &config)?;
         println!("✓ 配置已保存");

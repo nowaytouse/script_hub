@@ -34,7 +34,25 @@ pub struct SingboxCoreUpdate {
     /// 是否检查预发布版本
     pub check_prerelease: bool,
     /// 安装路径列表
+    #[serde(alias = "install_path", deserialize_with = "install_paths")]
     pub install_paths: Vec<PathBuf>,
+    #[serde(default)]
+    pub v2rayn_only: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_version: Option<String>,
+}
+
+fn install_paths<'de, D: serde::Deserializer<'de>>(input: D) -> Result<Vec<PathBuf>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Paths {
+        Single(PathBuf),
+        Multiple(Vec<PathBuf>),
+    }
+    Ok(match Paths::deserialize(input)? {
+        Paths::Single(path) => vec![path],
+        Paths::Multiple(paths) => paths,
+    })
 }
 
 /// Mihomo 核心更新配置
@@ -49,6 +67,28 @@ pub struct MihomoCoreUpdate {
 }
 
 // GitHub API types removed - using direct download instead
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn existing_examples_keep_their_install_location() {
+        for source in [include_str!("../config.example.json"), include_str!("../config.template.json")] {
+            let config: Config = serde_json::from_str(source).unwrap();
+            assert_eq!(config.singbox_core_update.install_paths.len(), 1);
+            assert!(config.singbox_core_update.target_version.is_none());
+        }
+    }
+
+    #[test]
+    fn explicit_update_policy_survives_a_round_trip() {
+        let settings = r#"{"enabled":true,"check_prerelease":true,"install_paths":["bin/a","bin/b"],"target_version":"v1.2.3","v2rayn_only":true}"#;
+        let policy: SingboxCoreUpdate = serde_json::from_str(settings).unwrap();
+        let saved = serde_json::to_value(policy).unwrap();
+        assert_eq!(saved, serde_json::from_str::<serde_json::Value>(settings).unwrap());
+    }
+}
 
 impl Config {
     /// 创建默认配置
@@ -79,6 +119,8 @@ impl Config {
                 enabled: true,
                 check_prerelease: false,
                 install_paths: singbox_install_paths,
+                v2rayn_only: false,
+                target_version: None,
             },
             mihomo_core_update: Some(MihomoCoreUpdate {
                 enabled: false, // 默认禁用，用户需要手动启用

@@ -24,7 +24,6 @@ env_logger = "0.11"
 
 # 错误处理
 anyhow = "1.0"
-thiserror = "2.0"
 
 # 时间处理
 chrono = "0.4"
@@ -35,19 +34,12 @@ walkdir = "2.5"
 # 压缩包处理
 tar = "0.4"
 flate2 = "1.0"
-zip = "0.6"
 
 # 命令行参数解析
 clap = { version = "4.5", features = ["derive"] }
 
-# 跨平台路径
-directories = "5.0"
-
 # UUID 生成
 uuid = { version = "1.21", features = ["v4"] }
-
-# 定时任务
-tokio-cron-scheduler = "0.10"
 
 # 交互式 CLI - 使用标准库实现
 
