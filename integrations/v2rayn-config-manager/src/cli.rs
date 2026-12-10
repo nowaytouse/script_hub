@@ -4,7 +4,6 @@ use std::time::Duration;
 use tokio::time::sleep;
 
 use crate::config::load_config;
-use crate::subscription::SubscriptionManager;
 use crate::types::Config;
 use crate::updater::{CoreUpdater, MihomoUpdater};
 
@@ -40,10 +39,6 @@ pub async fn run_cli(config_path: PathBuf, once_mode: bool) -> Result<()> {
 
 /// Execute update tasks
 async fn run_tasks(config: &Config) -> Result<()> {
-    // Update subscriptions
-    let sub_manager = SubscriptionManager::new();
-    sub_manager.run_all(config).await?;
-
     // Update sing-box core
     let core_updater = CoreUpdater::new();
     core_updater.run_all(config).await?;
