@@ -1,10 +1,12 @@
 # Ruleset: Gaming_Download
 # Policy: USER-DEFINED
 # Description: Game packages and patches
-# Rules: 70
+# Rules: 72
 DOMAIN,alibaba.cdn.steampipe.steamcontent.com
 DOMAIN,assets1.xboxlive.com
 DOMAIN,assets2.xboxlive.com
+DOMAIN,autopatchcn.yuanshen.com
+DOMAIN,autopatchhk.yuanshen.com
 DOMAIN,blizzard.gcdn.cloudn.co.kr
 DOMAIN,blzddist1-a.akamaihd.net
 DOMAIN,blzddist2-a.akamaihd.net
