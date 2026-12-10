@@ -1,7 +1,7 @@
 # Ruleset: Gaming
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 1119
+# Rules: 1120
 
 DOMAIN-SUFFIX,xbox
 DOMAIN-SUFFIX,playstation
@@ -941,6 +941,7 @@ DOMAIN-SUFFIX,roblox.co.uk
 DOMAIN-SUFFIX,yostar.co.jp
 DOMAIN,assets.ppy.sh
 DOMAIN,notify.ppy.sh
+DOMAIN,sentry.ppy.sh
 DOMAIN-SUFFIX,cygames.co.jp
 DOMAIN-SUFFIX,dota2.wmsj.cn
 DOMAIN-SUFFIX,eakorea.co.kr

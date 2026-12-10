@@ -1,7 +1,7 @@
 # Ruleset: AI
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 430
+# Rules: 434
 DOMAIN,7h15.rul353t.1s.m4d3.by.sukk4w.skk.moe
 DOMAIN,ai.google.dev
 DOMAIN,ai.zhaomi.cn
@@ -29,6 +29,8 @@ DOMAIN,http-intake.logs.us5.datadoghq.com
 DOMAIN,notebooklm-pa.googleapis.com
 DOMAIN,notebooklm.googleapis.com
 DOMAIN,o1158394.ingest.us.sentry.io
+DOMAIN,o207216.ingest.sentry.io
+DOMAIN,o207216.ingest.us.sentry.io
 DOMAIN,o33249.ingest.sentry.io
 DOMAIN,o33249.ingest.us.sentry.io
 DOMAIN,odc.officeapps.live.com
@@ -338,6 +340,7 @@ DOMAIN-SUFFIX,openai.com.cdn.cloudflare.net
 DOMAIN-SUFFIX,openai.org
 DOMAIN-SUFFIX,openaiapi-site.azureedge.net
 DOMAIN-SUFFIX,openaicom.imgix.net
+DOMAIN-SUFFIX,openaimerge.com
 DOMAIN-SUFFIX,openart.ai
 DOMAIN-SUFFIX,openclaw.ai
 DOMAIN-SUFFIX,opencode.ai
@@ -366,6 +369,7 @@ DOMAIN-SUFFIX,runpod.io
 DOMAIN-SUFFIX,rwkv.cn
 DOMAIN-SUFFIX,rwkv.com
 DOMAIN-SUFFIX,safeskill.cn
+DOMAIN-SUFFIX,searchgpt.com
 DOMAIN-SUFFIX,senseaudio.cn
 DOMAIN-SUFFIX,senseavatar.com
 DOMAIN-SUFFIX,sensecore.cn

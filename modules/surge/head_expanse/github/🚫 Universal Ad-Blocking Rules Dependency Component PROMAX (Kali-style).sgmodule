@@ -1,10 +1,10 @@
-#!name=🚫 Universal Ad-Blocking Rules (PROMAX) - [2026-12-05]
-#!desc=按用途分片(24片) + 应用内去广告(Port Reject=77, IP Rewrite=1193, URL Rewrite=546, Map Local=1245, Script=272, Body Rewrite=90, MITM=765); 索引 rulesets/AdBlock/catalog.json
+#!name=🚫 Universal Ad-Blocking Rules (PROMAX) - [2026-12-10]
+#!desc=按用途分片(26片) + 应用内去广告(Port Reject=77, IP Rewrite=1196, URL Rewrite=546, Map Local=1244, Script=272, Body Rewrite=90, MITM=765); 索引 rulesets/AdBlock/catalog.json
 #!author=ScriptHub-Automated
 #!icon=https://cdn.jsdelivr.net/gh/luestr/IconResource@main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Firewall, Dependency, HTTPDNS, Script
-#!date=2026-12-05 05:04:06
+#!date=2026-12-10 17:01:29
 #!requirement=CORE_VERSION>=6010000
 # app2smile/rules + AdGuard CNAME + Steven Black original hosts: MIT; notices: rulesets/Sources/licenses/README.md
 
@@ -41,6 +41,7 @@
 103.19.128.222 = reject
 103.21.91.144 = reject
 103.224.182.210 = reject
+103.224.182.220 = reject
 103.224.182.251 = reject
 103.224.222.208 = reject
 103.233.216.77 = reject
@@ -391,6 +392,7 @@
 167.206.10.148 = reject
 167.235.163.216 = reject
 167.71.252.38 = reject
+167.99.154.23 = reject
 167.99.249.47 = reject
 167.99.31.227 = reject
 168.90.205.46 = reject
@@ -673,6 +675,7 @@
 206.119.178.163 = reject
 206.54.181.250 = reject
 207.148.44.179 = reject
+207.154.244.157 = reject
 208.88.225.116/31 = reject
 208.88.225.119 = reject
 208.91.189.203 = reject
@@ -1239,6 +1242,7 @@ RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets
 RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Privacy_CNAME_03.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Privacy_CNAME_04.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Privacy_CNAME_05.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
+RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Privacy_CNAME_06.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 # ── 安全威胁 · 劫持 / 钓鱼 / BanProgram / HTTPDNS / skk reject ──
 RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Security.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 RULE-SET,Script Hub PROMAX IP pre-match 04,REJECT,no-resolve,pre-matching
@@ -1249,7 +1253,8 @@ RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets
 RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_ThreatIntel_Ultimate_01.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_ThreatIntel_Ultimate_02.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 # ── 威胁情报·TIF · HaGeZi TIF medium 威胁情报 ──
-RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_ThreatIntel_TIF.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
+RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_ThreatIntel_TIF_01.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
+RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_ThreatIntel_TIF_02.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 # ── 威胁情报·补充 · HaGeZi / skk 其它威胁与钓鱼域名集 ──
 RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_ThreatIntel.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 # Merged REJECT complex rules (209)
@@ -3362,7 +3367,6 @@ https://homefront.qunar.com/front/splash/ad data="https://raw.githubusercontent.
 ^https:\/\/daijia\.kuaidadi\.com\/gateway\?api=prado\.cms\.delivery\.batch&apiVe data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https:\/\/wx\.online-cmcc\.cn\/contactpoint\/customer\/api\/list\? data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https:\/\/wx\.10086\.cn\/qwhdhub\/activity\/info data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https?:\/\/wrapper\.cyapi\.cn\/v1\/activity\? data-type=file data="https://raw.githubusercontent.com/Keywos/rule/main/mocks/caiyun.json" status-code=200 header="Content-Type:application/json"
 https?:\/\/awg\.enmonster\.com\/apa\/(advert\/demand\/home\/poster|index\/advert\/skin) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/api-one-wscn\.awtmt\.com\/apiv1\/advertising\/ads\/[0-9]+\/materials data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/p\.kuaidi100\.com\/advertisement\/ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
@@ -3928,6 +3932,7 @@ IP-CIDR,103.179.189.35/32,no-resolve
 IP-CIDR,103.19.128.222/32,no-resolve
 IP-CIDR,103.21.91.144/32,no-resolve
 IP-CIDR,103.224.182.210/32,no-resolve
+IP-CIDR,103.224.182.220/32,no-resolve
 IP-CIDR,103.224.182.251/32,no-resolve
 IP-CIDR,103.224.222.208/32,no-resolve
 IP-CIDR,103.233.216.77/32,no-resolve
@@ -4261,6 +4266,7 @@ IP-CIDR,165.231.4.90/32,no-resolve
 IP-CIDR,167.206.10.148/32,no-resolve
 IP-CIDR,167.235.163.216/32,no-resolve
 IP-CIDR,167.71.252.38/32,no-resolve
+IP-CIDR,167.99.154.23/32,no-resolve
 IP-CIDR,167.99.249.47/32,no-resolve
 IP-CIDR,167.99.31.227/32,no-resolve
 IP-CIDR,168.90.205.46/32,no-resolve
@@ -4535,6 +4541,7 @@ IP-CIDR,205.209.138.102/32,no-resolve
 IP-CIDR,206.119.178.163/32,no-resolve
 IP-CIDR,206.54.181.250/32,no-resolve
 IP-CIDR,207.148.44.179/32,no-resolve
+IP-CIDR,207.154.244.157/32,no-resolve
 IP-CIDR,208.88.225.116/31,no-resolve
 IP-CIDR,208.88.225.119/32,no-resolve
 IP-CIDR,208.91.189.203/32,no-resolve

@@ -1,10 +1,10 @@
-#!name=🚫 Universal Ad-Blocking Rules (PROMAX) - [2026-12-05]
-#!desc=[🚀SR] 按用途分片(24片) + 应用内去广告(Port Reject=77, URL Rewrite=546, Map Local=1245, Script=272, Body Rewrite=90, MITM=765); 索引 rulesets/AdBlock/catalog.json
+#!name=🚫 Universal Ad-Blocking Rules (PROMAX) - [2026-12-10]
+#!desc=[🚀SR] 按用途分片(26片) + 应用内去广告(Port Reject=77, URL Rewrite=546, Map Local=1244, Script=272, Body Rewrite=90, MITM=765); 索引 rulesets/AdBlock/catalog.json
 #!author=ScriptHub-Automated
 #!icon=https://cdn.jsdelivr.net/gh/luestr/IconResource@main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Firewall, Dependency, HTTPDNS, Script
-#!date=2026-12-05 05:04:06
+#!date=2026-12-10 17:01:28
 # app2smile/rules + AdGuard CNAME + Steven Black original hosts: MIT; notices: rulesets/Sources/licenses/README.md
 
 [Rule]
@@ -168,6 +168,7 @@ IP-CIDR,103.179.189.35/32,REJECT,no-resolve
 IP-CIDR,103.19.128.222/32,REJECT,no-resolve
 IP-CIDR,103.21.91.144/32,REJECT,no-resolve
 IP-CIDR,103.224.182.210/32,REJECT,no-resolve
+IP-CIDR,103.224.182.220/32,REJECT,no-resolve
 IP-CIDR,103.224.182.251/32,REJECT,no-resolve
 IP-CIDR,103.224.222.208/32,REJECT,no-resolve
 IP-CIDR,103.233.216.77/32,REJECT,no-resolve
@@ -501,6 +502,7 @@ IP-CIDR,165.231.4.90/32,REJECT,no-resolve
 IP-CIDR,167.206.10.148/32,REJECT,no-resolve
 IP-CIDR,167.235.163.216/32,REJECT,no-resolve
 IP-CIDR,167.71.252.38/32,REJECT,no-resolve
+IP-CIDR,167.99.154.23/32,REJECT,no-resolve
 IP-CIDR,167.99.249.47/32,REJECT,no-resolve
 IP-CIDR,167.99.31.227/32,REJECT,no-resolve
 IP-CIDR,168.90.205.46/32,REJECT,no-resolve
@@ -775,6 +777,7 @@ IP-CIDR,205.209.138.102/32,REJECT,no-resolve
 IP-CIDR,206.119.178.163/32,REJECT,no-resolve
 IP-CIDR,206.54.181.250/32,REJECT,no-resolve
 IP-CIDR,207.148.44.179/32,REJECT,no-resolve
+IP-CIDR,207.154.244.157/32,REJECT,no-resolve
 IP-CIDR,208.88.225.116/31,REJECT,no-resolve
 IP-CIDR,208.88.225.119/32,REJECT,no-resolve
 IP-CIDR,208.91.189.203/32,REJECT,no-resolve
@@ -1298,6 +1301,7 @@ RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlo
 RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Privacy_CNAME_03.list,REJECT,no-resolve
 RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Privacy_CNAME_04.list,REJECT,no-resolve
 RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Privacy_CNAME_05.list,REJECT,no-resolve
+RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Privacy_CNAME_06.list,REJECT,no-resolve
 # ── 安全威胁 · 劫持 / 钓鱼 / BanProgram / HTTPDNS / skk reject ──
 RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Security.list,REJECT,no-resolve
 IP-CIDR,106.39.206.21/32,REJECT,no-resolve
@@ -1342,7 +1346,8 @@ RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlo
 RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_ThreatIntel_Ultimate_01.list,REJECT,no-resolve
 RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_ThreatIntel_Ultimate_02.list,REJECT,no-resolve
 # ── 威胁情报·TIF · HaGeZi TIF medium 威胁情报 ──
-RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_ThreatIntel_TIF.list,REJECT,no-resolve
+RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_ThreatIntel_TIF_01.list,REJECT,no-resolve
+RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_ThreatIntel_TIF_02.list,REJECT,no-resolve
 # ── 威胁情报·补充 · HaGeZi / skk 其它威胁与钓鱼域名集 ──
 RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_ThreatIntel.list,REJECT,no-resolve
 # Merged REJECT complex rules (209)
@@ -3455,7 +3460,6 @@ https://homefront.qunar.com/front/splash/ad data="https://cdn.jsdelivr.net/gh/no
 ^https:\/\/daijia\.kuaidadi\.com\/gateway\?api=prado\.cms\.delivery\.batch&apiVe data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https:\/\/wx\.online-cmcc\.cn\/contactpoint\/customer\/api\/list\? data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https:\/\/wx\.10086\.cn\/qwhdhub\/activity\/info data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https?:\/\/wrapper\.cyapi\.cn\/v1\/activity\? data-type=file data="https://cdn.jsdelivr.net/gh/Keywos/rule@main/mocks/caiyun.json" status-code=200 header="Content-Type:application/json"
 https?:\/\/awg\.enmonster\.com\/apa\/(advert\/demand\/home\/poster|index\/advert\/skin) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/api-one-wscn\.awtmt\.com\/apiv1\/advertising\/ads\/[0-9]+\/materials data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/p\.kuaidi100\.com\/advertisement\/ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
@@ -3625,7 +3629,7 @@ zhuanzhuan                                    = type=http-response,pattern=^http
 ad\                                           = type=http-response,pattern=^https?:\/\/app02\.vgtime\.com:8080\/vgtime-app\/api\/v2\/init\/ad\.json,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/app2smile/rules@master/js/vgtime.js
 Smzdm7                                        = type=http-response,pattern=^https?:\/\/app-api\.smzdm\.com\/util\/update,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/smzdm/Smzdm.js
 Smzdm8                                        = type=http-response,pattern=^https?:\/\/app-api\.smzdm\.com\/util\/loading,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/smzdm/Smzdm.js
-foliday                                       = type=http-response,pattern=^https?:\/\/apis\.folidaymall\.com\/online\/capi\/component\/getPageComponents,requires-body=1,script-path=https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/raw_githubusercontent_com_bc070f_foliday.js
+foliday                                       = type=http-response,pattern=^https?:\/\/apis\.folidaymall\.com\/online\/capi\/component\/getPageComponents,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/scripts/raw_githubusercontent_com_bc070f_foliday.js
 dict                                          = type=http-response,pattern=^https?:\/\/apiproxy\.zuche\.com\/resource\/cardes\/toufang\/marketing,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/ddgksf2013/Scripts@master/dict.js
 yx                                            = type=http-response,pattern=^https?:\/\/api\.ulife\.group\/market\/homeIconDetail\/list\/v7,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/yx.js
 51card                                        = type=http-response,pattern=^https?:\/\/api\.u51\.com\/liabilitygateway\/api\/v\d\/homepage\/liabilityline,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/51card.js
@@ -3693,8 +3697,8 @@ baidumap2                                     = type=http-response,pattern=^http
 adrive                                        = type=http-response,pattern=^https:\/\/member\.alipan\.com\/v1\/users\/onboard_list,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/adrive/adrive.js
 huifutianxia_ads2                             = type=http-response,pattern=^https:\/\/mcsp\.cloudpnr\.com\/api\/miniapp\/popular\/T_MINIAPP$,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/huifutianxia_ads.js
 cmschina                                      = type=http-response,pattern=^https:\/\/marketing\.cmschina\.com\/mkt\/api\/v1\?.*,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/cmschina/cmschina.js
-lawson                                        = type=http-response,pattern=^https://lawsonapi\.yorentown\.com/portal/app/globalLaunch/listAdvert\?,requires-body=1,script-path=https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/raw_githubusercontent_com_eac411_lawson.js
-lawson2                                       = type=http-response,pattern=^https://lawsonapi\.yorentown\.com/area/sh-lawson/app/v1/(?:home/(?:getReservation|getRecommendations|getConfigInfo)/|mina/systemSetting)\?,requires-body=1,script-path=https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/raw_githubusercontent_com_eac411_lawson.js
+lawson                                        = type=http-response,pattern=^https://lawsonapi\.yorentown\.com/portal/app/globalLaunch/listAdvert\?,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/scripts/raw_githubusercontent_com_eac411_lawson.js
+lawson2                                       = type=http-response,pattern=^https://lawsonapi\.yorentown\.com/area/sh-lawson/app/v1/(?:home/(?:getReservation|getRecommendations|getConfigInfo)/|mina/systemSetting)\?,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/scripts/raw_githubusercontent_com_eac411_lawson.js
 PupuSplashAds                                 = type=http-response,pattern=^https:\/\/j1\.pupuapi\.com\/client\/search\/hub\/search_box\/products\/v6,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/PupuSplashAds.js
 PupuSplashAds2                                = type=http-response,pattern=^https:\/\/j1\.pupuapi\.com\/client\/search\/hot_keywords\/v3,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/PupuSplashAds.js
 PupuSplashAds3                                = type=http-response,pattern=^https:\/\/j1\.pupuapi\.com\/client\/order_settlement\/detail,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/PupuSplashAds.js
@@ -3706,7 +3710,7 @@ cainiao4                                      = type=http-response,pattern=^http
 goofish                                       = type=http-response,pattern=^https:\/\/g-acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\/,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/ishowshu/qx@main/script/goofish.js
 meiyou_ads                                    = type=http-response,pattern=^https:\/\/config-service\.seeyouyima\.com\/api\/configs\?,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/meiyou/meiyou_ads.js
 meiyou_ads2                                   = type=http-response,pattern=^https:\/\/config-service\.seeyouyima\.com\/api\/configs\/batch\?,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/meiyou/meiyou_ads.js
-dianyinglieshou                               = type=http-response,pattern=^https:\/\/app-v1\.ecoliving168\.com\/api\/v1\/movie\/index_recommend\?,requires-body=1,script-path=https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/raw_githubusercontent_com_6fc47b_dianyinglieshou.js
+dianyinglieshou                               = type=http-response,pattern=^https:\/\/app-v1\.ecoliving168\.com\/api\/v1\/movie\/index_recommend\?,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/scripts/raw_githubusercontent_com_6fc47b_dianyinglieshou.js
 jingdong                                      = type=http-response,pattern=^https:\/\/api\.m\.jd\.com\/client\.action\?functionId=(deliverLayer|getTabHomeInfo|myOrderInfo|orderTrackBusiness|personinfoBusiness|start|welcomeHome),requires-body=1,script-path=https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/jingdong/jingdong.js
 bohe_ads                                      = type=http-response,pattern=^https:\/\/api\.boohee\.com\/open-interface\/v1\/string\/market_page\?title=metabolism_config$,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/bohe/bohe_ads.js
 bohe_ads2                                     = type=http-response,pattern=^https:\/\/api\.boohee\.com\/meta-interface\/v2\/index\?,requires-body=1,script-path=https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/bohe/bohe_ads.js
