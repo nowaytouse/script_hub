@@ -1,7 +1,7 @@
 # Ruleset: Direct
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 121153
+# Rules: 121169
 DOMAIN,021912.xyz
 DOMAIN,1-fss24-s0.streamhoster.com
 DOMAIN,127.skk.moe
@@ -17813,6 +17813,7 @@ DOMAIN-SUFFIX,bengbufan.com
 DOMAIN-SUFFIX,bengbukx.com
 DOMAIN-SUFFIX,bengden.com
 DOMAIN-SUFFIX,bengfa.biz
+DOMAIN-SUFFIX,benghuai.com
 DOMAIN-SUFFIX,bengku.com
 DOMAIN-SUFFIX,bengou.com
 DOMAIN-SUFFIX,bengrong.com
@@ -18159,6 +18160,7 @@ DOMAIN-SUFFIX,bh-mangrove.com
 DOMAIN-SUFFIX,bh-med.com
 DOMAIN-SUFFIX,bh-xhhd.com
 DOMAIN-SUFFIX,bh.sb
+DOMAIN-SUFFIX,bh3.com
 DOMAIN-SUFFIX,bh5.com
 DOMAIN-SUFFIX,bh568.com
 DOMAIN-SUFFIX,bh8cg18i96.com
@@ -18228,6 +18230,7 @@ DOMAIN-SUFFIX,bhsgnk.com
 DOMAIN-SUFFIX,bhshtksp.com
 DOMAIN-SUFFIX,bhshunhui.com
 DOMAIN-SUFFIX,bhshyy.com
+DOMAIN-SUFFIX,bhsr.com
 DOMAIN-SUFFIX,bhsun.com
 DOMAIN-SUFFIX,bhszyyy.com
 DOMAIN-SUFFIX,bhtv.cc
@@ -61435,6 +61438,7 @@ DOMAIN-SUFFIX,juejinqifu.com
 DOMAIN-SUFFIX,juemei.com
 DOMAIN-SUFFIX,juemuren4449.com
 DOMAIN-SUFFIX,jueqijy.com
+DOMAIN-SUFFIX,juequling.com
 DOMAIN-SUFFIX,juerguea.com
 DOMAIN-SUFFIX,juewei.com
 DOMAIN-SUFFIX,juexiang.com
@@ -71325,7 +71329,9 @@ DOMAIN-SUFFIX,mhwmm.com
 DOMAIN-SUFFIX,mhwy2.com
 DOMAIN-SUFFIX,mhxk.com
 DOMAIN-SUFFIX,mhxzhkl.com
+DOMAIN-SUFFIX,mhystatic.com
 DOMAIN-SUFFIX,mhyun.net
+DOMAIN-SUFFIX,mhyurl.cn
 DOMAIN-SUFFIX,mhzd.cc
 DOMAIN-SUFFIX,mhzd.net
 DOMAIN-SUFFIX,mi-ae.com
@@ -71576,8 +71582,14 @@ DOMAIN-SUFFIX,migutv.com
 DOMAIN-SUFFIX,miguvideo.com
 DOMAIN-SUFFIX,miguyu.com
 DOMAIN-SUFFIX,mihanw.com
+DOMAIN-SUFFIX,mihayo.com
+DOMAIN-SUFFIX,mihayou.com
 DOMAIN-SUFFIX,mihopacking.com
+DOMAIN-SUFFIX,mihoyo.com
+DOMAIN-SUFFIX,mihoyocg.com
 DOMAIN-SUFFIX,mihoyocloud.com
+DOMAIN-SUFFIX,mihoyogift.com
+DOMAIN-SUFFIX,mihoyomall.com
 DOMAIN-SUFFIX,mihua.net
 DOMAIN-SUFFIX,mihuangame.com
 DOMAIN-SUFFIX,mihuashi.com
@@ -72021,6 +72033,7 @@ DOMAIN-SUFFIX,miyateam.com
 DOMAIN-SUFFIX,miyatech.com
 DOMAIN-SUFFIX,miyavip.vip
 DOMAIN-SUFFIX,miyilink.com
+DOMAIN-SUFFIX,miyoushe.com
 DOMAIN-SUFFIX,miyouu.com
 DOMAIN-SUFFIX,miyuangz.com
 DOMAIN-SUFFIX,miyun-ecomarathon.com
@@ -96119,6 +96132,7 @@ DOMAIN-SUFFIX,themediumtx.org
 DOMAIN-SUFFIX,themeoffices.com
 DOMAIN-SUFFIX,themeol.com
 DOMAIN-SUFFIX,themex.net
+DOMAIN-SUFFIX,themisweeps.com
 DOMAIN-SUFFIX,themixc.com
 DOMAIN-SUFFIX,themulian.com
 DOMAIN-SUFFIX,themumian.com
@@ -114541,6 +114555,7 @@ DOMAIN-SUFFIX,yuanrengu.com
 DOMAIN-SUFFIX,yuanrenxue.com
 DOMAIN-SUFFIX,yuansfer.com
 DOMAIN-SUFFIX,yuanshanbx.com
+DOMAIN-SUFFIX,yuanshen.com
 DOMAIN-SUFFIX,yuanshi-sec.com
 DOMAIN-SUFFIX,yuanshichang.com
 DOMAIN-SUFFIX,yuanshuflow.com
@@ -121146,6 +121161,7 @@ DOMAIN-SUFFIX,zzzyyy.com
 DOMAIN-SUFFIX,zzzzaaaa.com
 DOMAIN-SUFFIX,zzzzzz.me
 DOMAIN-WILDCARD,*.s3.*.backblazeb2.com
+DOMAIN-WILDCARD,?*-mihayo.akamaized.net
 DOMAIN-WILDCARD,cdn-*.comaps.app
 DOMAIN-WILDCARD,cdn-*.comaps.tech
 DOMAIN-WILDCARD,cdn-*.organicmaps.app

@@ -1338,6 +1338,8 @@ fn write_rules(path: &Path, name: &str, rules: &BTreeSet<String>) -> Result<(), 
         .ok_or_else(|| format!("failed to publish {}", path.display()))
 }
 
+const MAINLAND_GAMES: &str = "rulesets/Sources/custom/MainlandGaming_manual.list";
+
 /// Split the compatibility union using explicit endpoints, retaining ambiguous
 /// publisher domains only in the last, shared-platform fallback group.
 pub fn split_gaming_rules(root: &Path) -> Result<(), String> {
@@ -1365,8 +1367,11 @@ pub fn split_gaming_rules(root: &Path) -> Result<(), String> {
         return Err("Gaming Download and Play classification endpoints overlap".to_string());
     }
     let mut web = BTreeSet::new();
-    let direct_boundary =
-        RuleBoundary::from_rules(&read_optional_rules(&directory.join("Direct.list"))?);
+    let direct_path = directory.join("Direct.list");
+    let mut direct = read_optional_rules(&direct_path)?;
+    let original_direct_count = direct.len();
+    direct.extend(read_optional_rules(&root.join(MAINLAND_GAMES))?);
+    let direct_boundary = RuleBoundary::from_rules(&direct);
     for rule in legacy {
         if download_boundary.covers(&rule) {
             download.insert(rule);
@@ -1383,6 +1388,9 @@ pub fn split_gaming_rules(root: &Path) -> Result<(), String> {
                 web.insert(rule);
             }
         }
+    }
+    if direct.len() != original_direct_count {
+        write_rules(&direct_path, "Direct", &direct)?;
     }
     let mirror = directory.join("github");
     fs::create_dir_all(&mirror).map_err(|error| error.to_string())?;
@@ -1861,6 +1869,14 @@ pub fn validate_category_boundaries(root: &Path) -> Result<Vec<String>, String> 
     };
     let (adblock, apple_adblock) = read_adblock_boundary(root, apple.as_ref())?;
     let mut errors = validate_consolidated_rulesets(root)?;
+    let mainland = read_optional_rules(&root.join(MAINLAND_GAMES))?;
+    if !mainland.is_subset(&direct) {
+        errors.push("Direct is missing reviewed mainland game routes".into());
+    }
+    let gaming_web = read_optional_rules(&directory.join("Gaming_Web.list"))?;
+    if coverage_count(&gaming_web, &RuleBoundary::from_rules(&mainland)) > 0 {
+        errors.push("Gaming_Web contains mainland game routes owned by Direct".into());
+    }
     for change in service_ownership::plan(root)? {
         errors.push(format!(
             "{} violates Microsoft direct/proxy service ownership",
@@ -2042,6 +2058,20 @@ pub fn enforce_category_boundaries(root: &Path) -> Result<(usize, usize, usize, 
     let proxy_path = directory.join("GlobalProxy.list");
     let mut direct = read_rules(&direct_path)?;
     let mut proxy = read_rules(&proxy_path)?;
+
+    // Generic cleanup ranks the unsplit Gaming input ahead of Direct. Restore
+    // reviewed mainland owners before the web fallback and proxy are compared.
+    let mainland = read_optional_rules(&root.join(MAINLAND_GAMES))?;
+    if !mainland.is_empty() {
+        let web_path = directory.join("Gaming_Web.list");
+        let mut web = read_optional_rules(&web_path)?;
+        let boundary = RuleBoundary::from_rules(&mainland);
+        if remove_covered(&mut web, &boundary) > 0 {
+            write_rules(&web_path, "Gaming_Web", &web)?;
+        }
+        remove_covered(&mut proxy, &boundary);
+        direct.extend(mainland);
+    }
 
     let apple_rules = read_apple_ownership_rules(root)?;
     let apple = RuleBoundary::from_rules(&apple_rules);
@@ -3029,7 +3059,9 @@ mod tests {
             "DOMAIN-SUFFIX" => host == value || host.ends_with(&format!(".{value}")),
             "DOMAIN-KEYWORD" => host.contains(&value),
             "DOMAIN-WILDCARD" => {
-                let pattern = regex::escape(&value).replace(r"\*", ".*");
+                let pattern = regex::escape(&value)
+                    .replace(r"\*", ".*")
+                    .replace(r"\?", ".");
                 regex::Regex::new(&format!("^{pattern}$"))
                     .is_ok_and(|pattern| pattern.is_match(&host))
             }
@@ -3037,6 +3069,38 @@ mod tests {
                 regex::Regex::new(&value).is_ok_and(|pattern| pattern.is_match(&host))
             }
             _ => false,
+        }
+    }
+
+    #[test]
+    fn published_search_and_regional_game_routes_match_the_flclash_domain_order() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../rulesets");
+        let rules = |name: &str| read_rules(&root.join(format!("RULE-SET/{name}.list"))).unwrap();
+        let direct = rules("Direct");
+        let web = rules("Gaming_Web");
+        let proxy = rules("GlobalProxy");
+        for host in [
+            "api-takumi.mihoyo.com",
+            "dispatchcnglobal.yuanshen.com",
+            "asset-mihayo.akamaized.net",
+        ] {
+            assert!(direct.iter().any(|r| rule_matches_host(r, host)), "{host}");
+            assert!(!web.iter().any(|r| rule_matches_host(r, host)), "{host}");
+        }
+        for host in ["api-os-takumi.hoyoverse.com", "act.hoyolab.com"] {
+            assert!(!direct.iter().any(|r| rule_matches_host(r, host)), "{host}");
+            assert!(web.iter().any(|r| rule_matches_host(r, host)), "{host}");
+        }
+        assert!(
+            !direct
+                .iter()
+                .any(|r| rule_matches_host(r, "another-publisher.akamaized.net"))
+        );
+        for rule in read_rules(&root.join("Sources/custom/PublicSearch_manual.list")).unwrap() {
+            assert!(
+                rule.starts_with("DOMAIN,") && proxy.contains(&rule),
+                "{rule}"
+            );
         }
     }
 
@@ -3103,7 +3167,14 @@ mod tests {
         fs::create_dir_all(&rules).unwrap();
         fs::create_dir_all(&sources).unwrap();
         let legacy = "DOMAIN-SUFFIX,epicgames.com\nDOMAIN,download.epicgames.com\nDOMAIN,match.epicgames.com\nDOMAIN-SUFFIX,patchy-game.test\nDOMAIN,login.live.com\nDOMAIN-KEYWORD,epicgames\nPROCESS-NAME,launcher.exe\n";
-        fs::write(rules.join("Gaming.list"), legacy).unwrap();
+        fs::write(
+            root.join(super::MAINLAND_GAMES),
+            "DOMAIN-SUFFIX,game-cn.example\n",
+        )
+        .unwrap();
+        fs::write(rules.join("Direct.list"), "DOMAIN,local.example\n").unwrap();
+        let legacy = format!("{legacy}DOMAIN,login.game-cn.example\n");
+        fs::write(rules.join("Gaming.list"), &legacy).unwrap();
         fs::write(
             rules.join("Direct.list"),
             "DOMAIN-SUFFIX,patchy-game.test\n",
@@ -3125,6 +3196,16 @@ mod tests {
         )
         .unwrap();
         split_gaming_rules(&root).unwrap();
+        assert!(
+            read_rules(&rules.join("Direct.list"))
+                .unwrap()
+                .contains("DOMAIN-SUFFIX,game-cn.example")
+        );
+        assert!(
+            !read_rules(&rules.join("Gaming_Web.list"))
+                .unwrap()
+                .contains("DOMAIN,login.game-cn.example")
+        );
         let download = fs::read_to_string(rules.join("Gaming_Download.list")).unwrap();
         assert!(download.contains("DOMAIN-SUFFIX,game-cdn.example"));
         assert!(download.contains("DOMAIN,download.epicgames.com"));
