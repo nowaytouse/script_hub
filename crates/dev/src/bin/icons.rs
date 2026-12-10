@@ -37,7 +37,7 @@ fn render(tree: &usvg::Tree, size: u32) -> Result<tiny_skia::Pixmap> {
 }
 
 fn pngs(svg: &[u8]) -> Result<BTreeMap<u32, Vec<u8>>> {
-    let tree = usvg::Tree::from_data(svg, &usvg::Options::default())?;
+    let tree = usvg::Tree::from_data(svg, &usvg::Options::default(), &usvg::Resolvers::default())?;
     let mut images = BTreeMap::new();
     for size in [16, 24, 32, 48, 64, 128, 256, 512, 1024] {
         images.insert(size, render(&tree, size)?.encode_png()?);
@@ -198,7 +198,8 @@ mod tests {
     fn fixture() -> (usvg::Tree, BTreeMap<u32, Vec<u8>>) {
         let svg = include_bytes!("../../../processor/assets/logo.svg");
         (
-            usvg::Tree::from_data(svg, &usvg::Options::default()).unwrap(),
+            usvg::Tree::from_data(svg, &usvg::Options::default(), &usvg::Resolvers::default())
+                .unwrap(),
             pngs(svg).unwrap(),
         )
     }

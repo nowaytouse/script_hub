@@ -1255,8 +1255,16 @@ pub fn sync_shadowrocket_variants(root: &Path) -> Result<usize, String> {
         if entry.path().ends_with(VIDEO_OUTPUT)
             || relative == Path::new("amplify_nexus/🍎 Apple服务增强合集.sgmodule")
             || relative.parent() == Some(Path::new("head_expanse"))
-                && relative.file_name().and_then(|file| file.to_str())
-                    == Some(super::firewall_sync::ALIDNS_SURGE_FILE)
+                && relative
+                    .file_name()
+                    .and_then(|file| file.to_str())
+                    .is_some_and(|file| {
+                        matches!(
+                            file,
+                            super::firewall_sync::ALIDNS_SURGE_FILE
+                                | super::firewall_sync::HELPER_SURGE_FILE
+                        )
+                    })
         {
             continue;
         }
@@ -1671,7 +1679,18 @@ mod tests {
         }
         std::fs::write(surge_doh, "#!name=Surge-only DNS override\n").unwrap();
         std::fs::write(&native_doh, "#!name=Native fallback DNS\n").unwrap();
+        let surge_helper = root
+            .join("modules/surge/head_expanse")
+            .join(super::super::firewall_sync::HELPER_SURGE_FILE);
+        let native_helper =
+            root.join("modules/shadowrocket/head_expanse/🌟 AdBlock Helper .module");
+        std::fs::write(surge_helper, "[Host]\nRULE-SET:https://example.test/apple.list = server:https://dns.example.test/dns-query\n").unwrap();
+        std::fs::write(&native_helper, "#!name=Native Helper\n").unwrap();
         assert_eq!(sync_shadowrocket_variants(&root).unwrap(), 0);
+        assert_eq!(
+            std::fs::read_to_string(native_helper).unwrap(),
+            "#!name=Native Helper\n"
+        );
         assert_eq!(
             std::fs::read_to_string(native).unwrap(),
             "#!name=Native Apple TV\n"
