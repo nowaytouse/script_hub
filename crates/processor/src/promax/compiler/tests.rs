@@ -457,8 +457,7 @@ fn published_promax_keeps_one_ip_fallback_and_only_externalizes_attributed_drop(
         }
         assert!(rewrites > 0 && subscriptions > 0 && !seen.is_empty());
         assert_eq!(
-            threat_bindings,
-            usize::from(root.join(crate::promax::threat_intel::DROP_PATH).is_file()),
+            threat_bindings, 1,
             "the attributed IP ruleset must be published together with its single binding"
         );
         let shadowrocket = root.join(format!("modules/shadowrocket/head_expanse/{mirror}🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).module"));

@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- PROMAX follows both official Spamhaus DROP network lists, with attribution, protected-network exclusions and no extra DNS lookups. [Threat feeds](docs/THREAT_FEEDS.md) also covers local URLhaus/ThreatFox imports and optional, rate-limited Surge notifications.
+- IP filtering now follows the separate Apple IP ruleset as well as the domain list and safety whitelist.
+
 - PROMAX no longer rejects the Ele.me passport host or Bilibili's shared live-asset host as advertising. The port firewall cannot reject web, DNS or the live-chat port solely by port number.
 - Follow the reviewed network-advertising section of Brave's iOS list and exact active brand-impersonation domains from Phishing.Database, without blocking shared hosting or legitimate login domains by keyword.
 - Replace the discontinued NetEase script with ad-only JSON handling. Publication checks new public script URLs and rotates checks of existing ones.

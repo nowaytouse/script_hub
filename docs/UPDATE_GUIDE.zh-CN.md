@@ -18,6 +18,8 @@ cargo run --locked --bin validate -- --root .
 
 `--ipgeo-only --execute --singbox /path/to/sing-box` 仅刷新两份 MMDB、上游署名及国家列表和 SRS。定时全量更新也会执行转换。已校验的同一版本仅需请求一次发布清单。
 
+各威胁清单的覆盖范围，以及如何按需设置限频通知，见[威胁情报源与 Surge 通知](THREAT_FEEDS.zh-CN.md)。
+
 `--tools-only --execute` 拉取 Script Hub、Sub-Store Beta 的模块定义和面板来源，并在本地生成 Surge、小火箭的工具合集及其 GitHub 镜像。定时全量更新也会刷新这些来源和 Crush Cloud 的限定域名解析。未知脚本或无效 DNS 端点不会覆盖上次有效输入。手写规则、安全边界和受限快照（如 Kelee 测速）不属于滚动源。
 
 AdBlock Helper 在 Surge 模块的 `[Host]` 中引用[专用 LocalDNS 规则集](../rulesets/AdBlockHelper/LocalDNS.list)，命中后交给系统 DNS。路由器管理域名按完整名称匹配，局域网及反查区按已审核的范围匹配子域。FlClash RS 和 Shadowrocket 使用同源生成的逐项映射；规则集删除域名时，同步刷新模块即可移除旧条目。各家 DoH 的 IPv4/IPv6 引导地址和分域 DNS 继续由模块提供。

@@ -18,6 +18,8 @@ cargo run --locked --bin validate -- --root .
 
 `--ipgeo-only --execute --singbox /path/to/sing-box` refreshes only the two MMDBs, release notices and native country lists/SRS. The scheduled full update runs this conversion too. A verified unchanged release needs only a manifest request.
 
+See [Threat feeds and Surge notifications](THREAT_FEEDS.md) for the destination lists, their scope and optional rate-limited alerts.
+
 `--tools-only --execute` refreshes the Script Hub and Sub-Store Beta definitions and panel sources, then publishes the Surge and Shadowrocket tools bundles and their GitHub mirrors locally. The scheduled full update also refreshes these sources and the scoped Crush Cloud DNS mapping. Unknown handlers or invalid DNS endpoints do not replace the last good inputs. Manual rules, safety boundaries and restricted snapshots (including Kelee Speedtest) are not rolling feeds.
 
 AdBlock Helper maps its [LocalDNS rule set](../rulesets/AdBlockHelper/LocalDNS.list) to the system resolver in the Surge module. Exact router names stay exact. Local forward and reverse zones include subdomains only where reviewed. FlClash RS and Shadowrocket use inline mappings generated from the same inputs. Refresh the module along with the list to retire removed inline names. Resolver-specific IPv4/IPv6 bootstrap addresses and split DNS remain in the module.

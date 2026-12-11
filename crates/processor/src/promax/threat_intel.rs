@@ -35,18 +35,63 @@ fn parse_pair(snapshot: &Snapshot, now: DateTime<Utc>) -> Result<[DropFeed; 2], 
     ])
 }
 
-fn daily_pair(root: &Path, now: DateTime<Utc>) -> Result<[DropFeed; 2], String> {
-    let dir = root.join(CACHE);
-    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    if dir.canonicalize().map_err(|e| e.to_string())? != dir {
-        return Err("unexpected redirect in DROP cache directory".into());
+fn version_floor(previous: Option<&str>) -> Result<[i64; 2], String> {
+    let Some(old) = previous else {
+        return Ok([0; 2]);
+    };
+    let read = |key| {
+        old.lines()
+            .find_map(|l| l.strip_prefix(key))
+            .and_then(|s: &str| s.split_ascii_whitespace().next()?.parse::<i64>().ok())
+            .ok_or_else(|| "published DROP data is missing upstream timestamps".to_owned())
+    };
+    Ok([read("# Upstream-v4: ")?, read("# Upstream-v6: ")?])
+}
+
+fn check_versions(pair: &[DropFeed; 2], floor: [i64; 2]) -> Result<(), String> {
+    if pair
+        .iter()
+        .zip(floor)
+        .any(|(feed, oldest)| feed.timestamp < oldest)
+    {
+        return Err("refusing an older DROP snapshot".into());
     }
-    let lock = fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(false)
+    Ok(())
+}
+
+fn daily_pair(
+    root: &Path,
+    now: DateTime<Utc>,
+    mut floor: [i64; 2],
+) -> Result<[DropFeed; 2], String> {
+    let dir = root.join(CACHE);
+    for parent in [root.join(".cache"), dir.clone()] {
+        match fs::create_dir(&parent) {
+            Err(e) if e.kind() != std::io::ErrorKind::AlreadyExists => return Err(e.to_string()),
+            _ => {}
+        }
+        if parent.canonicalize().map_err(|e| e.to_string())? != parent {
+            return Err("unexpected redirect in DROP cache directory".into());
+        }
+    }
+    let mut open = fs::OpenOptions::new();
+    open.write(true).create(true).truncate(false);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        open.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        open.custom_flags(0x0020_0000); // FILE_FLAG_OPEN_REPARSE_POINT
+    }
+    let lock = open
         .open(dir.join("refresh.lock"))
         .map_err(|e| e.to_string())?;
+    if !lock.metadata().map_err(|e| e.to_string())?.is_file() {
+        return Err("invalid DROP cache lock".into());
+    }
     lock.try_lock()
         .map_err(|_| "another DROP refresh holds the cache lock")?;
     let cache = dir.join("snapshot.json");
@@ -55,13 +100,21 @@ fn daily_pair(root: &Path, now: DateTime<Utc>) -> Result<[DropFeed; 2], String> 
         if let Ok(snapshot) = serde_json::from_str::<Snapshot>(&raw)
             && let Some(retrieved) = DateTime::from_timestamp(snapshot.retrieved, 0)
             && retrieved <= now
-            && (retrieved.date_naive() == now.date_naive()
-                || (now - retrieved).num_seconds() < 3600)
         {
             match parse_pair(&snapshot, now) {
                 Ok(pair) => {
-                    println!("[INFO] DROP: rechecked the cached official pair; no origin requests");
-                    return Ok(pair);
+                    if retrieved.date_naive() == now.date_naive()
+                        || (now - retrieved).num_seconds() < 3600
+                    {
+                        check_versions(&pair, floor)?;
+                        println!(
+                            "[INFO] DROP: rechecked the cached official pair; no origin requests"
+                        );
+                        return Ok(pair);
+                    }
+                    for (oldest, feed) in floor.iter_mut().zip(pair) {
+                        *oldest = (*oldest).max(feed.timestamp);
+                    }
                 }
                 Err(error) => eprintln!("[WARN] DROP cache failed verification: {error}"),
             }
@@ -92,6 +145,7 @@ fn daily_pair(root: &Path, now: DateTime<Utc>) -> Result<[DropFeed; 2], String> 
         bodies: [get(DROP_V4)?, get(DROP_V6)?],
     };
     let feeds = parse_pair(&snapshot, now)?;
+    check_versions(&feeds, floor)?;
     replace_file(
         &cache,
         &serde_json::to_vec(&snapshot).map_err(|e| e.to_string())?,
@@ -100,11 +154,7 @@ fn daily_pair(root: &Path, now: DateTime<Utc>) -> Result<[DropFeed; 2], String> 
     Ok(feeds)
 }
 
-fn render(
-    feeds: [DropFeed; 2],
-    policy: &SafetyPolicy,
-    previous: Option<&str>,
-) -> Result<String, String> {
+fn render(feeds: [DropFeed; 2], policy: &SafetyPolicy) -> Result<String, String> {
     let mut header = String::from("# Spamhaus DROP · destination networks\n");
     let mut rows = String::new();
     let mut total = 0;
@@ -113,16 +163,6 @@ fn render(
         .zip(feeds)
     {
         let prefix = format!("# Upstream-{family}: ");
-        if let Some(old) = previous {
-            let timestamp = old
-                .lines()
-                .find_map(|line| line.strip_prefix(&prefix))
-                .and_then(|s| s.split_ascii_whitespace().next()?.parse::<i64>().ok())
-                .ok_or("published DROP data is missing upstream timestamps")?;
-            if feed.timestamp < timestamp {
-                return Err(format!("refusing older DROP {family} snapshot"));
-            }
-        }
         let mut kept = 0;
         for net in &feed.networks {
             let rule = format!("{kind},{net},no-resolve");
@@ -154,7 +194,10 @@ pub(crate) fn stage(root: &Path, safety: &SafetyPolicy) -> Result<GeneratedArtif
         .map_err(|e| e.to_string())?
         .then(|| read_public_bounded(root, &target, 2 * 1024 * 1024))
         .transpose()?;
-    let content = render(daily_pair(root, Utc::now())?, safety, previous.as_deref())?;
+    let content = render(
+        daily_pair(root, Utc::now(), version_floor(previous.as_deref())?)?,
+        safety,
+    )?;
     Ok(GeneratedArtifact {
         target,
         content,
@@ -266,6 +309,63 @@ mod tests {
             json!({"type":"metadata","timestamp":changed,"size":rows.len(),"records":nets.len(),
             "terms":drop_feed::TERMS,"copyright":"(c) 2026 The Spamhaus Project SLU"})
         )
+    }
+
+    #[test]
+    fn published_gate_rejects_lost_credit_protected_overlap_and_missing_client_binding() {
+        let now = Utc::now();
+        let root = std::env::temp_dir().canonicalize().unwrap().join(format!(
+            "hub-drop-gate-{}-{}",
+            std::process::id(),
+            now.timestamp_nanos_opt().unwrap()
+        ));
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        for relative in [
+            super::super::safety::WHITELIST_PATH,
+            "rulesets/RULE-SET/Apple.list",
+            "rulesets/RULE-SET/Apple_ip.list",
+        ] {
+            let file = root.join(relative);
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::copy(repo.join(relative), file).unwrap();
+        }
+        let pair = Snapshot {
+            retrieved: now.timestamp(),
+            bodies: [
+                body(&["80.123.254.192/28"], now.timestamp()),
+                body(&["2003:1234:1234::/48"], now.timestamp()),
+            ],
+        };
+        let valid = render(
+            parse_pair(&pair, now).unwrap(),
+            &super::super::repository_safety(&root).unwrap(),
+        )
+        .unwrap();
+        let file = root.join(DROP_PATH);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(&file, &valid).unwrap();
+        for product in super::super::published_products() {
+            let path = root.join(product.path);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            let mut line = binding(BASES[usize::from(product.path.contains("/github/"))]);
+            if product.kind == super::super::ProductKind::Shadowrocket {
+                line = line.replace(",update-interval=86400", "");
+            }
+            fs::write(path, format!("[Rule]\n{line}\n")).unwrap();
+        }
+        validate_publication(&root).unwrap();
+        for corrupted in [
+            valid.replace("The Spamhaus Project SLU", "unknown"),
+            valid.replace("80.123.254.192/28", "17.0.0.0/12"),
+            valid.replace("# Rules: 2", "# Rules: 3"),
+        ] {
+            fs::write(&file, corrupted).unwrap();
+            assert!(validate_publication(&root).is_err());
+        }
+        fs::write(&file, valid).unwrap();
+        fs::write(root.join(super::super::SURGE_PROMAX_PATH), "[Rule]\n").unwrap();
+        assert!(validate_publication(&root).unwrap_err().contains("binding"));
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
