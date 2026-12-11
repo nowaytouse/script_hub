@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Correct regional and endpoint routing for Blizzard China, FFXIV China, WeGame, Minecraft Java, Factorio, OpenTTD, Luanti and the international Arknights portal. Gaming-only refreshes also consume current curated portal rules.
+
 - Preserve mainland miHoYo ownership across scheduled cleanup and gaming refreshes, including its scoped patch CDN. Route reviewed independent search entry points through the existing international provider.
 
 - Extend international search and research coverage with exact public SearXNG hosts and service-specific upstreams. Add literal AliDNS mappings for core Apple domains in both Helper formats, five local device names, and dual-stack bootstrap addresses for AdGuard Unfiltered/Family and CIRA Protected/Family.

@@ -1344,7 +1344,13 @@ const MAINLAND_GAMES: &str = "rulesets/Sources/custom/MainlandGaming_manual.list
 /// publisher domains only in the last, shared-platform fallback group.
 pub fn split_gaming_rules(root: &Path) -> Result<(), String> {
     let directory = root.join("rulesets/RULE-SET");
-    let legacy = read_rules(&input_path(root, "Gaming", ""))?;
+    let mut legacy = read_rules(&input_path(root, "Gaming", ""))?;
+    // A gaming-only refresh can precede the next full upstream rebuild.
+    for row in read_optional_rules(&root.join("rulesets/Sources/custom/Gaming_manual.list"))? {
+        let rule = crate::normalize_rule(&row)
+            .ok_or_else(|| format!("invalid Gaming classification rule: {row}"))?;
+        legacy.insert(rule);
+    }
     let load = |name: &str| -> Result<BTreeSet<String>, String> {
         read_rules(&root.join(format!("rulesets/Sources/custom/{name}_manual.list")))?
             .into_iter()
@@ -3105,6 +3111,36 @@ mod tests {
     }
 
     #[test]
+    fn published_game_endpoints_match_by_region_and_purpose() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../rulesets/RULE-SET");
+        let owners = ["Gaming_Download", "Gaming_Play", "Direct", "Gaming_Web"].map(|name| {
+            let rules = read_rules(&root.join(format!("{name}.list"))).unwrap();
+            (name, super::RuleBoundary::from_rules(&rules))
+        });
+        for (host, expected) in [
+            ("account.battlenet.com.cn", "Direct"),
+            ("wow.blizzard.cn", "Direct"),
+            ("ff.web.sdo.com", "Direct"),
+            ("www.wegame.com.cn", "Direct"),
+            ("account.battle.net", "Gaming_Web"),
+            ("resources.download.minecraft.net", "Gaming_Download"),
+            ("libraries.minecraft.net", "Gaming_Download"),
+            ("sessionserver.mojang.com", "Gaming_Web"),
+            ("multiplayer.factorio.com", "Gaming_Play"),
+            ("auth.factorio.com", "Gaming_Web"),
+            ("coordinator.openttd.org", "Gaming_Play"),
+            ("binaries.openttd.org", "Gaming_Download"),
+            ("servers.luanti.org", "Gaming_Play"),
+            ("content.luanti.org", "Gaming_Web"),
+            ("www.arknights.global", "Gaming_Web"),
+        ] {
+            let query = format!("DOMAIN,{host}");
+            let first = owners.iter().find(|(_, rules)| rules.covers(&query));
+            assert_eq!(first.map(|(name, _)| *name), Some(expected), "{host}");
+        }
+    }
+
+    #[test]
     fn apple_music_hosts_are_owned_by_apple_and_not_generic_routing_categories() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let directory = root.join("rulesets/RULE-SET");
@@ -3173,6 +3209,11 @@ mod tests {
         )
         .unwrap();
         fs::write(rules.join("Direct.list"), "DOMAIN,local.example\n").unwrap();
+        fs::write(
+            sources.join("Gaming_manual.list"),
+            "DOMAIN,portal.example,DIRECT\nDOMAIN,login.game-cn.example\nDOMAIN,match.epicgames.com\n",
+        )
+        .unwrap();
         let legacy = format!("{legacy}DOMAIN,login.game-cn.example\n");
         fs::write(rules.join("Gaming.list"), &legacy).unwrap();
         fs::write(
@@ -3211,6 +3252,7 @@ mod tests {
         assert!(download.contains("DOMAIN,download.epicgames.com"));
         let web = fs::read_to_string(rules.join("Gaming_Web.list")).unwrap();
         assert!(web.contains("DOMAIN-SUFFIX,epicgames.com"));
+        assert!(web.lines().any(|line| line == "DOMAIN,portal.example"));
         assert!(!web.contains("DOMAIN-SUFFIX,patchy-game.test"));
         assert!(!web.contains("download.epicgames.com"));
         assert!(!web.contains("match.epicgames.com"));

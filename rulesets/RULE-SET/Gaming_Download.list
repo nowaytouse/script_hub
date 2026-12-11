@@ -1,12 +1,13 @@
 # Ruleset: Gaming_Download
 # Policy: USER-DEFINED
 # Description: Game packages and patches
-# Rules: 72
+# Rules: 78
 DOMAIN,alibaba.cdn.steampipe.steamcontent.com
 DOMAIN,assets1.xboxlive.com
 DOMAIN,assets2.xboxlive.com
 DOMAIN,autopatchcn.yuanshen.com
 DOMAIN,autopatchhk.yuanshen.com
+DOMAIN,binaries.openttd.org
 DOMAIN,blizzard.gcdn.cloudn.co.kr
 DOMAIN,blzddist1-a.akamaihd.net
 DOMAIN,blzddist2-a.akamaihd.net
@@ -16,6 +17,7 @@ DOMAIN,cdn-patch.swtor.com
 DOMAIN,cdn1-epicgames-1251447533.file.myqcloud.com
 DOMAIN,cloudflare.epicgamescdn.com
 DOMAIN,content-origin.steampowered.com
+DOMAIN,content.openttd.org
 DOMAIN,dist.blizzard.com
 DOMAIN,dlgarenanow-a.akamaihd.net
 DOMAIN,download.epicgames.com
@@ -36,10 +38,14 @@ DOMAIN,gog-cdn.akamaized.net
 DOMAIN,gog.qtlglb.com
 DOMAIN,kr.cdn.blizzard.com
 DOMAIN,level3.blizzard.com
+DOMAIN,libraries.minecraft.net
 DOMAIN,lol.secure.dyn.riotcdn.net
 DOMAIN,origin-a.akamaihd.net
 DOMAIN,packagespc.xboxlive.com
 DOMAIN,pf-cdn-content-prod.azureedge.net
+DOMAIN,piston-data.mojang.com
+DOMAIN,piston-meta.mojang.com
+DOMAIN,resources.download.minecraft.net
 DOMAIN,riot-client.secure.dyn.riotcdn.net
 DOMAIN,static.hikarifield.co.jp
 DOMAIN,steam.apac.qtlglb.com

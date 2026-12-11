@@ -16,3 +16,18 @@ DOMAIN-SUFFIX,uplay.com
 DOMAIN-SUFFIX,steampowered.com
 # Honkai: Star Rail attribution link; do not match the shared onelink.me platform.
 DOMAIN,hsr.onelink.me
+
+# International Arknights web portal. https://www.arknights.global/
+DOMAIN,arknights.global
+DOMAIN,www.arknights.global
+# Factorio shares authentication between web and multiplayer, and the mod portal serves browsing and downloads.
+# https://wiki.factorio.com/Web_authentication_API | https://wiki.factorio.com/Mod_portal_API
+DOMAIN,factorio.com
+DOMAIN,www.factorio.com
+DOMAIN,auth.factorio.com
+DOMAIN,mods.factorio.com
+# Project and content portals. The server lists and package mirrors are classified separately.
+# https://www.luanti.org/ | https://content.luanti.org/ | https://www.openttd.org/
+DOMAIN,www.luanti.org
+DOMAIN,content.luanti.org
+DOMAIN,www.openttd.org

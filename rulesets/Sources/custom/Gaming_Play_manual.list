@@ -14,3 +14,12 @@ DOMAIN,ut-public-service-prod10.ol.epicgames.com
 DOMAIN,m1.ppy.sh
 DOMAIN,c.ppy.sh
 DOMAIN,spectator.ppy.sh
+
+# Multiplayer server discovery and connection coordination.
+# https://wiki.factorio.com/Matchmaking_API
+DOMAIN,multiplayer.factorio.com
+# https://github.com/OpenTTD/OpenTTD/blob/master/src/network/core/config.cpp
+DOMAIN,coordinator.openttd.org
+DOMAIN,stun.openttd.org
+# https://github.com/luanti-org/luanti/blob/master/builtin/settingtypes.txt
+DOMAIN,servers.luanti.org

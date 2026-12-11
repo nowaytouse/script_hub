@@ -1,4 +1,4 @@
-# Reviewed mainland services. Source: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/mihoyo-cn
+# Mainland miHoYo services. Source: https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/mihoyo-cn
 # Keep the tagged CDN pattern scoped to its publisher, and retain the separate ad policy.
 DOMAIN-SUFFIX,benghuai.com
 DOMAIN-SUFFIX,bh3.com
@@ -16,3 +16,13 @@ DOMAIN-SUFFIX,miyoushe.com
 DOMAIN-SUFFIX,themisweeps.com
 DOMAIN-SUFFIX,yuanshen.com
 DOMAIN-WILDCARD,?*-mihayo.akamaized.net
+
+# Mainland Blizzard / Battle.net and the Warcraft China portal.
+# https://wow.blizzard.cn/ | https://support.battlenet.com.cn/help/ | https://www.wowchina.com/
+DOMAIN-SUFFIX,blizzard.cn
+DOMAIN-SUFFIX,battlenet.com.cn
+DOMAIN-SUFFIX,wowchina.com
+# Operator-hosted Final Fantasy XIV China portal and Tencent's mainland WeGame storefront.
+# https://ff.web.sdo.com/ | https://www.wegame.com.cn/
+DOMAIN,ff.web.sdo.com
+DOMAIN,www.wegame.com.cn

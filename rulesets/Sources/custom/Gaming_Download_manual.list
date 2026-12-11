@@ -36,3 +36,14 @@ DOMAIN,gog.qtlglb.com
 DOMAIN-SUFFIX,gs2.ww.prod.dl.playstation.net
 DOMAIN-SUFFIX,gs2-ww-prod.psn.akadns.net
 DOMAIN,uplaypc-s-ubisoft.cdn.ubi.com
+
+# Minecraft Java edition packages, libraries, assets and distribution manifests.
+# https://piston-meta.mojang.com/mc/game/version_manifest_v2.json
+# https://github.com/PrismLauncher/PrismLauncher/blob/develop/buildconfig/BuildConfig.h
+DOMAIN,piston-data.mojang.com
+DOMAIN,piston-meta.mojang.com
+DOMAIN,libraries.minecraft.net
+DOMAIN,resources.download.minecraft.net
+# https://github.com/OpenTTD/OpenTTD/blob/master/src/network/core/config.cpp
+DOMAIN,content.openttd.org
+DOMAIN,binaries.openttd.org
