@@ -1,7 +1,7 @@
 # Ruleset: GlobalProxy
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 39870
+# Rules: 39865
 DOMAIN,083link.brsserver.com.br
 DOMAIN,10.speedtesttvzamora.com
 DOMAIN,1010.hkspeedtest.com
@@ -1707,7 +1707,6 @@ DOMAIN,dns1.skymaxtelecom.com.br
 DOMAIN,dnsprive.moov-africa.cf
 DOMAIN,dnvrco-speedtest-ookla-01.st.charter.com
 DOMAIN,do.featurebase.app
-DOMAIN,docker-images-prod.6aa30f8b08e16409b46e0173d6de2f56.r2.cloudflarestorage.com
 DOMAIN,docs.brew.sh
 DOMAIN,docs.mrchromebox.tech
 DOMAIN,docs.rs
@@ -3641,15 +3640,12 @@ DOMAIN,nswntspeedtest.duckdns.org
 DOMAIN,nt-drwn-st1.speedtest.aarnet.net.au
 DOMAIN,nt-speed.kbro.com.tw
 DOMAIN,nt2.mobifone.vn
-DOMAIN,ntp-b.nist.gov
-DOMAIN,ntp-c.colorado.edu
-DOMAIN,ntp-d.nist.gov
 DOMAIN,ntp-speed.kbro.com.tw
 DOMAIN,ntp-speedtest.homeplus.net.tw
-DOMAIN,ntp-wwv.nist.gov
 DOMAIN,ntp.tencent.com
 DOMAIN,ntp.time.nl
 DOMAIN,ntp.ubuntu.com
+DOMAIN,ntp.ufe.cz
 DOMAIN,ntp0.ntp-servers.net
 DOMAIN,ntp1.ntp-servers.net
 DOMAIN,ntp1.tencent.com
@@ -18307,6 +18303,7 @@ DOMAIN,time.aws.com
 DOMAIN,time.chu.nrc.ca
 DOMAIN,time.hko.hk
 DOMAIN,time.nist.gov
+DOMAIN,time.nrc.ca
 DOMAIN,time.smg.gov.mo
 DOMAIN,time.ufe.cz
 DOMAIN,timeplus.axc.my.id
@@ -18503,11 +18500,7 @@ DOMAIN,user-uploads.perchance.org
 DOMAIN,usercontent.flodesk.com
 DOMAIN,uspeedtest04.ufone.com
 DOMAIN,uspeedtest05.ufone.com
-DOMAIN,ut1-time.colorado.edu
 DOMAIN,ut1-wwv.nist.gov
-DOMAIN,utcnist.colorado.edu
-DOMAIN,utcnist2.colorado.edu
-DOMAIN,utcnist3.colorado.edu
 DOMAIN,utteranc.es
 DOMAIN,v.w-x.co
 DOMAIN,v100.faznet.co.id
@@ -20304,6 +20297,7 @@ DOMAIN-SUFFIX,ahcdn.com
 DOMAIN-SUFFIX,ahdbsst.com
 DOMAIN-SUFFIX,ahdfjt.com
 DOMAIN-SUFFIX,ahhngsjt.com
+DOMAIN-SUFFIX,ahilesva.info
 DOMAIN-SUFFIX,ahjkjt.com
 DOMAIN-SUFFIX,ahkxsoft.com
 DOMAIN-SUFFIX,ahlyjt.com
@@ -21074,6 +21068,8 @@ DOMAIN-SUFFIX,artcamjewelsmith.com
 DOMAIN-SUFFIX,artcampro.com
 DOMAIN-SUFFIX,arte.tv
 DOMAIN-SUFFIX,artel.watch
+DOMAIN-SUFFIX,arteldoc.com
+DOMAIN-SUFFIX,arteldoc.tv
 DOMAIN-SUFFIX,artixlinux.org
 DOMAIN-SUFFIX,artlinkart.com
 DOMAIN-SUFFIX,artrobot.com
@@ -32305,7 +32301,6 @@ DOMAIN-SUFFIX,ntp.se
 DOMAIN-SUFFIX,ntp.t.ring.gr.jp
 DOMAIN-SUFFIX,ntp.tohoku.ac.jp
 DOMAIN-SUFFIX,ntp.tut.ac.jp
-DOMAIN-SUFFIX,ntp.ufe.cz
 DOMAIN-SUFFIX,ntp0.ring.gr.jp
 DOMAIN-SUFFIX,ntp1.jst.mfeed.ad.jp
 DOMAIN-SUFFIX,ntp1.plala.or.jp
@@ -34083,6 +34078,7 @@ DOMAIN-SUFFIX,rtdoc.tv
 DOMAIN-SUFFIX,rtdocumentary.online
 DOMAIN-SUFFIX,rtdsoft.com
 DOMAIN-SUFFIX,rteam.dev
+DOMAIN-SUFFIX,rteam.tech
 DOMAIN-SUFFIX,rtenafrique.tv
 DOMAIN-SUFFIX,rtenfrancais.tv
 DOMAIN-SUFFIX,rtenfrance.tv
@@ -36295,7 +36291,6 @@ DOMAIN-SUFFIX,timdir.com
 DOMAIN-SUFFIX,time-messenger.ru
 DOMAIN-SUFFIX,time.com
 DOMAIN-SUFFIX,time.gov
-DOMAIN-SUFFIX,time.nrc.ca
 DOMAIN-SUFFIX,timefxapp.com
 DOMAIN-SUFFIX,timerbank.ru
 DOMAIN-SUFFIX,timesmembership.com

@@ -1,7 +1,7 @@
 # Ruleset: Gaming
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 1120
+# Rules: 1129
 
 DOMAIN-SUFFIX,xbox
 DOMAIN-SUFFIX,playstation
@@ -326,6 +326,7 @@ DOMAIN-SUFFIX,ygduoyi.com
 DOMAIN-SUFFIX,yjwujian.cn
 DOMAIN-SUFFIX,yo-star.com
 DOMAIN-SUFFIX,zhuoyou.com
+DOMAIN,factorio.com
 DOMAIN-SUFFIX,17173cdn.com
 DOMAIN-SUFFIX,2ksports.com
 DOMAIN-SUFFIX,2kweb.online
@@ -624,6 +625,7 @@ DOMAIN-SUFFIX,worldoftanks.eu
 DOMAIN-SUFFIX,xboxservice.com
 DOMAIN-SUFFIX,xboxstudios.com
 DOMAIN-SUFFIX,yugioh-card.com
+DOMAIN,arknights.global
 DOMAIN-SUFFIX,armaplatform.com
 DOMAIN-SUFFIX,battlefield3.com
 DOMAIN-SUFFIX,battlefield4.com
@@ -949,6 +951,7 @@ DOMAIN-SUFFIX,lolshop.co.kr
 DOMAIN,hsr.onelink.me
 DOMAIN,lv.queniujq.cn
 DOMAIN,rtm.tnt-ea.com
+DOMAIN,www.luanti.org
 DOMAIN-SUFFIX,gog.qtlglb.com
 DOMAIN-SUFFIX,miitomo.com.cn
 DOMAIN-SUFFIX,mobimon.com.tw
@@ -959,19 +962,24 @@ DOMAIN-SUFFIX,nintendo.co.uk
 DOMAIN-SUFFIX,nintendo.co.za
 DOMAIN-SUFFIX,snk-corp.co.jp
 DOMAIN,end.shallow.ink
+DOMAIN,www.openttd.org
 DOMAIN-SUFFIX,nintendo.com.au
 DOMAIN-SUFFIX,nintendo.com.hk
 DOMAIN-SUFFIX,nintendo.com.pt
 DOMAIN-SUFFIX,pjsekai.sega.jp
 DOMAIN-SUFFIX,riotgames.co.kr
 DOMAIN,spectator.ppy.sh
+DOMAIN,www.factorio.com
 DOMAIN-SUFFIX,battlenet.com.cn
 DOMAIN-SUFFIX,mariokart.com.cn
 DOMAIN-SUFFIX,nexongames.co.kr
+DOMAIN,auth.factorio.com
 DOMAIN,master1.ddnet.org
+DOMAIN,mods.factorio.com
 DOMAIN-SUFFIX,game.maj-soul.com
 DOMAIN-SUFFIX,maimai.wahlap.com
 DOMAIN-SUFFIX,nikkigames.com.cn
+DOMAIN,content.luanti.org
 DOMAIN,pubg1.battleye.com
 DOMAIN-SUFFIX,lb-hw.maj-soul.com
 DOMAIN-SUFFIX,lb-sy.maj-soul.com
@@ -981,6 +989,7 @@ DOMAIN,gog.salesmanago.com
 DOMAIN,logincdn.msauth.net
 DOMAIN-SUFFIX,chunithm.wahlap.com
 DOMAIN-SUFFIX,lb-cdn.maj-soul.com
+DOMAIN,www.arknights.global
 DOMAIN,xz.pphimalayanrt.com
 DOMAIN-SUFFIX,blznav.akamaized.net
 DOMAIN-SUFFIX,dungeonkeeper.com.cn
