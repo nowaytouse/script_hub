@@ -1233,7 +1233,31 @@ pub fn run_functional_updates(root: &Path) -> Vec<String> {
     failures
 }
 
+pub fn validate_shadowrocket_conversions(root: &Path) -> Result<usize, String> {
+    visit_shadowrocket_conversions(root, |_, _| Ok(()))
+}
+
 pub fn sync_shadowrocket_variants(root: &Path) -> Result<usize, String> {
+    visit_shadowrocket_conversions(root, |target, converted| {
+        if let Some(parent) = target.parent() {
+            std::fs::create_dir_all(parent).map_err(|error| {
+                format!(
+                    "cannot create Shadowrocket output directory {}: {error}",
+                    parent.display()
+                )
+            })?;
+        }
+        if !crate::safe_write_file_internal(target, converted, true) {
+            return Err(format!("cannot publish {}", target.display()));
+        }
+        Ok(())
+    })
+}
+
+fn visit_shadowrocket_conversions(
+    root: &Path,
+    mut visit: impl FnMut(&Path, &str) -> Result<(), String>,
+) -> Result<usize, String> {
     let source = root.join("modules/surge");
     let mut count = 0;
     for entry in walkdir::WalkDir::new(&source) {
@@ -1241,10 +1265,6 @@ pub fn sync_shadowrocket_variants(root: &Path) -> Result<usize, String> {
             entry.map_err(|error| format!("cannot traverse Surge module sources: {error}"))?;
         if !entry.file_type().is_file()
             || entry.path().extension().and_then(|value| value.to_str()) != Some("sgmodule")
-            || entry
-                .path()
-                .components()
-                .any(|part| part.as_os_str() == "github")
         {
             continue;
         }
@@ -1252,7 +1272,10 @@ pub fn sync_shadowrocket_variants(root: &Path) -> Result<usize, String> {
             .path()
             .strip_prefix(&source)
             .map_err(|error| error.to_string())?;
-        if entry.path().ends_with(VIDEO_OUTPUT)
+        if relative
+            .components()
+            .any(|part| part.as_os_str() == "github")
+            || entry.path().ends_with(VIDEO_OUTPUT)
             || relative == Path::new("amplify_nexus/🍎 Apple服务增强合集.sgmodule")
             || relative.parent() == Some(Path::new("head_expanse"))
                 && relative
@@ -1286,17 +1309,7 @@ pub fn sync_shadowrocket_variants(root: &Path) -> Result<usize, String> {
                 entry.path().display(),
             ));
         }
-        if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(parent).map_err(|error| {
-                format!(
-                    "cannot create Shadowrocket output directory {}: {error}",
-                    parent.display()
-                )
-            })?;
-        }
-        if !crate::safe_write_file_internal(&target, &converted, true) {
-            return Err(format!("cannot publish {}", target.display()));
-        }
+        visit(&target, &converted)?;
         count += 1;
     }
     Ok(count)
@@ -1684,8 +1697,15 @@ mod tests {
             .join(super::super::firewall_sync::HELPER_SURGE_FILE);
         let native_helper =
             root.join("modules/shadowrocket/head_expanse/🌟 AdBlock Helper .module");
-        std::fs::write(surge_helper, "[Host]\nRULE-SET:https://example.test/apple.list = server:https://dns.example.test/dns-query\n").unwrap();
+        std::fs::write(&surge_helper, "[Host]\nRULE-SET:https://example.test/apple.list = server:https://dns.example.test/dns-query\n").unwrap();
         std::fs::write(&native_helper, "#!name=Native Helper\n").unwrap();
+        assert_eq!(super::validate_shadowrocket_conversions(&root).unwrap(), 0);
+        // The same Surge-only mapping must still fail in a generically converted module.
+        let generic = surge_helper.with_file_name("Generic.sgmodule");
+        std::fs::copy(&surge_helper, &generic).unwrap();
+        let error = super::validate_shadowrocket_conversions(&root).unwrap_err();
+        assert!(error.contains("Generic.sgmodule") && error.contains("invalid-host-mapping"));
+        std::fs::remove_file(generic).unwrap();
         assert_eq!(sync_shadowrocket_variants(&root).unwrap(), 0);
         assert_eq!(
             std::fs::read_to_string(native_helper).unwrap(),
@@ -1711,6 +1731,8 @@ mod tests {
         let valid = "#!name=PROMAX\n#!desc=fixture\n[Rule]\nIP-CIDR,192.0.2.0/24,REJECT,no-resolve\nRULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Local.list,REJECT,no-resolve\n";
         std::fs::write(&source, valid).unwrap();
 
+        assert_eq!(super::validate_shadowrocket_conversions(&root).unwrap(), 1);
+        assert!(!root.join("modules/shadowrocket").exists());
         assert_eq!(sync_shadowrocket_variants(&root).unwrap(), 1);
         let target = root.join("modules/shadowrocket/head_expanse/PROMAX.module");
         let converted = std::fs::read_to_string(&target).unwrap();
@@ -1723,7 +1745,8 @@ mod tests {
             "#!name=PROMAX\n[Rule]\nRULE-SET,https://external.example/ads.list,REJECT,no-resolve\n",
         ] {
             std::fs::write(&source, invalid).unwrap();
-            assert!(sync_shadowrocket_variants(&root).is_err());
+            let error = super::validate_shadowrocket_conversions(&root).unwrap_err();
+            assert_eq!(error, sync_shadowrocket_variants(&root).unwrap_err());
             assert_eq!(std::fs::read_to_string(&target).unwrap(), converted);
         }
         std::fs::remove_dir_all(root).unwrap();

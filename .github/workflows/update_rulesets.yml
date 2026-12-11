@@ -190,6 +190,7 @@ jobs:
         warnings=$(awk '/^::warning title=Upstream refresh incomplete::/ { count++ } END { print count+0 }' "$log")
         echo "refresh_warnings=$warnings" >> "$GITHUB_OUTPUT"
       env:
+        SCRIPT_HUB_GUI_EVENTS: '1'
         UPDATER_EXECUTABLE: ${{ steps.update_build.outputs.executable }}
         CI: 'true'
         GITHUB_ACTIONS: 'true'
@@ -253,6 +254,11 @@ jobs:
         {
           for stage in SINGBOX_RESOLUTION SINGBOX_INSTALLATION RUST_SETUP RUST_CHECKS BASELINE_VALIDATION UPDATER_BUILD RULESET_UPDATE GENERATED_VALIDATION PUBLICATION; do
             if [[ ${!stage} == failure ]]; then
+              if [[ $stage == RULESET_UPDATE && -f "$RUNNER_TEMP/ruleset-update.log" ]]; then
+                detail=$(sed -nE 's/^@@script-hub-event:\{"stage":"([a-z_]{1,24})","completed":null,"total":null\}$/\1/p' "$RUNNER_TEMP/ruleset-update.log" | tail -n 1)
+                if [[ -n $detail ]]; then stage+="/$detail"; fi
+              fi
+              echo "Failed stage: $stage"
               echo "failed_stage=$stage" >> "$GITHUB_OUTPUT"
               break
             fi

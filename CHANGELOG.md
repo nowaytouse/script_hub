@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Preflight Shadowrocket conversions against published Surge sources before fetching updates. Failed generation records include the last updater phase when available.
+
 - Record every completed master ruleset check in commit history, including unchanged PROMAX outputs, reported upstream refresh warnings, and failed update attempts. Each entry links to its Actions run.
 
 - Correct regional and endpoint routing for Blizzard China, FFXIV China, WeGame, Minecraft Java, Factorio, OpenTTD, Luanti and the international Arknights portal. Gaming-only refreshes also consume current curated portal rules.

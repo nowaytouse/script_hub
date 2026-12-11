@@ -163,6 +163,7 @@ fn validate_tree(root: &Path) -> Result<(usize, usize), String> {
     for directory in module_dirs.iter().chain(&ruleset_dirs) {
         require_publication_directory(root, directory)?;
     }
+    rust_processor::functional_update::validate_shadowrocket_conversions(root)?;
     let port_source = root.join("rulesets/Sources/conf/SurgeConf_DirectPorts.list");
     require_publication_directory(root, &root.join("rulesets/Sources/conf"))?;
     for product in rust_processor::promax::published_products() {
