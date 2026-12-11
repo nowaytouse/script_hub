@@ -67,6 +67,9 @@ jobs:
             esac
           fi
 
+      - name: Test browser and module scripts
+        run: node --test .github/scripts/userscripts.test.cjs .github/scripts/response-scripts.test.cjs
+
       - name: Test generation feedback
         if: steps.changes.outputs.relevant == 'true'
         run: python .github/scripts/test_generation_feedback.py

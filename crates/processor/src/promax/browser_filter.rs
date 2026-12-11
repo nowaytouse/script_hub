@@ -48,6 +48,19 @@ const BRAVE_REVIEWED_AD_HOSTS: &[&str] = &[
     "dmads.dailymotion.com",
     "edge.ads.twitch.tv",
 ];
+const BRAVE_IOS: &str = "https://raw.githubusercontent.com/brave/adblock-lists/master/brave-lists/brave-ios-specific.txt";
+// Selected from the maintainer's Adservers section, not its player or compatibility rules.
+const BRAVE_IOS_AD_HOSTS: &[&str] = &[
+    "arcasticnotarycontrived.com",
+    "carpfreshtying.com",
+    "corylussunroof.com",
+    "dingytiredfollowing.com",
+    "donnishsubgrin.com",
+    "easierroamaccommodation.com",
+    "glossydollyknock.com",
+    "gnomicmaness.com",
+];
+const PHISHING_DATABASE: &str = "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.adblock";
 const UBO_PRIVACY: &str = "https://ublockorigin.github.io/uAssetsCDN/filters/privacy.min.txt";
 const UBO_BADWARE: &str = "https://ublockorigin.github.io/uAssetsCDN/filters/badware.min.txt";
 const UBO_REVIEWED_TRACKERS: &[&str] = &[
@@ -114,9 +127,36 @@ fn host(text: &str) -> Option<String> {
     .then_some(canonical)
 }
 
+fn impersonation_apex(name: &str) -> bool {
+    let Some((label, "com" | "net" | "org")) = name.split_once('.') else {
+        return false;
+    };
+    let mut words = label.split('-');
+    words.clone().any(|w| {
+        matches!(
+            w,
+            "coinbase" | "docusign" | "ledger" | "metamask" | "microsoft" | "paypal"
+        )
+    }) && words.any(|w| {
+        matches!(
+            w,
+            "account"
+                | "auth"
+                | "connect"
+                | "login"
+                | "secure"
+                | "signin"
+                | "support"
+                | "update"
+                | "verify"
+        )
+    })
+}
+
 pub(super) fn category(source: &str) -> Option<&'static str> {
     match source {
         BRAVE_FIRST_PARTY
+        | BRAVE_IOS
         | GREEK_FILTER
         | HEIDAI_SUPPLEMENT
         | ADGUARD_MOBILE_ADSERVERS
@@ -124,7 +164,7 @@ pub(super) fn category(source: &str) -> Option<&'static str> {
         | ONE_HOSTS_LITE
         | AWAVENUE_ADS_ONLY => Some("Advertising"),
         UBO_PRIVACY | ADGUARD_TRACKING_SERVERS => Some("Privacy"),
-        UBO_BADWARE => Some("ThreatIntel"),
+        UBO_BADWARE | PHISHING_DATABASE => Some("ThreatIntel"),
         _ => None,
     }
 }
@@ -186,6 +226,7 @@ pub(super) fn project(source: &str, text: &str) -> Result<Vec<(usize, String)>, 
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let reviewed = match source {
         BRAVE_FIRST_PARTY => Some(BRAVE_REVIEWED_AD_HOSTS),
+        BRAVE_IOS => Some(BRAVE_IOS_AD_HOSTS),
         UBO_PRIVACY => Some(UBO_REVIEWED_TRACKERS),
         GREEK_FILTER => Some(GREEK_REVIEWED_AD_HOSTS),
         HEIDAI_SUPPLEMENT => Some(HEIDAI_ADS),
@@ -193,9 +234,14 @@ pub(super) fn project(source: &str, text: &str) -> Result<Vec<(usize, String)>, 
         ADGUARD_BASE_ADSERVERS => Some(ADGUARD_BASE_REVIEWED_AD_HOSTS),
         ONE_HOSTS_LITE => Some(ONE_HOSTS_REVIEWED_AD_HOSTS),
         ADGUARD_TRACKING_SERVERS => Some(REVIEWED_ADGUARD_TRACKERS),
-        UBO_BADWARE | AWAVENUE_ADS_ONLY => None,
+        UBO_BADWARE | AWAVENUE_ADS_ONLY | PHISHING_DATABASE => None,
         _ => return Err("browser filter source is not reviewed".into()),
     };
+    if source == PHISHING_DATABASE
+        && !text.lines().take(12).any(|line| line == "! License: MIT (https://github.com/Phishing-Database/Phishing.Database/raw/master/LICENSE)")
+    {
+        return Err("active phishing feed missing its reviewed MIT license header".into());
+    }
     let mut blocks = BTreeMap::new();
     let mut exceptions = HashSet::new();
     let mut prefixes = HashSet::new();
@@ -233,6 +279,11 @@ pub(super) fn project(source: &str, text: &str) -> Result<Vec<(usize, String)>, 
                 _ => return Err(error("unsupported or unmatched preprocessor directive")),
             }
         } else if let Some(rule) = line.strip_prefix("@@") {
+            // Brave's Adobe script exceptions can match a hostname prefix, not just adobedtm.com.
+            if source == BRAVE_IOS && rule.starts_with("||adobedtm.com*") {
+                prefixes.insert("adobedtm.com".into());
+                continue;
+            }
             if let Some((name, bounded)) = exception_host(rule).map_err(error)? {
                 if bounded {
                     exceptions.insert(name);
@@ -249,6 +300,7 @@ pub(super) fn project(source: &str, text: &str) -> Result<Vec<(usize, String)>, 
                 .strip_prefix("||")
                 .and_then(|line| line.strip_suffix('^'))
                 .and_then(host)
+            && (source != PHISHING_DATABASE || impersonation_apex(&name))
             && psl::suffix(name.as_bytes()).is_some_and(|suffix| suffix.is_known())
             && psl::domain_str(&name).is_some()
             && reviewed.is_none_or(|names| names.contains(&name.as_str()))
@@ -279,6 +331,38 @@ pub(super) fn project(source: &str, text: &str) -> Result<Vec<(usize, String)>, 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn phishing_requires_an_active_unconditional_apex_and_keeps_exceptions() {
+        let header = "! License: MIT (https://github.com/Phishing-Database/Phishing.Database/raw/master/LICENSE)";
+        let body = "||ledger-login-fixture.com^\n||paypal-auth-fixture.net^\n@@||paypal-auth-fixture.net/path\n\
+                    ||secure-ledger.pages.dev^\n||login.paypal.com^\n||notpaypal-auth.net^\n\
+                    ||ledger-fixture.com^\n||login-fixture.org^\n||192.0.2.1^\n\
+                    ||ledger-login-conditional.com^$third-party\n||paypal-auth.net/path";
+        assert_eq!(category(PHISHING_DATABASE), Some("ThreatIntel"));
+        assert!(project(PHISHING_DATABASE, body).is_err());
+        assert_eq!(
+            project(PHISHING_DATABASE, &format!("{header}\n{body}")).unwrap(),
+            [(2, "DOMAIN,ledger-login-fixture.com".into())]
+        );
+        assert!(
+            project(PHISHING_DATABASE, &format!("{header}\n||unrelated.com^"))
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn brave_ios_keeps_only_listed_exact_adservers() {
+        let body = "||carpfreshtying.com^\n||glossydollyknock.com^\n@@||glossydollyknock.com/legit\n\
+                    ||edge.carpfreshtying.com^\n||cloudfront.net^\n||api.example.com^\n\
+                    ||donnishsubgrin.com^$third-party\n@@||adobedtm.com*/launch-$script";
+        assert_eq!(category(BRAVE_IOS), Some("Advertising"));
+        assert_eq!(
+            project(BRAVE_IOS, body).unwrap(),
+            [(1, "DOMAIN,carpfreshtying.com".into())]
+        );
+    }
 
     #[test]
     fn scoped_browser_rules_and_exceptions_never_become_network_blocks() {
@@ -438,11 +522,13 @@ mod tests {
             timeout: Duration::from_secs(25),
             batch_timeout: Duration::from_secs(55),
             concurrency: 1,
-            max_bytes: 4 * 1024 * 1024,
+            max_bytes: 24 * 1024 * 1024,
             ..DownloadConfig::default()
         });
         for source in [
             BRAVE_FIRST_PARTY,
+            BRAVE_IOS,
+            PHISHING_DATABASE,
             UBO_PRIVACY,
             UBO_BADWARE,
             GREEK_FILTER,

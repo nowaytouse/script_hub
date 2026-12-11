@@ -260,6 +260,9 @@ DOMAIN-SUFFIX,wxs.qq.com
 # Exact hosts observed in failed Taobao Shanguo login; do not exempt their parents.
 DOMAIN,wgo.mmstat.com
 DOMAIN,app-monitor.ele.me
+# Ele.me's passport host also appears in the community compatibility allowlist.
+# https://github.com/mphin/adguardhome_rules/blob/main/Allowlist.txt
+DOMAIN,ipassport.ele.me
 # Shared food-image delivery: size alone does not identify an advertisement.
 DOMAIN,fuss10.elemecdn.com
 # 支付宝
@@ -286,6 +289,8 @@ DOMAIN-KEYWORD,bilivideo
 DOMAIN,upos-sz-302ppio.bilivideo.com
 DOMAIN,upos-sz-302kodo.bilivideo.com
 DOMAIN,mcdn.bilivideo.cn
+# Shared CDN includes ordinary /bfs/static/blive/ assets, not just advertising.
+DOMAIN,s2.hdslb.com
 
 # ============ 虎扑 (Hupu) ============
 # 恢复虎扑图片和论坛缩略图加载

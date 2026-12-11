@@ -83,10 +83,13 @@ https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/BaseFilter/s
 # 1Hosts Lite is a shared upstream, not a NextDNS or Control D native feed.
 https://raw.githubusercontent.com/badmojr/1Hosts/master/Lite/adblock.txt|REJECT|browser-domains|Advertising
 https://raw.githubusercontent.com/brave/adblock-lists/master/brave-lists/brave-firstparty.txt|REJECT|browser-domains|Advertising
+https://raw.githubusercontent.com/brave/adblock-lists/master/brave-lists/brave-ios-specific.txt|REJECT|browser-domains|Advertising
 https://raw.githubusercontent.com/kargig/greek-adblockplus-filter/master/void-gr-filters.txt|REJECT|browser-domains|Advertising
 https://ublockorigin.github.io/uAssetsCDN/filters/privacy.min.txt|REJECT|browser-domains|Privacy
 https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/SpywareFilter/sections/tracking_servers.txt|REJECT|browser-domains|Privacy
 https://ublockorigin.github.io/uAssetsCDN/filters/badware.min.txt|REJECT|browser-domains|ThreatIntel
+# Only currently listed independent brand/lure domains; never a generic keyword or hosting suffix.
+https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.adblock|REJECT|browser-domains|ThreatIntel
 # Internal exact-host privacy rules; not a public subscriber list.
 ../Privacy_Reviewed.list|REJECT|auto|Privacy
 https://cdn.jsdelivr.net/gh/AdguardTeam/cname-trackers@master/data/combined_disguised_ads_justdomains.txt|REJECT|domainset|Advertising

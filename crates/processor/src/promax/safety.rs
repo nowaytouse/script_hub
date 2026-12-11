@@ -623,7 +623,9 @@ impl SafetyPolicy {
     }
 
     pub fn functional_decision(&self, line: &str) -> SafetyDecision {
-        if super::functional::is_reviewed_x_web_script(line) {
+        if super::functional::is_reviewed_x_web_script(line)
+            || super::script_resources::reviewed_netease_ad_line(line)
+        {
             return SafetyDecision::Keep;
         }
         let request = functional_request_pattern(line);
@@ -1180,7 +1182,9 @@ mod tests {
         for host in [
             "wgo.mmstat.com",
             "app-monitor.ele.me",
+            "ipassport.ele.me",
             "fuss10.elemecdn.com",
+            "s2.hdslb.com",
         ] {
             for kind in ["DOMAIN", "DOMAIN-SUFFIX"] {
                 let rule = SurgeRule::parse(&format!("{kind},{host}")).unwrap();
@@ -1191,7 +1195,13 @@ mod tests {
                 );
             }
         }
-        for host in ["ads.mmstat.com", "ads.ele.me", "ads.elemecdn.com"] {
+        for host in [
+            "ads.mmstat.com",
+            "ads.ele.me",
+            "ads.elemecdn.com",
+            "adashx.ut.ele.me",
+            "cm.ad.bilibili.com",
+        ] {
             let rule = SurgeRule::parse(&format!("DOMAIN,{host}")).unwrap();
             assert_eq!(safety.decision(&rule), SafetyDecision::Keep, "{host}");
         }

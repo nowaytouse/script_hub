@@ -4,6 +4,12 @@
 
 ## Unreleased
 
+- PROMAX no longer rejects the Ele.me passport host or Bilibili's shared live-asset host as advertising. The port firewall cannot reject web, DNS or the live-chat port solely by port number.
+- Follow the reviewed network-advertising section of Brave's iOS list and exact active brand-impersonation domains from Phishing.Database, without blocking shared hosting or legitimate login domains by keyword.
+- Replace the discontinued NetEase script with ad-only JSON handling. Publication checks new public script URLs and rotates checks of existing ones.
+- Generation reports retain the tested revision and per-family results even if publication fails. A no-change check records its outcome without touching newer files from another run.
+- Added a browser-only fork of Show and reload broken images. Alt+R retries failed images, preserves signed URLs and responsive sources, and never restarts images still loading.
+
 - Unify generation feedback for the published module and ruleset tree, GeoSite releases and desktop builds. Master history records outcomes with run links, while Actions summaries show per-family changes or platform stages. Isolated updater modes also identify their scope.
 
 - Preflight Shadowrocket conversions against published Surge sources before fetching updates. Failed generation records include the last updater phase when available.

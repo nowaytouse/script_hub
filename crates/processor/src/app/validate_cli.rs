@@ -3,6 +3,9 @@ use crate::runtime::progress::{Stage, emit_stage};
 use std::path::Path;
 use std::process::ExitCode;
 
+mod script_health;
+const USAGE: &str = "Usage: validate --root <repository> | --file <module-or-ruleset> | --script-resources <repository> [--rotation <run-number>]";
+
 fn validate_file(
     path: &Path,
 ) -> Result<Vec<rust_processor::promax::validation::ValidationError>, String> {
@@ -284,7 +287,7 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
                 }
             }
             None => {
-                eprintln!("Usage: validate --root <repository> | --file <module-or-ruleset>");
+                eprintln!("{USAGE}");
                 ExitCode::from(2)
             }
         },
@@ -306,12 +309,32 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
                 }
             },
             None => {
-                eprintln!("Usage: validate --root <repository> | --file <module-or-ruleset>");
+                eprintln!("{USAGE}");
                 ExitCode::from(2)
             }
         },
+        Some("--script-resources") => {
+            let args: Vec<_> = args.collect();
+            let (root, rotation) = match args.as_slice() {
+                [root] => (root, None),
+                [root, flag, run] if flag == "--rotation" && run.parse::<u64>().is_ok() => {
+                    (root, run.parse().ok())
+                }
+                _ => {
+                    eprintln!("{USAGE}");
+                    return ExitCode::from(2);
+                }
+            };
+            match script_health::check(Path::new(root), rotation) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(error) => {
+                    eprintln!("[ERROR] {error}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
         _ => {
-            eprintln!("Usage: validate --root <repository> | --file <module-or-ruleset>");
+            eprintln!("{USAGE}");
             ExitCode::from(2)
         }
     }

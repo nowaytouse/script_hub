@@ -16,6 +16,8 @@
 | [HaGeZi](https://github.com/hagezi/dns-blocklists) | [GPL-3.0](https://github.com/hagezi/dns-blocklists/blob/main/LICENSE) |
 | [V2Fly 私有设备名称及经审核的服务域名](https://github.com/v2fly/domain-list-community) | [MIT](V2Fly-MIT.txt) |
 | [Brave 第一方过滤器 — 仅已审核广告主机](https://github.com/brave/adblock-lists/blob/master/brave-lists/brave-firstparty.txt) | [MPL-2.0](https://github.com/brave/adblock-lists/blob/master/LICENSE) |
+| [Brave iOS 过滤器](https://github.com/brave/adblock-lists/blob/master/brave-lists/brave-ios-specific.txt)，仅取 Adservers 段中审核过的精确域名，不引入播放器或浏览器规则 | [MPL-2.0](https://github.com/brave/adblock-lists/blob/master/LICENSE) |
+| [Phishing.Database 活跃域名源](https://github.com/Phishing-Database/Phishing.Database)，仅选 .com/.net/.org 下同时含独立品牌词和诱导登录词的精确注册域名，不含 URL、IP 或共享托管子域 | [MIT](Phishing-Database-MIT.txt) |
 | [uBlock Origin uAssets — 已审核隐私主机及 Badware 网络子集](https://github.com/uBlockOrigin/uAssets/tree/master/filters) | [GPL-3.0](https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE) |
 | [AdGuard 基础过滤器广告服务器](https://github.com/AdguardTeam/AdguardFilters/blob/master/BaseFilter/sections/adservers.txt)，仅限已审核的精确广告主机 | [GPL-3.0](https://github.com/AdguardTeam/AdguardFilters/blob/master/LICENSE) |
 | [1Hosts Lite](https://github.com/badmojr/1Hosts/blob/master/Lite/adblock.txt)，仅限已审核的精确广告主机；[上游贡献与署名](https://badmojr.github.io/1Hosts/-data/lists/assets.txt) | [MPL-2.0](https://github.com/badmojr/1Hosts/blob/master/LICENSE) |

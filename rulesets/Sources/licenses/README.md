@@ -20,6 +20,8 @@
 | [HaGeZi](https://github.com/hagezi/dns-blocklists) | [GPL-3.0](https://github.com/hagezi/dns-blocklists/blob/main/LICENSE) |
 | [V2Fly Domain List Community](https://github.com/v2fly/domain-list-community), private devices and reviewed service domains | [MIT](V2Fly-MIT.txt) |
 | [Brave First-Party filters — reviewed advertising hosts only](https://github.com/brave/adblock-lists/blob/master/brave-lists/brave-firstparty.txt) | [MPL-2.0](https://github.com/brave/adblock-lists/blob/master/LICENSE) |
+| [Brave iOS filters](https://github.com/brave/adblock-lists/blob/master/brave-lists/brave-ios-specific.txt), exact selection from the Adservers section; no player or browser rules | [MPL-2.0](https://github.com/brave/adblock-lists/blob/master/LICENSE) |
+| [Phishing.Database active domain feed](https://github.com/Phishing-Database/Phishing.Database), exact .com/.net/.org registrations with separate reviewed brand and credential-lure words; no URLs, IPs or hosted tenants | [MIT](Phishing-Database-MIT.txt) |
 | [uBlock Origin uAssets — reviewed Privacy hosts and Badware network projection](https://github.com/uBlockOrigin/uAssets/tree/master/filters) | [GPL-3.0](https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE) |
 | [Greek AdBlock Filter — reviewed advertising hosts only](https://github.com/kargig/greek-adblockplus-filter/blob/master/void-gr-filters.txt) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 

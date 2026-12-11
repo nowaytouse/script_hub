@@ -160,7 +160,7 @@ static CATEGORY_META: Lazy<HashMap<&'static str, CategoryMeta>> = Lazy::new(|| {
         "ThreatIntel",
         CategoryMeta {
             label_zh: "威胁情报·补充",
-            desc: "HaGeZi / skk 其它威胁与钓鱼域名集",
+            desc: "恶意软件、诈骗网站与仿冒登录域名",
         },
     );
     m.insert(

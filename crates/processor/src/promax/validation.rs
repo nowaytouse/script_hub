@@ -1272,6 +1272,13 @@ fn validate_surge_script(line_number: usize, line: &str, errors: &mut Vec<Valida
     let params = parse_parameters(content);
     let script_type = parameter(&params, "type");
     let script_path = parameter(&params, "script-path");
+    if script_path.is_some_and(super::script_resources::retired_wyres_url) {
+        errors.push(error(
+            line_number,
+            "retired-mixed-netease-handler",
+            "obsolete NetEase handler mixes ad cleanup with unrelated account and UI changes",
+        ));
+    }
     if script_path.is_some_and(|url| super::script_resources::replacement_for(url).is_some()) {
         errors.push(error(
             line_number,

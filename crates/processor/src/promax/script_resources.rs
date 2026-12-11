@@ -11,6 +11,53 @@ const MLXX_LAUNCH_PATTERN: &str = r"^https://api\.bevol\.com/appmain/app/home/la
 const MLXX_TRIAL_PATTERN: &str = r"^https://api\.bevol\.com/trialbox/shop/app/homePage$";
 const GOOFISH_RESOURCE: &str =
     "https://raw.githubusercontent.com/ishowshu/qx/main/script/goofish.js";
+const WYRES_RESOURCE: &str = "https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/netease-promax-ads.js";
+const NETEASE_PREFIX: &str = r"^https?://(ipv4|interface|interface[0-9])\.music\.163\.com/api/";
+
+pub(crate) fn reviewed_netease_ad_line(line: &str) -> bool {
+    matches!(
+        script_resource_url(line),
+        Some(
+            WYRES_RESOURCE
+                | "https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/scripts/netease-promax-ads.js"
+        )
+    ) && simple_response_pattern(line).is_some_and(|p| {
+        let p = p.replace(r"\/", "/");
+        matches!(
+            p.strip_prefix(NETEASE_PREFIX)
+                .and_then(|p| p.strip_suffix(r"(?:\?|$)")),
+            Some("batch" | "link/position/show/resource" | "link/page/discovery/resource/show")
+        )
+    })
+}
+
+pub(crate) fn retired_wyres_url(url: &str) -> bool {
+    let path = url.split(['?', '#']).next().unwrap_or(url);
+    let Some(rest) = path
+        .strip_prefix("https://raw.githubusercontent.com/")
+        .or_else(|| path.strip_prefix("https://cdn.jsdelivr.net/gh/"))
+        .or_else(|| path.strip_prefix("https://github.com/"))
+    else {
+        return false;
+    };
+    let file = rest.rsplit('/').next().unwrap_or_default();
+    if !matches!(
+        file,
+        "wyres.js" | "wyy.js" | "raw_githubusercontent_com_08b9a3_wyres.js"
+    ) {
+        return false;
+    }
+    let canonical = rest
+        .replace("/raw/", "/")
+        .replace("/refs/heads/", "/")
+        .replace('@', "/");
+    matches!(
+        canonical.as_str(),
+        "Keywos/rule/main/script/wy/js/wyres.js"
+            | "fmz200/wool_scripts/main/Scripts/wyy/wyy.js"
+            | "nowaytouse/script_hub/master/modules/source/scripts/raw_githubusercontent_com_08b9a3_wyres.js"
+    )
+}
 const TIEBA_PROTO_RESOURCE: &str =
     "https://raw.githubusercontent.com/app2smile/rules/master/js/tieba-proto.js";
 
@@ -134,7 +181,7 @@ pub fn script_resource_url(line: &str) -> Option<&str> {
     line.get(start..end)
 }
 
-/// Match only the two known broken upstream resource families.
+/// Map retired upstream references to reviewed replacements.
 pub fn replacement_for(url: &str) -> Option<&'static str> {
     let trimmed = url.trim().trim_matches(['\'', '"']);
     let scheme_end = trimmed.find("://")?;
@@ -195,7 +242,7 @@ fn is_current_mlxx_resource(url: &str) -> bool {
         })
 }
 
-fn mlxx_pattern(line: &str) -> Option<&str> {
+fn simple_response_pattern(line: &str) -> Option<&str> {
     let (_, fields) = line.split_once('=')?;
     let mut pattern = None;
     let mut kind = false;
@@ -225,7 +272,7 @@ fn pure_mlxx_pattern(pattern: &str) -> bool {
 pub(crate) fn is_unreviewed_mlxx(line: &str) -> bool {
     script_resource_url(line).is_some_and(|url| {
         (is_current_mlxx_resource(url) || replacement_for(url) == Some(MLXX_RESOURCE))
-            && !mlxx_pattern(line)
+            && !simple_response_pattern(line)
                 .is_some_and(|pattern| pure_mlxx_pattern(&pattern.replace(r"\/", "/")))
     })
 }
@@ -255,6 +302,28 @@ pub fn normalize_script_line(line: &str) -> String {
         return line.to_string();
     };
     let url = &line[start..end];
+    if retired_wyres_url(url) {
+        if url.contains(['?', '#']) {
+            return line.to_owned();
+        }
+        // Only the three original ad-bearing matchers have a reviewed JSON projection.
+        let Some(pattern) = simple_response_pattern(line) else {
+            return line.to_owned();
+        };
+        let normalized = pattern.replace(r"\/", "/");
+        let Some(suffix) =
+            normalized.strip_prefix(r"https?://(ipv4|interface\d?)\.music\.163\.com/e?api/")
+        else {
+            return line.to_owned();
+        };
+        let path = match suffix {
+            "link/position/show/resource" | "link/page/discovery/resource/show" => suffix,
+            r"(batch|v\d/resource/comment/floor/get)" => "batch",
+            _ => return line.to_owned(),
+        };
+        let target = format!(r"{NETEASE_PREFIX}{path}(?:\?|$)");
+        return replace_pattern_and_url(line, pattern, &target, start, end, WYRES_RESOURCE);
+    }
     if matches!(
         url,
         "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/lawson.js"
@@ -313,7 +382,7 @@ pub fn normalize_script_line(line: &str) -> String {
     }
     let replacement = replacement_for(url);
     if is_current_mlxx_resource(url) || replacement == Some(MLXX_RESOURCE) {
-        let Some(pattern) = mlxx_pattern(line) else {
+        let Some(pattern) = simple_response_pattern(line) else {
             return line.to_string();
         };
         let normalized = pattern.replace(r"\/", "/");
@@ -340,7 +409,7 @@ pub fn required_resources(content: &str) -> BTreeSet<&'static str> {
         if let Some(url) = script_resource_url(line) {
             let replacement = replacement_for(url);
             if is_current_mlxx_resource(url) || replacement == Some(MLXX_RESOURCE) {
-                if mlxx_pattern(line).is_some_and(|pattern| {
+                if simple_response_pattern(line).is_some_and(|pattern| {
                     let normalized = pattern.replace(r"\/", "/");
                     normalized == MLXX_MIXED_PATTERN || pure_mlxx_pattern(&normalized)
                 }) {
@@ -391,6 +460,55 @@ mod tests {
         script_resource_url, validate_script_body,
     };
     use std::collections::BTreeSet;
+
+    #[test]
+    fn retired_wyres_only_projects_the_plain_json_ad_routes() {
+        let old = "https://cdn.jsdelivr.net/gh/Keywos/rule@main/script/wy/js/wyres.js";
+        let raw = "https://raw.githubusercontent.com/Keywos/rule/main/script/wy/js/wyres.js";
+        validate_script_body(include_str!(
+            "../../../../modules/source/scripts/netease-promax-ads.js"
+        ))
+        .unwrap();
+        for url in [old, raw] {
+            let line = format!(
+                r"wyres7 = type=http-response,pattern=https?://(ipv4|interface\d?)\.music\.163\.com/e?api/(batch|v\d/resource/comment/floor/get),script-path={url},requires-body=1"
+            );
+            assert_eq!(
+                normalize_script_line(&line),
+                format!(
+                    r"wyres7 = type=http-response,pattern={}batch(?:\?|$),script-path={},requires-body=1",
+                    super::NETEASE_PREFIX,
+                    super::WYRES_RESOURCE
+                )
+            );
+            assert!(required_resources(&line).is_empty());
+            let unsafe_line = line.replace(
+                r"(batch|v\d/resource/comment/floor/get)",
+                "user/follow/users/mixed/get",
+            );
+            assert_eq!(normalize_script_line(&unsafe_line), unsafe_line);
+            assert!(
+                crate::promax::validation::validate_surge_section_line("Script", &unsafe_line)
+                    .iter()
+                    .any(|error| error.code == "retired-mixed-netease-handler")
+            );
+        }
+        for url in [
+            old.replace("@main", "@v1"),
+            format!("{raw}?argument=1"),
+            raw.replace("Keywos", "another"),
+        ] {
+            assert_eq!(replacement_for(&url), None);
+        }
+        for alias in [
+            "https://github.com/Keywos/rule/raw/refs/heads/main/script/wy/js/wyres.js",
+            "https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/scripts/raw_githubusercontent_com_08b9a3_wyres.js",
+            "https://raw.githubusercontent.com/fmz200/wool_scripts/refs/heads/main/Scripts/wyy/wyy.js",
+            "https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/wyy/wyy.js?version=1",
+        ] {
+            assert!(super::retired_wyres_url(alias));
+        }
+    }
 
     #[test]
     fn licensed_app_dependencies_are_checked_without_crawling_other_resources() {

@@ -68,11 +68,26 @@ class GenerationFeedbackTest(unittest.TestCase):
         tip = self.latest("%H")
         failure = self.report("tree", ok=False)
         self.assertIn("refusing stale publication", failure.stderr)
+        self.assertIn("changed (2 paths)", failure.stdout)
+        self.assertNotIn("Validated changes published.", failure.stdout)
         self.assertEqual(tip, self.latest("%H"))
         tree = self.latest("%T")
         self.report("receipt", SCOPE="tree", RESULT="failure", PHASE="update/geo")
         self.assertEqual(tree, self.latest("%T"))
         self.assertIn("failure | update/geo", self.latest("%s"))
+
+    def test_no_change_report_preserves_concurrently_published_content(self):
+        other = self.root / "other"
+        self.git("clone", self.remote, other, cwd=self.root)
+        (other / "rulesets/RULE-SET/base.list").write_text("other run\n")
+        self.git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
+                 "commit", "-am", "other update", cwd=other)
+        self.git("push", "origin", "master", cwd=other)
+        tree = self.latest("%T")
+        report = self.report("tree")
+        self.assertIn("No generated files republished", report.stdout)
+        self.assertEqual(tree, self.latest("%T"))
+        self.assertIn(self.env["GITHUB_SHA"], self.latest("%B"))
 
     def test_validation_only_and_unrelated_staged_files(self):
         tip = self.latest("%H")

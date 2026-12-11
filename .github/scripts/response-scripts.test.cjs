@@ -10,13 +10,13 @@ function read(name) {
     return readFileSync(join(root, 'modules/source/scripts', name), 'utf8').replaceAll('\r\n', '\n');
 }
 
-function run(script, body, operation = 'HomeTimeline') {
+function run(script, body, operation = 'HomeTimeline', headers = {}) {
     let calls = 0, parses = 0, writes = 0, result;
     script.runInNewContext({
-        $response: { status: 200, body },
+        $response: { status: 200, body, headers },
         $request: { url: operation.startsWith('https://') ? operation : 'https://x.com/i/api/graphql/id/' + operation },
         JSON: {
-            parse(text) { parses++; return JSON.parse(text); },
+            parse(text, reviver) { parses++; return JSON.parse(text, reviver); },
             stringify(value) { writes++; return JSON.stringify(value); }
         },
         $done(value) { calls++; result = value; }
@@ -24,6 +24,32 @@ function run(script, body, operation = 'HomeTimeline') {
     assert.equal(calls, 1);
     return { body: result.body, parses, writes };
 }
+
+test('NetEase rewrites only identified JSON ad fields and never touches encrypted or account routes', () => {
+    const script = new Script(read('netease-promax-ads.js'));
+    const base = 'https://interface3.music.163.com/api/';
+    const clean = {'/api/music-vip-membership/client/vip/info': {data: {vipLevel: 0}}, '/api/comments': {data: {followed: false}}};
+    const batch = {...clean, '/api/ad/get': {data: {ads: {slot: 1}, code: 200}}, '/api/social/event/bff/ad/resources': {data: {ad: 'x'}}};
+    assert.deepEqual(JSON.parse(run(script, JSON.stringify(batch), base + 'batch?x=1').body), {
+        ...clean, '/api/ad/get': {data: {ads: {}, code: 200}}, '/api/social/event/bff/ad/resources': {data: {}}});
+    const banner = 'PAGE_DISCOVERY_BANNER';
+    const discovery = {data: {blocks: [{bizCode: banner}, {bizCode: 'PLAYLIST'}], blockCodeOrderList: JSON.stringify(['PLAYLIST',banner])}};
+    assert.deepEqual(JSON.parse(run(script, JSON.stringify(discovery), base + 'link/page/discovery/resource/show').body),
+        {data: {blocks: [{bizCode: 'PLAYLIST'}], blockCodeOrderList: '["PLAYLIST"]'}});
+    assert.deepEqual(JSON.parse(run(script, '{"data":{"crossPlatformResource":{"positionCode":"MyPageBar"},"id":7}}', base+'link/position/show/resource').body),
+        {data: {crossPlatformResource: {},id: 7}});
+    for (const path of ['batch/other', 'user/follow/users/mixed/get', 'link/home/framework/tab', 'song/play/more/list/v2']) {
+        assert.equal(run(script, JSON.stringify(batch), base + path).parses, 0);
+    }
+    for (const url of [base.replace('/api/', '/eapi/')+'batch', base.replace('163.com','163.com.example.test')+'batch']) {
+        assert.equal(run(script, JSON.stringify(batch), url).parses, 0);
+    }
+    for (const body of [new Uint8Array([1,2,3]), 'not JSON', '{"bad"', JSON.stringify(clean),
+        '{"id":9007199254740993,"/api/ad/get":{"data":{"ads":{"slot":1}}}}']) {
+        assert.equal(run(script, body, base + 'batch').body, undefined);
+    }
+    assert.equal(run(script, JSON.stringify(batch), base+'batch', {'Content-Encoding':'gzip'}).parses, 0);
+});
 
 for (const [file, reviewed] of [
     ['raw_githubusercontent_com_624a43_FamilyMart.js', ['topBanner']],

@@ -4,6 +4,64 @@ use std::fs;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 #[test]
+fn netease_split_projects_only_reviewed_ad_routes_from_the_vendored_module() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let source = "rulesets/Sources/vendor/adultraplus.sgmodule";
+    let mut manager = AdBlockManager::new(root.clone());
+    manager.load_whitelist().unwrap();
+    let generated = manager
+        .stage_promax_split_artifact(
+            &root.join(source),
+            &fs::read_to_string(root.join(source)).unwrap(),
+            source,
+        )
+        .unwrap();
+    let reviewed = |text: &str| -> Vec<String> {
+        text.lines()
+            .filter(|line| line.starts_with("wyres"))
+            .map(str::to_owned)
+            .collect()
+    };
+    let lines = reviewed(&generated);
+    assert_eq!(lines.len(), 3);
+    assert!(
+        lines
+            .iter()
+            .all(|line| crate::promax::script_resources::reviewed_netease_ad_line(line))
+    );
+    assert_eq!(
+        lines,
+        reviewed(
+            &fs::read_to_string(
+                root.join("modules/source/build/promax_splits/adultraplus.ad-extract.sgmodule")
+            )
+            .unwrap()
+        )
+    );
+    assert_eq!(
+        manager
+            .quarantine
+            .iter()
+            .filter(|r| r.source == source && r.reason.ends_with("retired-mixed-netease-handler"))
+            .count(),
+        4
+    );
+    for product in crate::promax::published_products() {
+        let content = fs::read_to_string(root.join(product.path)).unwrap();
+        if !product.path.contains("PROMAX (Kali-style)") {
+            continue;
+        }
+        let published = reviewed(&content);
+        assert_eq!(published.len(), 3);
+        assert!(
+            published
+                .iter()
+                .all(|line| crate::promax::script_resources::reviewed_netease_ad_line(line))
+        );
+    }
+}
+
+#[test]
 fn published_promax_covers_representative_ad_probes_without_blocking_services() {
     // Probe names from https://github.com/jason5ng32/MyIP/blob/main/frontend/data/adblock-probes.js;
     // test the released module's actual shards, not the test page or cosmetic bait.
@@ -64,6 +122,8 @@ fn published_promax_covers_representative_ad_probes_without_blocking_services() 
         "static.ads-twitter.com",
         "htlb.casalemedia.com",
         "an.yandex.ru",
+        "adashx.ut.ele.me",
+        "cm.ad.bilibili.com",
     ] {
         assert!(blocked(host), "published ad coverage missing: {host}");
     }
@@ -74,6 +134,11 @@ fn published_promax_covers_representative_ad_probes_without_blocking_services() 
         "crashlyticsreports-pa.googleapis.com",
         "video.tiktok.com",
         "api.twitter.com",
+        "ipassport.ele.me",
+        "s2.hdslb.com",
+        "api.live.bilibili.com",
+        "zj-cn-live-comet.chat.bilibili.com",
+        "www.youtube.com",
     ] {
         assert!(!blocked(host), "protected service blocked: {host}");
     }

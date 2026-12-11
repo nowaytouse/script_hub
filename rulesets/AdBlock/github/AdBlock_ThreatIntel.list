@@ -1,17 +1,28 @@
 # Ruleset: AdBlock · 威胁情报·补充
-# Purpose: HaGeZi / skk 其它威胁与钓鱼域名集
+# Purpose: 恶意软件、诈骗网站与仿冒登录域名
 # Category-Key: ThreatIntel
 # Shard: 1/1
-# Total Rules: 13735
+# Total Rules: 13780
+DOMAIN,account-paypal-abnormal.com
+DOMAIN,account-paypal-info.net
+DOMAIN,account-paypal-modify.com
+DOMAIN,account-paypal-safe.org
+DOMAIN,account-paypal-safety.net
+DOMAIN,account-paypal-safety.org
+DOMAIN,account-paypal-secure.net
+DOMAIN,account-paypal-security.com
+DOMAIN,account-paypal-setup.com
 DOMAIN,app-changelly.net
 DOMAIN,app.phantomlocal.com
 DOMAIN,atnpx.com
 DOMAIN,auth-code-verif.beer
+DOMAIN,auth-ledger-live.org
 DOMAIN,beqbox.com
 DOMAIN,cha2-d5cbaxdubjedcvef.a02.azurefd.net
 DOMAIN,changelly.com.mx
 DOMAIN,checkisreal.com
 DOMAIN,clicks.affstrack.com
+DOMAIN,coinbase-login.com
 DOMAIN,d13nu0oomnx5ti.cloudfront.net
 DOMAIN,date2night.b-cdn.net
 DOMAIN,developsincelock.com
@@ -29,21 +40,54 @@ DOMAIN,interseq.at
 DOMAIN,keelhaulably.com
 DOMAIN,kusikowski.sbs
 DOMAIN,landings.namapper.com
+DOMAIN,ledger-de-secure.com
 DOMAIN,ledger-nano.com
+DOMAIN,ledger-secure.org
+DOMAIN,ledger-support-fix.com
+DOMAIN,ledger-us-support.com
 DOMAIN,ledger.net.cn
 DOMAIN,linkefdin.com
 DOMAIN,meetamate.site
+DOMAIN,metamask-connect.org
+DOMAIN,metamask-support-connect.com
+DOMAIN,metamask-verify-update.com
+DOMAIN,metamask-verify.com
+DOMAIN,metamask-wallet-support.com
+DOMAIN,microsoft-auth-logins.com
 DOMAIN,mysecurify.com
 DOMAIN,nephef.com
 DOMAIN,neptunclicks.com
 DOMAIN,newsbreakshere.com
 DOMAIN,nutmann.club
 DOMAIN,ogtrk.net
+DOMAIN,paypal-account-au.com
+DOMAIN,paypal-account-au.net
+DOMAIN,paypal-account-center.net
+DOMAIN,paypal-account-centre.net
+DOMAIN,paypal-account-centre.org
+DOMAIN,paypal-account-consume.com
+DOMAIN,paypal-account-payment.net
+DOMAIN,paypal-account-setting.net
+DOMAIN,paypal-account-setting.org
+DOMAIN,paypal-account-transaction.org
+DOMAIN,paypal-recovery-update.com
+DOMAIN,paypal-secure-activity.org
+DOMAIN,paypal-secure-center.com
+DOMAIN,paypal-secure-payment.org
+DOMAIN,paypal-secure-transaction.net
+DOMAIN,paypal-secure-transaction.org
+DOMAIN,paypal-securecheck-update.com
+DOMAIN,paypal-us-verify.com
+DOMAIN,paypal-useraccount-verify.com
+DOMAIN,paypal-verified-account.com
+DOMAIN,paypal-verify-secure.com
 DOMAIN,procdnvids.net
 DOMAIN,psh-static.b-cdn.net
 DOMAIN,pub-549d59daefd74f7583e1766800fe7b07.r2.dev
 DOMAIN,rcuacroossonec.com.ua
+DOMAIN,recovery-support-ledger.com
 DOMAIN,rilenews.com
+DOMAIN,secure-394022-coinbase.com
 DOMAIN,securifyguard.com
 DOMAIN,shosril.com
 DOMAIN,testio.ecartdev.com
@@ -55,6 +99,7 @@ DOMAIN,tracker.club-os.com
 DOMAIN,trezor-uk.at
 DOMAIN,us-changelly.com.co
 DOMAIN,voxtribune.com
+DOMAIN,wallet-login-coinbase.com
 DOMAIN,webpushcloud.top
 DOMAIN,whirlpoploaderfast.com
 DOMAIN,withsecurify.com

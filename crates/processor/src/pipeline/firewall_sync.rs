@@ -7,10 +7,11 @@ use std::path::Path;
 
 static VERSION_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"#!version=.*").unwrap());
 
-// Never turn normal Apple platform, LAN discovery, AirPlay, printing, or Xcode
-// traffic into a generic malware signal.
-const PROTECTED_SERVICE_PORTS: &[u16] =
-    &[3283, 4659, 5223, 5353, 548, 5900, 6000, 7000, 9100, 9418];
+// A port alone must not block web, DNS, Bilibili live chat or Apple/LAN services.
+// Endpoint-specific threat rules still apply.
+const PROTECTED_SERVICE_PORTS: &[u16] = &[
+    53, 80, 443, 548, 853, 2245, 3283, 4659, 5223, 5353, 5900, 6000, 7000, 9100, 9418,
+];
 
 fn is_protected_service_port(rule: &str) -> bool {
     let mut fields = rule.split(',').map(str::trim);
@@ -815,7 +816,7 @@ mod tests {
         assert!(super::read_port_rules(&source).is_err());
         fs::write(
             &source,
-            "DEST-PORT,5223,REJECT\nDEST-PORT,4444,REJECT\nDEST-PORT,4444,REJECT\n",
+            "DEST-PORT,53,REJECT\nDEST-PORT,80,REJECT\nDEST-PORT,443,REJECT-DROP\nDEST-PORT,853,REJECT\nDEST-PORT,2244-2245,REJECT\nDEST-PORT,5223,REJECT\nDEST-PORT,4444,REJECT\nDEST-PORT,4444,REJECT\n",
         )
         .unwrap();
         assert_eq!(

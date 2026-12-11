@@ -100,11 +100,15 @@ def tree_report():
     promax = sum(path.startswith(("modules/surge/", "modules/shadowrocket/"))
                  and "promax" in Path(path).name.lower() for path in paths)
     details += f"\n\nPROMAX module paths changed (included above): {promax}"
-    if ENV["GITHUB_REF"] == "refs/heads/master":
-        record(title, details, git("write-tree").decode().strip())
-    else:
+    publish = ENV["GITHUB_REF"] == "refs/heads/master"
+    if not publish:
         title += " | validation only"
-    summary(f"### {title}\n\nChanged paths by output family\n\n{details}")
+    checked_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    summary(f"### {title}\n\nChecked {checked_at} at `{ENV['GITHUB_SHA']}`.\n\nChanged paths by output family\n\n{details}")
+    if publish:
+        # A no-change report describes the tested revision; it has no tree to publish.
+        record(title, details, git("write-tree").decode().strip() if total else None)
+        summary("Validated changes published." if total else "Check recorded. No generated files republished.")
 
 
 def stages():

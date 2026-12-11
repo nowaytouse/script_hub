@@ -77,6 +77,58 @@ impl Downloader {
         self.get_until(url, Some(Instant::now() + self.config.batch_timeout))
     }
 
+    /// Probe the published spelling, without credentials, mirror fallback, or a body download.
+    pub(crate) fn public_script_status(&self, url: &str, deadline: Instant) -> Option<u16> {
+        if !public_script_url(url) {
+            return None;
+        }
+        let mut target = url.to_owned();
+        for _ in 0..5 {
+            if !self.wait_for_origin_slot(&target, Some(deadline)) {
+                return None;
+            }
+            let timeout = self
+                .config
+                .timeout
+                .min(deadline.checked_duration_since(Instant::now())?);
+            let response = self
+                .agent
+                .get(&target)
+                .config()
+                .https_only(true)
+                .max_redirects(0)
+                .max_redirects_will_error(false)
+                .timeout_global(Some(timeout))
+                .build()
+                .call()
+                .ok()?;
+            let status = response.status().as_u16();
+            if response.status().is_redirection() {
+                let location = response.headers().get("location")?.to_str().ok()?;
+                let next = if target.starts_with("https://github.com/") && location.starts_with('/')
+                {
+                    format!("https://github.com{location}")
+                } else {
+                    location.to_owned()
+                };
+                // Release downloads redirect to GitHub's signed asset URL. Never forward it elsewhere.
+                if !public_script_url(&next) && !(target.starts_with("https://github.com/") &&
+                    next.starts_with("https://release-assets.githubusercontent.com/github-production-release-asset/")) {
+                    return None;
+                }
+                target = next;
+            } else {
+                if let Some(delay) =
+                    server_cooldown_delay(status, response.headers(), SystemTime::now(), 1)
+                {
+                    self.defer_origin(&target, delay);
+                }
+                return Some(status);
+            }
+        }
+        None
+    }
+
     pub(crate) fn get_github(&self, url: &str, token: &str) -> Result<String, DownloadError> {
         if !url.parse::<ureq::http::Uri>().ok().is_some_and(|uri| {
             uri.scheme_str() == Some("https")
@@ -622,6 +674,45 @@ fn is_github_url(url: &str) -> bool {
         || host == "github.io"
         || host.ends_with(".github.io")
         || host == "cdn.jsdelivr.net" && uri.path().starts_with("/gh/")
+}
+
+/// Only unauthenticated GitHub files, release assets and their jsDelivr equivalents are probed.
+pub(crate) fn public_script_url(url: &str) -> bool {
+    let Some((host, path)) = url
+        .strip_prefix("https://")
+        .and_then(|rest| rest.split_once('/'))
+    else {
+        return false;
+    };
+    if ["github_pat_", "ghp_", "gho_", "ghu_", "ghs_", "ghr_"]
+        .iter()
+        .any(|prefix| path.contains(prefix))
+    {
+        return false;
+    }
+    let parts: Vec<_> = path.split('/').collect();
+    if !parts.iter().all(|part| {
+        !matches!(*part, "" | "." | "..")
+            && part
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'@' | b'-' | b'+'))
+    }) || ![".js", ".mjs", ".json"]
+        .iter()
+        .any(|ext| path.ends_with(ext))
+    {
+        return false;
+    }
+    match host {
+        "raw.githubusercontent.com" => parts.len() >= 4,
+        "cdn.jsdelivr.net" => {
+            matches!(parts.as_slice(), ["gh", _, repo_ref, _, ..] if repo_ref.contains('@'))
+        }
+        "github.com" => matches!(
+            parts.as_slice(),
+            [_, _, "releases", "latest", "download", _] | [_, _, "releases", "download", _, _]
+        ),
+        _ => false,
+    }
 }
 
 fn bounded_concurrency(configured: usize, jobs: usize) -> usize {
