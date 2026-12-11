@@ -4356,7 +4356,7 @@ SOFTWARE.
 
 ==============================================================================
 MIT License
-Used by: heck 0.4.1; heck 0.5.0; unicode-bidi 0.3.18; unicode-properties 0.1.5; unicode-segmentation 1.13.3; unicode-width 0.2.3;
+Used by: heck 0.4.1; heck 0.5.0; unicode-bidi 0.3.18; unicode-properties 0.1.5; unicode-segmentation 1.14.0; unicode-width 0.2.3;
 ==============================================================================
 Copyright (c) 2015 The Rust Project Developers
 
@@ -4543,9 +4543,10 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 MIT License
-Used by: schannel 0.1.30;
+Used by: schannel 0.1.31;
 ==============================================================================
 Copyright (c) 2015 steffengy
+Portions of `src/link.rs` copyright (c) Microsoft Corporation.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
@@ -5777,7 +5778,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 MIT License
-Used by: ahash 0.8.16;
+Used by: ahash 0.8.17;
 ==============================================================================
 Copyright (c) 2018 Tom Kaitchuck
 
@@ -6768,7 +6769,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 MIT License
-Used by: const-oid 0.10.3; cpufeatures 0.3.1;
+Used by: const-oid 0.10.3; cpufeatures 0.3.2;
 ==============================================================================
 Copyright (c) 2020-2026 The RustCrypto Project Developers
 
@@ -7074,7 +7075,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 MIT License
-Used by: cmov 0.5.4; hybrid-array 0.4.15;
+Used by: cmov 0.5.4; hybrid-array 0.4.16;
 ==============================================================================
 Copyright (c) 2022-2026 The RustCrypto Project Developers
 
@@ -7167,7 +7168,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 MIT License
-Used by: hyper-util 0.1.21;
+Used by: hyper-util 0.1.22;
 ==============================================================================
 Copyright (c) 2023-2025 Sean McArthur
 
@@ -7485,7 +7486,7 @@ DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 MIT License
-Used by: rand 0.10.4; rand 0.8.8; rand 0.9.5; rand_chacha 0.3.1; rand_chacha 0.9.0; rand_core 0.6.4; rand_core 0.9.5;
+Used by: rand 0.10.5; rand 0.8.8; rand 0.9.5; rand_chacha 0.3.1; rand_chacha 0.9.0; rand_core 0.6.4; rand_core 0.9.5;
 ==============================================================================
 Copyright 2018 Developers of the Rand project
 Copyright (c) 2014 The Rust Project Developers
@@ -7747,7 +7748,7 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 
 ==============================================================================
 MIT License
-Used by: psl 2.1.275;
+Used by: psl 2.1.276;
 ==============================================================================
 MIT License
 
@@ -9059,7 +9060,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
 MIT License
-Used by: siphasher 1.0.4;
+Used by: siphasher 1.0.5;
 ==============================================================================
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -9267,7 +9268,7 @@ THE SOFTWARE.
 
 ==============================================================================
 MIT License
-Used by: aho-corasick 1.1.5; byteorder-lite 0.1.0; byteorder 1.5.1; encoding_rs_io 0.1.8; globset 0.4.22; memchr 2.8.4; termcolor 1.4.1; walkdir 2.5.1; walkdir 3.0.0;
+Used by: aho-corasick 1.1.5; byteorder-lite 0.1.0; byteorder 1.5.1; encoding_rs_io 0.1.8; globset 0.4.22; memchr 2.8.4; termcolor 1.4.1; walkdir 2.5.1; walkdir 3.1.0;
 ==============================================================================
 The MIT License (MIT)
 
@@ -10202,7 +10203,7 @@ SOFTWARE.
 
 ==============================================================================
 MIT License
-Used by: hashlink 0.12.2;
+Used by: hashlink 0.12.3;
 ==============================================================================
 This work is derived in part from the `linked-hash-map` crate, Copyright (c)
 2015 The Rust Project Developers
