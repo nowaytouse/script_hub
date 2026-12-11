@@ -37,6 +37,9 @@ jobs:
     permissions:
       contents: write
 
+    outputs:
+      failed_stage: ${{ steps.failure_report.outputs.failed_stage }}
+
     steps:
     - name: Checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -180,8 +183,12 @@ jobs:
     - name: Execute Rust Ruleset Update
       id: update
       run: |
+        set -euo pipefail
+        log="$RUNNER_TEMP/ruleset-update.log"
         "$UPDATER_EXECUTABLE" \
-          --root "$GITHUB_WORKSPACE" --unattended --singbox /usr/local/bin/sing-box
+          --root "$GITHUB_WORKSPACE" --unattended --singbox /usr/local/bin/sing-box 2>&1 | tee "$log"
+        warnings=$(awk '/^::warning title=Upstream refresh incomplete::/ { count++ } END { print count+0 }' "$log")
+        echo "refresh_warnings=$warnings" >> "$GITHUB_OUTPUT"
       env:
         UPDATER_EXECUTABLE: ${{ steps.update_build.outputs.executable }}
         CI: 'true'
@@ -199,6 +206,7 @@ jobs:
       id: publication
       if: github.ref == 'refs/heads/master'
       env:
+        REFRESH_WARNINGS: ${{ steps.update.outputs.refresh_warnings }}
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         set -euo pipefail
@@ -209,14 +217,27 @@ jobs:
         fi
         git add modules rulesets
         if [ -d dns ]; then git add dns; fi
-        if git diff --cached --quiet; then
-          echo "No generated changes to publish."
-          exit 0
-        fi
-        git commit -m "chore(ruleset): automated Rust update $(date -u '+%Y-%m-%d %H:%M UTC')"
+        changed_paths() {
+          git diff --cached --name-only --no-renames -- "$@" | wc -l
+        }
+        total=$(changed_paths)
+        modules=$(changed_paths ':(glob)modules/surge/**/*.sgmodule' ':(glob)modules/shadowrocket/**/*.module')
+        promax=$(changed_paths ':(glob,icase)modules/surge/**/*promax*.sgmodule' ':(glob,icase)modules/shadowrocket/**/*promax*.module')
+        result="no generated changes"
+        if (( total > 0 )); then result="$total generated paths changed"; fi
+        status="PROMAX unchanged"
+        if (( promax > 0 )); then status="PROMAX changed ($promax paths)"; fi
+        if (( REFRESH_WARNINGS > 0 )); then result+=" (upstream refresh warnings: $REFRESH_WARNINGS)"; fi
+        title="chore(ruleset): $(date -u '+%Y-%m-%d %H:%M UTC') | $status | $result"
+        run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+        git commit --allow-empty -m "$title" \
+          -m "Validated outputs. Published module paths changed: $modules. Tested revision: $GITHUB_SHA." \
+          -m "Actions: $run_url"
         git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:master
+        echo "$title" | tee -a "$GITHUB_STEP_SUMMARY"
 
     - name: Report failed stage
+      id: failure_report
       if: failure()
       env:
         SINGBOX_RESOLUTION: ${{ steps.singbox_version.outcome }}
@@ -230,6 +251,12 @@ jobs:
         PUBLICATION: ${{ steps.publication.outcome }}
       run: |
         {
+          for stage in SINGBOX_RESOLUTION SINGBOX_INSTALLATION RUST_SETUP RUST_CHECKS BASELINE_VALIDATION UPDATER_BUILD RULESET_UPDATE GENERATED_VALIDATION PUBLICATION; do
+            if [[ ${!stage} == failure ]]; then
+              echo "failed_stage=$stage" >> "$GITHUB_OUTPUT"
+              break
+            fi
+          done
           echo '## Ruleset update failed — no checks were bypassed'
           echo '| Stage | Outcome |'
           echo '| --- | --- |'
@@ -313,3 +340,35 @@ jobs:
         echo "❌ Skip core update (--unattended)" >> "$GITHUB_STEP_SUMMARY"
         echo "❌ Skip iCloud sync (--unattended)" >> "$GITHUB_STEP_SUMMARY"
         echo "❌ Skip Surge profile sync (--unattended)" >> "$GITHUB_STEP_SUMMARY"
+
+  record-failure:
+    needs: update-rules
+    if: ${{ failure() && needs.update-rules.result == 'failure' && github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+    - name: Check out the current master for the status record
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        ref: master
+        sparse-checkout: /.github/workflows/update_rulesets.yml
+        sparse-checkout-cone-mode: false
+    - name: Record the failed attempt without generated files
+      env:
+        FAILED_STAGE: ${{ needs.update-rules.outputs.failed_stage }}
+      run: |
+        set -euo pipefail
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        title="chore(ruleset): $(date -u '+%Y-%m-%d %H:%M UTC') | PROMAX / ruleset run failed | ${FAILED_STAGE:-see Actions}"
+        run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+        git diff --cached --quiet
+        git commit --allow-empty -m "$title" -m "Status only. Attempted revision: $GITHUB_SHA." -m "Actions: $run_url"
+        if ! git push origin HEAD:master; then
+          # Only this empty status commit may follow an intervening master update.
+          git fetch origin master
+          git rebase --keep-empty FETCH_HEAD
+          git push origin HEAD:master
+        fi
+        echo "$title" | tee -a "$GITHUB_STEP_SUMMARY"

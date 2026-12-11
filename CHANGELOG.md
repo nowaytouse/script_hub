@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Record every completed master ruleset check in commit history, including unchanged PROMAX outputs, reported upstream refresh warnings, and failed update attempts. Each entry links to its Actions run.
+
 - Correct regional and endpoint routing for Blizzard China, FFXIV China, WeGame, Minecraft Java, Factorio, OpenTTD, Luanti and the international Arknights portal. Gaming-only refreshes also consume current curated portal rules.
 
 - Preserve mainland miHoYo ownership across scheduled cleanup and gaming refreshes, including its scoped patch CDN. Route reviewed independent search entry points through the existing international provider.
