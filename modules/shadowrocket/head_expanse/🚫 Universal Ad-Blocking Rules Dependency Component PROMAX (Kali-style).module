@@ -1,10 +1,10 @@
-#!name=🚫 Universal Ad-Blocking Rules (PROMAX) - [2026-12-10]
+#!name=🚫 Universal Ad-Blocking Rules (PROMAX) - [2026-12-11]
 #!desc=[🚀SR] 按用途分片(26片) + 应用内去广告(Port Reject=77, URL Rewrite=546, Map Local=1244, Script=268, Body Rewrite=90, MITM=765); 索引 rulesets/AdBlock/catalog.json
 #!author=ScriptHub-Automated
 #!icon=https://cdn.jsdelivr.net/gh/luestr/IconResource@main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Firewall, Dependency, HTTPDNS, Script
-#!date=2026-12-10 17:01:28
+#!date=2026-12-11 19:09:47
 # app2smile/rules + AdGuard CNAME + Steven Black original hosts: MIT; notices: rulesets/Sources/licenses/README.md
 
 [Rule]
@@ -1350,6 +1350,7 @@ RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlo
 RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_ThreatIntel_TIF_02.list,REJECT,no-resolve
 # ── 威胁情报·补充 · 恶意软件、诈骗网站与仿冒登录域名 ──
 RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_ThreatIntel.list,REJECT,no-resolve
+RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/ThreatIntel/Spamhaus_DROP_ip.list,REJECT,no-resolve
 # Merged REJECT complex rules (209)
 DEST-PORT,7680,REJECT
 PROCESS-NAME,"Tencent Lemon",REJECT
