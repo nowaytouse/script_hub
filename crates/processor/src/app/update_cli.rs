@@ -380,6 +380,7 @@ fn run(
         println!("[INFO] synchronized {providers} policy-neutral Mihomo providers");
         emit_stage(Stage::Finalize);
         discard_semantic_noop_changes(root)?;
+        rust_processor::promax::threat_intel::validate_publication(root)?;
         let status = git_command()
             .args(["diff", "--check"])
             .current_dir(root)

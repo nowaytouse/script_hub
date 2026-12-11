@@ -1,17 +1,22 @@
 pub mod artifact;
 mod browser_filter;
 mod compiler;
+mod drop_feed;
 pub(crate) mod feed;
 pub mod functional;
 pub(crate) mod heidai_feed;
 mod inline;
+pub mod private_feed;
 pub mod rule;
 pub mod safety;
 pub mod script_resources;
 pub mod source;
+pub mod threat_intel;
 pub mod validation;
 
-pub use compiler::{migrate_published_rule_layout, refresh_published_index, run_adblock_manager};
+pub use compiler::{
+    migrate_published_rule_layout, refresh_published_index, repository_safety, run_adblock_manager,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProductKind {

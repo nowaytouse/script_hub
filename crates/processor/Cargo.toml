@@ -29,7 +29,6 @@ gui = [
     "dep:getrandom",
     "dep:zeroize",
     "dep:url",
-    "dep:libc",
     "dep:serde-saphyr",
     "dep:hickory-proto",
     "dep:age",
@@ -76,7 +75,7 @@ age = { version = "=0.11.5", optional = true, default-features = false, features
 rhai = { version = "1.27.0", optional = true, default-features = false, features = ["std", "no_module", "no_time"] }
 
 [target.'cfg(unix)'.dependencies]
-libc = { version = "0.2", optional = true }
+libc = "0.2"
 
 [target.'cfg(all(target_os = "macos", target_arch = "aarch64"))'.dependencies]
 # Pathfinder's ARM backend uses LLVM intrinsics that break on current nightlies.

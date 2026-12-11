@@ -227,6 +227,14 @@ pub fn semantic_content_for_path_pub(path: &Path, text: &str) -> String {
     if path.ends_with(crate::firewall_sync::SYSTEM_SET) {
         return text.replace("\r\n", "\n");
     }
+    if path.ends_with(crate::promax::threat_intel::DROP_PATH) {
+        // Source and copyright changes must reach consumers even when all CIDRs are unchanged.
+        return text
+            .lines()
+            .filter(|line| !line.starts_with("# Upstream-"))
+            .collect::<Vec<_>>()
+            .join("\n");
+    }
     if path
         .extension()
         .is_some_and(|extension| extension == "json")

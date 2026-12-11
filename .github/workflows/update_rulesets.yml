@@ -180,6 +180,17 @@ jobs:
         test -x "$target_dir/release/update"
         echo "executable=$target_dir/release/update" >> "$GITHUB_OUTPUT"
 
+    - name: Select daily threat feed cache
+      id: drop_day
+      run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+    - name: Reuse verified official DROP inputs
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .cache/spamhaus-drop/snapshot.json
+        key: spamhaus-drop-v1-${{ steps.drop_day.outputs.day }}
+        restore-keys: spamhaus-drop-v1-
+
     - name: Execute Rust Ruleset Update
       id: update
       run: |

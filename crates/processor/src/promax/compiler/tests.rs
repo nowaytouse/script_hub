@@ -322,6 +322,7 @@ fn content_service_roots_are_quarantined_without_whitelisting_subdomains_or_thre
     for file in [
         "rulesets/Sources/adblock_whitelist.list",
         "rulesets/RULE-SET/Apple.list",
+        "rulesets/RULE-SET/Apple_ip.list",
     ] {
         let target = root.join(file);
         fs::create_dir_all(target.parent().unwrap()).unwrap();
@@ -385,7 +386,7 @@ fn hosts_sinkholes_keep_all_exact_aliases_and_normal_service_exemptions() {
 }
 
 #[test]
-fn published_promax_keeps_one_ip_fallback_without_external_ip_shards() {
+fn published_promax_keeps_one_ip_fallback_and_only_externalizes_attributed_drop() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let ports = crate::firewall_sync::read_port_rules(
         &root.join("rulesets/Sources/conf/SurgeConf_DirectPorts.list"),
@@ -406,6 +407,7 @@ fn published_promax_keeps_one_ip_fallback_without_external_ip_shards() {
         let mut seen = HashSet::new();
         let mut rewrites = 0;
         let mut subscriptions = 0;
+        let mut threat_bindings = 0;
         for line in expanded.lines().map(str::trim) {
             if line.starts_with('[') && line.ends_with(']') {
                 section = line;
@@ -418,6 +420,15 @@ fn published_promax_keeps_one_ip_fallback_without_external_ip_shards() {
                 continue;
             }
             if line.starts_with("RULE-SET,") {
+                let base = if mirror.is_empty() {
+                    super::CDN_BASE_URL
+                } else {
+                    super::GITHUB_RAW_URL
+                };
+                if line == crate::promax::threat_intel::binding(base) {
+                    threat_bindings += 1;
+                    continue;
+                }
                 subscriptions += 1;
                 let file = line.split(',').nth(1).unwrap().rsplit('/').next().unwrap();
                 assert!(
@@ -445,6 +456,11 @@ fn published_promax_keeps_one_ip_fallback_without_external_ip_shards() {
             }
         }
         assert!(rewrites > 0 && subscriptions > 0 && !seen.is_empty());
+        assert_eq!(
+            threat_bindings,
+            usize::from(root.join(crate::promax::threat_intel::DROP_PATH).is_file()),
+            "the attributed IP ruleset must be published together with its single binding"
+        );
         let shadowrocket = root.join(format!("modules/shadowrocket/head_expanse/{mirror}🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).module"));
         assert_eq!(
             crate::promax::artifact::convert_surge_to_shadowrocket(&content),
@@ -1795,6 +1811,46 @@ fn promax_inline_ip_rules_never_trigger_dns_resolution() {
 }
 
 #[test]
+fn licensed_drop_is_bound_once_as_a_quiet_external_ip_ruleset_in_both_dialects() {
+    use crate::promax::{artifact, threat_intel};
+    let manager = AdBlockManager::new(std::env::temp_dir());
+    let staged = [artifact::GeneratedArtifact {
+        target: manager.root_dir.join(threat_intel::DROP_PATH),
+        content: "IP-CIDR,192.0.2.0/24,no-resolve\n".into(),
+        kind: artifact::ArtifactKind::ExternalRuleset,
+    }];
+    for (i, variant) in ["cdn", "github"].iter().enumerate() {
+        let surge = manager
+            .generate_module_with_artifacts(&[], &staged, variant)
+            .unwrap();
+        let sr = artifact::shadowrocket_variant(&manager.root_dir, &surge).unwrap();
+        for (content, expected) in [
+            (
+                &surge.content,
+                threat_intel::binding(threat_intel::BASES[i]),
+            ),
+            (
+                &sr.content,
+                format!(
+                    "RULE-SET,{}{},REJECT,no-resolve",
+                    threat_intel::BASES[i],
+                    threat_intel::DROP_PATH
+                ),
+            ),
+        ] {
+            assert_eq!(
+                content
+                    .lines()
+                    .filter(|l| l.contains(threat_intel::DROP_PATH))
+                    .collect::<Vec<_>>(),
+                [expected.as_str()]
+            );
+            assert!(!content.contains("192.0.2.0/24"));
+        }
+    }
+}
+
+#[test]
 fn generated_modules_cannot_bypass_whitelist_with_live_upstream_rulesets() {
     let mut manager = AdBlockManager::new(std::env::temp_dir());
     manager.safety = crate::promax::safety::SafetyPolicy::from_lines([
@@ -2780,6 +2836,11 @@ fn offline_fixture_publishes_complete_promax_product_set() {
     fs::write(
         root.join("rulesets/RULE-SET/Apple.list"),
         "DOMAIN,account.apple.com\nDOMAIN-SUFFIX,icloud.com\nPROCESS-NAME,apsd\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("rulesets/RULE-SET/Apple_ip.list"),
+        "IP-CIDR,17.0.0.0/8,no-resolve\n",
     )
     .unwrap();
 

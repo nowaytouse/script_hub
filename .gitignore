@@ -25,6 +25,7 @@
 *.zip
 *_backup_*/
 *private*
+!crates/processor/src/promax/private_feed.rs
 *secret*
 *敏感*
 *私密*

@@ -199,8 +199,9 @@ static SECTION_ORDER: &[&str] = &[
 ];
 
 static GROUP_HEAD_EXPANSE: &str = "『 🔝 Head Expanse › 首端扩域 』";
-static CDN_BASE_URL: &str = "https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/";
-static GITHUB_RAW_URL: &str = "https://raw.githubusercontent.com/nowaytouse/script_hub/master/";
+pub(super) const CDN_BASE_URL: &str = "https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/";
+pub(super) const GITHUB_RAW_URL: &str =
+    "https://raw.githubusercontent.com/nowaytouse/script_hub/master/";
 static RULES_PER_SHARD: usize = 100_000;
 const FUNCTIONAL_MANIFEST: &str = "rulesets/Sources/Links/AdBlock_functional_sources.list";
 type FunctionalSources = (Vec<(PathBuf, &'static str)>, Vec<String>);
@@ -334,6 +335,12 @@ pub struct AdBlockManager {
     current_line: usize,
 }
 
+pub fn repository_safety(root: &Path) -> Result<super::safety::SafetyPolicy, String> {
+    let mut manager = AdBlockManager::new(root.to_owned());
+    manager.load_whitelist()?;
+    Ok(manager.safety)
+}
+
 impl AdBlockManager {
     pub fn new(root_dir: PathBuf) -> Self {
         let root_dir = root_dir.canonicalize().unwrap_or(root_dir);
@@ -413,8 +420,34 @@ impl AdBlockManager {
                     )
             })
         });
+        // Apple.list is domain-only in the published layout; Apple_ip.list owns the networks.
+        let apple_ips = crate::filesystem::read_public_bounded(
+            &self.root_dir,
+            &self.root_dir.join("rulesets/RULE-SET/Apple_ip.list"),
+            2 * 1024 * 1024,
+        )?;
+        let mut ip_rules = Vec::new();
+        for line in apple_ips
+            .lines()
+            .filter_map(super::validation::external_rule_line)
+        {
+            let rule = super::rule::SurgeRule::parse(line)
+                .map_err(|e| format!("invalid Apple IP safety input: {e}"))?;
+            if !matches!(
+                rule.kind,
+                super::rule::RuleKind::IpCidr | super::rule::RuleKind::IpCidr6
+            ) || rule.policy.is_some()
+                || rule.options.iter().any(|o| o != "NO-RESOLVE")
+            {
+                return Err("non-IP or policy-bearing entry in Apple IP safety input".into());
+            }
+            ip_rules.push(line);
+        }
+        if ip_rules.is_empty() {
+            return Err("empty Apple IP safety input".into());
+        }
         let (safety, stats) = crate::promax::safety::SafetyPolicy::from_lines_with_stats(
-            content.lines().chain(apple_network_rules),
+            content.lines().chain(apple_network_rules).chain(ip_rules),
         );
         if !stats.is_publish_ready() {
             return Err(format!(
@@ -551,8 +584,10 @@ impl AdBlockManager {
                     );
                     continue;
                 }
-                if !matches!(kind.as_str(), "auto" | "domainset" | "browser-domains")
-                    || kind == "browser-domains" && policy != "REJECT"
+                if !matches!(
+                    kind.as_str(),
+                    "auto" | "domainset" | "browser-domains" | "spamhaus-drop"
+                ) || kind == "browser-domains" && policy != "REJECT"
                 {
                     println!(
                         "\x1b[0;33m[WARN]\x1b[0m Skipping invalid source kind in AdBlock manifest: {}",
@@ -603,7 +638,7 @@ impl AdBlockManager {
     ) -> Result<HashMap<String, String>, Vec<crate::promax::source::DownloadFailure>> {
         let mut urls: Vec<String> = source_entries
             .iter()
-            .filter(|entry| entry.is_remote())
+            .filter(|entry| entry.is_remote() && entry.kind != "spamhaus-drop")
             .map(|entry| entry.source.clone())
             .collect();
         let (functional_paths, functional_urls) =
@@ -1389,6 +1424,7 @@ impl AdBlockManager {
         // Network feeds own a literal rule when browser feeds provide the same rule.
         let (network, browser): (Vec<_>, Vec<_>) = source_entries
             .iter()
+            .filter(|entry| entry.kind != "spamhaus-drop")
             .partition(|entry| entry.kind != "browser-domains");
         for entry in network.into_iter().chain(browser) {
             let category = entry
@@ -2800,6 +2836,12 @@ impl AdBlockManager {
             }
         }
 
+        if artifacts
+            .iter()
+            .any(|artifact| artifact.target == self.root_dir.join(super::threat_intel::DROP_PATH))
+        {
+            rule_lines.push(super::threat_intel::binding(base_url));
+        }
         rule_lines.extend(
             ip_rewrites
                 .iter()
@@ -3045,6 +3087,36 @@ impl AdBlockManager {
             *priority_map.get(cat).unwrap_or(&99)
         });
 
+        let official = [super::drop_feed::DROP_V4, super::drop_feed::DROP_V6];
+        let drop_sources: Vec<_> = source_entries
+            .iter()
+            .filter(|e| e.kind == "spamhaus-drop" || official.contains(&e.source.as_str()))
+            .collect();
+        let drop_artifact = if drop_sources.is_empty()
+            && !self.root_dir.join(super::threat_intel::DROP_PATH).exists()
+        {
+            None
+        } else if drop_sources.len() == 2
+            && official.iter().all(|url| {
+                drop_sources.iter().any(|e| {
+                    e.source == *url
+                        && e.kind == "spamhaus-drop"
+                        && e.policy == "REJECT"
+                        && e.category.as_deref() == Some("ThreatIntel")
+                })
+            })
+        {
+            match super::threat_intel::stage(&self.root_dir, &self.safety) {
+                Ok(artifact) => Some(artifact),
+                Err(error) => {
+                    eprintln!("[ERROR] DROP refresh failed; published files unchanged: {error}");
+                    return false;
+                }
+            }
+        } else {
+            eprintln!("[ERROR] DROP requires the two official feeds with REJECT/ThreatIntel");
+            return false;
+        };
         let remote_contents = match self.download_remote_contents(&source_entries) {
             Ok(contents) => contents,
             Err(failures) => {
@@ -3141,6 +3213,7 @@ impl AdBlockManager {
                 return false;
             }
             artifacts.extend(self.generate_catalog_artifacts(&generated_rulesets, &artifacts));
+            artifacts.extend(drop_artifact);
             let generated_splits: HashSet<String> = self
                 .split_artifacts
                 .iter()

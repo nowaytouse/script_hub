@@ -77,6 +77,16 @@ impl Downloader {
         self.get_until(url, Some(Instant::now() + self.config.batch_timeout))
     }
 
+    pub(super) fn get_without_redirects(&self, url: &str) -> Result<String, DownloadError> {
+        self.get_candidates_authorized(
+            url,
+            &[url.to_string()],
+            Some(Instant::now() + self.config.batch_timeout),
+            None,
+            false,
+        )
+    }
+
     /// Probe the published spelling, without credentials, mirror fallback, or a body download.
     pub(crate) fn public_script_status(&self, url: &str, deadline: Instant) -> Option<u16> {
         if !public_script_url(url) {
@@ -150,6 +160,7 @@ impl Downloader {
             &[url.to_string()],
             Some(Instant::now() + self.config.batch_timeout),
             Some(token),
+            false,
         )
     }
 
@@ -163,7 +174,7 @@ impl Downloader {
         candidates: &[String],
         deadline: Option<Instant>,
     ) -> Result<String, DownloadError> {
-        self.get_candidates_authorized(url, candidates, deadline, None)
+        self.get_candidates_authorized(url, candidates, deadline, None, true)
     }
 
     fn get_candidates_authorized(
@@ -172,6 +183,7 @@ impl Downloader {
         candidates: &[String],
         deadline: Option<Instant>,
         token: Option<&str>,
+        redirects: bool,
     ) -> Result<String, DownloadError> {
         let attempts = self.config.attempts.max(1);
         let mut attempted_candidates = BTreeSet::new();
@@ -239,7 +251,7 @@ impl Downloader {
                 .timeout_global(Some(timeout))
                 .https_only(requires_https(candidate))
                 // Credentials must never follow a source relocation or mirror.
-                .max_redirects(if token.is_some() { 0 } else { 5 })
+                .max_redirects(if redirects && token.is_none() { 5 } else { 0 })
                 .build();
             let request = if let Some(token) = token {
                 request.header("Authorization", format!("Bearer {token}"))
@@ -813,7 +825,7 @@ mod tests {
             ..DownloadConfig::default()
         });
         let error = downloader
-            .get_candidates_authorized(&url, std::slice::from_ref(&url), None, Some(token))
+            .get_candidates_authorized(&url, std::slice::from_ref(&url), None, Some(token), false)
             .unwrap_err();
         assert!(!error.to_string().contains(token));
         assert!(

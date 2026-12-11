@@ -17,6 +17,7 @@ PRODUCTS = {
     "modules/source/": "Module sources and scripts",
     "rulesets/AdBlock/": "AdBlock",
     "rulesets/AdBlockHelper/": "Helper rules",
+    "rulesets/ThreatIntel/": "Threat intelligence",
     "rulesets/GeoData/": "Geo databases",
     "rulesets/Mihomo/": "Mihomo providers",
     "rulesets/RULE-SET/": "Routing rules",

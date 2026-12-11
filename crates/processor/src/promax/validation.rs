@@ -943,6 +943,12 @@ fn validate_rule_set(
 }
 
 fn is_compiled_adblock_ruleset(url: &str) -> bool {
+    if super::threat_intel::BASES
+        .iter()
+        .any(|base| url.strip_prefix(base) == Some(super::threat_intel::DROP_PATH))
+    {
+        return true;
+    }
     const PREFIXES: &[&str] = &[
         "https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/",
         "https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/",
