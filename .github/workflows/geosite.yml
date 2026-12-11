@@ -4,6 +4,7 @@ on:
     branches: [master]
     paths:
       - '.github/workflows/geosite.yml'
+      - '.github/scripts/generation_feedback.py'
       - 'rulesets/GeoData/geosite-check.yaml'
   schedule:
     - cron: '37 3,15 * * *'
@@ -25,11 +26,17 @@ jobs:
       REPO: ${{ github.repository }}
       UPSTREAM: runetfreedom/russia-v2ray-rules-dat
       GH_PROMPT_DISABLED: '1'
+    outputs:
+      changed: ${{ steps.source.outputs.changed }}
+      phase: ${{ steps.feedback.outputs.phase }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          sparse-checkout: rulesets/GeoData
+          sparse-checkout: |
+            rulesets/GeoData
+            .github/scripts
       - name: Compare upstream release with the published asset
         id: source
         env:
@@ -57,8 +64,11 @@ jobs:
           } >> "$GITHUB_OUTPUT"
           if ! awk -F '\t' -v d="$digest" '$1==d || index($2, "source-"d" output-"$1" ")==1 {found=1} END {exit !found}' "$RUNNER_TEMP/current"; then
             echo 'changed=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
           fi
       - name: Verify full database with Mihomo before publishing
+        id: verify
         if: steps.source.outputs.changed == 'true' || github.event_name == 'push'
         working-directory: ${{ runner.temp }}
         env:
@@ -85,6 +95,7 @@ jobs:
           test "$(grep -Ec 'Finished initial GeoSite rule .* records: [1-9][0-9]*' check.log)" = 6
           mv GeoSite.dat candidate.dat
       - name: Promote verified asset on the project release
+        id: promote
         if: steps.source.outputs.changed == 'true'
         working-directory: ${{ runner.temp }}
         env:
@@ -112,3 +123,22 @@ jobs:
           gh api "$api/assets/$candidate" | jq -e --arg sha "sha256:$verified" \
             '.name=="geosite.dat" and .state=="uploaded" and .digest==$sha' >/dev/null
           if [[ -n "$old" ]]; then gh api -X DELETE "$api/assets/$old" --silent; fi
+
+      - name: Report generation stages
+        id: feedback
+        if: always()
+        env:
+          SCOPE: geosite
+          STEP_RESULTS: ${{ toJSON(steps) }}
+        run: python .github/scripts/generation_feedback.py stages
+
+  record:
+    needs: publish
+    if: ${{ always() && github.ref == 'refs/heads/master' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/generation_record.yml
+    with:
+      scope: geosite
+      result: ${{ needs.publish.result == 'success' && (needs.publish.outputs.changed == 'true' && 'changed' || 'unchanged') || needs.publish.result }}
+      phase: ${{ needs.publish.outputs.phase }}

@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Unify generation feedback for the published module and ruleset tree, GeoSite releases and desktop builds. Master history records outcomes with run links, while Actions summaries show per-family changes or platform stages. Isolated updater modes also identify their scope.
+
 - Preflight Shadowrocket conversions against published Surge sources before fetching updates. Failed generation records include the last updater phase when available.
 
 - Record every completed master ruleset check in commit history, including unchanged PROMAX outputs, reported upstream refresh warnings, and failed update attempts. Each entry links to its Actions run.

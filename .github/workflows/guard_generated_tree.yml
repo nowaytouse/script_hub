@@ -58,7 +58,7 @@ jobs:
           echo "base=$DIFF_BASE" >> "$GITHUB_OUTPUT"
           if git --literal-pathspecs diff --quiet --no-renames "$DIFF_BASE" "$DIFF_HEAD" -- \
               Cargo.toml Cargo.lock rust-toolchain.toml .gitattributes \
-              .cargo/ crates/ modules/ rulesets/ dns/ .github/ci/ .github/workflows/; then
+              .cargo/ crates/ modules/ rulesets/ dns/ .github/ci/ .github/workflows/ .github/scripts/generation_feedback.py .github/scripts/test_generation_feedback.py; then
             echo "relevant=false" >> "$GITHUB_OUTPUT"
           else
             case $? in
@@ -66,6 +66,10 @@ jobs:
               *) echo "Could not inspect the changed paths" >&2; exit 1 ;;
             esac
           fi
+
+      - name: Test generation feedback
+        if: steps.changes.outputs.relevant == 'true'
+        run: python .github/scripts/test_generation_feedback.py
 
       - name: Set up Rust
         if: steps.changes.outputs.relevant == 'true'

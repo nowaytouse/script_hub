@@ -1,5 +1,5 @@
 use crate as rust_processor;
-use crate::runtime::progress::{Stage, emit_stage};
+use crate::runtime::progress::{Stage, emit_stage, report_incomplete_refresh};
 use std::io::{BufRead, BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
@@ -248,12 +248,10 @@ fn run(
                     failures.join(", ")
                 ));
             }
-            if std::env::var("GITHUB_ACTIONS").as_deref() == Ok("true") {
-                println!(
-                    "::warning title=Upstream refresh incomplete::{} functional source or bundle steps did not refresh. See the updater log for affected sources.",
-                    failures.len()
-                );
-            }
+            report_incomplete_refresh(&format!(
+                "{} functional source or bundle steps did not refresh. See the updater log for affected sources.",
+                failures.len()
+            ));
             eprintln!(
                 "[WARN] {} functional update step(s) reported failures: {}",
                 failures.len(),
@@ -269,12 +267,10 @@ fn run(
                     failures.join(", ")
                 ));
             }
-            if std::env::var("GITHUB_ACTIONS").as_deref() == Ok("true") {
-                println!(
-                    "::warning title=Upstream refresh incomplete::{} general ruleset refresh errors. See the updater log for affected sources.",
-                    failures.len()
-                );
-            }
+            report_incomplete_refresh(&format!(
+                "{} general ruleset refresh errors. See the updater log for affected sources.",
+                failures.len()
+            ));
             eprintln!(
                 "[WARN] {} general ruleset(s) kept at their last validated version: {}",
                 failures.len(),
@@ -282,6 +278,7 @@ fn run(
             );
         }
         if singbox.is_some_and(Path::is_file) {
+            emit_stage(Stage::Geo);
             rust_processor::pipeline::geo_rulesets::refresh_or_keep_countries(root)?;
         }
     }
@@ -378,9 +375,10 @@ fn run(
     }
 
     if execute {
-        emit_stage(Stage::Finalize);
+        emit_stage(Stage::Providers);
         let providers = rust_processor::mihomo_generator::run_generator(root)?;
         println!("[INFO] synchronized {providers} policy-neutral Mihomo providers");
+        emit_stage(Stage::Finalize);
         discard_semantic_noop_changes(root)?;
         let status = git_command()
             .args(["diff", "--check"])
@@ -480,6 +478,22 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
         None => None,
     };
 
+    let (mode, stage) = [
+        (scripts_only, "response scripts", Stage::Scripts),
+        (tools_only, "tools", Stage::Tools),
+        (geo_only, "geo", Stage::Geo),
+        (ipgeo_only, "country and ASN databases", Stage::Geo),
+        (rewrites_only, "rewrites", Stage::Rewrites),
+        (exports_only, "client exports", Stage::Providers),
+        (classify_only, "classification", Stage::Categories),
+        (gaming_only, "gaming", Stage::Gaming),
+        (adblock_only, "adblock", Stage::Adblock),
+        (quick, "quick update", Stage::Prepare),
+    ]
+    .into_iter()
+    .find_map(|(enabled, mode, stage)| enabled.then_some((mode, stage)))
+    .unwrap_or(("project update", Stage::Prepare));
+    emit_stage(stage);
     let result = if scripts_only && !execute {
         println!("[INFO] dry run: script refresh skipped");
         Ok(())
@@ -509,8 +523,11 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
                 .ok_or("--geo-only requires --singbox <executable>")?;
             rust_processor::pipeline::geo_rulesets::refresh_or_keep_countries(&root)?;
             rust_processor::general_update::refresh_geosite_supplements(&root)?;
+            emit_stage(Stage::Mirrors);
             rust_processor::url_rewriter::copy_github_variants(&root.to_string_lossy())?;
+            emit_stage(Stage::Providers);
             rust_processor::mihomo_generator::run_generator(&root)?;
+            emit_stage(Stage::Srs);
             if !rust_processor::srs_generator::run_srs_generator(
                 &root.to_string_lossy(),
                 &singbox.to_string_lossy(),
@@ -544,17 +561,20 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
                 rust_processor::general_update::enforce_category_boundaries(&root)?;
                 rust_processor::general_update::enforce_jp_ownership(&root)?;
                 rust_processor::general_update::split_published_rulesets(&root)?;
+                emit_stage(Stage::Mirrors);
                 rust_processor::url_rewriter::copy_github_variants(&root.to_string_lossy())?;
             }
+            emit_stage(Stage::Providers);
             let count = rust_processor::mihomo_generator::run_generator(&root)?;
             println!("[INFO] synchronized {count} policy-neutral Mihomo providers");
-            if let Some(singbox) = &singbox
-                && !rust_processor::srs_generator::run_srs_generator(
+            if let Some(singbox) = &singbox {
+                emit_stage(Stage::Srs);
+                if !rust_processor::srs_generator::run_srs_generator(
                     &root.to_string_lossy(),
                     &singbox.to_string_lossy(),
-                )
-            {
-                return Err("SRS generation failed".to_string());
+                ) {
+                    return Err("SRS generation failed".to_string());
+                }
             }
             discard_semantic_noop_changes(&root)
         })()
@@ -562,11 +582,11 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
         println!("[INFO] dry run: game classification skipped");
         Ok(())
     } else if gaming_only {
-        emit_stage(Stage::Prepare);
-        emit_stage(Stage::Gaming);
         rust_processor::general_update::split_gaming_rules(&root).and_then(|()| {
             rust_processor::general_update::split_published_rulesets(&root)?;
+            emit_stage(Stage::Mirrors);
             rust_processor::url_rewriter::copy_github_variants(&root.to_string_lossy())?;
+            emit_stage(Stage::Providers);
             rust_processor::mihomo_generator::run_generator(&root)?;
             if let Some(singbox) = &singbox {
                 emit_stage(Stage::Srs);
@@ -591,11 +611,16 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
     };
     match result {
         Ok(()) => {
-            println!("[SUCCESS] Rust ruleset update completed");
+            let outcome = if execute {
+                "completed"
+            } else {
+                "dry run completed"
+            };
+            println!("[SUCCESS] {mode}: {outcome}");
             ExitCode::SUCCESS
         }
         Err(error) => {
-            eprintln!("[ERROR] {error}");
+            eprintln!("[ERROR] {mode}: {error}");
             ExitCode::from(1)
         }
     }

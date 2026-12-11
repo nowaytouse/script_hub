@@ -185,6 +185,9 @@ pub(super) fn refresh(root: &Path) -> Result<Vec<u8>, String> {
         Ok(manifest) => manifest,
         Err(e) => {
             if let Ok((receipt, country)) = previous {
+                crate::runtime::progress::report_incomplete_refresh(
+                    "GeoIP refresh failed. Using the previously verified database.",
+                );
                 eprintln!("[WARN] Keeping verified ipgeo {}: {e}", receipt.version);
                 return Ok(country);
             }

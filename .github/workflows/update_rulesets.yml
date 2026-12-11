@@ -38,20 +38,15 @@ jobs:
       contents: write
 
     outputs:
-      failed_stage: ${{ steps.failure_report.outputs.failed_stage }}
+      failed_stage: ${{ steps.feedback.outputs.phase }}
 
     steps:
     - name: Checkout repository
+      id: checkout
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         fetch-depth: 1
         persist-credentials: false
-
-    - name: Configure Git for master publication
-      if: github.ref == 'refs/heads/master'
-      run: |
-        git config --global user.name "github-actions[bot]"
-        git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
     - name: Resolve sing-box version
       id: singbox_version
@@ -146,6 +141,7 @@ jobs:
         rm -rf "sing-box-${SINGBOX_VERSION}-linux-amd64"
 
     - name: Verify sing-box
+      id: singbox_verify
       run: sing-box version
 
 
@@ -159,6 +155,10 @@ jobs:
         cache-shared-key: script-hub-processor
         cache-save-if: ${{ github.ref == 'refs/heads/master' }}
         cache-on-failure: false
+
+    - name: Test generation feedback
+      id: feedback_tests
+      run: python .github/scripts/test_generation_feedback.py
 
     - name: Validate Rust pipeline
       id: rust_checks
@@ -190,7 +190,7 @@ jobs:
         warnings=$(awk '/^::warning title=Upstream refresh incomplete::/ { count++ } END { print count+0 }' "$log")
         echo "refresh_warnings=$warnings" >> "$GITHUB_OUTPUT"
       env:
-        SCRIPT_HUB_GUI_EVENTS: '1'
+        SCRIPT_HUB_PROGRESS_EVENTS: '1'
         UPDATER_EXECUTABLE: ${{ steps.update_build.outputs.executable }}
         CI: 'true'
         GITHUB_ACTIONS: 'true'
@@ -203,178 +203,28 @@ jobs:
         node --test .github/scripts/response-scripts.test.cjs
         cargo run --locked --manifest-path crates/processor/Cargo.toml --bin validate -- --root "$GITHUB_WORKSPACE"
 
-    - name: Publish generated tree
+    - name: Report and publish validated generation
       id: publication
-      if: github.ref == 'refs/heads/master'
       env:
         REFRESH_WARNINGS: ${{ steps.update.outputs.refresh_warnings }}
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      run: |
-        set -euo pipefail
-        git fetch origin master
-        if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/master)" ]; then
-          echo "::error::origin/master advanced during generation; refusing to publish stale artifacts"
-          exit 1
-        fi
-        git add modules rulesets
-        if [ -d dns ]; then git add dns; fi
-        changed_paths() {
-          git diff --cached --name-only --no-renames -- "$@" | wc -l
-        }
-        total=$(changed_paths)
-        modules=$(changed_paths ':(glob)modules/surge/**/*.sgmodule' ':(glob)modules/shadowrocket/**/*.module')
-        promax=$(changed_paths ':(glob,icase)modules/surge/**/*promax*.sgmodule' ':(glob,icase)modules/shadowrocket/**/*promax*.module')
-        result="no generated changes"
-        if (( total > 0 )); then result="$total generated paths changed"; fi
-        status="PROMAX unchanged"
-        if (( promax > 0 )); then status="PROMAX changed ($promax paths)"; fi
-        if (( REFRESH_WARNINGS > 0 )); then result+=" (upstream refresh warnings: $REFRESH_WARNINGS)"; fi
-        title="chore(ruleset): $(date -u '+%Y-%m-%d %H:%M UTC') | $status | $result"
-        run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
-        git commit --allow-empty -m "$title" \
-          -m "Validated outputs. Published module paths changed: $modules. Tested revision: $GITHUB_SHA." \
-          -m "Actions: $run_url"
-        git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:master
-        echo "$title" | tee -a "$GITHUB_STEP_SUMMARY"
+        GH_TOKEN: ${{ github.ref == 'refs/heads/master' && github.token || '' }}
+      run: python .github/scripts/generation_feedback.py tree
 
-    - name: Report failed stage
-      id: failure_report
-      if: failure()
+    - name: Report generation stages
+      id: feedback
+      if: always()
       env:
-        SINGBOX_RESOLUTION: ${{ steps.singbox_version.outcome }}
-        SINGBOX_INSTALLATION: ${{ steps.singbox_install.outcome }}
-        RUST_SETUP: ${{ steps.rust_setup.outcome }}
-        RUST_CHECKS: ${{ steps.rust_checks.outcome }}
-        BASELINE_VALIDATION: ${{ steps.baseline_validation.outcome }}
-        UPDATER_BUILD: ${{ steps.update_build.outcome }}
-        RULESET_UPDATE: ${{ steps.update.outcome }}
-        GENERATED_VALIDATION: ${{ steps.generated_validation.outcome }}
-        PUBLICATION: ${{ steps.publication.outcome }}
-      run: |
-        {
-          for stage in SINGBOX_RESOLUTION SINGBOX_INSTALLATION RUST_SETUP RUST_CHECKS BASELINE_VALIDATION UPDATER_BUILD RULESET_UPDATE GENERATED_VALIDATION PUBLICATION; do
-            if [[ ${!stage} == failure ]]; then
-              if [[ $stage == RULESET_UPDATE && -f "$RUNNER_TEMP/ruleset-update.log" ]]; then
-                detail=$(sed -nE 's/^@@script-hub-event:\{"stage":"([a-z_]{1,24})","completed":null,"total":null\}$/\1/p' "$RUNNER_TEMP/ruleset-update.log" | tail -n 1)
-                if [[ -n $detail ]]; then stage+="/$detail"; fi
-              fi
-              echo "Failed stage: $stage"
-              echo "failed_stage=$stage" >> "$GITHUB_OUTPUT"
-              break
-            fi
-          done
-          echo '## Ruleset update failed — no checks were bypassed'
-          echo '| Stage | Outcome |'
-          echo '| --- | --- |'
-          printf '| sing-box resolution | %s |\n' "${SINGBOX_RESOLUTION:-not reached}"
-          printf '| sing-box installation | %s |\n' "${SINGBOX_INSTALLATION:-not reached}"
-          printf '| Rust setup | %s |\n' "${RUST_SETUP:-not reached}"
-          printf '| Rust checks | %s |\n' "${RUST_CHECKS:-not reached}"
-          printf '| Published baseline | %s |\n' "${BASELINE_VALIDATION:-not reached}"
-          printf '| Updater build | %s |\n' "${UPDATER_BUILD:-not reached}"
-          printf '| Ruleset generation | %s |\n' "${RULESET_UPDATE:-not reached}"
-          printf '| Generated validation | %s |\n' "${GENERATED_VALIDATION:-not reached}"
-          printf '| Publication | %s |\n' "${PUBLICATION:-not reached}"
-          echo
-          echo 'Publication is not retried automatically; check the publication log and remote commit before retrying.'
-        } >> "$GITHUB_STEP_SUMMARY"
-
-    - name: Summary
-      env:
-        PUBLISH_ENABLED: ${{ github.ref == 'refs/heads/master' }}
-      run: |
-        # shellcheck disable=SC2129
-        echo "## 📊 Update Summary" >> "$GITHUB_STEP_SUMMARY"
-        echo "" >> "$GITHUB_STEP_SUMMARY"
-        echo "### 📁 File Statistics" >> "$GITHUB_STEP_SUMMARY"
-        echo "" >> "$GITHUB_STEP_SUMMARY"
-        echo "| Category | Count |" >> "$GITHUB_STEP_SUMMARY"
-        echo "|----------|-------|" >> "$GITHUB_STEP_SUMMARY"
-        echo "| MetaCubeX Rules | $(find rulesets/Sources/MetaCubeX -name '*.list' 2>/dev/null | wc -l) |" >> "$GITHUB_STEP_SUMMARY"
-        echo "| RULE-SET Rules | $(find rulesets/RULE-SET -name '*.list' 2>/dev/null | wc -l) |" >> "$GITHUB_STEP_SUMMARY"
-        echo "| AdBlock Split | $(find rulesets/AdBlock -name '*.list' 2>/dev/null | wc -l) |" >> "$GITHUB_STEP_SUMMARY"
-        echo "| SingBox SRS | $(find rulesets/SingBox rulesets/Sources/dns/mapping -name '*.srs' 2>/dev/null | wc -l) |" >> "$GITHUB_STEP_SUMMARY"
-        echo "| Sources Files | $(find rulesets/Sources/Links -name '*_sources*' 2>/dev/null | wc -l) |" >> "$GITHUB_STEP_SUMMARY"
-        echo "| Surge Modules | $(find modules/surge -name '*.sgmodule' 2>/dev/null | wc -l) |" >> "$GITHUB_STEP_SUMMARY"
-        echo "| SR Modules | $(find modules/shadowrocket -name '*.module' 2>/dev/null | wc -l) |" >> "$GITHUB_STEP_SUMMARY"
-        echo "" >> "$GITHUB_STEP_SUMMARY"
-        echo "### 🔑 Key Rulesets" >> "$GITHUB_STEP_SUMMARY"
-        echo "" >> "$GITHUB_STEP_SUMMARY"
-        if [ -d "rulesets/AdBlock" ]; then
-          ADBLOCK_TOTAL=$(grep -hcv "^#\|^$" rulesets/AdBlock/*.list 2>/dev/null | awk '{s+=$1} END {print s}' || echo "0")
-          echo "- **AdBlock (Total Split)**: ${ADBLOCK_TOTAL} rules" >> "$GITHUB_STEP_SUMMARY"
-        fi
-        if [ -f "rulesets/AdBlock/catalog.json" ]; then
-          PROMAX_SHARDS=$(jq '[.shards[]?] | length' rulesets/AdBlock/catalog.json 2>/dev/null || echo "unknown")
-          PROMAX_CATALOG_RULES=$(jq '[.shards[]?.rule_count // 0] | add // 0' rulesets/AdBlock/catalog.json 2>/dev/null || echo "unknown")
-          echo "- **PROMAX Catalog**: ${PROMAX_SHARDS} shards / ${PROMAX_CATALOG_RULES} rules" >> "$GITHUB_STEP_SUMMARY"
-        fi
-        if [ -f "rulesets/AdBlock/quarantine.json" ]; then
-          PROMAX_QUARANTINE=$(jq 'length' rulesets/AdBlock/quarantine.json 2>/dev/null || echo "unknown")
-          echo "- **PROMAX Quarantine**: ${PROMAX_QUARANTINE} rejected candidates" >> "$GITHUB_STEP_SUMMARY"
-        fi
-        if [ -f "rulesets/RULE-SET/ChinaDirect.list" ]; then
-          CHINADIRECT_COUNT=$(grep -cv "^#\|^$" "rulesets/RULE-SET/ChinaDirect.list" 2>/dev/null || echo "0")
-          echo "- **ChinaDirect** (DNS leak prevention): ${CHINADIRECT_COUNT} rules" >> "$GITHUB_STEP_SUMMARY"
-        fi
-        if [ -f "rulesets/RULE-SET/GlobalProxy.list" ]; then
-          GLOBALPROXY_COUNT=$(grep -cv "^#\|^$" "rulesets/RULE-SET/GlobalProxy.list" 2>/dev/null || echo "0")
-          echo "- **GlobalProxy**: ${GLOBALPROXY_COUNT} rules" >> "$GITHUB_STEP_SUMMARY"
-        fi
-        FIREWALL_MODULE=$(find modules/surge -name '*Firewall*' -o -name '*firewall*' 2>/dev/null | head -1)
-        if [ -n "${FIREWALL_MODULE}" ]; then
-          FIREWALL_COUNT=$(grep -c "^DEST-PORT\|^IN-PORT\|^SRC-PORT" "${FIREWALL_MODULE}" 2>/dev/null || echo "0")
-          echo "- **Firewall** (port blocking): ${FIREWALL_COUNT} rules" >> "$GITHUB_STEP_SUMMARY"
-        fi
-        # shellcheck disable=SC2129
-        echo "" >> "$GITHUB_STEP_SUMMARY"
-        echo "### ⚙️ CI/CD Mode" >> "$GITHUB_STEP_SUMMARY"
-        echo "" >> "$GITHUB_STEP_SUMMARY"
-        echo "✅ Ruleset update and merge" >> "$GITHUB_STEP_SUMMARY"
-        echo "✅ Smart dedup and cleanup" >> "$GITHUB_STEP_SUMMARY"
-        echo "✅ Port rules sync to firewall module" >> "$GITHUB_STEP_SUMMARY"
-        echo "✅ SRS file generation" >> "$GITHUB_STEP_SUMMARY"
-        echo "✅ PROMAX Rust validation passed (single-threaded)" >> "$GITHUB_STEP_SUMMARY"
-        if [ "${PUBLISH_ENABLED}" = "true" ]; then
-          echo "✅ Master publication enabled (github-actions[bot])" >> "$GITHUB_STEP_SUMMARY"
-        else
-          echo "ℹ️ Validation-only run; commit and push disabled for ${GITHUB_REF}" >> "$GITHUB_STEP_SUMMARY"
-        fi
-        # shellcheck disable=SC2129
-        echo "" >> "$GITHUB_STEP_SUMMARY"
-        echo "❌ Skip backup (CI=true)" >> "$GITHUB_STEP_SUMMARY"
-        echo "❌ Skip core update (--unattended)" >> "$GITHUB_STEP_SUMMARY"
-        echo "❌ Skip iCloud sync (--unattended)" >> "$GITHUB_STEP_SUMMARY"
-        echo "❌ Skip Surge profile sync (--unattended)" >> "$GITHUB_STEP_SUMMARY"
+        SCOPE: tree
+        STEP_RESULTS: ${{ toJSON(steps) }}
+      run: python .github/scripts/generation_feedback.py stages
 
   record-failure:
     needs: update-rules
-    if: ${{ failure() && needs.update-rules.result == 'failure' && github.ref == 'refs/heads/master' }}
-    runs-on: ubuntu-26.04
+    if: ${{ always() && (needs.update-rules.result == 'failure' || needs.update-rules.result == 'cancelled') && github.ref == 'refs/heads/master' }}
     permissions:
       contents: write
-    steps:
-    - name: Check out the current master for the status record
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        ref: master
-        sparse-checkout: /.github/workflows/update_rulesets.yml
-        sparse-checkout-cone-mode: false
-    - name: Record the failed attempt without generated files
-      env:
-        FAILED_STAGE: ${{ needs.update-rules.outputs.failed_stage }}
-      run: |
-        set -euo pipefail
-        git config user.name "github-actions[bot]"
-        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-        title="chore(ruleset): $(date -u '+%Y-%m-%d %H:%M UTC') | PROMAX / ruleset run failed | ${FAILED_STAGE:-see Actions}"
-        run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
-        git diff --cached --quiet
-        git commit --allow-empty -m "$title" -m "Status only. Attempted revision: $GITHUB_SHA." -m "Actions: $run_url"
-        if ! git push origin HEAD:master; then
-          # Only this empty status commit may follow an intervening master update.
-          git fetch origin master
-          git rebase --keep-empty FETCH_HEAD
-          git push origin HEAD:master
-        fi
-        echo "$title" | tee -a "$GITHUB_STEP_SUMMARY"
+    uses: ./.github/workflows/generation_record.yml
+    with:
+      scope: tree
+      result: ${{ needs.update-rules.result }}
+      phase: ${{ needs.update-rules.outputs.failed_stage }}

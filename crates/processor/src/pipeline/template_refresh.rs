@@ -459,12 +459,22 @@ pub fn publish(root: &Path, reviewed_tree: &str) -> Result<String, String> {
             .map(|s| (*s).to_owned())
             .collect::<Vec<_>>(),
     )?;
-    if git(root, &["rev-parse", "HEAD^{tree}"])? != reviewed_tree {
-        git(
-            root,
-            &["commit", "-m", "chore(ruleset): reviewed local refresh"],
-        )?;
-    }
+    let outcome = if git(root, &["rev-parse", "HEAD^{tree}"])? == reviewed_tree {
+        "unchanged"
+    } else {
+        "changed"
+    };
+    git(
+        root,
+        &[
+            "commit",
+            "--allow-empty",
+            "-m",
+            &format!(
+                "chore(generation): Modules, rulesets and DNS | {outcome} | reviewed local refresh"
+            ),
+        ],
+    )?;
     let commit = git(root, &["rev-parse", "HEAD"])?;
     if git(root, &["rev-parse", "HEAD^{tree}"])? != reviewed_tree {
         return Err("commit hooks changed the reviewed tree; not published".into());
@@ -573,18 +583,28 @@ mod tests {
         );
         assert!(review(&root, &tree).unwrap().contains("+generated"));
         assert!(publish(&root, "wrong").is_err());
+        let reviewed_bytes = std::fs::read(root.join("rulesets/example")).unwrap();
         std::fs::write(root.join("rulesets/example"), "drift\n").unwrap();
         assert!(publish(&root, &tree).is_err());
-        std::fs::write(root.join("rulesets/example"), "generated\n").unwrap();
+        std::fs::write(root.join("rulesets/example"), reviewed_bytes).unwrap();
         let commit = publish(&root, &tree).unwrap();
         assert_eq!(git(&root, &["rev-parse", "origin/master"]).unwrap(), commit);
         assert!(publish(&root, &tree).is_err());
+        let unchanged = refresh_with(&root, &[], |_| Ok(())).unwrap();
+        assert_eq!(unchanged, tree);
+        let noop = publish(&root, &unchanged).unwrap();
+        assert_ne!(noop, commit);
+        assert!(
+            git(&root, &["log", "-1", "--format=%s"])
+                .unwrap()
+                .contains("unchanged")
+        );
         std::fs::write(root.join("rulesets/example"), "next\n").unwrap();
         git(&root, &["add", "rulesets"]).unwrap();
         let next_tree = git(&root, &["write-tree"]).unwrap();
         std::fs::write(
             receipt(&root).unwrap(),
-            format!("{commit}\n{commit}\n{next_tree}\n"),
+            format!("{noop}\n{noop}\n{next_tree}\n"),
         )
         .unwrap();
         assert!(
