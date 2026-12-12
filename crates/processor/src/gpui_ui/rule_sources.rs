@@ -519,28 +519,30 @@ impl RuleSources {
 impl Render for RuleSources {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let palette = Palette::for_window(window, cx);
-        let mut body = panel(palette).p_4().flex().flex_col().gap_2().child(
-            button(
-                "toggle-source-manager",
-                text(
-                    self.language,
-                    if self.open {
-                        Text::RuleSourcesClose
-                    } else {
-                        Text::RuleSourcesManage
-                    },
-                ),
-                palette,
-                false,
-            )
-            .on_click(cx.listener(|view, _, _, cx| {
-                view.open = !view.open;
-                cx.notify();
-            })),
-        );
+        let toggle = button(
+            "toggle-source-manager",
+            text(
+                self.language,
+                if self.open {
+                    Text::RuleSourcesClose
+                } else {
+                    Text::RuleSourcesManage
+                },
+            ),
+            palette,
+            false,
+        )
+        .on_click(cx.listener(|view, _, _, cx| {
+            view.open = !view.open;
+            cx.notify();
+        }));
         if !self.open {
-            return body;
+            return div().flex().child(toggle);
         }
+        let mut body = panel(palette)
+            .p_4()
+            .gap_2()
+            .child(div().flex().child(toggle));
         body = body
             .child(text(self.language, Text::RuleSourcesTitle))
             .child(text(self.language, Text::RuleSourcesIntro));

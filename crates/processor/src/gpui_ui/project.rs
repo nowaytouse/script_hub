@@ -1,4 +1,4 @@
-use super::{Hub, Page, Palette, UiStyle, button, heading, panel};
+use super::{Hub, Page, Palette, UiStyle, button, chrome::choice, heading, panel};
 use crate::desktop::i18n::Text;
 use crate::desktop::template_paths::resolve_project_root;
 use crate::runtime::catalog::{Catalog, ModulePlatform};
@@ -76,6 +76,7 @@ impl Hub {
     fn reset_catalog_selection(&mut self) {
         self.checked_modules.clear();
         self.checked_rules.clear();
+        self.copy_feedback = Default::default();
         self.inspect_module = None;
         self.active_category = None;
     }
@@ -258,7 +259,7 @@ impl Hub {
                                     Theme::Light => Text::Light,
                                     Theme::Dark => Text::Dark,
                                 });
-                                button(
+                                choice(
                                     ("set-theme", theme as usize),
                                     label,
                                     palette,
@@ -277,11 +278,19 @@ impl Hub {
                     .child(heading_style(self.local("Accent", "强调色", "アクセント")))
                     .child(div().flex().flex_wrap().gap_2().children(accents.map(
                         |(accent, label)| {
-                            button(
+                            choice(
                                 ("set-accent", accent as usize),
                                 label,
                                 palette,
                                 self.preferences.accent == accent,
+                            )
+                            .gap_2()
+                            .child(
+                                div().size(gpui::px(12.)).rounded_full().bg(Palette::new(
+                                    palette.dark,
+                                    accent,
+                                )
+                                .accent),
                             )
                             .on_click(cx.listener(
                                 move |hub, _, _, cx| {
@@ -296,7 +305,7 @@ impl Hub {
                     .child(heading_style(self.tr(Text::Language)))
                     .child(div().flex().flex_wrap().gap_2().children(language.map(
                         |(language, label)| {
-                            button(
+                            choice(
                                 ("set-language", language as usize),
                                 label,
                                 palette,
@@ -316,7 +325,7 @@ impl Hub {
                         "リストの密度",
                     )))
                     .child(
-                        div().flex().gap_2().children(
+                        div().flex().flex_wrap().gap_2().children(
                             [
                                 (
                                     Density::Comfortable,
@@ -328,7 +337,7 @@ impl Hub {
                                 ),
                             ]
                             .map(|(density, label)| {
-                                button(
+                                choice(
                                     ("set-density", density as usize),
                                     label,
                                     palette,
@@ -355,7 +364,7 @@ impl Hub {
                                 (true, self.tr(Text::SupportStatusOn)),
                             ]
                             .map(|(enabled, label)| {
-                                button(
+                                choice(
                                     ("set-transitions", usize::from(enabled)),
                                     label,
                                     palette,
@@ -390,7 +399,7 @@ impl Hub {
                             .collect::<std::collections::BTreeSet<_>>()
                             .into_iter()
                             .map(|scale| {
-                                button(
+                                choice(
                                     ("set-scale", usize::from(scale)),
                                     format!("{scale}%"),
                                     palette,
@@ -411,7 +420,7 @@ impl Hub {
                         "次回起動時のウィンドウサイズ",
                     )))
                     .child(
-                        div().flex().gap_2().children(
+                        div().flex().flex_wrap().gap_2().children(
                             [
                                 (
                                     WindowSize::Compact,
@@ -421,7 +430,7 @@ impl Hub {
                                 (WindowSize::Wide, self.local("Wide", "宽", "ワイド")),
                             ]
                             .map(|(size, label)| {
-                                button(
+                                choice(
                                     ("set-window", size as usize),
                                     label,
                                     palette,

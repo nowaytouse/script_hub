@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- The native desktop app now opens Modules, Rule sets, and Templates directly from the sidebar. The catalog groups search and filters together, distinguishes selection from copying, and adapts the list and inspector to the available space. Rust Sub-Store keeps its editor and library together.
+
 - PROMAX follows both official Spamhaus DROP network lists, with attribution, protected-network exclusions and no extra DNS lookups. [Threat feeds](docs/THREAT_FEEDS.md) also covers local URLhaus/ThreatFox imports and optional, rate-limited Surge notifications.
 - IP filtering now follows the separate Apple IP ruleset as well as the domain list and safety whitelist.
 

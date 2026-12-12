@@ -283,11 +283,14 @@ impl Hub {
         )
     }
 
-    pub(super) fn library_switcher(&self, palette: Palette, cx: &mut Context<Self>) -> Div {
-        div().flex().flex_wrap().gap_1().children(
-            [Page::Modules, Page::Rules, Page::Templates].map(|page| {
-                button(
-                    ("library-page", page as usize),
+    pub(super) fn store_switcher(&self, palette: Palette, cx: &mut Context<Self>) -> Div {
+        div()
+            .flex()
+            .flex_wrap()
+            .gap_1()
+            .children([Page::Relay, Page::Subscriptions].map(|page| {
+                super::chrome::choice(
+                    ("store-page", page as usize),
                     page.label(self.preferences.language),
                     palette,
                     self.page == page,
@@ -297,8 +300,7 @@ impl Hub {
                         hub.navigate(page, cx);
                     }
                 }))
-            }),
-        )
+            }))
     }
 }
 

@@ -1,6 +1,7 @@
 //! Native window and navigation for the Script Hub desktop application.
 
 mod catalog;
+mod chrome;
 mod demo;
 mod history;
 mod input;
@@ -17,8 +18,8 @@ use crate::runtime::settings::{self, Accent, Language, Preferences, Theme};
 use gpui::{
     Animation, AnimationExt as _, App, Application, Bounds, ClipboardItem, Context, Div, ElementId,
     Entity, FocusHandle, Focusable, FontWeight, Global, Image, ImageFormat, Rgba, SharedString,
-    Stateful, Window, WindowAppearance, WindowBounds, WindowHandle, WindowOptions, div, img,
-    prelude::*, px, rgb, size,
+    Stateful, Window, WindowAppearance, WindowBounds, WindowHandle, WindowOptions, div, prelude::*,
+    px, rgb, size,
 };
 use history::TaskHistory;
 use input::TextInput;
@@ -96,6 +97,7 @@ impl From<&Preferences> for UiStyle {
 
 #[derive(Clone, Copy)]
 pub(super) struct Palette {
+    dark: bool,
     pub(super) canvas: Rgba,
     pub(super) surface: Rgba,
     pub(super) subtle: Rgba,
@@ -104,6 +106,13 @@ pub(super) struct Palette {
     pub(super) muted: Rgba,
     pub(super) accent: Rgba,
     pub(super) on_accent: Rgba,
+    pub(super) tint: Rgba,
+    rail: Rgba,
+    rail_selected: Rgba,
+    rail_ink: Rgba,
+    rail_muted: Rgba,
+    rail_line: Rgba,
+    rail_marker: Rgba,
 }
 
 impl Palette {
@@ -120,7 +129,11 @@ impl Palette {
                 WindowAppearance::Dark | WindowAppearance::VibrantDark
             ),
         };
-        let accent = match (style.accent, dark) {
+        Self::new(dark, style.accent)
+    }
+
+    fn new(dark: bool, choice: Accent) -> Self {
+        let accent = rgb(match (choice, dark) {
             (Accent::Purple, false) => 0x5743a4,
             (Accent::Purple, true) => 0xbbaafa,
             (Accent::Blue, false) => 0x2459a0,
@@ -129,24 +142,43 @@ impl Palette {
             (Accent::Teal, true) => 0x7ed6ba,
             (Accent::Amber, false) => 0x845018,
             (Accent::Amber, true) => 0xf1c37b,
-        };
+        });
         let (canvas, surface, subtle, border, ink, muted, on_accent) = if dark {
             (
-                0x15171b, 0x1d2026, 0x272b33, 0x353b45, 0xf0f2f7, 0xa6afbd, 0x181323,
+                0x17161d, 0x211f29, 0x2a2833, 0x413e4b, 0xf2f0f7, 0xb6b1c4, 0x181323,
             )
         } else {
             (
-                0xf6f6f8, 0xffffff, 0xeeeff3, 0xdfe0e7, 0x1f2130, 0x586176, 0xffffff,
+                0xf7f6f9, 0xffffff, 0xf1f0f5, 0xe1dfe8, 0x262235, 0x625e70, 0xffffff,
             )
         };
+        let rail = rgb(if dark { 0x1a1724 } else { 0x261f37 });
+        let rail_muted = rgb(0xc0b8d0);
         Self {
+            dark,
+            rail,
+            rail_selected: rail.blend(Rgba {
+                a: if dark { 0.18 } else { 0.42 },
+                ..accent
+            }),
+            rail_marker: accent.blend(Rgba {
+                a: 0.56,
+                ..rgb(0xffffff)
+            }),
+            rail_ink: rgb(0xf7f4ff),
+            rail_muted,
+            rail_line: rail.blend(Rgba {
+                a: 0.22,
+                ..rail_muted
+            }),
+            tint: rgb(surface).blend(Rgba { a: 0.10, ..accent }),
             canvas: rgb(canvas),
             surface: rgb(surface),
             subtle: rgb(subtle),
             border: rgb(border),
             ink: rgb(ink),
             muted: rgb(muted),
-            accent: rgb(accent),
+            accent,
             on_accent: rgb(on_accent),
         }
     }
@@ -168,7 +200,7 @@ pub(super) fn button(
         .tab_index(0)
         .cursor_pointer()
         .px_3()
-        .h(px(36.))
+        .min_h(px(36.))
         .flex()
         .items_center()
         .justify_center()
@@ -179,8 +211,16 @@ pub(super) fn button(
         .text_color(fg)
         .text_sm()
         .font_weight(FontWeight::MEDIUM)
-        .hover(move |style| style.border_color(palette.accent).opacity(0.88))
-        .focus(move |style| style.border_color(palette.accent).bg(bg))
+        .hover(move |style| {
+            style
+                .border_color(palette.accent)
+                .bg(if primary { bg } else { palette.tint })
+        })
+        .focus(move |style| {
+            style
+                .border_color(if primary { palette.ink } else { palette.accent })
+                .bg(bg)
+        })
         .active(|style| style.opacity(0.72))
         .child(title.into())
 }
@@ -319,19 +359,6 @@ impl Page {
             page => page.label(language),
         }
     }
-
-    fn icon(self) -> &'static str {
-        match self {
-            Self::Overview => "⌂",
-            Self::Modules => "◫",
-            Self::Rules => "≡",
-            Self::Templates => "▤",
-            Self::Subscriptions => "◎",
-            Self::Relay => "⇄",
-            Self::Settings => "⚙",
-            Self::About => "ⓘ",
-        }
-    }
 }
 
 struct Hub {
@@ -365,6 +392,7 @@ struct Hub {
     support: Entity<Support>,
     demo: Option<WindowHandle<demo::Demo>>,
     logo: Arc<Image>,
+    catalog_art: Arc<Image>,
     copy_feedback: CopyFeedback,
     message: Option<String>,
     confirm_quit: bool,
@@ -459,6 +487,10 @@ impl Hub {
             logo: Arc::new(Image::from_bytes(
                 ImageFormat::Png,
                 include_bytes!("../../assets/logo.png").to_vec(),
+            )),
+            catalog_art: Arc::new(Image::from_bytes(
+                ImageFormat::Png,
+                include_bytes!("../../assets/catalog-tray.png").to_vec(),
             )),
             copy_feedback: CopyFeedback::default(),
             message,
@@ -635,189 +667,6 @@ impl Hub {
         }
     }
 
-    fn sidebar(&self, window: &Window, palette: Palette, cx: &mut Context<Self>) -> Div {
-        let compact = window.viewport_size().width < px(910.);
-        let link = |page: Page| {
-            let selected = self.page.section() == page;
-            div()
-                .id(("section", page as usize))
-                .tab_index(0)
-                .flex()
-                .gap_3()
-                .items_center()
-                .h(px(40.))
-                .flex_shrink_0()
-                .px_3()
-                .rounded_md()
-                .cursor_pointer()
-                .bg(if selected {
-                    palette.subtle
-                } else {
-                    palette.surface
-                })
-                .text_color(if selected {
-                    palette.accent
-                } else {
-                    palette.ink
-                })
-                .hover(move |style| style.bg(palette.subtle))
-                .focus(move |style| style.bg(palette.subtle).text_color(palette.accent))
-                .child(div().w(px(18.)).text_center().text_lg().child(page.icon()))
-                .child(
-                    div()
-                        .text_sm()
-                        .font_weight(if selected {
-                            FontWeight::SEMIBOLD
-                        } else {
-                            FontWeight::MEDIUM
-                        })
-                        .child(page.section_label(self.preferences.language)),
-                )
-                .on_click(cx.listener(move |hub, _, _, cx| {
-                    if hub.page.section() != page {
-                        hub.navigate(page, cx);
-                    }
-                }))
-        };
-        let navigation = div()
-            .id("sidebar-navigation")
-            .flex_1()
-            .min_h_0()
-            .overflow_y_scroll()
-            .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_2()
-                    .mt_5()
-                    .children([Page::Overview, Page::Relay].map(link)),
-            );
-        div()
-            .flex()
-            .flex_col()
-            .flex_shrink_0()
-            .w(px(if compact { 166. } else { 208. }))
-            .h_full()
-            .bg(palette.surface)
-            .border_r_1()
-            .border_color(palette.border)
-            .px_3()
-            .pt_4()
-            .pb_3()
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_3()
-                    .px_2()
-                    .h(px(56.))
-                    .flex_shrink_0()
-                    .child(img(self.logo.clone()).size(px(48.)).flex_shrink_0())
-                    .child(
-                        div()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_size(px(17.))
-                            .child("Script Hub"),
-                    ),
-            )
-            .child(navigation)
-            .child(link(Page::Settings))
-    }
-
-    fn header(&self, palette: Palette, cx: &mut Context<Self>) -> Div {
-        div()
-            .flex()
-            .py_2()
-            .flex_shrink_0()
-            .items_center()
-            .justify_between()
-            .gap_4()
-            .px_5()
-            .bg(palette.surface)
-            .border_b_1()
-            .border_color(palette.border)
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_3()
-                    .child(
-                        div()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child(self.page.section_label(self.preferences.language)),
-                    )
-                    .when(
-                        self.page != self.page.section() && self.page.section() != Page::Overview,
-                        |view| {
-                            let section = self.page.section();
-                            view.child(
-                                button(
-                                    "back-to-workspace",
-                                    self.local(
-                                        "Back to workspace",
-                                        "返回工作区",
-                                        "ワークスペースに戻る",
-                                    ),
-                                    palette,
-                                    false,
-                                )
-                                .on_click(
-                                    cx.listener(move |hub, _, _, cx| hub.navigate(section, cx)),
-                                ),
-                            )
-                        },
-                    )
-                    .when(self.page == Page::Settings, |view| {
-                        view.child(
-                            button("open-about", self.tr(Text::About), palette, false).on_click(
-                                cx.listener(|hub, _, _, cx| hub.navigate(Page::About, cx)),
-                            ),
-                        )
-                    })
-                    .when(self.page == Page::Relay, |view| {
-                        view.child(
-                            button(
-                                "manage-subscriptions",
-                                self.tr(Text::StoreLibrary),
-                                palette,
-                                false,
-                            )
-                            .on_click(
-                                cx.listener(|hub, _, _, cx| hub.navigate(Page::Subscriptions, cx)),
-                            ),
-                        )
-                    }),
-            )
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .child(
-                        button(
-                            "read-current-view",
-                            self.local("Read view", "读取视图", "画面を読む"),
-                            palette,
-                            false,
-                        )
-                        .on_click(
-                            cx.listener(|hub, _, window, cx| hub.read_current_view(window, cx)),
-                        ),
-                    )
-                    .child(
-                        button(
-                            "search-pages",
-                            self.tr(Text::PageSearchMenu),
-                            palette,
-                            self.page_search_open,
-                        )
-                        .on_click(
-                            cx.listener(|hub, _, window, cx| hub.toggle_page_search(window, cx)),
-                        ),
-                    ),
-            )
-    }
-
     fn read_current_view(&self, window: &mut Window, cx: &mut Context<Self>) {
         let summary = self.accessible_summary(cx);
         let title = self.page.label(self.preferences.language);
@@ -863,18 +712,18 @@ impl Render for Hub {
             Page::Overview | Page::Modules => {
                 self.modules_page(window, palette, cx).into_any_element()
             }
-            Page::Rules => self.rules_page(palette, cx).into_any_element(),
+            Page::Rules => self.rules_page(window, palette, cx).into_any_element(),
             Page::Templates => self.templates.clone().into_any_element(),
             Page::Subscriptions | Page::Relay => self.subscriptions.clone().into_any_element(),
             Page::Settings => self.settings_page(palette, cx).into_any_element(),
             Page::About => self.support.clone().into_any_element(),
         };
-        let content = if self.page.section() == Page::Overview {
+        let content = if self.page.section() == Page::Relay {
             div()
                 .flex()
                 .flex_col()
                 .gap_3()
-                .child(self.library_switcher(palette, cx))
+                .child(self.store_switcher(palette, cx))
                 .child(content)
                 .into_any_element()
         } else {
@@ -968,7 +817,7 @@ impl Render for Hub {
                     .flex_1()
                     .min_w_0()
                     .min_h_0()
-                    .child(self.header(palette, cx))
+                    .child(self.header(window, palette, cx))
                     .when(self.page_search_open, |view| {
                         view.child(self.page_search(palette, cx))
                     })

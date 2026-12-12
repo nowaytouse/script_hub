@@ -134,7 +134,11 @@ impl Subscriptions {
             }
             return body.child(
                 form.child(
-                    row()
+                    div()
+                        .flex()
+                        .flex_col()
+                        .gap_2()
+                        .w_full()
                         .child(self.action(
                             "unlock-subscriptions",
                             title,

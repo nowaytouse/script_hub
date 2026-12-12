@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 use zeroize::{Zeroize, Zeroizing};
 
-use super::{Palette, button, heading, input::TextInput, panel};
+use super::{Palette, button, chrome::choice, heading, input::TextInput, localized, panel};
 use crate::desktop::i18n::{Text, text};
 use crate::desktop::template_paths::{
     configuration_export_path, inferred_client, safe_export_destination,
@@ -1085,26 +1085,27 @@ impl Templates {
                 .child(self.clients(false, p, cx))
         } else if unlocking {
             let source = match &self.source {
-                Source::Bundled => self.t(Text::VaultLibraryBundled).to_owned(),
-                Source::Disk(path) | Source::External(path) => path
-                    .file_name()
-                    .unwrap_or_default()
-                    .to_string_lossy()
-                    .into_owned(),
+                Source::Bundled => None,
+                Source::Disk(path) | Source::External(path) => Some(
+                    path.file_name()
+                        .unwrap_or_default()
+                        .to_string_lossy()
+                        .into_owned(),
+                ),
             };
             div()
                 .flex()
                 .flex_col()
                 .gap_2()
-                .child(detail(p, source))
+                .when_some(source, |node, name| node.child(detail(p, name)))
                 .child(
                     actions()
                         .child(action(
-                            button(
+                            choice(
                                 "vault-open-bundled",
                                 self.t(Text::VaultLibraryBundled),
                                 p,
-                                false,
+                                matches!(self.source, Source::Bundled),
                             ),
                             enabled,
                             cx,
@@ -1113,11 +1114,11 @@ impl Templates {
                         .children(self.managed.as_ref().map(|path| {
                             let path = path.clone();
                             action(
-                                button(
+                                choice(
                                     "vault-open-private",
                                     self.t(Text::VaultLibraryTemplates),
                                     p,
-                                    false,
+                                    matches!(&self.source, Source::Disk(active) if active == &path),
                                 ),
                                 enabled,
                                 cx,
@@ -1127,7 +1128,17 @@ impl Templates {
                             )
                         }))
                         .child(action(
-                            button("vault-open-file", self.t(Text::VaultOpenExisting), p, false),
+                            button(
+                                "vault-open-file",
+                                localized(
+                                    self.language,
+                                    "Choose file…",
+                                    "选择文件…",
+                                    "ファイルを選択…",
+                                ),
+                                p,
+                                false,
+                            ),
                             enabled,
                             cx,
                             |view, window, cx| view.choose_files(false, window, cx),
@@ -1149,7 +1160,7 @@ impl Templates {
             .child(
                 actions()
                     .child(action(
-                        button(
+                        choice(
                             "vault-tab-open",
                             self.t(Text::VaultOpenExisting),
                             p,
@@ -1160,7 +1171,7 @@ impl Templates {
                         |view, _, cx| view.set_mode(Mode::Unlock, cx),
                     ))
                     .child(action(
-                        button(
+                        choice(
                             "vault-tab-create",
                             self.t(Text::VaultCreateNew),
                             p,
@@ -1171,7 +1182,7 @@ impl Templates {
                         |view, _, cx| view.set_mode(Mode::Create, cx),
                     ))
                     .child(action(
-                        button(
+                        choice(
                             "vault-tab-prepare",
                             self.t(Text::VaultPrepare),
                             p,
