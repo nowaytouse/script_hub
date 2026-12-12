@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use super::apple_surge::{OLD_TV_REWRITES, TV_REWRITES};
 
 pub(super) const TV_SOURCE: &str =
-    "https://github.com/NSRingo/TV/releases/latest/download/iRingo.TV.srmodule";
+    "https://github.com/NSRingo/TVKit/releases/latest/download/iRingo.TVKit.srmodule";
 pub(super) const WEATHER_SOURCE: &str = "https://raw.githubusercontent.com/NSRingo/WeatherKit/main/modules/iRingo.WeatherKit.Rewrite.srmodule";
 pub(super) const TV_OUTPUT: &str = "modules/shadowrocket/amplify_nexus/🍎 Apple服务增强合集.module";
 pub(super) const WEATHER_OUTPUT: &str =
@@ -125,10 +125,11 @@ fn tv_hook(line: &str) -> Option<(&str, &str)> {
         _ => return None,
     };
     let (version, filename) = script?
-        .strip_prefix("https://github.com/NSRingo/TV/releases/download/")?
+        .strip_prefix("https://github.com/NSRingo/TVKit/releases/download/")?
         .split_once('/')?;
     (filename == expected_script
-        && !version.is_empty()
+        && version.starts_with('v')
+        && version.as_bytes().get(1).is_some_and(u8::is_ascii_digit)
         && version
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || b".-".contains(&byte))
@@ -138,7 +139,8 @@ fn tv_hook(line: &str) -> Option<(&str, &str)> {
 }
 
 pub(super) fn render_tv(content: &str) -> Result<String, String> {
-    let parts = native_parts(content, TV_HOSTS)?;
+    let filtered = super::apple_surge::without_tv_preferences(content);
+    let parts = native_parts(&filtered, TV_HOSTS)?;
     let author = parts.author.unwrap_or("NSRingo");
     let hooks: HashSet<_> = parts
         .scripts
@@ -199,7 +201,7 @@ mod tests {
     }
 
     fn tv_source() -> String {
-        let script = "https://github.com/NSRingo/TV/releases/download/v3.4.4";
+        let script = "https://github.com/NSRingo/TVKit/releases/download/v4.0.0";
         format!(
             "#!name = TV\n[Rule]\nDOMAIN,known-issues.apple.com,REJECT\n[URL Rewrite]\n{}\n[Script]\nreq = type=http-request, pattern={TV_UTS_PATTERN}, requires-body=1, script-path={script}/request.bundle.js, argument=\nresp = type=http-response, pattern={TV_UTS_PATTERN}, requires-body=1, script-path={script}/response.bundle.js, argument=\numc = type=http-request, pattern={TV_UMC_PATTERN}, requires-body=1, script-path={script}/request.bundle.js, argument=\n[MITM]\nhostname = %APPEND% {}\n",
             OLD_TV_REWRITES.join("\n"),
@@ -219,6 +221,26 @@ mod tests {
         }
         assert_eq!(output.matches("script-path=").count(), 3);
         assert!(render_tv(&tv_source().replace("NSRingo/TV", "NSRingo/News")).is_err());
+    }
+
+    #[test]
+    fn tvkit_drops_preferences_without_loosening_the_reviewed_hooks() {
+        let source = tv_source()
+            .replace(
+                "[Script]",
+                "[Script]\nPreferencePanes.API = api\n📺 TVKit.Config = config",
+            )
+            .replace(
+                "play-edge-cdn.itunes.apple.com\n",
+                "play-edge-cdn.itunes.apple.com, nsringo.github.io\n",
+            );
+        assert_eq!(
+            render_tv(&source).unwrap(),
+            render_tv(&tv_source()).unwrap()
+        );
+        assert!(render_tv(&source.replace("nsringo.github.io", "unexpected.example")).is_err());
+        assert!(render_tv(&source.replace("TVKit.Config", "TVKit.Unknown")).is_err());
+        assert!(render_tv(&source.replace("/v4.0.0/", "/../")).is_err());
     }
 
     #[test]

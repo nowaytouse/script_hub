@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- PROMAX keeps the verified published DROP pair when a provider returns older data and reports the incomplete refresh. Apple bundles now follow TVKit releases without adding the upstream preferences site.
+
 - The native desktop app now opens Modules, Rule sets, and Templates directly from the sidebar. The catalog groups search and filters together, distinguishes selection from copying, and adapts the list and inspector to the available space. Rust Sub-Store keeps its editor and library together.
 
 - PROMAX follows both official Spamhaus DROP network lists, with attribution, protected-network exclusions and no extra DNS lookups. [Threat feeds](docs/THREAT_FEEDS.md) also covers local URLhaus/ThreatFox imports and optional, rate-limited Surge notifications.

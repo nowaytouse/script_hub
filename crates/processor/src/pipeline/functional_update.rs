@@ -79,15 +79,15 @@ const APPLE: &[RemoteSource] = &[
         required: true,
     },
     RemoteSource {
-        label: "iRingo.TV",
-        url: "https://github.com/NSRingo/TV/releases/latest/download/iRingo.TV.sgmodule",
+        label: "iRingo.TVKit",
+        url: super::apple_surge::TV_SOURCE,
         required: true,
     },
 ];
 
 const APPLE_SHADOWROCKET: &[RemoteSource] = &[
     RemoteSource {
-        label: "iRingo.TV (Shadowrocket)",
+        label: "iRingo.TVKit (Shadowrocket)",
         url: apple_shadowrocket::TV_SOURCE,
         required: true,
     },
@@ -1052,6 +1052,12 @@ pub fn refresh_tools_only(root: &Path) -> Result<(), String> {
 fn publish_apple_surge(root: &Path, mut sources: Vec<SourceInput>) -> Result<(), String> {
     // The shared merge validates its intermediate output before Apple-specific hardening.
     for source in &mut sources {
+        if source.url == super::apple_surge::TV_SOURCE {
+            // Use the same argument source as WeatherKit; the merge deduplicates
+            // identical defaults, and rejects any remaining conflicting definitions.
+            source.content = super::apple_surge::without_tv_preferences(&source.content)
+                .replace(r#"Storage:"PersistentStore""#, r#"Storage:"Argument""#);
+        }
         source.content = strip_rule_section(&source.content).replace(
             "isWorkaroundSSLPinning:true",
             "isWorkaroundSSLPinning:false",
@@ -1492,6 +1498,31 @@ mod tests {
             "sources": [{"label": "fixture", "url": "https://example.test/source", "content": content}],
             "youtube_adblock_output": (op == "youtube_merge").then(|| root.join("adblock.sgmodule"))
         })).unwrap()
+    }
+
+    #[test]
+    #[ignore = "downloads official Apple modules into a temporary test directory"]
+    fn live_apple_sources_publish_only_reviewed_features() {
+        let root = temporary_root("apple-live");
+        let downloader = super::downloader();
+        let surge = super::fetch_sources(&downloader, super::APPLE).unwrap();
+        let rocket = super::fetch_sources(&downloader, super::APPLE_SHADOWROCKET).unwrap();
+        super::publish_apple_surge(&root, surge).unwrap();
+        super::publish_apple_shadowrocket(&root, &rocket).unwrap();
+        for name in [super::APPLE_OUTPUT, super::apple_shadowrocket::TV_OUTPUT] {
+            let content = std::fs::read_to_string(root.join(name)).unwrap();
+            assert_eq!(
+                content
+                    .matches("script-path=https://github.com/NSRingo/TVKit/releases/download/")
+                    .count(),
+                3
+            );
+            assert!(!content.contains("[Rule]"));
+            assert!(!content.contains("[Map Local]"));
+            assert!(!content.contains("PreferencePanes"));
+            assert!(!content.contains(", nsringo.github.io"));
+        }
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

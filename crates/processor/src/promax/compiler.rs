@@ -3106,7 +3106,7 @@ impl AdBlockManager {
                 })
             })
         {
-            match super::threat_intel::stage(&self.root_dir, &self.safety) {
+            match super::threat_intel::stage_for_build(&self.root_dir, &self.safety) {
                 Ok(artifact) => Some(artifact),
                 Err(error) => {
                     eprintln!("[ERROR] DROP refresh failed; published files unchanged: {error}");

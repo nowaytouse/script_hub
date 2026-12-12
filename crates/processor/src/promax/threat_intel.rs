@@ -48,22 +48,26 @@ fn version_floor(previous: Option<&str>) -> Result<[i64; 2], String> {
     Ok([read("# Upstream-v4: ")?, read("# Upstream-v6: ")?])
 }
 
-fn check_versions(pair: &[DropFeed; 2], floor: [i64; 2]) -> Result<(), String> {
-    if pair
-        .iter()
-        .zip(floor)
-        .any(|(feed, oldest)| feed.timestamp < oldest)
-    {
-        return Err("refusing an older DROP snapshot".into());
-    }
-    Ok(())
+enum Refresh {
+    Current(Box<[DropFeed; 2]>),
+    Older(String),
 }
 
-fn daily_pair(
-    root: &Path,
-    now: DateTime<Utc>,
-    mut floor: [i64; 2],
-) -> Result<[DropFeed; 2], String> {
+fn regression(pair: &[DropFeed; 2], floor: [i64; 2]) -> Option<String> {
+    pair.iter()
+        .zip(floor)
+        .zip(["v4", "v6"])
+        .find_map(|((feed, oldest), family)| {
+            (feed.timestamp < oldest).then(|| {
+                format!(
+                    "refusing an older DROP {family} snapshot (received {}, minimum {oldest})",
+                    feed.timestamp
+                )
+            })
+        })
+}
+
+fn daily_pair(root: &Path, now: DateTime<Utc>, mut floor: [i64; 2]) -> Result<Refresh, String> {
     let dir = root.join(CACHE);
     for parent in [root.join(".cache"), dir.clone()] {
         match fs::create_dir(&parent) {
@@ -103,14 +107,17 @@ fn daily_pair(
         {
             match parse_pair(&snapshot, now) {
                 Ok(pair) => {
-                    if retrieved.date_naive() == now.date_naive()
-                        || (now - retrieved).num_seconds() < 3600
-                    {
-                        check_versions(&pair, floor)?;
+                    let cooldown = (now - retrieved).num_seconds() < 3600;
+                    if let Some(reason) = regression(&pair, floor) {
+                        if cooldown {
+                            return Ok(Refresh::Older(reason));
+                        }
+                        eprintln!("[WARN] DROP cache: {reason}. Checking the publisher.");
+                    } else if retrieved.date_naive() == now.date_naive() || cooldown {
                         println!(
                             "[INFO] DROP: rechecked the cached official pair; no origin requests"
                         );
-                        return Ok(pair);
+                        return Ok(Refresh::Current(Box::new(pair)));
                     }
                     for (oldest, feed) in floor.iter_mut().zip(pair) {
                         *oldest = (*oldest).max(feed.timestamp);
@@ -144,14 +151,25 @@ fn daily_pair(
         retrieved: now.timestamp(),
         bodies: [get(DROP_V4)?, get(DROP_V6)?],
     };
-    let feeds = parse_pair(&snapshot, now)?;
-    check_versions(&feeds, floor)?;
+    cache_download(&cache, &snapshot, now, floor)
+}
+
+fn cache_download(
+    cache: &Path,
+    snapshot: &Snapshot,
+    now: DateTime<Utc>,
+    floor: [i64; 2],
+) -> Result<Refresh, String> {
+    let feeds = parse_pair(snapshot, now)?;
+    if let Some(reason) = regression(&feeds, floor) {
+        return Ok(Refresh::Older(reason));
+    }
     replace_file(
-        &cache,
-        &serde_json::to_vec(&snapshot).map_err(|e| e.to_string())?,
+        cache,
+        &serde_json::to_vec(snapshot).map_err(|e| e.to_string())?,
     )
     .map_err(|e| e.to_string())?;
-    Ok(feeds)
+    Ok(Refresh::Current(Box::new(feeds)))
 }
 
 fn render(feeds: [DropFeed; 2], policy: &SafetyPolicy) -> Result<String, String> {
@@ -187,17 +205,38 @@ fn render(feeds: [DropFeed; 2], policy: &SafetyPolicy) -> Result<String, String>
     Ok(format!("{header}# Rules: {total}\n\n{rows}"))
 }
 
-pub(crate) fn stage(root: &Path, safety: &SafetyPolicy) -> Result<GeneratedArtifact, String> {
+pub(super) fn stage_for_build(
+    root: &Path,
+    safety: &SafetyPolicy,
+) -> Result<GeneratedArtifact, String> {
+    stage(root, safety, true)
+}
+
+fn stage(
+    root: &Path,
+    safety: &SafetyPolicy,
+    allow_retention: bool,
+) -> Result<GeneratedArtifact, String> {
     let target = root.join(DROP_PATH);
     let previous = target
         .try_exists()
         .map_err(|e| e.to_string())?
         .then(|| read_public_bounded(root, &target, 2 * 1024 * 1024))
         .transpose()?;
-    let content = render(
-        daily_pair(root, Utc::now(), version_floor(previous.as_deref())?)?,
-        safety,
-    )?;
+    let content = match daily_pair(root, Utc::now(), version_floor(previous.as_deref())?)? {
+        Refresh::Current(pair) => render(*pair, safety)?,
+        // A lagging replica must not roll back either family or block unrelated updates.
+        // Keep explicit refresh strict. Invalid or incomplete inputs still fail the build.
+        Refresh::Older(reason) if allow_retention => {
+            let existing = previous.ok_or_else(|| reason.clone())?;
+            validate_listing(&existing, safety)?;
+            let warning = format!("{reason}. Retained the verified published IPv4/IPv6 pair.");
+            eprintln!("[WARN] {warning}");
+            crate::runtime::progress::report_incomplete_refresh(&warning);
+            existing
+        }
+        Refresh::Older(reason) => return Err(reason),
+    };
     Ok(GeneratedArtifact {
         target,
         content,
@@ -207,7 +246,7 @@ pub(crate) fn stage(root: &Path, safety: &SafetyPolicy) -> Result<GeneratedArtif
 
 pub fn refresh(root: &Path) -> Result<(), String> {
     let root = root.canonicalize().map_err(|e| e.to_string())?;
-    let next = stage(&root, &super::repository_safety(&root)?)?;
+    let next = stage(&root, &super::repository_safety(&root)?, false)?;
     super::artifact::publish_generated_artifacts(&root, &[next])
 }
 
@@ -215,6 +254,30 @@ pub fn refresh(root: &Path) -> Result<(), String> {
 pub fn validate_publication(root: &Path) -> Result<(), String> {
     let text = read_public_bounded(root, &root.join(DROP_PATH), 2 * 1024 * 1024)?;
     let safety = super::repository_safety(root)?;
+    validate_listing(&text, &safety)?;
+    for product in super::published_products() {
+        let module = crate::filesystem::read_public(root, &root.join(product.path))?;
+        let base = BASES[usize::from(product.path.contains("/github/"))];
+        let expected = match product.kind {
+            super::ProductKind::Surge => binding(base),
+            super::ProductKind::Shadowrocket => {
+                format!("RULE-SET,{base}{DROP_PATH},REJECT,no-resolve")
+            }
+        };
+        let mut refs = module
+            .lines()
+            .filter(|line| line.starts_with("RULE-SET,") && line.contains(DROP_PATH));
+        if refs.next() != Some(expected.as_str()) || refs.next().is_some() {
+            return Err(format!(
+                "missing or incorrect DROP binding: {}",
+                product.path
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn validate_listing(text: &str, safety: &SafetyPolicy) -> Result<(), String> {
     let field = |key: &str| -> Result<&str, String> {
         let mut hits = text.lines().filter_map(|l| l.strip_prefix(key));
         let value = hits.next().filter(|_| hits.next().is_none());
@@ -266,25 +329,6 @@ pub fn validate_publication(root: &Path) -> Result<(), String> {
     }
     if counts.contains(&0) || field("# Rules: ")?.parse::<usize>().ok() != Some(seen.len()) {
         return Err("DROP family or rule count mismatch".into());
-    }
-    for product in super::published_products() {
-        let module = crate::filesystem::read_public(root, &root.join(product.path))?;
-        let base = BASES[usize::from(product.path.contains("/github/"))];
-        let expected = match product.kind {
-            super::ProductKind::Surge => binding(base),
-            super::ProductKind::Shadowrocket => {
-                format!("RULE-SET,{base}{DROP_PATH},REJECT,no-resolve")
-            }
-        };
-        let mut refs = module
-            .lines()
-            .filter(|line| line.starts_with("RULE-SET,") && line.contains(DROP_PATH));
-        if refs.next() != Some(expected.as_str()) || refs.next().is_some() {
-            return Err(format!(
-                "missing or incorrect DROP binding: {}",
-                product.path
-            ));
-        }
     }
     Ok(())
 }
@@ -369,6 +413,38 @@ mod tests {
     }
 
     #[test]
+    fn lagging_origin_cannot_overwrite_either_family_in_the_cache() {
+        let now = Utc::now();
+        let t = now.timestamp() - 3600;
+        let cache = std::env::temp_dir().join(format!(
+            "hub-drop-pair-{}-{}.json",
+            std::process::id(),
+            now.timestamp_nanos_opt().unwrap()
+        ));
+        let download = |v4, v6| {
+            cache_download(
+                &cache,
+                &Snapshot {
+                    retrieved: now.timestamp(),
+                    bodies: [body(&["9.9.9.10/32"], v4), body(&["2606:4700::/48"], v6)],
+                },
+                now,
+                [t, t],
+            )
+            .unwrap()
+        };
+        assert!(matches!(download(t, t), Refresh::Current(_)));
+        let good = fs::read(&cache).unwrap();
+        for (v4, v6) in [(t - 1, t + 1), (t + 1, t - 1)] {
+            assert!(matches!(download(v4, v6), Refresh::Older(_)));
+            assert_eq!(fs::read(&cache).unwrap(), good);
+        }
+        assert!(matches!(download(t + 1, t), Refresh::Current(_)));
+        assert_ne!(fs::read(&cache).unwrap(), good);
+        fs::remove_file(cache).unwrap();
+    }
+
+    #[test]
     fn cached_pair_removes_delistings_but_never_publishes_a_partial_or_older_snapshot() {
         let now = Utc::now();
         let root = std::env::temp_dir().canonicalize().unwrap().join(format!(
@@ -400,7 +476,7 @@ mod tests {
             t,
         );
         let publish = || {
-            let next = stage(&root, &safety)?;
+            let next = stage(&root, &safety, false)?;
             super::super::artifact::publish_generated_artifacts(&root, &[next])
         };
         publish().unwrap();
@@ -420,9 +496,24 @@ mod tests {
         let latest = snapshot();
         assert!(latest.contains("# Rules: 2\n") && !latest.contains("9.9.9.9/32"));
         store(&["9.9.9.9/32"], v6, t);
-        assert!(publish().unwrap_err().contains("older"));
+        assert!(publish().unwrap_err().contains("older DROP v4"));
+        assert_eq!(stage_for_build(&root, &safety).unwrap().content, latest);
+        // A v6 rollback cannot be hidden behind a newer v4 or a policy change.
+        store(&["9.9.9.9/32"], body(&["2606:4700::/48"], t - 1), t + 3);
+        assert!(publish().unwrap_err().contains("older DROP v6"));
+        assert_eq!(stage_for_build(&root, &safety).unwrap().content, latest);
+        let stricter = SafetyPolicy::from_lines(["IP-CIDR,9.9.9.10/32,no-resolve"]);
+        assert!(stage_for_build(&root, &stricter).is_err());
+        fs::write(
+            root.join(DROP_PATH),
+            latest.replace("# Rules: 2", "# Rules: 4"),
+        )
+        .unwrap();
+        assert!(stage_for_build(&root, &safety).is_err());
+        fs::write(root.join(DROP_PATH), &latest).unwrap();
         store(&["9.9.9.9/32"], String::from("{"), t + 3);
         assert!(publish().unwrap_err().contains("cooldown"));
+        assert!(stage_for_build(&root, &safety).is_err());
         assert_eq!(latest, snapshot());
         fs::remove_dir_all(root).unwrap();
     }

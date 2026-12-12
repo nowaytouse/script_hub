@@ -19,6 +19,47 @@ const WEATHER_DEFAULTS: &[(&str, &str)] = &[
     ("Storage", r#""Argument""#),
 ];
 
+pub(super) const TV_SOURCE: &str =
+    "https://github.com/NSRingo/TVKit/releases/latest/download/iRingo.TVKit.sgmodule";
+
+// TVKit v4 bundles a preferences site. The merged clients only need the TV hooks.
+// Remove settings before merging so they cannot affect the other Apple sources.
+pub(super) fn without_tv_preferences(content: &str) -> String {
+    let mut section = "";
+    let mut out = String::with_capacity(content.len());
+    for line in content.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') && trimmed.ends_with(']') {
+            section = trimmed;
+        }
+        match section {
+            "[Map Local]" => continue,
+            "[Script]"
+                if trimmed.split_once('=').is_some_and(|(name, _)| {
+                    matches!(name.trim(), "PreferencePanes.API" | "📺 TVKit.Config")
+                }) =>
+            {
+                continue;
+            }
+            "[MITM]"
+                if trimmed
+                    .split_once('=')
+                    .is_some_and(|(name, _)| name.trim() == "hostname") =>
+            {
+                out.push_str(
+                    trimmed
+                        .strip_suffix(", nsringo.github.io")
+                        .unwrap_or(trimmed),
+                );
+            }
+            "" if trimmed.starts_with("#!openUrl") => continue,
+            _ => out.push_str(line),
+        }
+        out.push('\n');
+    }
+    out
+}
+
 const TV_PINNING: (&str, &str) = ("isWorkaroundSSLPinning", "false");
 
 pub(super) const TV_REWRITES: &[(&str, &str)] = &[
@@ -139,10 +180,17 @@ fn scoped_script(line: &str, seen: &mut HashSet<usize>) -> Result<Option<String>
     if label == "News.analyticseventsv2.async.request" {
         return Ok(None);
     }
+    // Both generations occupy the same hook slots, so a mixed duplicate is rejected.
+    let (source_app, name) = label.split_once('.').ok_or("missing Apple hook name")?;
+    let family = if source_app == "TVKit" {
+        "TV"
+    } else {
+        source_app
+    };
     let (idx, &(app, hook, scope)) = SCRIPT_SCOPES
         .iter()
         .enumerate()
-        .find(|(_, (app, hook, _))| label.split_once('.') == Some((*app, *hook)))
+        .find(|(_, (app, hook, _))| (family, name) == (*app, *hook))
         .ok_or_else(|| format!("unreviewed Apple script hook: {label}"))?;
     if !seen.insert(idx) {
         return Err(format!("duplicate Apple script hook: {label}"));
@@ -162,7 +210,7 @@ fn scoped_script(line: &str, seen: &mut HashSet<usize>) -> Result<Option<String>
         "request"
     };
     let bundle = format!("{direction}.bundle.js");
-    let prefix = format!("https://github.com/NSRingo/{app}/releases/download/");
+    let prefix = format!("https://github.com/NSRingo/{source_app}/releases/download/");
     let valid_source = get("script-path")
         .and_then(|path| path.strip_prefix(&prefix))
         .and_then(|path| path.split_once('/'))
