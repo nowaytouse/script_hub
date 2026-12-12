@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 
+use super::apple_defaults;
 use super::apple_surge::{OLD_TV_REWRITES, TV_REWRITES};
 
 pub(super) const TV_SOURCE: &str =
@@ -164,9 +165,33 @@ pub(super) fn render_tv(content: &str) -> Result<String, String> {
         .map(|(_, line)| *line)
         .collect::<Vec<_>>()
         .join("\n");
-    let scripts = parts.scripts.join("\n");
+    let header = apple_defaults::tv_header();
+    let bindings = apple_defaults::tv_bindings();
+    let scripts = parts
+        .scripts
+        .iter()
+        .map(|line| {
+            let (label, fields) = line.split_once('=').expect("validated TV hook");
+            let mut fields = crate::smart_cleanup::split_script_parameters(fields);
+            fields.retain(|field| {
+                !field
+                    .split_once('=')
+                    .is_some_and(|(key, _)| key.trim() == "argument")
+            });
+            format!(
+                "{} = {}, argument={bindings}",
+                label.trim(),
+                fields
+                    .iter()
+                    .map(|f| f.trim())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
     Ok(format!(
-        "#!name=🍎 Apple服务增强合集\n#!desc=[🚀SR] 仅 Apple TV 官方支持的功能；不含 News、MapKit 或天气改写，不改分流。\n#!author={author}, ScriptHub\n#!homepage=https://nsringo.github.io/guide/apple-tv.html\n#!category=『 🌐 Amplify Nexus › 增益中枢 』\n#!tag=Apple, TV\n# Source: {TV_SOURCE}\n\n[URL Rewrite]\n{rewrites}\n\n[Script]\n{scripts}\n\n[MITM]\nhostname = %APPEND% {}\n",
+        "#!name=🍎 Apple服务增强合集\n#!desc=[🚀SR] 仅 Apple TV 官方支持的功能；不含 News、MapKit 或天气改写，不改分流。\n#!author={author}, ScriptHub\n#!homepage=https://nsringo.github.io/guide/apple-tv.html\n#!category=『 🌐 Amplify Nexus › 增益中枢 』\n#!tag=Apple, TV\n#!arguments={header}\n# Source: {TV_SOURCE}\n\n[URL Rewrite]\n{rewrites}\n\n[Script]\n{scripts}\n\n[MITM]\nhostname = %APPEND% {}\n",
         TV_HOSTS.join(", ")
     ))
 }
@@ -220,6 +245,12 @@ mod tests {
             assert!(output.contains(line));
         }
         assert_eq!(output.matches("script-path=").count(), 3);
+        assert!(output.contains(r#"Locale.Default:"AUTO""#));
+        assert!(output.contains(r#"Storage:"Argument""#));
+        assert!(output.contains("isWorkaroundSSLPinning:false"));
+        assert_eq!(output.matches(&apple_defaults::tv_bindings()).count(), 3);
+        assert!(!output.contains("CountryCode:"));
+        assert!(render_tv(&tv_source().replace("argument=", "argument=bad")).is_err());
         assert!(render_tv(&tv_source().replace("NSRingo/TV", "NSRingo/News")).is_err());
     }
 

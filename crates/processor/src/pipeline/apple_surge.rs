@@ -4,20 +4,7 @@ use std::collections::HashSet;
 
 use crate::smart_cleanup::split_script_parameters;
 
-const WEATHER_DEFAULTS: &[(&str, &str)] = &[
-    (
-        "DataSets",
-        r#""currentWeather,forecastDaily,forecastHourly,forecastNextHour,weatherAlerts""#,
-    ),
-    ("Weather.Provider", r#""WeatherKit""#),
-    ("WeatherAlerts.Provider", r#""WeatherKit""#),
-    ("NextHour.Provider", r#""WeatherKit""#),
-    ("AirQuality.Calculate.Algorithm", r#""None""#),
-    ("API.ColorfulClouds.Token", r#""""#),
-    ("API.QWeather.Token", r#""""#),
-    ("API.WAQI.Token", r#""""#),
-    ("Storage", r#""Argument""#),
-];
+use super::apple_defaults;
 
 pub(super) const TV_SOURCE: &str =
     "https://github.com/NSRingo/TVKit/releases/latest/download/iRingo.TVKit.sgmodule";
@@ -59,8 +46,6 @@ pub(super) fn without_tv_preferences(content: &str) -> String {
     }
     out
 }
-
-const TV_PINNING: (&str, &str) = ("isWorkaroundSSLPinning", "false");
 
 pub(super) const TV_REWRITES: &[(&str, &str)] = &[
     (
@@ -142,34 +127,6 @@ const SCRIPT_SCOPES: &[(&str, &str, &str)] = &[
     ),
 ];
 
-fn native_defaults(args: &str) -> Result<String, String> {
-    let mut seen = HashSet::new();
-    let mut output = Vec::new();
-    for arg in split_script_parameters(args) {
-        let arg = arg.trim();
-        let name = arg.split_once(':').map_or(arg, |(key, _)| key.trim());
-        if name == "Proxy" {
-            continue;
-        }
-        if let Some(&(name, value)) = WEATHER_DEFAULTS
-            .iter()
-            .chain([&TV_PINNING])
-            .find(|(key, _)| *key == name)
-        {
-            if !seen.insert(name) {
-                return Err(format!("Apple bundle duplicates the {name} argument"));
-            }
-            output.push(format!("{name}:{value}"));
-        } else {
-            output.push(arg.to_string());
-        }
-    }
-    if seen.len() != WEATHER_DEFAULTS.len() + 1 {
-        return Err("Apple bundle is missing native WeatherKit or TV safety arguments".into());
-    }
-    Ok(output.join(","))
-}
-
 fn scoped_script(line: &str, seen: &mut HashSet<usize>) -> Result<Option<String>, String> {
     let (assignment, parameters) = line.split_once('=').ok_or("invalid Apple script")?;
     let label = assignment
@@ -232,13 +189,13 @@ fn scoped_script(line: &str, seen: &mut HashSet<usize>) -> Result<Option<String>
     {
         return Err(format!("unexpected Apple script source or type: {label}"));
     }
-    let defaults: &[(&str, &str)] = match app {
-        "WeatherKit" => WEATHER_DEFAULTS,
-        "TV" if hook.starts_with("uts.") => std::slice::from_ref(&TV_PINNING),
-        _ => &[],
-    };
-    let argument = get("argument").unwrap_or_default();
-    if defaults.iter().any(|(key, _)| {
+    let umc_default = (app == "TV" && hook == "umc.request" && get("argument") == Some(""))
+        .then(apple_defaults::tv_bindings);
+    let argument = umc_default
+        .as_deref()
+        .or_else(|| get("argument"))
+        .unwrap_or_default();
+    if apple_defaults::required_bindings(app).any(|key| {
         let reference = format!(r#"{key}="{{{{{{{key}}}}}}}""#);
         argument
             .split('&')
@@ -263,6 +220,12 @@ fn scoped_script(line: &str, seen: &mut HashSet<usize>) -> Result<Option<String>
                 .is_some_and(|(key, _)| key.trim() == "pattern")
             {
                 format!(r#"pattern="{canonical}""#)
+            } else if let Some(bindings) = &umc_default
+                && field
+                    .split_once('=')
+                    .is_some_and(|(key, _)| key.trim() == "argument")
+            {
+                format!("argument={bindings}")
             } else {
                 field.trim().to_string()
             }
@@ -296,7 +259,7 @@ pub(super) fn harden(content: &str) -> Result<String, String> {
             }
             output.push(format!(
                 "#!arguments={}",
-                native_defaults(&trimmed["#!arguments=".len()..])?
+                apple_defaults::merged(&trimmed["#!arguments=".len()..])?
             ));
             has_defaults = true;
         } else if trimmed.starts_with('#') || trimmed.is_empty() || section.is_empty() {

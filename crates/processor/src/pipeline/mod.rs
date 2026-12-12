@@ -1,3 +1,4 @@
+mod apple_defaults;
 mod apple_shadowrocket;
 mod apple_surge;
 pub mod custom_sources;

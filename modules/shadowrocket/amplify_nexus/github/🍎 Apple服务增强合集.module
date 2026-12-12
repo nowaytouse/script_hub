@@ -4,6 +4,7 @@
 #!homepage=https://nsringo.github.io/guide/apple-tv.html
 #!category=『 🌐 Amplify Nexus › 增益中枢 』
 #!tag=Apple, TV
+#!arguments=ThirdParty:false,isWorkaroundSSLPinning:false,Locale.Default:"AUTO",LumenKey:"",Storage:"Argument",LogLevel:"WARN"
 # Source: https://github.com/NSRingo/TVKit/releases/latest/download/iRingo.TVKit.srmodule
 
 [URL Rewrite]
@@ -11,9 +12,9 @@
 ^https:\/\/play-edge-cdn\.itunes\.apple\.com(?::443)?([/?].*)?$ https://play-edge.itunes.apple.com$1 header
 
 [Script]
-📺 TVKit.uts.request = type=http-request, pattern=^https?:\/\/uts-api\.itunes\.apple\.com\/uts\/(v1|v2|v3)\/, requires-body=1, script-path=https://github.com/NSRingo/TVKit/releases/download/v4.0.0/request.bundle.js, argument=
-📺 TVKit.uts.response = type=http-response, pattern=^https?:\/\/uts-api\.itunes\.apple\.com\/uts\/(v1|v2|v3)\/, requires-body=1, script-path=https://github.com/NSRingo/TVKit/releases/download/v4.0.0/response.bundle.js, argument=
-📺 TVKit.umc.request = type=http-request, pattern=^https?:\/\/umc-tempo-api\.apple\.com\/(v1|v2|v3)\/, requires-body=1, script-path=https://github.com/NSRingo/TVKit/releases/download/v4.0.0/request.bundle.js, argument=
+📺 TVKit.uts.request = type=http-request, pattern=^https?:\/\/uts-api\.itunes\.apple\.com\/uts\/(v1|v2|v3)\/, requires-body=1, script-path=https://github.com/NSRingo/TVKit/releases/download/v4.0.0/request.bundle.js, argument=ThirdParty="{{{ThirdParty}}}"&isWorkaroundSSLPinning="{{{isWorkaroundSSLPinning}}}"&Locale.Default="{{{Locale.Default}}}"&LumenKey="{{{LumenKey}}}"&Storage="{{{Storage}}}"&LogLevel="{{{LogLevel}}}"
+📺 TVKit.uts.response = type=http-response, pattern=^https?:\/\/uts-api\.itunes\.apple\.com\/uts\/(v1|v2|v3)\/, requires-body=1, script-path=https://github.com/NSRingo/TVKit/releases/download/v4.0.0/response.bundle.js, argument=ThirdParty="{{{ThirdParty}}}"&isWorkaroundSSLPinning="{{{isWorkaroundSSLPinning}}}"&Locale.Default="{{{Locale.Default}}}"&LumenKey="{{{LumenKey}}}"&Storage="{{{Storage}}}"&LogLevel="{{{LogLevel}}}"
+📺 TVKit.umc.request = type=http-request, pattern=^https?:\/\/umc-tempo-api\.apple\.com\/(v1|v2|v3)\/, requires-body=1, script-path=https://github.com/NSRingo/TVKit/releases/download/v4.0.0/request.bundle.js, argument=ThirdParty="{{{ThirdParty}}}"&isWorkaroundSSLPinning="{{{isWorkaroundSSLPinning}}}"&Locale.Default="{{{Locale.Default}}}"&LumenKey="{{{LumenKey}}}"&Storage="{{{Storage}}}"&LogLevel="{{{LogLevel}}}"
 
 [MITM]
 hostname = %APPEND% uts-api.itunes.apple.com, umc-tempo-api.apple.com, play-cdn.itunes.apple.com, play-edge-cdn.itunes.apple.com

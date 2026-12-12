@@ -1053,15 +1053,9 @@ fn publish_apple_surge(root: &Path, mut sources: Vec<SourceInput>) -> Result<(),
     // The shared merge validates its intermediate output before Apple-specific hardening.
     for source in &mut sources {
         if source.url == super::apple_surge::TV_SOURCE {
-            // Use the same argument source as WeatherKit; the merge deduplicates
-            // identical defaults, and rejects any remaining conflicting definitions.
-            source.content = super::apple_surge::without_tv_preferences(&source.content)
-                .replace(r#"Storage:"PersistentStore""#, r#"Storage:"Argument""#);
+            source.content = super::apple_surge::without_tv_preferences(&source.content);
         }
-        source.content = strip_rule_section(&source.content).replace(
-            "isWorkaroundSSLPinning:true",
-            "isWorkaroundSSLPinning:false",
-        );
+        source.content = super::apple_defaults::prepare(&strip_rule_section(&source.content))?;
     }
     publish_merge_job(
         root,
@@ -1518,6 +1512,18 @@ mod tests {
                 3
             );
             assert!(!content.contains("[Rule]"));
+            assert!(content.contains(r#"Storage:"Argument""#));
+            assert!(content.contains(r#"Locale.Default:"AUTO""#));
+            assert!(content.contains("isWorkaroundSSLPinning:false"));
+            assert_eq!(
+                content
+                    .matches(&crate::pipeline::apple_defaults::tv_bindings())
+                    .count(),
+                3
+            );
+            if name == super::APPLE_OUTPUT {
+                assert!(content.contains(r#"CountryCode:"AUTO",NewsPlusUser:false"#));
+            }
             assert!(!content.contains("[Map Local]"));
             assert!(!content.contains("PreferencePanes"));
             assert!(!content.contains(", nsringo.github.io"));
@@ -1531,6 +1537,9 @@ mod tests {
         let original =
             include_str!("../../../../modules/surge/amplify_nexus/🍎 Apple服务增强合集.sgmodule");
         let content = original
+            .replace(r#"CountryCode:"AUTO""#, r#"CountryCode:"US""#)
+            .replace("NewsPlusUser:false", "NewsPlusUser:true")
+            .replace(r#"Storage:"Argument""#, r#"Storage:"PersistentStore""#)
             .replace(
                 "isWorkaroundSSLPinning:false",
                 "isWorkaroundSSLPinning:true",
@@ -1553,6 +1562,9 @@ mod tests {
         assert!(!refreshed.contains("[Rule]"));
         assert!(refreshed.contains("Weather.Provider:\"WeatherKit\""));
         assert!(refreshed.contains("isWorkaroundSSLPinning:false"));
+        assert!(refreshed.contains(r#"CountryCode:"AUTO""#));
+        assert!(refreshed.contains("NewsPlusUser:false"));
+        assert!(refreshed.contains(r#"Storage:"Argument""#));
         std::fs::remove_dir_all(root).unwrap();
     }
 

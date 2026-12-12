@@ -242,6 +242,28 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             }
             assert!(!rendered.lines().any(|line| line.starts_with("台湾 =")
                 || line.split(',').any(|field| field.trim() == "台湾")));
+            // The shared Apple defaults assume a direct route, not a US exit.
+            for tag in ["Apple", "Apple_extra", "Apple_ip"] {
+                let path = format!("/{tag}.list");
+                let mut section = "";
+                assert!(
+                    rendered.lines().map(str::trim).any(|line| {
+                        if line.starts_with('[') {
+                            section = line;
+                        }
+                        line.starts_with("RULE-SET,")
+                            && line.contains(&path)
+                            && match template.client {
+                                Client::Surge => {
+                                    matches!(section, "[Ruleset Direct]" | "[Ruleset Direct-Final]")
+                                }
+                                Client::Shadowrocket => line.split(',').nth(2) == Some("DIRECT"),
+                                _ => false,
+                            }
+                    }),
+                    "Review Apple defaults after a template routing change ({tag})"
+                );
+            }
             let direct = rendered.find("/Microsoft_direct.list");
             let proxy = rendered.find("/Microsoft_proxy.list");
             assert!(
@@ -321,6 +343,16 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 assert!(config["rule-providers"][tag]["url"].is_string());
             }
             let rules = config["rules"].as_array().unwrap();
+            for tag in ["Apple", "Apple_extra", "Apple_ip"] {
+                let rule = format!("RULE-SET,{tag},DIRECT");
+                assert!(
+                    rules
+                        .iter()
+                        .any(|entry| entry.as_str().is_some_and(|line| line == rule
+                            || line.strip_suffix(",no-resolve") == Some(rule.as_str()))),
+                    "Review Apple defaults after a FlClash routing change ({tag})"
+                );
+            }
             let jp = rules.iter().position(|rule| rule == "RULE-SET,JP,日本");
             let global = rules
                 .iter()
