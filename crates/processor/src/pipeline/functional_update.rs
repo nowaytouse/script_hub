@@ -702,7 +702,9 @@ fn scope_biliverse_enhanced_storage(content: &str) -> String {
                     .map(|arg| {
                         let arg = arg.trim();
                         match arg.split_once(':') {
-                            Some(("Storage", value)) => format!("Enhanced.Storage:{value}"),
+                            Some((key, value)) if key.trim() == "Storage" => {
+                                format!("Enhanced.Storage:{value}")
+                            }
                             _ if arg == "Storage" => "Enhanced.Storage".to_string(),
                             _ => arg.to_string(),
                         }
@@ -791,7 +793,10 @@ fn publish_video_sources(
 ) -> Result<(), String> {
     for source in &mut bilibili {
         if source.label == "Enhanced" {
-            source.content = scope_biliverse_enhanced_storage(&source.content);
+            source.content = crate::merge_bundles::apply_module_argument_defaults(
+                &scope_biliverse_enhanced_storage(&source.content),
+                crate::merge_bundles::ENHANCED_DEFAULTS,
+            )?;
         } else if source.label == "Global" {
             source.content = crate::merge_bundles::apply_module_argument_defaults(
                 &source.content,
@@ -1094,6 +1099,33 @@ fn publish_apple_shadowrocket(root: &Path, sources: &[SourceInput]) -> Result<()
     )
 }
 
+fn merge_subtitles(root: &Path, downloader: &Downloader) -> Result<(), String> {
+    merge(
+        root,
+        downloader,
+        MergeJob {
+            op: "upstream_merge",
+            output: "modules/surge/amplify_nexus/🌐 DualSubs字幕增强合集.sgmodule",
+            header: &[
+                ("name", "🌐 DualSubs字幕增强合集"),
+                (
+                    "desc",
+                    "全平台字幕增强与双语翻译；MITM/脚本覆盖面较大，请按需独立安装，不再混入 Apple 合集",
+                ),
+                ("author", "DualSubs"),
+                ("homepage", "https://github.com/DualSubs/Universal"),
+                ("category", "『 🛠️ Amplify Nexus › 增幅枢纽 』"),
+                ("tag", "Subtitles, Translation, Advanced"),
+            ],
+            specs: DUALSUBS,
+            custom_sources: None,
+            replacements: &[],
+            youtube_adblock_output: None,
+            postprocess: Some(crate::merge_bundles::subtitle_defaults),
+        },
+    )
+}
+
 pub fn run_functional_updates(root: &Path) -> Vec<String> {
     let downloader = downloader();
     let mut failures = sync_local_sources(root, &downloader);
@@ -1142,30 +1174,7 @@ pub fn run_functional_updates(root: &Path) -> Vec<String> {
     );
     run_step(
         "DualSubs",
-        merge(
-            root,
-            &downloader,
-            MergeJob {
-                op: "upstream_merge",
-                output: "modules/surge/amplify_nexus/🌐 DualSubs字幕增强合集.sgmodule",
-                header: &[
-                    ("name", "🌐 DualSubs字幕增强合集"),
-                    (
-                        "desc",
-                        "全平台字幕增强与双语翻译；MITM/脚本覆盖面较大，请按需独立安装，不再混入 Apple 合集",
-                    ),
-                    ("author", "DualSubs"),
-                    ("homepage", "https://github.com/DualSubs/Universal"),
-                    ("category", "『 🛠️ Amplify Nexus › 增幅枢纽 』"),
-                    ("tag", "Subtitles, Translation, Advanced"),
-                ],
-                specs: DUALSUBS,
-                custom_sources: None,
-                replacements: &[],
-                youtube_adblock_output: None,
-                postprocess: None,
-            },
-        ),
+        merge_subtitles(root, &downloader),
         &mut failures,
     );
     run_step(
@@ -1349,6 +1358,74 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "downloads public video, subtitle and panel sources into a temporary directory"]
+    fn live_template_module_defaults() {
+        let root = temporary_root("public-defaults");
+        let local = root.join("modules/source/local");
+        std::fs::create_dir_all(&local).unwrap();
+        for name in [
+            super::core_tools::STORE.0,
+            super::core_tools::HUB.0,
+            super::BILI_ADBLOCK_FILE,
+        ] {
+            std::fs::copy(
+                Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../modules/source/local")
+                    .join(name),
+                local.join(name),
+            )
+            .unwrap();
+        }
+        let downloader = super::downloader();
+        super::merge_subtitles(&root, &downloader).unwrap();
+        super::merge_video(&root, &downloader).unwrap();
+        super::merge_devtools(&root, &downloader, &[]).unwrap();
+        super::sync_shadowrocket_variants(&root).unwrap();
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn published_module_controls_match_active_placeholders() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../modules");
+        let tokens = regex::Regex::new(r"\{\{\{([^{}\r\n]+)\}\}\}").unwrap();
+        for client in ["surge", "shadowrocket"] {
+            for entry in walkdir::WalkDir::new(root.join(client)) {
+                let entry = entry.unwrap();
+                let path = entry.path();
+                if !matches!(
+                    path.extension().and_then(|ext| ext.to_str()),
+                    Some("sgmodule" | "module")
+                ) {
+                    continue;
+                }
+                let content = std::fs::read_to_string(path).unwrap();
+                if !content.contains("{{{") && !content.contains("#!arguments") {
+                    continue;
+                }
+                let metadata = crate::merge_bundles::module_metadata_pub(&content);
+                let mut declared = std::collections::BTreeSet::new();
+                if let Some(args) = metadata.get("arguments") {
+                    for arg in crate::smart_cleanup::split_script_parameters(args) {
+                        let key = arg.split_once(':').unwrap().0.trim();
+                        assert!(
+                            declared.insert(key),
+                            "duplicate {key} in {}",
+                            path.display()
+                        );
+                    }
+                }
+                let used = content
+                    .lines()
+                    .filter(|line| !line.trim_start().starts_with('#'))
+                    .flat_map(|line| tokens.captures_iter(line))
+                    .map(|captures| captures.get(1).unwrap().as_str())
+                    .collect::<std::collections::BTreeSet<_>>();
+                assert_eq!(declared, used, "{}", path.display());
+            }
+        }
+    }
+
+    #[test]
     fn published_video_and_tools_still_use_the_configured_defaults() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let video = std::fs::read_to_string(root.join(super::VIDEO_OUTPUT)).unwrap();
@@ -1358,6 +1435,13 @@ mod tests {
         crate::merge_bundles::verify_video_defaults(&video).unwrap();
         crate::merge_bundles::verify_video_defaults(&shadowrocket_video).unwrap();
         crate::merge_bundles::verify_tool_defaults(&tools).unwrap();
+        assert!(
+            crate::merge_bundles::verify_tool_defaults(&tools.replacen("&DNS={{{DNS}}}", "", 1))
+                .is_err()
+        );
+        assert!(
+            crate::merge_bundles::verify_video_defaults(&video.replace("港澳台", "香港")).is_err()
+        );
         let duplicated = tools.replace(
             "sync:\"# Sub-Store Sync\"",
             "sync:\"# Sub-Store Sync\",sync:\"# Sub-Store Sync\"",
@@ -1404,7 +1488,7 @@ mod tests {
                     "[Script]\nBili = type=http-request,pattern=^https://bili.example.test/,script-path=https://example.test/bili.js,argument=Storage={{{Storage}}}\n",
                         "[MITM]\nhostname = %APPEND% bili.example.test, accounts.google.com\n",
                 )),
-                source("Global", "#!name=Global\n#!arguments = Storage:\"Argument\", ForceHost : \"1\"\n[Script]\nGlobal = type=http-request,pattern=^https://global.example.test/,script-path=https://example.test/global.js,argument=ForceHost={{{ForceHost}}}\n[MITM]\nhostname = %APPEND% global.example.test\n"),
+                source("Global", "#!name=Global\n#!arguments = Storage:\"PersistentStore\", ForceHost : \"1\",Locales:\"CHN,HKG,TWN\",Proxies.CHN:old,Proxies.HKG:old,Proxies.MAC:old,Proxies.TWN:old\n[Script]\nGlobal = type=http-request,pattern=^https://global.example.test/,script-path=https://example.test/global.js,argument=ForceHost={{{ForceHost}}}&Storage={{{Storage}}}&Locales={{{Locales}}}&Proxies.CHN={{{Proxies.CHN}}}&Proxies.HKG={{{Proxies.HKG}}}&Proxies.MAC={{{Proxies.MAC}}}&Proxies.TWN={{{Proxies.TWN}}}\n[MITM]\nhostname = %APPEND% global.example.test\n"),
             ],
             source("YouTube", concat!(
                 "#!name=YouTube\n#!arguments=Language:off,屏蔽上传按钮:true,屏蔽选段按钮:true,屏蔽Shorts按钮:true,字幕翻译语言:\"ja\",启用调试模式:true\n",
@@ -1424,7 +1508,7 @@ mod tests {
         assert!(
             combined.contains("bili.example.test") && combined.contains("youtubei.googleapis.com")
         );
-        assert!(combined.contains("Enhanced.Storage:\"PersistentStore\",Storage:\"Argument\""));
+        assert!(combined.contains("Enhanced.Storage:\"Argument\",Storage:\"Argument\""));
         assert!(combined.contains("argument=Storage={{{Enhanced.Storage}}}"));
         assert!(combined.contains("屏蔽上传按钮:false,屏蔽选段按钮:false,屏蔽Shorts按钮:false"));
         for output in [&combined, &rocket, &bili] {
@@ -1998,10 +2082,11 @@ mod tests {
             label: "Fixture panel".to_string(),
             url: "https://example.test/panel.sgmodule".to_string(),
             content: concat!(
-                 "#!name=Fixture panel\n#!arguments=REFRESH:60,TITLE:\"One, two\",EVENT_SCRIPT_NAME:\"Active upstream event\",PANEL_NAME:Network,UPDATE-INTERVAL:30\n",
+                 "#!name=Fixture panel\n#!arguments=REFRESH:60,TITLE:\"One, two\",EVENT_SCRIPT_NAME:\"Active upstream event\",PANEL_NAME:Network,UPDATE-INTERVAL:30,DNS:ali,MASK:0,LAN:1,SSID:1,IPv6:0,DOMESTIC_IPv4_KEY:demo,LANDING_IPv4_KEY:demo,面板刷新时间:3600,订阅链接:demo,套餐到期日子:2024-01-01\n",
                 "[Panel]\nFixture = script-name=Fixture Panel,update-interval={{{REFRESH}}}\n{{{PANEL_NAME}}} = script-name=Fixture Panel,update-interval={{{UPDATE-INTERVAL}}}\n",
                      "[Script]\nFixture Panel = type=generic,script-path=https://raw.githubusercontent.com/example/repo/main/panel.js\n",
-                     "{{{EVENT_SCRIPT_NAME}}} = type=event,event-name=network-changed,script-path=https://example.test/panel.js\n",
+                     "Network = type=generic,script-path=https://example.test/net-lsp-x.js,argument=LAN={{{LAN}}}&SSID={{{SSID}}}&IPv6={{{IPv6}}}&MASK={{{MASK}}}\n",
+                     "{{{EVENT_SCRIPT_NAME}}} = type=event,event-name=network-changed,script-path=https://example.test/net-lsp-x.js,argument=LAN={{{LAN}}}&SSID={{{SSID}}}&IPv6={{{IPv6}}}&MASK={{{MASK}}}\n",
             )
             .to_string(),
         }]

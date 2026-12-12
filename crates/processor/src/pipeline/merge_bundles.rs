@@ -183,7 +183,25 @@ const VIDEO_DEFAULTS: &[(&str, &str)] = &[
     ("启用调试模式", "false"),
 ];
 // Retain HTTPS media URLs without adding CDN MITM hosts.
-pub(crate) const BILIBILI_GLOBAL_DEFAULTS: &[(&str, &str)] = &[("ForceHost", r#""2""#)];
+pub(crate) const BILIBILI_GLOBAL_DEFAULTS: &[(&str, &str)] = &[
+    ("ForceHost", r#""2""#),
+    ("Storage", r#""Argument""#),
+    ("Locales", r#""CHN,HKG,MAC,TWN""#),
+    ("Proxies.CHN", r#""DIRECT""#),
+    ("Proxies.HKG", r#""港澳台""#),
+    ("Proxies.MAC", r#""港澳台""#),
+    ("Proxies.TWN", r#""港澳台""#),
+];
+
+pub(crate) const ENHANCED_DEFAULTS: &[(&str, &str)] = &[("Enhanced.Storage", r#""Argument""#)];
+
+pub(crate) fn subtitle_defaults(content: &str) -> Result<String, String> {
+    let defaults = &[("Storage", r#""Argument""#), ("LogLevel", r#""WARN""#)];
+    let output = apply_module_argument_defaults(content, defaults)?;
+    verify_script_bindings(&parse_module(&output).1, defaults)?;
+    Ok(crate::mitm_manager::cleaned_mitm_content(&output).unwrap_or(output))
+}
+
 const TOOL_DEFAULTS: &[(&str, &str)] = &[
     (
         "cors",
@@ -194,6 +212,17 @@ const TOOL_DEFAULTS: &[(&str, &str)] = &[
     ("sync_success_notify", "false"),
     ("EVENT_SCRIPT_NAME", "\"# 网络信息变化\""),
     ("UPDATE-INTERVAL", "-1"),
+    // net-lsp-x uses plaintext HTTP for "ali", HTTPS for the template's other resolver.
+    ("DNS", "cf"),
+    ("MASK", "1"),
+    ("IPv6", "1"),
+    ("SSID", "0"),
+    ("LAN", "0"),
+    ("DOMESTIC_IPv4_KEY", "\"\""),
+    ("LANDING_IPv4_KEY", "\"\""),
+    ("面板刷新时间", "-1"),
+    ("订阅链接", "\"\""),
+    ("套餐到期日子", "false"),
 ];
 
 fn set_argument_defaults(args: &str, defaults: &[(&str, &str)]) -> String {
@@ -246,6 +275,16 @@ pub(crate) fn apply_module_argument_defaults(
             output.push_str("#!arguments=");
             output.push_str(&args);
             found = true;
+        } else if line
+            .split_once('=')
+            .is_some_and(|(key, _)| key.trim() == "#!arguments-desc")
+            && defaults
+                .iter()
+                .any(|(key, v)| key.ends_with("Storage") && *v == r#""Argument""#)
+        {
+            output.push_str(&line
+                    .replace("默认优先使用设置面板或 BoxJS 保存的配置，其次使用插件配置，最后使用脚本默认配置。", "默认优先使用模块参数。")
+                    .replace("默认使用 PersistentStore，配置优先级为 database -> $argument -> PersistentStore (BoxJs)；选择 Argument 时为 database -> PersistentStore (BoxJs) -> $argument。", "默认优先使用模块参数。"));
         } else {
             output.push_str(line);
         }
@@ -262,9 +301,18 @@ pub(crate) fn verify_video_defaults(content: &str) -> Result<(), String> {
     let args = meta
         .get("arguments")
         .ok_or("video bundle has no argument defaults")?;
-    verify_argument_defaults(args, VIDEO_DEFAULTS)?;
-    verify_argument_defaults(args, BILIBILI_GLOBAL_DEFAULTS)?;
-    for &(name, _) in VIDEO_DEFAULTS.iter().chain(BILIBILI_GLOBAL_DEFAULTS) {
+    for defaults in [VIDEO_DEFAULTS, BILIBILI_GLOBAL_DEFAULTS, ENHANCED_DEFAULTS] {
+        verify_argument_defaults(args, defaults)?;
+        verify_script_bindings(&sections, defaults)?;
+    }
+    Ok(())
+}
+
+fn verify_script_bindings(
+    sections: &[ModuleSectionPub],
+    defaults: &[(&str, &str)],
+) -> Result<(), String> {
+    for &(name, _) in defaults {
         let placeholder = format!("{{{{{{{name}}}}}}}");
         if !sections
             .iter()
@@ -277,11 +325,23 @@ pub(crate) fn verify_video_defaults(content: &str) -> Result<(), String> {
             })
         {
             return Err(format!(
-                "upstream no longer uses video argument {name} in a script"
+                "upstream no longer uses module argument {name} in a script"
             ));
         }
     }
     Ok(())
+}
+
+// Only the network event and generic panel consume these options. The HTTP
+// handler and unrelated scripts must not inherit a panel's query parameters.
+fn bind_panel_dns(line: &str) -> String {
+    if line.contains("/net-lsp-x.js")
+        && (line.contains("type=generic") || line.contains("type=event"))
+        && !line.contains("DNS=")
+    {
+        return line.replacen("IPv6={{{IPv6}}}", "IPv6={{{IPv6}}}&DNS={{{DNS}}}", 1);
+    }
+    line.to_owned()
 }
 
 pub(crate) fn verify_tool_defaults(content: &str) -> Result<(), String> {
@@ -290,6 +350,26 @@ pub(crate) fn verify_tool_defaults(content: &str) -> Result<(), String> {
         .get("arguments")
         .ok_or("tools bundle has no argument defaults")?;
     verify_argument_defaults(args, TOOL_DEFAULTS)?;
+    for kind in ["type=event", "type=generic"] {
+        let mut hooks = sections
+            .iter()
+            .filter(|section| section.name == "Script")
+            .flat_map(|section| &section.lines)
+            .filter(|line| {
+                !line.trim_start().starts_with('#')
+                    && line.contains("/net-lsp-x.js")
+                    && line.contains(kind)
+            });
+        let hook = hooks.next().ok_or("missing network panel script")?;
+        if hooks.next().is_some()
+            || ["DNS", "MASK", "IPv6", "LAN", "SSID"].iter().any(|key| {
+                let expected = format!("{key}={{{{{{{key}}}}}}}");
+                hook.matches(&expected).count() != 1
+            })
+        {
+            return Err("unexpected DNS or privacy bindings in the network panel".into());
+        }
+    }
     for (name, script_type) in [
         ("sync", "cron"),
         ("produce", "cron"),
@@ -776,7 +856,7 @@ fn finalize_devtools(path: &Path) -> bool {
         let description = meta.entry("arguments-desc".to_string()).or_default();
         description.insert_str(
             0,
-            "定时同步、预处理和网络变化查询默认关闭；同步成功通知也默认关闭。启用定时或网络变化任务时，移除对应脚本名称参数开头的 #。\\n\\n",
+            "网络面板默认使用 Cloudflare 加密解析，显示打码的 IPv4 和 IPv6，隐藏局域网地址与 Wi-Fi 名称。网络与流量面板手动刷新。定时同步、预处理和网络变化查询默认关闭，启用时移除对应脚本名称开头的 #。\\n\\n",
         );
     }
     let mut merged: HashMap<String, Vec<String>> = HashMap::new();
@@ -784,6 +864,11 @@ fn finalize_devtools(path: &Path) -> bool {
         merged.insert(sec.name, sec.lines);
     }
 
+    if let Some(scripts) = merged.get_mut("Script") {
+        for script in scripts {
+            *script = bind_panel_dns(script);
+        }
+    }
     let script_lines = merged.get("Script").cloned().unwrap_or_default();
     let mut script_labels = HashSet::new();
     for line in &script_lines {

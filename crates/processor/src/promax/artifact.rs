@@ -602,6 +602,30 @@ pub fn convert_surge_to_shadowrocket(content: &str) -> String {
         output.push(line);
     }
 
+    // A removed panel, generic script or unsupported parameter can leave its
+    // controls behind. Preserve unrelated metadata and still-used controls.
+    if let Some(index) = output
+        .iter()
+        .position(|line| line.starts_with("#!arguments="))
+    {
+        let args = &output[index]["#!arguments=".len()..];
+        let visible = crate::smart_cleanup::split_script_parameters(args)
+            .into_iter()
+            .filter(|arg| {
+                let key = arg.split_once(':').map_or(*arg, |(key, _)| key).trim();
+                let token = format!("{{{{{{{key}}}}}}}");
+                let active =
+                    |line: &str| !line.trim_start().starts_with('#') && line.contains(&token);
+                !content.lines().any(active) || output.iter().any(|line| active(line))
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        if visible.is_empty() {
+            output.remove(index);
+        } else {
+            output[index] = format!("#!arguments={visible}");
+        }
+    }
     format!("{}\n", output.join("\n").trim_end())
 }
 

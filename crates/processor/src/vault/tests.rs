@@ -242,8 +242,15 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             }
             assert!(!rendered.lines().any(|line| line.starts_with("台湾 =")
                 || line.split(',').any(|field| field.trim() == "台湾")));
-            // The shared Apple defaults assume a direct route, not a US exit.
-            for tag in ["Apple", "Apple_extra", "Apple_ip"] {
+            // Apple and mainland Bilibili defaults depend on direct template routes.
+            for tag in [
+                "Apple",
+                "Apple_extra",
+                "Apple_ip",
+                "Bilibili",
+                "Bilibili_extra",
+                "Bilibili_ip",
+            ] {
                 let path = format!("/{tag}.list");
                 let mut section = "";
                 assert!(
@@ -261,7 +268,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                                 _ => false,
                             }
                     }),
-                    "Review Apple defaults after a template routing change ({tag})"
+                    "Review module defaults after a template routing change ({tag})"
                 );
             }
             let direct = rendered.find("/Microsoft_direct.list");
@@ -342,15 +349,29 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             for tag in ["JP", "TW", "Microsoft_direct", "Microsoft_proxy"] {
                 assert!(config["rule-providers"][tag]["url"].is_string());
             }
+            assert!(
+                config["proxy-groups"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|group| group["name"] == "港澳台")
+            );
             let rules = config["rules"].as_array().unwrap();
-            for tag in ["Apple", "Apple_extra", "Apple_ip"] {
+            for tag in [
+                "Apple",
+                "Apple_extra",
+                "Apple_ip",
+                "Bilibili",
+                "Bilibili_extra",
+                "Bilibili_ip",
+            ] {
                 let rule = format!("RULE-SET,{tag},DIRECT");
                 assert!(
                     rules
                         .iter()
                         .any(|entry| entry.as_str().is_some_and(|line| line == rule
                             || line.strip_suffix(",no-resolve") == Some(rule.as_str()))),
-                    "Review Apple defaults after a FlClash routing change ({tag})"
+                    "Review module defaults after a FlClash routing change ({tag})"
                 );
             }
             let jp = rules.iter().position(|rule| rule == "RULE-SET,JP,日本");
