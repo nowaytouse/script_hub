@@ -825,7 +825,58 @@ DOMAIN-SUFFIX,larksuite.com
 DOMAIN-SUFFIX,speedtest.net
 DOMAIN-SUFFIX,fast.com
 
+# Public proxy service sites and account portals only. Keep separate tracker,
+# affiliate and unrelated lookalike hosts eligible for blocking.
+DOMAIN,iproyal.com
+DOMAIN,www.iproyal.com
+DOMAIN,dashboard.iproyal.com
+DOMAIN,docs.iproyal.com
+DOMAIN,help.iproyal.com
+DOMAIN,china-iproyal.com
+DOMAIN,oxylabs.io
+DOMAIN,www.oxylabs.io
+DOMAIN,dashboard.oxylabs.io
+DOMAIN,developers.oxylabs.io
+DOMAIN,soax.com
+DOMAIN,www.soax.com
+DOMAIN,platform.soax.com
+DOMAIN,developers.soax.com
+DOMAIN,smartproxy.com
+DOMAIN,www.smartproxy.com
+DOMAIN,decodo.com
+DOMAIN,dashboard.decodo.com
+DOMAIN,brightdata.com
+DOMAIN,www.brightdata.com
+DOMAIN,netnut.io
+DOMAIN,www.netnut.io
+DOMAIN,geonode.com
+DOMAIN,www.geonode.com
+DOMAIN,infatica.io
+DOMAIN,www.infatica.io
+DOMAIN,ip2world.com
+DOMAIN,www.ip2world.com
+DOMAIN,proxyempire.io
+DOMAIN,www.proxyempire.io
+DOMAIN,proxyrack.com
+DOMAIN,www.proxyrack.com
+DOMAIN,proxyscrape.com
+DOMAIN,www.proxyscrape.com
+DOMAIN,rayobyte.com
+DOMAIN,www.rayobyte.com
+DOMAIN,packetstream.io
+DOMAIN,www.packetstream.io
+
 # IP lookup pages, documented APIs and public site assets use exact host exceptions.
+DOMAIN,pixelscan.net
+DOMAIN,www.pixelscan.net
+DOMAIN,ipregistry.co
+DOMAIN,api.ipregistry.co
+DOMAIN,cdn.ipregistry.co
+DOMAIN,api.ipdata.co
+DOMAIN,ipgeolocation.io
+DOMAIN,api.ipgeolocation.io
+DOMAIN,static.ipgeolocation.io
+DOMAIN,api.iplocation.net
 # https://ipinfo.io/developers/ipinfo-api
 DOMAIN,ipinfo.io
 DOMAIN,www.ipinfo.io

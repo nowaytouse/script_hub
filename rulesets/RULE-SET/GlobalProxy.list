@@ -1,7 +1,7 @@
 # Ruleset: GlobalProxy
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 39874
+# Rules: 39876
 DOMAIN,083link.brsserver.com.br
 DOMAIN,10.speedtesttvzamora.com
 DOMAIN,1010.hkspeedtest.com
@@ -1017,6 +1017,7 @@ DOMAIN,cdn.ionos.de
 DOMAIN,cdn.ip2location.com
 DOMAIN,cdn.ip2location.io
 DOMAIN,cdn.iplocation.net
+DOMAIN,cdn.ipregistry.co
 DOMAIN,cdn.jamieoliver.com
 DOMAIN,cdn.javmiku.com
 DOMAIN,cdn.jetboost.io
@@ -16728,6 +16729,7 @@ DOMAIN,static.inferno.iheart.com
 DOMAIN,static.inflect.com
 DOMAIN,static.infomaniak.ch
 DOMAIN,static.institution.grammarly.com
+DOMAIN,static.ipgeolocation.io
 DOMAIN,static.isitetv.com
 DOMAIN,static.istockphoto.com
 DOMAIN,static.iyf.tv

@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- PROMAX protects IPRoyal, other proxy service websites and IP lookup APIs from broad blocklist matches. Separate tracking, affiliate and lookalike domains remain eligible for blocking.
+
 - Bilibili uses DIRECT for mainland service and the bundled 港澳台 group for regional requests. DualSubs and Biliverse prefer module settings. Network panels use encrypted Cloudflare lookups, masked dual-stack results and manual refresh. Shadowrocket hides unsupported controls. WeChat follows profile routing and Reddit keeps content labels by default.
 
 - Apple modules follow the templates’ direct routing. News uses automatic region detection without forcing News+ status. Surge, FlClash and Shadowrocket use the same TVKit defaults, including automatic locale and argument-based settings.
