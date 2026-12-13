@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- PROMAX now rechecks service endpoints on each rebuild and publishes an [audit report](rulesets/AdBlock/audit.json). The full subscription removes redundant domain matches across categories. Refresh the module to pick up the shorter shard list.
+
 - PROMAX restores access to Roblox, Z.ai, Braintree checkout, selected downloads and IP lookup services. Published rules are checked for exact and parent-domain blocks against protected hostnames.
 
 - PROMAX protects IPRoyal, other proxy service websites and IP lookup APIs from broad blocklist matches. Separate tracking, affiliate and lookalike domains remain eligible for blocking.

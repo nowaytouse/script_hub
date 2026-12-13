@@ -63,8 +63,14 @@ disabled to preserve the reviewed exclusions. These files are local exports
 because the complete feed aggregates sources with different redistribution
 terms. The source-specific exceptions apply to that feed.
 
-The shared compiler keeps app/Local, Advertising, Privacy, Security and
-ThreatIntel ownership separate. Within a category and action, a plain
-domain suffix owns the narrower plain matches it covers. Explicit matcher
-options and independent subscriptions retain their coverage. The complete
-217heidai feed stays identifiable as a mixed-source export.
+PROMAX treats its REJECT shards as one subscription. A domain suffix can
+cover narrower matches in other categories with the same matching options.
+Subscribe to the full module for complete coverage. Individual categories
+can shrink. The standalone 217heidai export remains separate.
+
+Each rebuild publishes [audit.json](../rulesets/AdBlock/audit.json).
+`automatic_whitelist` lists eligible first-party login, checkout and download
+hosts corroborated by service routes. Only plain exact Advertising or AntiAD
+matches can appear in `applied`. Parent suffixes and conflicting privacy or
+threat entries prevent automatic exceptions. The compiler recomputes these
+decisions from source data. Entries in `review_only` remain blocked.

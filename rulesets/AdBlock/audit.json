@@ -1,0 +1,49 @@
+{
+  "automatic_whitelist": [
+    "account.live.com",
+    "download.amd.com",
+    "download.docker.com",
+    "download.epicgames.com",
+    "download.jetbrains.com",
+    "download.microsoft.com",
+    "download.nvidia.com",
+    "download.unity3d.com",
+    "download.visualstudio.microsoft.com",
+    "download.windowsupdate.com",
+    "download.xbox.com",
+    "login.live.com",
+    "login.microsoft.com",
+    "login.microsoftonline.com"
+  ],
+  "applied": [],
+  "review_only": {
+    "api.crashguard.me": "DOMAIN-SUFFIX,crashguard.me / Sources/compiled/CDN.list",
+    "api.mixpanel.com": "DOMAIN-SUFFIX,mixpanel.com / Sources/compiled/CDN.list",
+    "api.so": "Advertising / RULE-SET/Direct.list",
+    "beacons.gcp.gvt2.com": "DOMAIN-SUFFIX,gvt2.com / RULE-SET/Google.list",
+    "beacons.gvt2.com": "Advertising / RULE-SET/Google.list",
+    "beacons2.gvt2.com": "DOMAIN-SUFFIX,gvt2.com / RULE-SET/Google.list",
+    "beacons3.gvt2.com": "DOMAIN-SUFFIX,gvt2.com / RULE-SET/Google.list",
+    "clickserve.cc-dt.com": "DOMAIN-SUFFIX,cc-dt.com / RULE-SET/Google.list",
+    "events.statsigapi.net": "DOMAIN-SUFFIX,statsigapi.net / RULE-SET/AI.list",
+    "gcp.gvt2.com": "DOMAIN-SUFFIX,gvt2.com / RULE-SET/Google.list",
+    "gog.salesmanago.com": "DOMAIN-SUFFIX,salesmanago.com / RULE-SET/Gaming_Web.list",
+    "hsr.onelink.me": "DOMAIN-SUFFIX,onelink.me / RULE-SET/Gaming_Web.list",
+    "http-intake.logs.us5.datadoghq.com": "DOMAIN-SUFFIX,logs.us5.datadoghq.com / RULE-SET/AI.list",
+    "service.urchin.com": "DOMAIN-SUFFIX,urchin.com / RULE-SET/Google.list",
+    "static.cloudflareinsights.com": "DOMAIN-SUFFIX,cloudflareinsights.com / RULE-SET/AI.list",
+    "ubisoft.siteintercept.qualtrics.com": "DOMAIN-SUFFIX,siteintercept.qualtrics.com / RULE-SET/Gaming_Web.list",
+    "www.destinationurl.com": "DOMAIN-SUFFIX,destinationurl.com / RULE-SET/Google.list"
+  },
+  "redundant_by_category": {
+    "Advertising": 9346,
+    "AntiAD": 1700,
+    "Local": 412,
+    "Privacy": 4479,
+    "Privacy_CNAME": 138913,
+    "Security": 3,
+    "ThreatIntel": 1104,
+    "ThreatIntel_TIF": 399,
+    "ThreatIntel_Ultimate": 1902
+  }
+}

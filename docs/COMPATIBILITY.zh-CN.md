@@ -39,6 +39,8 @@ cargo run --locked --package rust_processor --bin promax -- --root . --export-he
 
 使用客户端对应的产物，并停用该上游的原始订阅，确保共用服务保护生效。完整源聚合了再发布条件不同的第三方数据，合并产物由本地导出器生成。来源放行仅约束这一个来源。
 
-共享编译器保留本地应用、广告、隐私、安全和威胁情报分类。同分类、同动作内，普通域名后缀负责其覆盖的更窄普通规则。带显式匹配选项的规则和独立订阅保有各自的覆盖。217heidai 完整源以独立的混合来源记录。
+PROMAX 将全部 REJECT 分片视为一套订阅。匹配选项相同时，父域后缀可以覆盖其他分类里的更窄规则。单独订阅某一分类时，覆盖范围可能缩小。要保留完整覆盖，请更新并使用整套模块。217heidai 独立导出保持分离。
+
+每次重新生成时，编译器都会根据来源重新判断并发布 [audit.json](../rulesets/AdBlock/audit.json)。`automatic_whitelist` 列出有服务分流规则佐证的第一方登录、结账和下载入口。仅 Advertising 和 AntiAD 中无附加选项的精确域名拦截可被自动移除，实际移除项记入 `applied`。父域后缀拦截、隐私或威胁来源冲突都会阻止自动放行。`review_only` 中的域名仍然拦截。
 
 参考：[Mihomo 规则提供器](https://wiki.metacubex.one/en/config/rule-providers/)、[规则内容](https://wiki.metacubex.one/en/config/rule-providers/content/)、[sing-box 规则集](https://sing-box.sagernet.org/zh/configuration/rule-set/)、[Surge 脚本](https://manual.nssurge.com/scripting/http-request.html)及 [Shadowrocket App Store 页面](https://apps.apple.com/us/app/shadowrocket/id932747118)。

@@ -313,7 +313,10 @@ impl SourceEntry {
     }
 }
 
+mod audit;
+
 pub struct AdBlockManager {
+    evidence: audit::Evidence,
     root_dir: PathBuf,
     safety: crate::promax::safety::SafetyPolicy,
     content_service_roots: HashSet<String>,
@@ -370,6 +373,7 @@ impl AdBlockManager {
         }
 
         AdBlockManager {
+            evidence: audit::Evidence::default(),
             root_dir,
             safety: crate::promax::safety::SafetyPolicy::default(),
             content_service_roots: HashSet::new(),
@@ -1093,7 +1097,7 @@ impl AdBlockManager {
             self.reviewed_ip_drops.insert((*address).to_string());
         }
 
-        // Deduplication
+        self.evidence.observe(&parsed, policy, category);
         let seen_bucket = self.seen_rules.get_mut(policy).unwrap();
         if seen_bucket.contains(&rendered) {
             return;
@@ -1590,7 +1594,7 @@ impl AdBlockManager {
         .map_err(|error| format!("cannot compile AdGuard domain exceptions: {error}"))
     }
 
-    fn partition_rules<'a>(
+    fn split_rules<'a>(
         rules: &'a HashSet<String>,
         exceptions: &regex::RegexSet,
     ) -> [Vec<&'a str>; 3] {
@@ -1627,51 +1631,29 @@ impl AdBlockManager {
         for part in &mut parts {
             part.sort_unstable();
         }
-        Self::compact_domain_partition(&mut parts[0]);
         parts
     }
 
-    fn compact_domain_partition(rows: &mut Vec<&str>) {
-        fn simple_domain(row: &str) -> Option<(bool, Cow<'_, str>)> {
-            let (kind, host) = row.split_once(',')?;
-            let suffix = match kind {
-                "DOMAIN" => false,
-                "DOMAIN-SUFFIX" => true,
-                _ => return None,
-            };
-            if host.contains(',') || !host.contains('.') {
-                return None;
-            }
-            let host = if host.bytes().any(|byte| byte.is_ascii_uppercase()) {
-                Cow::Owned(host.to_ascii_lowercase())
-            } else {
-                Cow::Borrowed(host)
-            };
-            Some((suffix, host))
-        }
-
-        let suffixes: HashSet<_> = rows
-            .iter()
-            .filter_map(|&row| simple_domain(row))
-            .filter_map(|(suffix, host)| suffix.then_some(host))
-            .collect();
-        let mut seen = HashSet::new();
-        // Each subscription keeps its own coverage. An optional category's
-        // broader matcher cannot replace a rule in this category.
-        rows.retain(|&row| {
-            let Some((suffix, host)) = simple_domain(row) else {
-                return true;
-            };
-            let covered = crate::dns_name::ancestors(host.as_ref())
-                .skip(usize::from(suffix))
-                .take_while(|candidate| candidate.contains('.'))
-                .any(|candidate| suffixes.contains(candidate));
-            !covered && seen.insert((suffix, host))
-        });
+    #[cfg(test)]
+    fn partition_rules<'a>(
+        rules: &'a HashSet<String>,
+        exceptions: &regex::RegexSet,
+    ) -> [Vec<&'a str>; 3] {
+        let mut parts = [("Local", Self::split_rules(rules, exceptions))];
+        audit::compact(&mut parts, &audit::Evidence::default());
+        let [(_, result)] = parts;
+        result
     }
 
     fn generate_ruleset(
         &self,
+    ) -> Result<(Vec<String>, Vec<crate::promax::artifact::GeneratedArtifact>), String> {
+        self.render_rulesets(&mut audit::Report::default())
+    }
+
+    fn render_rulesets(
+        &self,
+        report: &mut audit::Report,
     ) -> Result<(Vec<String>, Vec<crate::promax::artifact::GeneratedArtifact>), String> {
         let mut generated_files = Vec::new();
         let mut artifacts = Vec::new();
@@ -1686,16 +1668,17 @@ impl AdBlockManager {
         );
 
         let exceptions = self.source_exception_matcher()?;
-        for category in CATEGORIES {
-            let empty_set = HashSet::new();
-            let rules_in_cat = self
-                .rules
-                .get("REJECT")
-                .unwrap()
-                .get(*category)
-                .unwrap_or(&empty_set);
-            let [domains, ips, other] = Self::partition_rules(rules_in_cat, &exceptions);
-
+        let mut partitions: Vec<_> = CATEGORIES
+            .iter()
+            .map(|&category| {
+                (
+                    category,
+                    Self::split_rules(&self.rules["REJECT"][category], &exceptions),
+                )
+            })
+            .collect();
+        *report = audit::compact(&mut partitions, &self.evidence);
+        for (category, [domains, ips, other]) in partitions {
             if domains.is_empty() && ips.is_empty() && other.is_empty() {
                 println!(
                     "\x1b[0;32m[INFO]\x1b[0m   ⊘ Skip shard for {}: no unique rules",
@@ -3070,6 +3053,13 @@ impl AdBlockManager {
             );
             return false;
         }
+        self.evidence = match audit::Evidence::load(&self.root_dir) {
+            Ok(evidence) => evidence,
+            Err(error) => {
+                eprintln!("[ERROR] Cannot audit PROMAX routes: {error}");
+                return false;
+            }
+        };
         self.load_hashes();
 
         let mut source_entries = self.load_source_entries();
@@ -3197,7 +3187,9 @@ impl AdBlockManager {
                     return false;
                 }
             };
-            let (generated_rulesets, mut artifacts) = match self.generate_ruleset() {
+            self.seen_rules.clear();
+            let mut report = audit::Report::default();
+            let (generated_rulesets, mut artifacts) = match self.render_rulesets(&mut report) {
                 Ok(generated) => generated,
                 Err(error) => {
                     eprintln!("[ERROR] Refusing PROMAX generation: {error}");
@@ -3213,6 +3205,13 @@ impl AdBlockManager {
                 return false;
             }
             artifacts.extend(self.generate_catalog_artifacts(&generated_rulesets, &artifacts));
+            match report.artifact(&self.root_dir) {
+                Ok(artifact) => artifacts.push(artifact),
+                Err(error) => {
+                    eprintln!("[ERROR] Cannot publish PROMAX audit: {error}");
+                    return false;
+                }
+            }
             artifacts.extend(drop_artifact);
             let generated_splits: HashSet<String> = self
                 .split_artifacts
