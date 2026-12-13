@@ -16,34 +16,160 @@
     "login.microsoftonline.com"
   ],
   "applied": [],
-  "review_only": {
-    "api.crashguard.me": "DOMAIN-SUFFIX,crashguard.me / Sources/compiled/CDN.list",
-    "api.mixpanel.com": "DOMAIN-SUFFIX,mixpanel.com / Sources/compiled/CDN.list",
-    "api.so": "Advertising / RULE-SET/Direct.list",
-    "beacons.gcp.gvt2.com": "DOMAIN-SUFFIX,gvt2.com / RULE-SET/Google.list",
-    "beacons.gvt2.com": "Advertising / RULE-SET/Google.list",
-    "beacons2.gvt2.com": "DOMAIN-SUFFIX,gvt2.com / RULE-SET/Google.list",
-    "beacons3.gvt2.com": "DOMAIN-SUFFIX,gvt2.com / RULE-SET/Google.list",
-    "clickserve.cc-dt.com": "DOMAIN-SUFFIX,cc-dt.com / RULE-SET/Google.list",
-    "events.statsigapi.net": "DOMAIN-SUFFIX,statsigapi.net / RULE-SET/AI.list",
-    "gcp.gvt2.com": "DOMAIN-SUFFIX,gvt2.com / RULE-SET/Google.list",
-    "gog.salesmanago.com": "DOMAIN-SUFFIX,salesmanago.com / RULE-SET/Gaming_Web.list",
-    "hsr.onelink.me": "DOMAIN-SUFFIX,onelink.me / RULE-SET/Gaming_Web.list",
-    "http-intake.logs.us5.datadoghq.com": "DOMAIN-SUFFIX,logs.us5.datadoghq.com / RULE-SET/AI.list",
-    "service.urchin.com": "DOMAIN-SUFFIX,urchin.com / RULE-SET/Google.list",
-    "static.cloudflareinsights.com": "DOMAIN-SUFFIX,cloudflareinsights.com / RULE-SET/AI.list",
-    "ubisoft.siteintercept.qualtrics.com": "DOMAIN-SUFFIX,siteintercept.qualtrics.com / RULE-SET/Gaming_Web.list",
-    "www.destinationurl.com": "DOMAIN-SUFFIX,destinationurl.com / RULE-SET/Google.list"
+  "review_only": {},
+  "reviewed_blocked": {
+    "api.crashguard.me": {
+      "source": "Sources/compiled/CDN.list",
+      "hits": [
+        "Advertising / DOMAIN-SUFFIX,crashguard.me"
+      ],
+      "reason": "CrashGuard SDK analytics. No required service endpoint established."
+    },
+    "api.mixpanel.com": {
+      "source": "Sources/compiled/CDN.list",
+      "hits": [
+        "Advertising / DOMAIN-SUFFIX,mixpanel.com"
+      ],
+      "reason": "Mixpanel event collection."
+    },
+    "api.so": {
+      "source": "RULE-SET/Direct.list",
+      "hits": [
+        "Advertising / DOMAIN,api.so"
+      ],
+      "reason": "Hold. A regional route alone does not establish a required API."
+    },
+    "beacons.gcp.gvt2.com": {
+      "source": "RULE-SET/Google.list",
+      "hits": [
+        "Advertising / DOMAIN-SUFFIX,gvt2.com"
+      ],
+      "reason": "Google beacon endpoint."
+    },
+    "beacons.gvt2.com": {
+      "source": "RULE-SET/Google.list",
+      "hits": [
+        "Advertising / DOMAIN,beacons.gvt2.com,extended-matching",
+        "Advertising / DOMAIN-SUFFIX,gvt2.com"
+      ],
+      "reason": "Google beacon endpoint with both normal and extended matching."
+    },
+    "beacons2.gvt2.com": {
+      "source": "RULE-SET/Google.list",
+      "hits": [
+        "Advertising / DOMAIN-SUFFIX,gvt2.com"
+      ],
+      "reason": "Google beacon endpoint."
+    },
+    "beacons3.gvt2.com": {
+      "source": "RULE-SET/Google.list",
+      "hits": [
+        "Advertising / DOMAIN-SUFFIX,gvt2.com"
+      ],
+      "reason": "Google beacon endpoint."
+    },
+    "browser.events.data.msn.cn": {
+      "source": "RULE-SET/Microsoft_proxy.list",
+      "hits": [
+        "Advertising / DOMAIN,browser.events.data.msn.cn,extended-matching",
+        "ThreatIntel_Ultimate / DOMAIN-SUFFIX,events.data.msn.cn"
+      ],
+      "reason": "MSN browser event telemetry. Independent advertising and privacy feeds agree."
+    },
+    "c.admob.com": {
+      "source": "RULE-SET/Google.list",
+      "hits": [
+        "Local / DOMAIN-SUFFIX,admob.com"
+      ],
+      "reason": "AdMob mobile advertising."
+    },
+    "cdn.usefathom.com": {
+      "source": "RULE-SET/AI.list",
+      "hits": [
+        "ThreatIntel_Ultimate / DOMAIN-SUFFIX,usefathom.com"
+      ],
+      "reason": "Fathom Analytics embed script."
+    },
+    "clickserve.cc-dt.com": {
+      "source": "RULE-SET/Google.list",
+      "hits": [
+        "Advertising / DOMAIN-SUFFIX,cc-dt.com"
+      ],
+      "reason": "Advertising click redirect."
+    },
+    "events.statsigapi.net": {
+      "source": "RULE-SET/AI.list",
+      "hits": [
+        "Advertising / DOMAIN-SUFFIX,statsigapi.net"
+      ],
+      "reason": "Statsig event logging."
+    },
+    "gcp.gvt2.com": {
+      "source": "RULE-SET/Google.list",
+      "hits": [
+        "Advertising / DOMAIN-SUFFIX,gvt2.com"
+      ],
+      "reason": "Hold. No independent service need demonstrated for this beacon namespace."
+    },
+    "gog.salesmanago.com": {
+      "source": "RULE-SET/Gaming_Web.list",
+      "hits": [
+        "Advertising / DOMAIN-SUFFIX,salesmanago.com"
+      ],
+      "reason": "GOG marketing integration."
+    },
+    "hsr.onelink.me": {
+      "source": "RULE-SET/Gaming_Web.list",
+      "hits": [
+        "Advertising / DOMAIN-SUFFIX,onelink.me"
+      ],
+      "reason": "Mixed use. Game deep links can fail, but the shared OneLink parent also handles campaign attribution."
+    },
+    "http-intake.logs.us5.datadoghq.com": {
+      "source": "RULE-SET/AI.list",
+      "hits": [
+        "ThreatIntel_Ultimate / DOMAIN-SUFFIX,logs.us5.datadoghq.com"
+      ],
+      "reason": "Datadog log ingestion."
+    },
+    "service.urchin.com": {
+      "source": "RULE-SET/Google.list",
+      "hits": [
+        "Advertising / DOMAIN-SUFFIX,urchin.com"
+      ],
+      "reason": "Retired Urchin remote analytics endpoint."
+    },
+    "static.cloudflareinsights.com": {
+      "source": "RULE-SET/AI.list",
+      "hits": [
+        "Advertising / DOMAIN-SUFFIX,cloudflareinsights.com"
+      ],
+      "reason": "Cloudflare Web Analytics beacon."
+    },
+    "ubisoft.siteintercept.qualtrics.com": {
+      "source": "RULE-SET/Gaming_Web.list",
+      "hits": [
+        "Advertising / DOMAIN-SUFFIX,siteintercept.qualtrics.com"
+      ],
+      "reason": "Optional Qualtrics survey intercept."
+    },
+    "www.destinationurl.com": {
+      "source": "RULE-SET/Google.list",
+      "hits": [
+        "Advertising / DOMAIN-SUFFIX,destinationurl.com"
+      ],
+      "reason": "Hold. No verified service dependency for this redirect name."
+    }
   },
   "redundant_by_category": {
-    "Advertising": 9346,
-    "AntiAD": 1700,
-    "Local": 412,
+    "Advertising": 32167,
+    "AntiAD": 1705,
+    "Local": 937,
     "Privacy": 4479,
-    "Privacy_CNAME": 138913,
+    "Privacy_CNAME": 185702,
     "Security": 3,
-    "ThreatIntel": 1104,
-    "ThreatIntel_TIF": 399,
-    "ThreatIntel_Ultimate": 1902
+    "ThreatIntel": 1088,
+    "ThreatIntel_TIF": 396,
+    "ThreatIntel_Ultimate": 1896
   }
 }

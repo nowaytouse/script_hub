@@ -1,7 +1,7 @@
 # Ruleset: Microsoft_proxy
 # Policy: USER-DEFINED
 # Description: Microsoft services including GitHub; policy selected by consumer
-# Rules: 765
+# Rules: 767
 DOMAIN,aurora-customization-usw2.lithium.com
 DOMAIN,az764295.vo.msecnd.net
 DOMAIN,azure.microsoft.com
@@ -240,6 +240,7 @@ DOMAIN-SUFFIX,boswp.com
 DOMAIN-SUFFIX,botframework.com
 DOMAIN-SUFFIX,brazilpartneruniversity.com
 DOMAIN-SUFFIX,breakdown.me
+DOMAIN-SUFFIX,browser.events.data.msn.cn
 DOMAIN-SUFFIX,browser.events.data.msn.com
 DOMAIN-SUFFIX,c-msedge.net
 DOMAIN-SUFFIX,cegid-cloud.cn
@@ -529,6 +530,7 @@ DOMAIN-SUFFIX,mschallenge2018.com
 DOMAIN-SUFFIX,mschcdn.com
 DOMAIN-SUFFIX,msdn.com
 DOMAIN-SUFFIX,msecnd.net
+DOMAIN-SUFFIX,msedge.net
 DOMAIN-SUFFIX,msft.info
 DOMAIN-SUFFIX,msft.net
 DOMAIN-SUFFIX,msftauth.cn

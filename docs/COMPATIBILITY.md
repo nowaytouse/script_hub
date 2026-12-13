@@ -74,3 +74,9 @@ hosts corroborated by service routes. Only plain exact Advertising or AntiAD
 matches can appear in `applied`. Parent suffixes and conflicting privacy or
 threat entries prevent automatic exceptions. The compiler recomputes these
 decisions from source data. Entries in `review_only` remain blocked.
+
+A reviewed block appears in `reviewed_blocked` only while its routing source and
+all recorded domain matches remain the same. A changed match returns to
+`review_only`. Neither group grants access. Review the [registry](../crates/processor/src/promax/compiler/audit_reviews.json)
+when a service changes. Export-only jobs check the published catalog
+and cannot grant new exceptions. Only a feed rebuild can do that.

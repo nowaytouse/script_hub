@@ -219,6 +219,43 @@ fn arg_value(args: &mut impl Iterator<Item = String>, flag: &str) -> Result<Path
         .ok_or_else(|| format!("missing value for {flag}"))
 }
 
+// Every path producing rule exports shares the same audit and ordering.
+// Standalone exports may use a directory without git or a PROMAX catalog.
+pub(crate) fn finish_rulesets(
+    root: &Path,
+    singbox: Option<&Path>,
+    sync_mirrors: bool,
+) -> Result<(), String> {
+    if let Some(path) = singbox
+        && !path.is_file()
+    {
+        return Err(format!("sing-box executable not found: {}", path.display()));
+    }
+    emit_stage(Stage::Validate);
+    rust_processor::promax::reconcile_audit(root, true)?;
+    if sync_mirrors || root.join("rulesets/AdBlock/catalog.json").is_file() {
+        emit_stage(Stage::Mirrors);
+        rust_processor::url_rewriter::copy_github_variants(&root.to_string_lossy())?;
+    }
+    emit_stage(Stage::Providers);
+    let count = rust_processor::mihomo_generator::run_generator(root)?;
+    println!("[INFO] synchronized {count} policy-neutral Mihomo providers");
+    if let Some(path) = singbox {
+        emit_stage(Stage::Srs);
+        if !rust_processor::srs_generator::run_srs_generator(
+            &root.to_string_lossy(),
+            &path.to_string_lossy(),
+        ) {
+            return Err("SRS generation failed".into());
+        }
+    }
+    emit_stage(Stage::Finalize);
+    if root.join(".git").exists() {
+        discard_semantic_noop_changes(root)?;
+    }
+    Ok(())
+}
+
 fn run(
     root: &Path,
     execute: bool,
@@ -360,35 +397,15 @@ fn run(
             &publication_version,
         );
     }
-    emit_stage(Stage::Mirrors);
-    rust_processor::url_rewriter::copy_github_variants(&root.to_string_lossy())?;
-    if singbox.is_some_and(|path| path.is_file()) {
-        emit_stage(Stage::Srs);
-    }
-    if let Some(singbox) = singbox.filter(|path| path.is_file())
-        && !rust_processor::srs_generator::run_srs_generator(
-            &root.to_string_lossy(),
-            &singbox.to_string_lossy(),
-        )
-    {
-        return Err("SRS generation failed".to_string());
-    }
-
-    if execute {
-        emit_stage(Stage::Providers);
-        let providers = rust_processor::mihomo_generator::run_generator(root)?;
-        println!("[INFO] synchronized {providers} policy-neutral Mihomo providers");
-        emit_stage(Stage::Finalize);
-        discard_semantic_noop_changes(root)?;
-        rust_processor::promax::threat_intel::validate_publication(root)?;
-        let status = git_command()
-            .args(["diff", "--check"])
-            .current_dir(root)
-            .status()
-            .map_err(|error| format!("git diff check failed to start: {error}"))?;
-        if !status.success() {
-            return Err("generated tree contains whitespace errors".to_string());
-        }
+    finish_rulesets(root, singbox, true)?;
+    rust_processor::promax::threat_intel::validate_publication(root)?;
+    let status = git_command()
+        .args(["diff", "--check"])
+        .current_dir(root)
+        .status()
+        .map_err(|error| format!("git diff check failed to start: {error}"))?;
+    if !status.success() {
+        return Err("generated tree contains whitespace errors".to_string());
     }
 
     Ok(())
@@ -479,6 +496,14 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
         None => None,
     };
 
+    if execute
+        && let Some(path) = singbox.as_deref()
+        && !path.is_file()
+    {
+        eprintln!("sing-box executable not found: {}", path.display());
+        return ExitCode::from(2);
+    }
+
     let (mode, stage) = [
         (scripts_only, "response scripts", Stage::Scripts),
         (tools_only, "tools", Stage::Tools),
@@ -524,18 +549,7 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
                 .ok_or("--geo-only requires --singbox <executable>")?;
             rust_processor::pipeline::geo_rulesets::refresh_or_keep_countries(&root)?;
             rust_processor::general_update::refresh_geosite_supplements(&root)?;
-            emit_stage(Stage::Mirrors);
-            rust_processor::url_rewriter::copy_github_variants(&root.to_string_lossy())?;
-            emit_stage(Stage::Providers);
-            rust_processor::mihomo_generator::run_generator(&root)?;
-            emit_stage(Stage::Srs);
-            if !rust_processor::srs_generator::run_srs_generator(
-                &root.to_string_lossy(),
-                &singbox.to_string_lossy(),
-            ) {
-                return Err("SRS generation failed".to_owned());
-            }
-            discard_semantic_noop_changes(&root)
+            finish_rulesets(&root, Some(singbox), true)
         })()
     } else if rewrites_only && !execute {
         println!("[INFO] dry run: rewrite normalization skipped");
@@ -562,22 +576,8 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
                 rust_processor::general_update::enforce_category_boundaries(&root)?;
                 rust_processor::general_update::enforce_jp_ownership(&root)?;
                 rust_processor::general_update::split_published_rulesets(&root)?;
-                emit_stage(Stage::Mirrors);
-                rust_processor::url_rewriter::copy_github_variants(&root.to_string_lossy())?;
             }
-            emit_stage(Stage::Providers);
-            let count = rust_processor::mihomo_generator::run_generator(&root)?;
-            println!("[INFO] synchronized {count} policy-neutral Mihomo providers");
-            if let Some(singbox) = &singbox {
-                emit_stage(Stage::Srs);
-                if !rust_processor::srs_generator::run_srs_generator(
-                    &root.to_string_lossy(),
-                    &singbox.to_string_lossy(),
-                ) {
-                    return Err("SRS generation failed".to_string());
-                }
-            }
-            discard_semantic_noop_changes(&root)
+            finish_rulesets(&root, singbox.as_deref(), classify_only)
         })()
     } else if gaming_only && !execute {
         println!("[INFO] dry run: game classification skipped");
@@ -585,20 +585,7 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
     } else if gaming_only {
         rust_processor::general_update::split_gaming_rules(&root).and_then(|()| {
             rust_processor::general_update::split_published_rulesets(&root)?;
-            emit_stage(Stage::Mirrors);
-            rust_processor::url_rewriter::copy_github_variants(&root.to_string_lossy())?;
-            emit_stage(Stage::Providers);
-            rust_processor::mihomo_generator::run_generator(&root)?;
-            if let Some(singbox) = &singbox {
-                emit_stage(Stage::Srs);
-                if !rust_processor::srs_generator::run_srs_generator(
-                    &root.to_string_lossy(),
-                    &singbox.to_string_lossy(),
-                ) {
-                    return Err("SRS generation failed".to_string());
-                }
-            }
-            Ok(())
+            finish_rulesets(&root, singbox.as_deref(), true)
         })
     } else {
         run(

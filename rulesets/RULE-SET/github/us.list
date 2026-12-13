@@ -1,7 +1,7 @@
 # Ruleset: us
 # Policy: USER-DEFINED
 # Description: Current consolidated subscription; policy selected by consumer
-# Rules: 389
+# Rules: 390
 DOMAIN,adeventtracker.spotify.com
 DOMAIN,adstudio-assets.scdn.co
 DOMAIN,aod-dash-uk-live.akamaized.net
@@ -103,6 +103,7 @@ DOMAIN-SUFFIX,cf-images.ap-southeast-1.prod.boltdns.net
 DOMAIN-SUFFIX,channel4.com
 DOMAIN-SUFFIX,channel5.com
 DOMAIN-SUFFIX,cinemax.com
+DOMAIN-SUFFIX,cws-hulu.conviva.com
 DOMAIN-SUFFIX,d9.flashtalking.com
 DOMAIN-SUFFIX,dai3fd1oh325y.cloudfront.net
 DOMAIN-SUFFIX,dilcdn.com

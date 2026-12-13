@@ -268,7 +268,24 @@ pub(super) fn refresh(root: &Path) -> Result<(), String> {
         } else {
             downloader.get(url)
         };
-        response.map_err(|error| error.to_string())
+        match response {
+            Err(error)
+                if FEEDS
+                    .iter()
+                    .any(|feed| matches!(feed.format, Format::V2Fly) && feed.url == url)
+                    && ["http status 403", "http status 429"]
+                        .iter()
+                        .any(|status| error.to_string().contains(status)) =>
+            {
+                let raw = downloader
+                    .get(v2fly::RAW)
+                    .map_err(|e| format!("{error}, fallback: {e}"))?;
+                let verified = v2fly::pinned_document(&raw)?;
+                println!("[INFO] V2Fly API unavailable, verified raw fallback against SHA-256 pin");
+                Ok(verified)
+            }
+            other => other.map_err(|error| error.to_string()),
+        }
     })
 }
 

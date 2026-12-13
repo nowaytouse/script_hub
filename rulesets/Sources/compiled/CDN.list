@@ -1,7 +1,7 @@
 # Ruleset: CDN
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 3686
+# Rules: 3707
 DOMAIN,3dna.nationbuilder.com
 DOMAIN,4gtvimg2.4gtv.tv
 DOMAIN,a-tiles.locationiq.com
@@ -43,6 +43,7 @@ DOMAIN,api.indexnow.org
 DOMAIN,api.instantly.ai
 DOMAIN,api.media.atlassian.com
 DOMAIN,api.mixpanel.com
+DOMAIN,api.producthunt.com
 DOMAIN,api.pwnedpasswords.com
 DOMAIN,api.qrserver.com
 DOMAIN,api.roboflow.com
@@ -217,6 +218,7 @@ DOMAIN,assets.peatio.com
 DOMAIN,assets.pingie.com
 DOMAIN,assets.pingone.com
 DOMAIN,assets.plurk.com
+DOMAIN,assets.polarbyte.com
 DOMAIN,assets.poool.fr
 DOMAIN,assets.positional-bucket.com
 DOMAIN,assets.production.linktr.ee
@@ -352,6 +354,8 @@ DOMAIN,bst.icons8.com
 DOMAIN,bucket.noy.asia
 DOMAIN,bucket1.notaku.so
 DOMAIN,bundle.5gtb.com
+DOMAIN,bundle.9gtb.com
+DOMAIN,bundle.dyn-rev.app
 DOMAIN,bundle.trysavvy.com
 DOMAIN,bundlephobia.com
 DOMAIN,bundler.nice-team.net
@@ -593,6 +597,7 @@ DOMAIN,cdn.gamemonkey.org
 DOMAIN,cdn.gdl.gg
 DOMAIN,cdn.geekzone.co.nz
 DOMAIN,cdn.gethypervisual.com
+DOMAIN,cdn.getkoala.com
 DOMAIN,cdn.getmerlin.in
 DOMAIN,cdn.gettr.com
 DOMAIN,cdn.ghostery.com
@@ -661,6 +666,7 @@ DOMAIN,cdn.libravatar.org
 DOMAIN,cdn.lihkg.com
 DOMAIN,cdn.linearicons.com
 DOMAIN,cdn.lineicons.com
+DOMAIN,cdn.logbase.io
 DOMAIN,cdn.login.unity.com
 DOMAIN,cdn.loom.com
 DOMAIN,cdn.macstories.net
@@ -709,6 +715,7 @@ DOMAIN,cdn.paidy.com
 DOMAIN,cdn.paritydeals.com
 DOMAIN,cdn.parsely.com
 DOMAIN,cdn.pathfactory.com
+DOMAIN,cdn.pendo.io
 DOMAIN,cdn.perfops.net
 DOMAIN,cdn.permutive.com
 DOMAIN,cdn.pi.spectrum.net
@@ -763,6 +770,7 @@ DOMAIN,cdn.sciencecast.org
 DOMAIN,cdn.scpwiki.com
 DOMAIN,cdn.search.brave.com
 DOMAIN,cdn.sedo.com
+DOMAIN,cdn.segment.com
 DOMAIN,cdn.seondf.com
 DOMAIN,cdn.servicebell.com
 DOMAIN,cdn.setapp.com
@@ -810,6 +818,7 @@ DOMAIN,cdn.theregister.com
 DOMAIN,cdn.thewirecutter.com
 DOMAIN,cdn.thingiverse.com
 DOMAIN,cdn.tiny.cloud
+DOMAIN,cdn.tinypass.com
 DOMAIN,cdn.tokyo-motion.net
 DOMAIN,cdn.tolt.io
 DOMAIN,cdn.tracxn.com
@@ -986,6 +995,7 @@ DOMAIN,code.iconify.design
 DOMAIN,code.ionicframework.com
 DOMAIN,code.jquery.com
 DOMAIN,code.piano.io
+DOMAIN,code.trygravity.ai
 DOMAIN,code.upscope.io
 DOMAIN,comm.res.easebar.com
 DOMAIN,community-cdn.openstreetmap.org
@@ -1076,6 +1086,7 @@ DOMAIN,design.mayoclinic.org
 DOMAIN,designsystem.brevo.com
 DOMAIN,detectportal.brave-http-only.com
 DOMAIN,detectportal.firefox.com
+DOMAIN,dev.visualwebsiteoptimizer.com
 DOMAIN,devicons.railway.com
 DOMAIN,dh-site.b-cdn.net
 DOMAIN,digitalassets.tesla.com
@@ -1145,6 +1156,7 @@ DOMAIN,eu3.hamreus.com
 DOMAIN,euc-widget.freshworks.com
 DOMAIN,event-assets.gsma.com
 DOMAIN,event.ithome.com.tw
+DOMAIN,evt.24.com
 DOMAIN,experience-ap.piano.io
 DOMAIN,explorer-api.walletconnect.com
 DOMAIN,external-content.duckduckgo.com
@@ -1549,6 +1561,7 @@ DOMAIN,img.perfops.net
 DOMAIN,img.redbull.com
 DOMAIN,img.reg.ru
 DOMAIN,img.reimu.net
+DOMAIN,img.riskified.com
 DOMAIN,img.sflix.to
 DOMAIN,img.shoplineapp.com
 DOMAIN,img.skk.moe
@@ -1656,9 +1669,11 @@ DOMAIN,js.navattic.com
 DOMAIN,js.partnerstack.com
 DOMAIN,js.pngtree.com
 DOMAIN,js.prosopo.io
+DOMAIN,js.pusher.com
 DOMAIN,js.puter.com
 DOMAIN,js.qualified.com
 DOMAIN,js.recurly.com
+DOMAIN,js.rtoaster.jp
 DOMAIN,js.short.io
 DOMAIN,js.smile.io
 DOMAIN,js.txxx.tube
@@ -1703,6 +1718,7 @@ DOMAIN,livedoor.blogimg.jp
 DOMAIN,liveimg.sooplive.com
 DOMAIN,lm.visualon.info
 DOMAIN,load.csell.co
+DOMAIN,loader.mantis-intelligence.com
 DOMAIN,logos.composio.dev
 DOMAIN,logos.kiwibrowser.com
 DOMAIN,logos.speedtestcustom.com
@@ -1828,6 +1844,7 @@ DOMAIN,megapx-assets.dcard.tw
 DOMAIN,melonbooks.akamaized.net
 DOMAIN,meteorclient.com
 DOMAIN,mgx-backend-cdn.metadl.com
+DOMAIN,micro.rubiconproject.com
 DOMAIN,mintlify.b-cdn.net
 DOMAIN,miro.medium.com
 DOMAIN,mixin-images.zeromesh.net
@@ -2050,6 +2067,7 @@ DOMAIN,reviews-badge.capterra.com
 DOMAIN,rs-cdn.splashtop.com
 DOMAIN,rsi.grafana.com
 DOMAIN,rsms.me
+DOMAIN,rt.rtoaster.jp
 DOMAIN,rt1.maphub.net
 DOMAIN,rt2.maphub.net
 DOMAIN,rt3.maphub.net
@@ -2058,6 +2076,7 @@ DOMAIN,rts-static-prod.freshworksapi.com
 DOMAIN,rules.ac
 DOMAIN,rules1.clearurls.xyz
 DOMAIN,rules2.clearurls.xyz
+DOMAIN,rum-ingest.us1.signalfx.com
 DOMAIN,runkit-packages-static-executables.com
 DOMAIN,runkit-packages-static.com
 DOMAIN,s-cdn.phonearena.com
@@ -2280,6 +2299,7 @@ DOMAIN,static.4shared.com
 DOMAIN,static.ada.support
 DOMAIN,static.addtoany.com
 DOMAIN,static.adguardvpn.com
+DOMAIN,static.afterpay.com
 DOMAIN,static.ahrefs.com
 DOMAIN,static.ahu.moe
 DOMAIN,static.airtable.com
@@ -2391,6 +2411,7 @@ DOMAIN,static.istockphoto.com
 DOMAIN,static.iyf.tv
 DOMAIN,static.izanmei.icu
 DOMAIN,static.j51.net
+DOMAIN,static.javhd.com
 DOMAIN,static.jsbin.com
 DOMAIN,static.jup.ag
 DOMAIN,static.k2s.cc

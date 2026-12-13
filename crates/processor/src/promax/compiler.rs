@@ -314,6 +314,7 @@ impl SourceEntry {
 }
 
 mod audit;
+pub(crate) use audit::reconcile_audit;
 
 pub struct AdBlockManager {
     evidence: audit::Evidence,

@@ -12,11 +12,13 @@ pub(super) struct Evidence {
     veto: HashSet<String>,
 }
 
-#[derive(Default, Serialize)]
+#[derive(Default, Serialize, Deserialize, PartialEq, Eq)]
 pub(super) struct Report {
     pub(super) automatic_whitelist: BTreeSet<String>,
     pub(super) applied: BTreeSet<String>,
     pub(super) review_only: BTreeMap<String, String>,
+    #[serde(default)]
+    reviewed_blocked: BTreeMap<String, Review>,
     pub(super) redundant_by_category: BTreeMap<String, usize>,
 }
 
@@ -27,9 +29,10 @@ impl Report {
     ) -> Result<crate::promax::artifact::GeneratedArtifact, String> {
         use crate::promax::artifact::{ArtifactKind, GeneratedArtifact};
         println!(
-            "[AUDIT] PROMAX: {} eligible exact hosts, {} applied, {} review only, {} redundant domain rules removed",
+            "[AUDIT] PROMAX: {} eligible exact hosts, {} applied, {} reviewed blocks, {} review only, {} redundant domain rules removed",
             self.automatic_whitelist.len(),
             self.applied.len(),
+            self.reviewed_blocked.len(),
             self.review_only.len(),
             self.redundant_by_category.values().sum::<usize>()
         );
@@ -223,6 +226,7 @@ pub(super) fn compact(parts: &mut [Partitions<'_>], evidence: &Evidence) -> Repo
         .cloned()
         .collect();
 
+    let mut conflicts = Conflicts::new(evidence);
     let mut exact: HashMap<Cow<'_, str>, u8> = HashMap::new();
     for (category, parts) in parts {
         let mut redundant = 0usize;
@@ -246,12 +250,7 @@ pub(super) fn compact(parts: &mut [Partitions<'_>], evidence: &Evidence) -> Repo
                 report.applied.insert(host.into_owned());
                 return false;
             }
-            if let Some(source) = evidence.routes.get(host.as_ref()) {
-                report
-                    .review_only
-                    .entry(host.to_string())
-                    .or_insert_with(|| format!("{category} / {source}"));
-            }
+            conflicts.observe(&host, category, row);
             // Higher bits mark the first surviving copy in category order.
             let flags = if suffix {
                 suffixes.get_mut(host.as_ref()).unwrap()
@@ -271,21 +270,274 @@ pub(super) fn compact(parts: &mut [Partitions<'_>], evidence: &Evidence) -> Repo
                 .insert((*category).to_string(), redundant);
         }
     }
-    // A parent suffix can cover a service even without a literal host rule.
-    for (host, source) in &evidence.routes {
-        if let Some(parent) = ancestors(host).skip(1).find(|p| suffixes.contains_key(*p)) {
-            report
-                .review_only
-                .entry(host.clone())
-                .or_insert_with(|| format!("DOMAIN-SUFFIX,{parent} / {source}"));
+    conflicts.resolve(evidence, &mut report);
+    report
+}
+
+// A review describes an existing block. It can never create a block or exception.
+// A new route, parent, matcher, option or category invalidates the decision.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+struct Review {
+    source: String,
+    hits: BTreeSet<String>,
+    reason: String,
+}
+
+static REVIEWS: Lazy<BTreeMap<String, Review>> = Lazy::new(|| {
+    serde_json::from_str(include_str!("audit_reviews.json")).expect("invalid review registry")
+});
+
+struct Conflicts<'a> {
+    watched: HashSet<&'a str>,
+    hits: HashMap<String, BTreeSet<String>>,
+}
+
+impl<'a> Conflicts<'a> {
+    fn new(evidence: &'a Evidence) -> Self {
+        Self {
+            watched: evidence.routes.keys().flat_map(|h| ancestors(h)).collect(),
+            hits: HashMap::new(),
         }
     }
-    report
+    fn observe(&mut self, host: &str, category: &str, row: &str) {
+        if self.watched.contains(host) {
+            self.hits
+                .entry(host.to_owned())
+                .or_default()
+                .insert(format!("{category} / {row}"));
+        }
+    }
+    fn resolve(self, evidence: &Evidence, report: &mut Report) {
+        for (host, source) in &evidence.routes {
+            let mut hits = BTreeSet::new();
+            for parent in ancestors(host) {
+                if let Some(rows) = self.hits.get(parent) {
+                    hits.extend(
+                        rows.iter()
+                            .filter(|row| parent == host || row.contains(" / DOMAIN-SUFFIX,"))
+                            .cloned(),
+                    );
+                }
+            }
+            if hits.is_empty() {
+                continue;
+            }
+            if let Some(review) = REVIEWS.get(host)
+                && review.source == *source
+                && review.hits == hits
+            {
+                report.reviewed_blocked.insert(host.clone(), review.clone());
+            } else {
+                report.review_only.insert(
+                    host.clone(),
+                    format!(
+                        "{} / {source}",
+                        hits.into_iter().collect::<Vec<_>>().join(" + ")
+                    ),
+                );
+            }
+        }
+    }
+}
+
+// Only original feed ingestion can approve exceptions or calculate removal
+// counts. An export must recheck current routes without granting new access.
+pub(crate) fn reconcile_audit(root: &Path, write: bool) -> Result<(), String> {
+    use crate::filesystem::read_public_bounded;
+    let dir = root.join("rulesets/AdBlock");
+    let index = dir.join("catalog.json");
+    let audit = dir.join("audit.json");
+    if !index.try_exists().map_err(|e| e.to_string())?
+        && !audit.try_exists().map_err(|e| e.to_string())?
+        && !root
+            .join("rulesets/Sources/adblock_whitelist.list")
+            .try_exists()
+            .map_err(|e| e.to_string())?
+    {
+        return Ok(());
+    }
+    let catalog: CatalogJson =
+        serde_json::from_str(&read_public_bounded(root, &index, 4 * 1024 * 1024)?)
+            .map_err(|e| format!("invalid PROMAX catalog: {e}"))?;
+    let previous: Report =
+        serde_json::from_str(&read_public_bounded(root, &audit, 4 * 1024 * 1024)?)
+            .map_err(|e| format!("invalid PROMAX audit: {e}"))?;
+    let mut evidence = Evidence::load(root)?;
+    if !previous.applied.is_subset(&previous.automatic_whitelist)
+        || !previous.applied.is_subset(&evidence.eligible)
+    {
+        return Err("PROMAX exception lost its service route, rebuild from upstream".into());
+    }
+    let mut files = HashSet::new();
+    let mut sources = Vec::new();
+    for shard in &catalog.shards {
+        let name = shard
+            .file
+            .strip_prefix("rulesets/AdBlock/")
+            .ok_or("invalid PROMAX path")?;
+        let category = CATEGORIES
+            .iter()
+            .copied()
+            .find(|c| *c == shard.category)
+            .ok_or("invalid PROMAX category")?;
+        if !AdBlockManager::is_known_shard_filename(name) || !files.insert(name) {
+            return Err(format!("invalid or duplicate PROMAX shard: {name}"));
+        }
+        let text = read_public_bounded(root, &dir.join(name), 64 * 1024 * 1024)?;
+        sources.push((category, text, shard.rule_count));
+    }
+    if sources.is_empty() {
+        return Err("empty PROMAX catalog".into());
+    }
+    for item in fs::read_dir(&dir).map_err(|e| e.to_string())? {
+        let name = item.map_err(|e| e.to_string())?.file_name();
+        let name = name.to_string_lossy();
+        if AdBlockManager::is_known_shard_filename(&name) && !files.contains(name.as_ref()) {
+            return Err(format!("unlisted PROMAX shard: {name}"));
+        }
+    }
+    let mut parts = Vec::new();
+    for (category, text, count) in &sources {
+        let rows: Vec<_> = text
+            .lines()
+            .map(str::trim)
+            .filter(|r| !r.is_empty() && !r.starts_with('#'))
+            .collect();
+        if rows.len() != *count {
+            return Err(format!("PROMAX shard count mismatch: {category}"));
+        }
+        parts.push((*category, [rows, Vec::new(), Vec::new()]));
+    }
+    // A snapshot cannot reconstruct earlier duplicate-source vetoes.
+    evidence.veto = evidence.eligible.iter().cloned().collect();
+    let mut current = compact(&mut parts, &evidence);
+    if !current.redundant_by_category.is_empty() {
+        return Err(format!(
+            "redundant PROMAX domains in {:?}, rebuild from upstream",
+            current.redundant_by_category
+        ));
+    }
+    current.automatic_whitelist = previous
+        .automatic_whitelist
+        .intersection(&evidence.eligible)
+        .filter(|h| {
+            !current.review_only.contains_key(*h) && !current.reviewed_blocked.contains_key(*h)
+        })
+        .cloned()
+        .collect();
+    if !previous.applied.is_subset(&current.automatic_whitelist) {
+        return Err("applied PROMAX exception still blocked, rebuild from upstream".into());
+    }
+    current.applied = previous.applied.clone();
+    current.redundant_by_category = previous.redundant_by_category.clone();
+    if current != previous && !write {
+        return Err("stale PROMAX service audit, refresh classification before publication".into());
+    }
+    if write && current != previous {
+        crate::promax::artifact::publish_generated_artifacts(root, &[current.artifact(root)?])?;
+    }
+    println!(
+        "[AUDIT] checked {} PROMAX shards, {} reviewed blocks, {} pending reviews",
+        files.len(),
+        current.reviewed_blocked.len(),
+        current.review_only.len()
+    );
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn registry_decisions_are_scoped_to_individual_existing_hosts() {
+        for (host, review) in REVIEWS.iter() {
+            assert!(is_dotted_ascii_host(host) && !service_endpoint(host));
+            assert!(!review.reason.trim().is_empty() && !review.hits.is_empty());
+            for hit in &review.hits {
+                let (category, row) = hit.split_once(" / ").unwrap();
+                assert!(CATEGORIES.contains(&category));
+                let (suffix, name, _) = key(row).unwrap();
+                assert!(name == host.as_str() || (suffix && ancestors(host).any(|p| p == name)));
+            }
+        }
+    }
+
+    #[test]
+    fn reviewed_blocks_reopen_when_inputs_change_and_never_grant_access() {
+        let host = "hsr.onelink.me";
+        let mut evidence = Evidence::default();
+        evidence
+            .routes
+            .insert(host.into(), "RULE-SET/Gaming_Web.list");
+        evidence
+            .routes
+            .insert("other.onelink.me".into(), "RULE-SET/Gaming_Web.list");
+        let mut parts = [(
+            "Advertising",
+            [vec!["DOMAIN-SUFFIX,onelink.me"], vec![], vec![]],
+        )];
+        let result = compact(&mut parts, &evidence);
+        assert!(result.reviewed_blocked.contains_key(host));
+        assert!(result.review_only.contains_key("other.onelink.me"));
+        assert!(result.applied.is_empty());
+        assert_eq!(parts[0].1[0], ["DOMAIN-SUFFIX,onelink.me"]);
+        parts[0].1[0].push("DOMAIN,hsr.onelink.me,extended-matching");
+        assert!(
+            compact(&mut parts, &evidence)
+                .review_only
+                .contains_key(host)
+        );
+        parts[0].1[0].pop();
+        evidence.routes.insert(host.into(), "RULE-SET/Direct.list");
+        assert!(
+            compact(&mut parts, &evidence)
+                .review_only
+                .contains_key(host)
+        );
+        parts[0].1[0] = vec!["DOMAIN,onelink.me"];
+        let disappeared = compact(&mut parts, &evidence);
+        assert!(disappeared.reviewed_blocked.is_empty() && disappeared.review_only.is_empty());
+    }
+
+    #[test]
+    fn partial_export_rechecks_the_final_routes_and_rejects_stale_or_redundant_shards() {
+        let root = std::env::temp_dir().join(format!("audit-export-{}", std::process::id()));
+        let dir = root.join("rulesets/AdBlock");
+        fs::create_dir_all(&dir).unwrap();
+        fs::create_dir_all(root.join("rulesets/RULE-SET")).unwrap();
+        let file = dir.join("AdBlock_Advertising.list");
+        let report = dir.join("audit.json");
+        fs::write(&report, serde_json::to_string(&Report::default()).unwrap()).unwrap();
+        fs::write(dir.join("catalog.json"),serde_json::json!({
+            "updated":"fixture","rules_per_shard_max":100000,"modules":{},"manifest":"",
+            "functional_manifest":"","functional_sections":{},"shards":[{
+                "file":"rulesets/AdBlock/AdBlock_Advertising.list","category":"Advertising",
+                "label_zh":"","purpose":"","shard_index":1,"rule_count":2,"cdn_url":"","github_url":""
+            }]
+        }).to_string()).unwrap();
+        fs::write(&file, "DOMAIN-SUFFIX,example.test\nDOMAIN,other.test\n").unwrap();
+        reconcile_audit(&root, false).unwrap();
+        fs::write(
+            root.join("rulesets/RULE-SET/Gaming_Web.list"),
+            "DOMAIN,login.example.test\n",
+        )
+        .unwrap();
+        assert!(reconcile_audit(&root, false).is_err());
+        reconcile_audit(&root, true).unwrap();
+        reconcile_audit(&root, false).unwrap();
+        let checked = fs::read_to_string(&report).unwrap();
+        assert!(checked.contains("login.example.test"));
+        fs::write(&file, "DOMAIN-SUFFIX,example.test\nDOMAIN,x.example.test\n").unwrap();
+        assert!(
+            reconcile_audit(&root, true)
+                .unwrap_err()
+                .contains("redundant")
+        );
+        assert_eq!(checked, fs::read_to_string(&report).unwrap());
+        fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn suffixes_cross_shards_but_not_dns_boundaries_or_options() {

@@ -72,7 +72,7 @@ fn main() {
             },
             "--help" | "-h" => {
                 println!(
-                    "Usage: promax --root <repository> [--execute | --refresh-index | --refresh-drop | --private-feed <urlhaus-hosts|threatfox-recent> <input> <new-local-output> | --export-heidai-bundle <new-directory> [--singbox <executable>]]"
+                    "Usage: promax --root <repository> [--execute [--singbox <executable>] | --refresh-index | --refresh-drop | --private-feed <urlhaus-hosts|threatfox-recent> <input> <new-local-output> | --export-heidai-bundle <new-directory> [--singbox <executable>]]"
                 );
                 return;
             }
@@ -127,8 +127,8 @@ fn main() {
         }
         return;
     }
-    if singbox.is_some() {
-        eprintln!("--singbox requires --export-heidai-bundle");
+    if singbox.is_some() && !execute {
+        eprintln!("--singbox requires --execute or --export-heidai-bundle");
         std::process::exit(2);
     }
     if refresh_index {
@@ -142,8 +142,20 @@ fn main() {
         }
         return;
     }
-    let root = root.to_string_lossy();
-    if !rust_processor::promax::run_adblock_manager(&root, execute) {
+    // Share downstream classification, audit, mirror and provider stages
+    // with the GUI worker and scheduled updater.
+    let mut args = vec![
+        "--root".to_owned(),
+        root.to_string_lossy().into_owned(),
+        "--adblock-only".into(),
+    ];
+    if execute {
+        args.push("--execute".into());
+    }
+    if let Some(binary) = singbox {
+        args.extend(["--singbox".into(), binary.to_string_lossy().into_owned()]);
+    }
+    if rust_processor::update_cli::run_cli(args.into_iter()) != std::process::ExitCode::SUCCESS {
         std::process::exit(1);
     }
 }

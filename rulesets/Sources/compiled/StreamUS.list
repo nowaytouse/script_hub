@@ -1,7 +1,7 @@
 # Ruleset: StreamUS
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 317
+# Rules: 318
 
 DOMAIN-SUFFIX,go.com
 DOMAIN-SUFFIX,abc.com
@@ -251,6 +251,7 @@ DOMAIN-SUFFIX,disneyplus.bn5x.net
 DOMAIN-SUFFIX,disneytickets.co.uk
 DOMAIN-SUFFIX,hbolb.onwardsmg.com
 DOMAIN,link.theplatform.com
+DOMAIN-SUFFIX,cws-hulu.conviva.com
 DOMAIN-SUFFIX,disneyturkiye.com.tr
 DOMAIN-SUFFIX,abcnews.edgesuite.net
 DOMAIN-SUFFIX,players.brightcove.net

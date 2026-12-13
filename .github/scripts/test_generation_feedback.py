@@ -89,6 +89,18 @@ class GenerationFeedbackTest(unittest.TestCase):
         self.assertEqual(tree, self.latest("%T"))
         self.assertIn(self.env["GITHUB_SHA"], self.latest("%B"))
 
+    def test_audit_reports_counts_even_when_unchanged(self):
+        path = self.repo / "rulesets/AdBlock/audit.json"
+        path.parent.mkdir()
+        path.write_text(json.dumps({"applied": [], "reviewed_blocked": {"example.test": {}},
+                                    "review_only": {}, "redundant_by_category": {"Advertising": 23}}))
+        self.git("add", ".")
+        self.git("commit", "-m", "fixture")
+        self.git("push", "origin", "master")
+        self.report("tree")
+        self.assertIn("1 reviewed blocks, 0 pending reviews, 23 redundant rules removed", self.latest("%B"))
+        self.assertNotIn("example.test", self.latest("%B"))
+
     def test_validation_only_and_unrelated_staged_files(self):
         tip = self.latest("%H")
         self.report("tree", GITHUB_REF="refs/heads/test")

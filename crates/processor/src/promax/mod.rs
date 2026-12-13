@@ -14,6 +14,7 @@ pub mod source;
 pub mod threat_intel;
 pub mod validation;
 
+pub(crate) use compiler::reconcile_audit;
 pub use compiler::{
     migrate_published_rule_layout, refresh_published_index, repository_safety, run_adblock_manager,
 };

@@ -1,5 +1,5 @@
 #!name=PROMAX split · adultraplus.sgmodule
-#!desc=从混合模块拆出的去广告行 1881/2553；解锁/增强仍留在原模块
+#!desc=从混合模块拆出的去广告行 1879/2553；解锁/增强仍留在原模块
 #!author=ScriptHub-Automated
 #!split-source=rulesets/Sources/vendor/adultraplus.sgmodule
 
@@ -566,7 +566,6 @@ http:\/\/ad\.myfriday\.cn\/d\/json\/1\.1 _ reject
 ^https?://\w+\.kakamobi\.cn/api/open/v\d/advert-sdk/ _ reject
 ^https?://4gimg\.map\.qq\.com/mwaSplash/ _ reject
 ^https?://.+\.58cdn\.com\.cn/brandads/ _ reject
-^https?://(ios|android)\.sogou\.com/[^/]+/sogou_input_[^/]+/[^/]+/index\.html _ reject
 ^https?://(discardrp|startup)\.umetrip\.com/gateway/api/umetrip/native _ reject
 ^https?://(bdsp-x|dsp-x)\.jd\.com/adx/ _ reject
 ^https?://(api|promo)\.xueqiu\.com/promotion/(display_cache|display_ad|feed_display|search_ad) _ reject
@@ -1367,7 +1366,6 @@ https://homefront.qunar.com/front/splash/ad data="https://cdn.jsdelivr.net/gh/no
 ^https?:\/\/ad\.mcloud\.139\.com\/advertapi data="https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/mocks/reject-200.txt"
 ^https?:\/\/ad\.lofter\.com\/.*yitou\/madr data="https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/mocks/reject-200.txt"
 ^https?:\/\/ad\.lofter.com\/v1\.1\/yitou\/madr data="https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/mocks/reject-200.txt"
-^https?:\/\/ad\.life\.360\.cn\/v2\/app\/advertisement\/config\?sdk_ver= data="https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/mocks/reject-dict.json"
 ^https?:\/\/ad\.cyapi\.cn\/v\d data="https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/mocks/reject-200.txt"
 ^https?:\/\/ad\.cj\.sina\.cn\/(osa\/adpreload|fax\/impress) data="https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/mocks/reject-200.txt"
 ^https?:\/\/act\.vip\.iqiyi\.com\/interact\/api\/v2\/show\? data="https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/mocks/reject-dict.json"

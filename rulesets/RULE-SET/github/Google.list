@@ -1,7 +1,7 @@
 # Ruleset: Google
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 914
+# Rules: 915
 
 DOMAIN-SUFFIX,gle
 DOMAIN-SUFFIX,goog
@@ -656,6 +656,7 @@ DOMAIN-SUFFIX,googleacquisitionmigration.com
 DOMAIN,c.pki.goog
 DOMAIN,i.pki.goog
 DOMAIN,o.pki.goog
+DOMAIN,c.admob.com
 DOMAIN,crl.pki.goog
 DOMAIN-SUFFIX,gcp.gvt2.com
 DOMAIN-SUFFIX,google.co.ao

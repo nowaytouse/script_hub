@@ -101,6 +101,13 @@ def tree_report():
     promax = sum(path.startswith(("modules/surge/", "modules/shadowrocket/"))
                  and "promax" in Path(path).name.lower() for path in paths)
     details += f"\n\nPROMAX module paths changed (included above): {promax}"
+    audit = Path("rulesets/AdBlock/audit.json")
+    if audit.is_file():
+        report = json.loads(audit.read_text(encoding="utf-8"))
+        counts = [len(report[key]) for key in ("applied", "reviewed_blocked", "review_only")]
+        removed = sum(report["redundant_by_category"].values())
+        details += (f"\nPROMAX audit: {counts[0]} exceptions applied, {counts[1]} reviewed blocks, "
+                    f"{counts[2]} pending reviews, {removed} redundant rules removed")
     publish = ENV["GITHUB_REF"] == "refs/heads/master"
     if not publish:
         title += " | validation only"

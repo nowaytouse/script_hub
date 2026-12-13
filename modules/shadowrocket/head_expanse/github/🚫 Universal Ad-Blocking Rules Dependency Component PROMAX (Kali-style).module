@@ -1,10 +1,10 @@
-#!name=🚫 Universal Ad-Blocking Rules (PROMAX) - [2026-12-11]
-#!desc=[🚀SR] 按用途分片(24片) + 应用内去广告(Port Reject=77, URL Rewrite=546, Map Local=1244, Script=268, Body Rewrite=90, MITM=765); 索引 rulesets/AdBlock/catalog.json
+#!name=🚫 Universal Ad-Blocking Rules (PROMAX) - [2026-12-13]
+#!desc=[🚀SR] 按用途分片(24片) + 应用内去广告(Port Reject=77, URL Rewrite=545, Map Local=1243, Script=268, Body Rewrite=90, MITM=765); 索引 rulesets/AdBlock/catalog.json
 #!author=ScriptHub-Automated
 #!icon=https://cdn.jsdelivr.net/gh/luestr/IconResource@main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Firewall, Dependency, HTTPDNS, Script
-#!date=2026-12-11 19:09:47
+#!date=2026-12-13 12:26:25
 # app2smile/rules + AdGuard CNAME + Steven Black original hosts: MIT; notices: rulesets/Sources/licenses/README.md
 
 [Rule]
@@ -2170,7 +2170,6 @@ http:\/\/ad\.myfriday\.cn\/d\/json\/1\.1 _ reject
 ^https?://\w+\.kakamobi\.cn/api/open/v\d/advert-sdk/ _ reject
 ^https?://4gimg\.map\.qq\.com/mwaSplash/ _ reject
 ^https?://[^\x2f\x3f\x23]+\.58cdn\.com\.cn/brandads/ _ reject
-^https?://(ios|android)\.sogou\.com/[^/]+/sogou_input_[^/]+/[^/]+/index\.html _ reject
 ^https?://(discardrp|startup)\.umetrip\.com/gateway/api/umetrip/native _ reject
 ^https?://(bdsp-x|dsp-x)\.jd\.com/adx/ _ reject
 ^https?://(api|promo)\.xueqiu\.com/promotion/(display_cache|display_ad|feed_display|search_ad) _ reject
@@ -2252,9 +2251,9 @@ http:\/\/ad\.myfriday\.cn\/d\/json\/1\.1 _ reject
 ^https?:\/\/appapi\.51job(app)?\.com\/api\/market\/(adtrace|get_launch|get_prompt) - reject
 ^https:\/\/music\.y\.qq\.com\/maproxy\/getPbCompressAd - reject
 ^https:\/\/god\.gameyw\.netease\.com\/v\d\/ad - reject
+^https:\/\/api\.weibo\.cn\/2\/logservice\/service\? - reject
 ^https?:\/\/www\.123pan\.com\/api\/config\/get - reject-dict
 ^https?:\/\/dat\.ruanmei\.com\/ithome\/money\/acd\.json$ - reject
-^https:\/\/api\.weibo\.cn\/2\/logservice\/service\? - reject
 ^https?:\/\/api\.weibo\.cn\/2\/ad\/weibointl\? - reject-dict
 ^https:\/\/huichuan\.sm\.cn\/nativead$ - reject
 
@@ -2997,7 +2996,6 @@ https://homefront.qunar.com/front/splash/ad data="https://raw.githubusercontent.
 ^https?:\/\/ad\.mcloud\.139\.com\/advertapi data="https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/mocks/reject-200.txt"
 ^https?:\/\/ad\.lofter\.com\/.*yitou\/madr data="https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/mocks/reject-200.txt"
 ^https?:\/\/ad\.lofter.com\/v1\.1\/yitou\/madr data="https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/mocks/reject-200.txt"
-^https?:\/\/ad\.life\.360\.cn\/v2\/app\/advertisement\/config\?sdk_ver= data="https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/mocks/reject-dict.json"
 ^https?:\/\/ad\.cyapi\.cn\/v\d data="https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/mocks/reject-200.txt"
 ^https?:\/\/ad\.cj\.sina\.cn\/(osa\/adpreload|fax\/impress) data="https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/mocks/reject-200.txt"
 ^https?:\/\/act\.vip\.iqiyi\.com\/interact\/api\/v2\/show\? data="https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/mocks/reject-dict.json"
@@ -3478,13 +3476,13 @@ https://api.rr.tv/storage/business/rootName/app/homePage\?dataType=JSON data-typ
 ^https?:\/\/(ec|c)api\.lkcoffee\.com\/resource\/m\/eorder\/product\/popAppTagProductList data-type=text data="{\"status\":\"SUCCESS\"}" header=Content-Type:application/json
 ^https:\/\/god\.gameyw\.netease\.com\/v\d\/app\/static\/conf\/getByModuleNameList$ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 https?:\/\/(ipv4|interface\d?)\.music\.163.com\/e?api\/ad data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/api\.weibo\.c(n|om)\/\d\/(cardlist\?v_f=\d|ad\/weibointl\?) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/weibointl\.api\.weibo\.c(n|om)\/portal\.php\?a=get_searching_info data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/weibointl\.api\.weibo\.c(n|om)\/portal\.php\?a=treehole&auth= data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https:\/\/(m|mwsa)\.ximalaya\.com\/community\/square\/v\d\/stream\? data-type=text data="{\"data\":{\"cards\":[{\"content\":{},\"type\":\"RECOMMENDS\"}]},\"ret\":0}" status-code=200 header=Content-Type:application/json
 https://mgesq.api.mgtv.com/v2/user/center/icon data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 https://.+\.gamersky.com/v1/statisticAd data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/rms\.meituan\.com\/api\/v\d\/rmsmina\/c\/queryWechatAdvertisement(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https?:\/\/api\.weibo\.c(n|om)\/\d\/(cardlist\?v_f=\d|ad\/weibointl\?) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https?:\/\/weibointl\.api\.weibo\.c(n|om)\/portal\.php\?a=get_searching_info data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https?:\/\/weibointl\.api\.weibo\.c(n|om)\/portal\.php\?a=treehole&auth= data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https:\/\/stars\.shuqireader\.com\/kkios\/render\/load\/resource\/appConfig$ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https:\/\/api\.xiaoyuzhoufm\.com\/v\d\/flash data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https:\/\/api\.xiaoyuzhoufm\.com\/v\d\/ai data-type=text data="{}" status-code=200 header="Content-Type:application/json"
@@ -3770,9 +3768,9 @@ T3出行去广告                                       = type=http-response, pa
 菜鸟裹裹                                          = type=http-response, pattern=^https?:\/\/amdc\.m\.taobao\.com\/amdc\/mobileDispatch$, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/header.js, timeout=60
 酷安URL重定向                                      = type=http-request, pattern=^https:\/\/www\.coolapk\.com\/link.*, script-path=https://raw.githubusercontent.com/VenenoSix24/Ivy-Script/refs/heads/main/Loon/script/Coolapk_Redirect.js, timeout=10
 req_replace_body                              = type=http-request, pattern=^https:\/\/data-collector\.soulapp\.cn\/api\/data\/report\/v\d, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/template/req_replace_body.js, requires-body=true, timeout=60
+非会员设置tab皮肤                                    = type=http-response, pattern=^https?:\/\/new\.vip\.weibo\.c(n|om)\/littleskin\/preview, script-path=https://raw.githubusercontent.com/zmqcherish/proxy-script/main/weibo_main.js, requires-body=true, timeout=60
 中国国际航空                                        = type=http-response, pattern=^https:\/\/m\.airchina\.com\.cn\/airchina\/gateway\/v\d(\.\d)*\/api\/services, script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/airchina.js, timeout=60
 IT之家去广告                                       = type=http-response, pattern=^https:\/\/napi\.ithome\.com\/api\/(news\/indexv2\/iphone\/\d+$|topmenu\/getfeeds\?), script-path=https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/kelee_one_e31609_IThome_remove_ads.js, requires-body=true, argument="[false,false]"
-非会员设置tab皮肤                                    = type=http-response, pattern=^https?:\/\/new\.vip\.weibo\.c(n|om)\/littleskin\/preview, script-path=https://raw.githubusercontent.com/zmqcherish/proxy-script/main/weibo_main.js, requires-body=true, timeout=60
 
 [Body Rewrite]
 http-response-jq ^https:\/\/mcsp\.cloudpnr\.com\/api\/miniapp\/popular\/T_MINIAPP$ 'delpaths([["data"]])'

@@ -133,6 +133,7 @@ fn validate_tree(root: &Path) -> Result<(usize, usize), String> {
     validate_retired_outputs(root)?;
     rust_processor::firewall_sync::validate_published_helpers(root)?;
     rust_processor::promax::threat_intel::validate_publication(root)?;
+    rust_processor::promax::reconcile_audit(root, false)?;
     let mut artifacts = 1; // The standalone DROP list is validated outside the generic directory walk.
     let mut errors = 0;
     let modules_root = root.join("modules");

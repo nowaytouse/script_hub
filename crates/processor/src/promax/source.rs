@@ -624,6 +624,11 @@ fn download_candidates(url: &str) -> Vec<String> {
     {
         return candidates;
     }
+    // Same publisher and file as Pages. Keep the canonical URL as the
+    // provenance key for source-specific filtering and safety checks.
+    if url == "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt" {
+        candidates.push("https://raw.githubusercontent.com/AdguardTeam/AdGuardSDNSFilter/gh-pages/Filters/filter.txt".into());
+    }
     if let Some(name) =
         url.strip_prefix("https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/")
         && matches!(name, "tif.medium.txt" | "ultimate.txt")
@@ -1269,6 +1274,22 @@ mod tests {
                 assert_eq!(download_candidates(&untrusted), [untrusted]);
             }
         }
+    }
+
+    #[test]
+    fn adguard_fallback_only_applies_to_the_public_dns_feed() {
+        let url = "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt";
+        assert_eq!(
+            super::download_candidates(url),
+            [
+                url,
+                "https://raw.githubusercontent.com/AdguardTeam/AdGuardSDNSFilter/gh-pages/Filters/filter.txt"
+            ]
+        );
+        assert_eq!(
+            super::download_candidates(&format!("{url}?private=1")).len(),
+            1
+        );
     }
 
     #[test]

@@ -141,7 +141,7 @@ const YOUTUBE_BUILD_SOURCE: &str = "modules/source/local/YouTube.ADBlock.sgmodul
 const WEIBO: &[RemoteSource] = &[
     RemoteSource {
         label: "Weibo",
-        url: "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Surge/module/weibo.module",
+        url: "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Surge/module/split/partW/WeiBo.sgmodule",
         required: true,
     },
     RemoteSource {

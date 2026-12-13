@@ -2,7 +2,7 @@ use once_cell::sync::Lazy;
 use regex::Regex;
 use std::net::IpAddr;
 
-pub(crate) const X_WEB_SOURCE: &str = "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Shadowrocket/module/XWebAds.srmodule";
+pub(crate) const X_WEB_SOURCE: &str = "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Shadowrocket/module/split/partX/XWebAds.srmodule";
 pub(crate) const X_WEB_HOST: &str = "x.com";
 const X_WEB_RUNTIME: &str = "https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/x-web-ads-safe.js";
 const X_WEB_PATTERN_PREFIX: &str = r"^https://x\.com/i/api/graphql/[A-Za-z0-9_-]+/(";

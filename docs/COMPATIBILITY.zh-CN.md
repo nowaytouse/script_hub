@@ -44,3 +44,5 @@ PROMAX 将全部 REJECT 分片视为一套订阅。匹配选项相同时，父�
 每次重新生成时，编译器都会根据来源重新判断并发布 [audit.json](../rulesets/AdBlock/audit.json)。`automatic_whitelist` 列出有服务分流规则佐证的第一方登录、结账和下载入口。仅 Advertising 和 AntiAD 中无附加选项的精确域名拦截可被自动移除，实际移除项记入 `applied`。父域后缀拦截、隐私或威胁来源冲突都会阻止自动放行。`review_only` 中的域名仍然拦截。
 
 参考：[Mihomo 规则提供器](https://wiki.metacubex.one/en/config/rule-providers/)、[规则内容](https://wiki.metacubex.one/en/config/rule-providers/content/)、[sing-box 规则集](https://sing-box.sagernet.org/zh/configuration/rule-set/)、[Surge 脚本](https://manual.nssurge.com/scripting/http-request.html)及 [Shadowrocket App Store 页面](https://apps.apple.com/us/app/shadowrocket/id932747118)。
+
+`reviewed_blocked` 记录已复核且保留拦截的域名。分流来源或命中的域名规则改变后，冲突会重新进入 `review_only`。两组记录均不授权放行。服务用途变化时可更新[复核记录](../crates/processor/src/promax/compiler/audit_reviews.json)。仅导出时会复核最终分片，新增自动例外必须经过上游重建。

@@ -22,6 +22,24 @@ struct Contents {
     content: String,
 }
 
+pub(super) const RAW: &str =
+    "https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/private";
+
+// The Contents API normally supplies the complete byte count. On rate
+// limits accept raw data only if it matches the independently checked pin.
+pub(super) fn pinned_document(source: &str) -> Result<String, String> {
+    use sha2::{Digest, Sha256};
+    const VERIFIED: [u8; 32] = [
+        0xb1, 0xde, 0x22, 0x1f, 0x35, 0x5a, 0x08, 0x70, 0x57, 0x78, 0x12, 0xf6, 0x41, 0xff, 0x4b,
+        0xeb, 0x9a, 0x96, 0xbd, 0x83, 0x8d, 0x1b, 0xe2, 0x1c, 0x0b, 0xce, 0x5f, 0x3e, 0x10, 0x24,
+        0x1c, 0xed,
+    ];
+    if Sha256::digest(source.as_bytes()).as_slice() != VERIFIED {
+        return Err("unverified V2Fly raw fallback".into());
+    }
+    Ok(contents_document(source))
+}
+
 pub(super) fn filtered(response: &str) -> Result<BTreeSet<String>, String> {
     let file: Contents =
         serde_json::from_str(response).map_err(|_| "invalid V2Fly repository contents response")?;
@@ -99,6 +117,10 @@ pub(super) fn test_source() -> String {
 
 #[cfg(test)]
 pub(super) fn test_document(source: &str) -> String {
+    contents_document(source)
+}
+
+fn contents_document(source: &str) -> String {
     serde_json::json!({
         "type": "file",
         "path": "data/private",
@@ -112,6 +134,12 @@ pub(super) fn test_document(source: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn raw_fallback_requires_a_known_complete_file() {
+        assert!(pinned_document(&test_source()).is_err());
+        assert!(pinned_document("").is_err());
+    }
 
     #[test]
     fn retains_only_exact_reviewed_device_names() {
