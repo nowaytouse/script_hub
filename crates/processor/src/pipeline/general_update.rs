@@ -1861,6 +1861,28 @@ fn proxy_specialized_boundary(directory: &Path) -> Result<RuleBoundary, String> 
     Ok(boundary)
 }
 
+// Check the actual published shards as well as compiler inputs. A partial
+// refresh can otherwise leave an old parent block in another category.
+fn blocked_whitelist_hosts(root: &Path, adblock: &RuleBoundary) -> Result<Vec<String>, String> {
+    let whitelist = read_optional_rules(&root.join(crate::promax::safety::WHITELIST_PATH))?;
+    let mut conflicts = BTreeSet::new();
+    for line in whitelist {
+        let Some((kind, host)) = line.split_once(',') else {
+            continue;
+        };
+        if !kind.eq_ignore_ascii_case("DOMAIN") && !kind.eq_ignore_ascii_case("DOMAIN-SUFFIX") {
+            continue;
+        }
+        // Check the apex of a protected suffix here. The compiler separately
+        // handles reviewed privacy exceptions underneath protected suffixes.
+        let host = host.trim().to_ascii_lowercase();
+        if adblock.covers(&format!("DOMAIN,{host}")) {
+            conflicts.insert(format!("AdBlock still blocks protected host {host}"));
+        }
+    }
+    Ok(conflicts.into_iter().collect())
+}
+
 pub fn validate_category_boundaries(root: &Path) -> Result<Vec<String>, String> {
     let directory = root.join("rulesets/RULE-SET");
     let direct = read_rules(&directory.join("Direct.list"))?;
@@ -1875,6 +1897,7 @@ pub fn validate_category_boundaries(root: &Path) -> Result<Vec<String>, String> 
     };
     let (adblock, apple_adblock) = read_adblock_boundary(root, apple.as_ref())?;
     let mut errors = validate_consolidated_rulesets(root)?;
+    errors.extend(blocked_whitelist_hosts(root, &adblock)?);
     let mainland = read_optional_rules(&root.join(MAINLAND_GAMES))?;
     if !mainland.is_subset(&direct) {
         errors.push("Direct is missing reviewed mainland game routes".into());
@@ -3685,6 +3708,41 @@ mod tests {
         boundary.insert("DOMAIN,two.other.test");
         assert!(boundary.reversed_hosts.get().is_none());
         assert!(boundary.intersects("DOMAIN-SUFFIX,other.test"));
+    }
+
+    #[test]
+    fn published_blocks_cannot_shadow_whitelisted_service_hosts() {
+        let root = consolidation_fixture();
+        let path = root.join(crate::promax::safety::WHITELIST_PATH);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(
+            path,
+            "DOMAIN,Login.Service.test\nDOMAIN,example.test\nDOMAIN-SUFFIX,store.test\n",
+        )
+        .unwrap();
+        let mut boundary = super::RuleBoundary::default();
+        for rule in [
+            "DOMAIN-SUFFIX,ads.example.test",
+            "DOMAIN,service.test",
+            "DOMAIN-SUFFIX,otherstore.test",
+        ] {
+            boundary.insert(rule);
+        }
+        assert!(
+            super::blocked_whitelist_hosts(&root, &boundary)
+                .unwrap()
+                .is_empty()
+        );
+        boundary.insert("DOMAIN-SUFFIX,service.test");
+        boundary.insert("DOMAIN,store.test");
+        assert_eq!(
+            super::blocked_whitelist_hosts(&root, &boundary).unwrap(),
+            [
+                "AdBlock still blocks protected host login.service.test",
+                "AdBlock still blocks protected host store.test",
+            ]
+        );
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

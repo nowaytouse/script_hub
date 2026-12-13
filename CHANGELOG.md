@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- PROMAX restores access to Roblox, Z.ai, Braintree checkout, selected downloads and IP lookup services. Published rules are checked for exact and parent-domain blocks against protected hostnames.
+
 - PROMAX protects IPRoyal, other proxy service websites and IP lookup APIs from broad blocklist matches. Separate tracking, affiliate and lookalike domains remain eligible for blocking.
 
 - Bilibili uses DIRECT for mainland service and the bundled 港澳台 group for regional requests. DualSubs and Biliverse prefer module settings. Network panels use encrypted Cloudflare lookups, masked dual-stack results and manual refresh. Shadowrocket hides unsupported controls. WeChat follows profile routing and Reddit keeps content labels by default.

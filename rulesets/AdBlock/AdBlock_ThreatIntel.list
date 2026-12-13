@@ -2,7 +2,7 @@
 # Purpose: 恶意软件、诈骗网站与仿冒登录域名
 # Category-Key: ThreatIntel
 # Shard: 1/1
-# Total Rules: 13703
+# Total Rules: 13702
 DOMAIN,account-paypal-abnormal.com
 DOMAIN,account-paypal-info.net
 DOMAIN,account-paypal-modify.com
@@ -2825,7 +2825,6 @@ DOMAIN-SUFFIX,chaselogin91.firebaseapp.com
 DOMAIN-SUFFIX,chaselogin91.web.app
 DOMAIN-SUFFIX,chaseverifieragent.firebaseapp.com
 DOMAIN-SUFFIX,chaseverifieragent.web.app
-DOMAIN-SUFFIX,chat.z.ai
 DOMAIN-SUFFIX,chatgerentepj.site
 DOMAIN-SUFFIX,chatgpt-vwas-us.com
 DOMAIN-SUFFIX,chatgpt0005.eu.org

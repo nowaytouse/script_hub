@@ -825,6 +825,82 @@ DOMAIN-SUFFIX,larksuite.com
 DOMAIN-SUFFIX,speedtest.net
 DOMAIN-SUFFIX,fast.com
 
+# Reviewed service endpoints. Protect individual hosts without exempting
+# tracking, affiliate, telemetry or user-hosted siblings.
+
+# Checkout and public client libraries
+DOMAIN,squareup.com
+DOMAIN,js.braintreegateway.com
+DOMAIN,static.afterpay.com
+DOMAIN,js.pusher.com
+
+# Games, downloads, account access and Microsoft service delivery
+DOMAIN,www.roblox.com
+DOMAIN,dlied6.qq.com
+DOMAIN,fosshub.com
+DOMAIN,www.fosshub.com
+DOMAIN,account.sogou.com
+DOMAIN,kingsoft.com
+DOMAIN,www.360.cn
+DOMAIN,360.cn
+DOMAIN,evoke-windowsservices-tas.msedge.net
+
+# AI and developer services
+DOMAIN,chat.z.ai
+DOMAIN,api.producthunt.com
+DOMAIN,slashdot.org
+DOMAIN,37signals.com
+DOMAIN,weworkremotely.com
+
+# Network diagnostics and public IP APIs
+DOMAIN,api.ip138.com
+DOMAIN,ipapi.com
+DOMAIN,api.ipapi.com
+DOMAIN,assets.ipapi.com
+DOMAIN,ipstack.com
+DOMAIN,api.ipstack.com
+DOMAIN,ipbase.com
+DOMAIN,api.ipbase.com
+DOMAIN,ifconfig.io
+DOMAIN,ipecho.net
+DOMAIN,ipquery.io
+DOMAIN,api.ipquery.io
+DOMAIN,ipwhois.io
+DOMAIN,ipwhois.app
+DOMAIN,freeipapi.com
+DOMAIN,free.freeipapi.com
+DOMAIN,myexternalip.com
+DOMAIN,privateinternetaccess.com
+DOMAIN,assets.ipstack.com
+DOMAIN,cdn.ipwhois.io
+
+# Web tools and public product pages
+DOMAIN,ahrefs.com
+DOMAIN,static.ahrefs.com
+DOMAIN,static-app.ahrefs.com
+DOMAIN,similarweb.com
+DOMAIN,www.similarweb.com
+DOMAIN,capterra.com
+DOMAIN,www.capterra.com
+DOMAIN,assets.capterra.com
+DOMAIN,proofpoint.com
+DOMAIN,sas.com
+DOMAIN,www.sas.com
+DOMAIN,snap.com
+
+# Shopping, news and community homepages
+DOMAIN,ruten.com.tw
+DOMAIN,pcstore.com.tw
+DOMAIN,sephora.com
+DOMAIN,www.sephora.com
+DOMAIN,mercadolibre.com
+DOMAIN,www.mercadolibre.com
+DOMAIN,nextdoor.com
+DOMAIN,uol.com.br
+DOMAIN,salon.com
+DOMAIN,simplyhired.com
+DOMAIN,expedia.com.hk
+
 # Public proxy service sites and account portals only. Keep separate tracker,
 # affiliate and unrelated lookalike hosts eligible for blocking.
 DOMAIN,iproyal.com
