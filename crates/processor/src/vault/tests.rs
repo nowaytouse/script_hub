@@ -136,7 +136,7 @@ fn bundled_dns_passes_native_cores() {
 #[test]
 fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
     const GEOIP_URL: &str = crate::pipeline::geo_rulesets::MMDB_URL;
-    const DOH: &str = "https://dns.alidns.com/dns-query, https://cloudflare-dns.com/dns-query, https://dns.adguard-dns.com/dns-query";
+    const DOH: &str = "https://dns.alidns.com/dns-query, https://cloudflare-dns.com/dns-query, https://dns.adguard-dns.com/dns-query, https://doh.18bit.cn/dns-query";
     const DIRECT_PROBE: &str = "http://www.msftconnecttest.com/connecttest.txt";
     const PROXY_PROBE: &str = "https://connectivitycheck.grapheneos.network/generate_204";
     let group_probe =
@@ -309,16 +309,21 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 serde_json::json!([
                     "https://223.5.5.5/dns-query#DIRECT",
                     "https://223.6.6.6/dns-query#DIRECT",
-                    "https://1.1.1.1/dns-query#DIRECT",
-                    "https://94.140.14.14/dns-query#DIRECT&name-cert-verify=dns.adguard-dns.com",
                     "https://[2400:3200::1]/dns-query#DIRECT&name-cert-verify=dns.alidns.com",
-                    "https://[2400:3200:baba::1]/dns-query#DIRECT&name-cert-verify=dns.alidns.com",
-                    "https://[2606:4700:4700::1111]/dns-query#DIRECT&name-cert-verify=cloudflare-dns.com",
-                    "https://[2a10:50c0::ad1:ff]/dns-query#DIRECT&name-cert-verify=dns.adguard-dns.com"
+                    "https://[2400:3200:baba::1]/dns-query#DIRECT&name-cert-verify=dns.alidns.com"
                 ])
             );
             assert_eq!(config["dns"]["fake-ip-range6"], "fdfe:dcba:9876::1/64");
             let hosts = config["hosts"].as_object().unwrap();
+            assert!(!hosts.contains_key("doh.18bit.cn"));
+            assert_eq!(
+                config["dns"]["proxy-server-nameserver"],
+                serde_json::json!(
+                    DOH.split(", ")
+                        .map(|s| format!("{s}#DIRECT"))
+                        .collect::<Vec<_>>()
+                )
+            );
             for &(name, addresses) in crate::pipeline::firewall_sync::PUBLIC_DOH_BOOTSTRAPS {
                 assert_eq!(
                     hosts[name],
@@ -523,8 +528,17 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 .collect::<Vec<_>>();
             assert_eq!(endpoints.join(", "), DOH);
             for server in servers.iter().filter(|server| server["type"] == "https") {
-                assert_eq!(server["domain_resolver"], "dns-hosts");
                 let host = server["server"].as_str().unwrap();
+                if host == "doh.18bit.cn" {
+                    let resolver = servers
+                        .iter()
+                        .find(|s| s["tag"] == server["domain_resolver"])
+                        .unwrap();
+                    assert_eq!(resolver["server"], "dns.alidns.com");
+                    assert!(servers[0]["predefined"].get(host).is_none());
+                    continue;
+                }
+                assert_eq!(server["domain_resolver"], "dns-hosts");
                 let addresses =
                     servers.iter().find(|s| s["tag"] == "dns-hosts").unwrap()["predefined"][host]
                         .as_array()
@@ -538,7 +552,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                         && ips.iter().any(std::net::IpAddr::is_ipv6)
                 );
             }
-            assert_eq!(config["dns"]["final"], "doh-3");
+            assert_eq!(config["dns"]["final"], "doh-4");
             let rules = config["route"]["rules"].as_array().unwrap();
             let jp = rules
                 .iter()

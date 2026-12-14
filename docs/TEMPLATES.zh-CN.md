@@ -18,7 +18,9 @@ FlClash 条目为 `FlClash-Surge.yaml`，解锁后从当前内置 Surge 源模�
 
 解锁后可选择 Surge、小火箭、FlClash 或 sing-box。其他模板的规则顺序由同一份内置 Surge 基准生成，只使用各客户端支持的规则格式。明确的日本规则优先于美国通用兜底。GitHub 归入 `Microsoft_proxy`；已导出的配置如果还用退役链接，请重新导出。已有文件不会被改写。
 
-内置模板的 DoH 使用阿里云、Cloudflare 和 AdGuard DNS，采用三家公布的 IPv4 和 IPv6 引导地址。AdBlock Helper 将三个 DoH 域名排除在 HTTPS 解密之外。AdGuard 标准端点会过滤广告和跟踪器。连接能否协商后量子混合密钥交换，还取决于客户端的 TLS 实现。sing-box 对经本地代理发往 53 端口的 DNS 请求按上述顺序查询，失败时尝试下一家；直连出站使用阿里云解析目标域名。
+内置模板的 DoH 使用阿里云、Cloudflare、AdGuard DNS 和 [18Bit](https://www.18bit.cn/help-docs/help-docs-chrome.html)。在 Surge 和 Shadowrocket 中更新并启用 AdBlock Helper，即可通过阿里云 IPv4 或 IPv6 解析 `doh.18bit.cn`。FlClash 和 sing-box 的导出配置已包含这一步。HTTPS 连接仍使用 18Bit 自己的域名。Helper 将四个 DoH 域名都排除在 HTTPS 解密之外。
+
+AdGuard 标准端点会过滤广告和跟踪器。连接能否协商后量子混合密钥交换，还取决于客户端的 TLS 实现。sing-box 对经本地代理发往 53 端口的 DNS 请求按上述顺序查询，失败时尝试下一家。直连出站使用阿里云解析目标域名。
 
 Surge 和小火箭的直连测速使用 [微软 NCSI](https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/troubleshoot-ncsi-guidance)（HTTP 200），代理和测速组使用 [GrapheneOS HTTPS 探测端点](https://grapheneos.org/faq#default-connections)（204）。直连探测是明文 HTTP，两个服务都能看到各自探测的出口地址。
 

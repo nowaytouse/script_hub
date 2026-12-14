@@ -1,8 +1,8 @@
 //! Client projections of the unlocked bundled Surge profile, not a general profile converter.
 
-use super::flclash::{DNS_BOOTSTRAP, DNS6_BOOTSTRAP};
+use super::flclash::{ALI_V4, ALI_V6, DNS_BOOTSTRAP, DNS6_BOOTSTRAP};
 use super::{Client, Template, VaultError, inline_comment, links, slot_ranges};
-use crate::pipeline::firewall_sync::PUBLIC_DOH_BOOTSTRAPS;
+use crate::pipeline::firewall_sync::{ALIDNS_DOH_HOST, BIT18_DOH_HOST, PUBLIC_DOH_BOOTSTRAPS};
 use crate::pipeline::geo_rulesets::{ASN_URL, MMDB_URL};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -229,10 +229,15 @@ fn sing_dns(endpoints: &[&str], hosts: &Map<String, Value>) -> Result<Value, Vau
     let mut tags = Vec::new();
     // Resolve dynamic DoH names over a published, certificate-validating IP endpoint.
     // The static providers use the dual-stack host table without a network lookup.
-    let cloudflare = endpoints
-        .iter()
-        .position(|&endpoint| endpoint == "https://cloudflare-dns.com/dns-query")
-        .map(|index| format!("doh-{}", index + 1));
+    let resolver_tag = |host: &str| {
+        let endpoint = format!("https://{host}/dns-query");
+        endpoints
+            .iter()
+            .position(|&value| value == endpoint)
+            .map(|i| format!("doh-{}", i + 1))
+    };
+    let cloudflare = resolver_tag("cloudflare-dns.com");
+    let alidns = resolver_tag(ALIDNS_DOH_HOST);
     for (index, &endpoint) in endpoints.iter().enumerate() {
         let url = url::Url::parse(endpoint).map_err(|_| VaultError::Format)?;
         let host = url.host().ok_or(VaultError::Format)?;
@@ -245,16 +250,21 @@ fn sing_dns(endpoints: &[&str], hosts: &Map<String, Value>) -> Result<Value, Vau
             server["server_port"] = port.into();
         }
         if let url::Host::Domain(name) = host {
+            let (resolver, fallback, bootstrap) = if name == BIT18_DOH_HOST {
+                (&alidns, ALIDNS_DOH_HOST, "dns-bootstrap-ali")
+            } else {
+                (&cloudflare, "cloudflare-dns.com", "dns-bootstrap")
+            };
             server["domain_resolver"] = if hosts.contains_key(name) {
                 "dns-hosts"
-            } else if let Some(tag) = &cloudflare {
+            } else if let Some(tag) = resolver {
                 tag.as_str()
             } else {
-                if !servers.iter().any(|s| s["tag"] == "dns-bootstrap") {
-                    servers.push(json!({"type":"https","tag":"dns-bootstrap",
-                        "server":"cloudflare-dns.com","domain_resolver":"dns-hosts"}));
+                if !servers.iter().any(|s| s["tag"] == bootstrap) {
+                    servers.push(json!({"type":"https","tag":bootstrap,
+                        "server":fallback,"domain_resolver":"dns-hosts"}));
                 }
-                "dns-bootstrap"
+                bootstrap
             }
             .into();
         }
@@ -285,6 +295,11 @@ fn derived_dns(general: &BTreeMap<&str, &str>, nameservers: &[&str]) -> Result<V
         .map(|value| boolean(value))
         .transpose()?
         .unwrap_or(false);
+    // Mihomo uses default-nameserver to resolve DoH endpoints. Other bundled
+    // endpoints have literal hosts entries. Never pin 18Bit to a resolver IP.
+    let has_18bit = nameservers.iter().any(|value| {
+        url::Url::parse(value).is_ok_and(|url| url.host_str() == Some(BIT18_DOH_HOST))
+    });
     let proxy_resolvers = nameservers
         .iter()
         .map(|value| format!("{value}#DIRECT"))
@@ -303,9 +318,13 @@ fn derived_dns(general: &BTreeMap<&str, &str>, nameservers: &[&str]) -> Result<V
             }
         })
         .collect::<Vec<_>>();
-    let mut bootstrap = DNS_BOOTSTRAP.to_vec();
+    let mut bootstrap = if has_18bit {
+        ALI_V4.to_vec()
+    } else {
+        DNS_BOOTSTRAP.to_vec()
+    };
     if ipv6 {
-        bootstrap.extend(DNS6_BOOTSTRAP);
+        bootstrap.extend_from_slice(if has_18bit { &ALI_V6 } else { &DNS6_BOOTSTRAP });
     }
     let mut dns = json!({
         "enable":true, "ipv6":ipv6,
@@ -1597,6 +1616,26 @@ mod tests {
         .unwrap();
         assert_eq!(ipv4_only["default-nameserver"], json!(DNS_BOOTSTRAP));
         assert!(ipv4_only.get("fake-ip-range6").is_none());
+    }
+
+    #[test]
+    fn dynamic_18bit_uses_ali_even_when_reordered_or_not_listed() {
+        let bit = "https://doh.18bit.cn/dns-query";
+        let ali = "https://dns.alidns.com/dns-query";
+        let hosts = Map::from_iter([(ALIDNS_DOH_HOST.to_owned(), json!(["223.5.5.5"]))]);
+        for endpoints in [vec![bit, ali], vec![bit]] {
+            let dns = sing_dns(&endpoints, &hosts).unwrap();
+            let servers = dns["servers"].as_array().unwrap();
+            let resolver = &servers
+                .iter()
+                .find(|s| s["server"] == BIT18_DOH_HOST)
+                .unwrap()["domain_resolver"];
+            let bootstrap = servers.iter().find(|s| s["tag"] == *resolver).unwrap();
+            assert_eq!(bootstrap["server"], ALIDNS_DOH_HOST);
+            assert_eq!(bootstrap["domain_resolver"], "dns-hosts");
+        }
+        let v4 = derived_dns(&BTreeMap::from([("ipv6", "false")]), &[bit]).unwrap();
+        assert_eq!(v4["default-nameserver"], json!(ALI_V4));
     }
 
     #[test]

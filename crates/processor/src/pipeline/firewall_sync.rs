@@ -283,6 +283,8 @@ const LOCAL_SYSTEM_DNS_HOSTS: &[&str] = &[
 ];
 
 pub(crate) const ALIDNS_DOH_HOST: &str = "dns.alidns.com";
+// 18Bit routes its DoH hostname dynamically. AliDNS resolves it, never impersonates it.
+pub(crate) const BIT18_DOH_HOST: &str = "doh.18bit.cn";
 pub(crate) const ALIDNS_DOH_BOOTSTRAP: &str =
     "223.5.5.5, 223.6.6.6, 2400:3200::1, 2400:3200:baba::1";
 
@@ -388,6 +390,7 @@ pub(crate) const PUBLIC_DOH_BOOTSTRAPS: &[(&str, &str)] = &[
     ("doh.opendns.com", "146.112.41.2, 2620:119:fc::2"),
 ];
 const ENCRYPTED_DNS_MITM_EXCLUSIONS: &[&str] = &[
+    BIT18_DOH_HOST,
     // DNSPod's provider hostnames are resolved dynamically as recommended by its operator.
     "doh.pub",
     "dot.pub",
@@ -416,16 +419,17 @@ const APPLE_DNS_ZONES: &[&str] = &[
     "mzstatic.com",
     "cdn-apple.com",
 ];
-const APPLE_RESOLVER: &str = "server:https://dns.alidns.com/dns-query";
+const ALIDNS_RESOLVER: &str = "server:https://dns.alidns.com/dns-query";
 
 pub(crate) fn is_apple_alidns_binding(host: &str, resolver: &str) -> bool {
-    resolver == APPLE_RESOLVER && APPLE_DNS_ZONES.contains(&host.strip_prefix("*.").unwrap_or(host))
+    resolver == ALIDNS_RESOLVER
+        && APPLE_DNS_ZONES.contains(&host.strip_prefix("*.").unwrap_or(host))
 }
 
 pub(crate) fn is_helper_set_binding(key: &str, value: &str) -> bool {
     matches!(
         (key, value),
-        (SYSTEM_SET_KEY | SYSTEM_SET_RAW_KEY, "server:system") | (APPLE_SET_KEY, APPLE_RESOLVER)
+        (SYSTEM_SET_KEY | SYSTEM_SET_RAW_KEY, "server:system") | (APPLE_SET_KEY, ALIDNS_RESOLVER)
     )
 }
 
@@ -499,9 +503,10 @@ fn helper_sections(
             .iter()
             .map(|(host, addresses)| format!("{host} = {addresses}")),
     );
+    hosts.push(format!("{BIT18_DOH_HOST} = {ALIDNS_RESOLVER}"));
     for zone in APPLE_DNS_ZONES {
-        hosts.push(format!("{zone} = {APPLE_RESOLVER}"));
-        hosts.push(format!("*.{zone} = {APPLE_RESOLVER}"));
+        hosts.push(format!("{zone} = {ALIDNS_RESOLVER}"));
+        hosts.push(format!("*.{zone} = {ALIDNS_RESOLVER}"));
     }
     hosts.push(split.host_line());
 
@@ -552,7 +557,7 @@ fn render_helper(
     ));
     output.extend(hosts);
     if !shadowrocket {
-        output.push(format!("{APPLE_SET_KEY} = {APPLE_RESOLVER}"));
+        output.push(format!("{APPLE_SET_KEY} = {ALIDNS_RESOLVER}"));
     }
     output.extend([
         String::new(),
@@ -891,10 +896,11 @@ mod tests {
                 .map(|line| line.split_once(" = ").unwrap())
             {
                 assert!(names.insert(host), "duplicate Host mapping: {host}");
-                if host == super::APPLE_SET_KEY
+                if host == super::BIT18_DOH_HOST
+                    || host == super::APPLE_SET_KEY
                     || super::APPLE_DNS_ZONES.contains(&host.trim_start_matches("*."))
                 {
-                    assert_eq!(mapping, super::APPLE_RESOLVER);
+                    assert_eq!(mapping, super::ALIDNS_RESOLVER);
                     continue;
                 }
                 if host == "*.node.daacc.org" {
@@ -984,6 +990,8 @@ mod tests {
                 .collect();
             assert!(excluded.contains("-account.apple.com"));
             assert!(excluded.contains("-dns.alidns.com"));
+            assert!(names.contains("doh.18bit.cn"));
+            assert!(excluded.contains("-doh.18bit.cn"));
             assert!(excluded.contains("-cloudflare-dns.com"));
             assert!(excluded.contains("-fixture.daacc.org"));
             assert!(!excluded.contains("-*.daacc.org"));

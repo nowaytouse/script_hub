@@ -32,6 +32,7 @@ const RESTRICTED_SUFFIXES: &[&str] = &[
 ];
 
 const RESTRICTED_EXACT: &[&str] = &[
+    crate::firewall_sync::BIT18_DOH_HOST,
     "dns.alidns.com",
     "doh.pub",
     "dot.pub",
