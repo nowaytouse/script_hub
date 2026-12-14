@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- macOS starts with the bundled library. Load the local repository on demand in Settings or launch with `--root`.
+
 - Order encrypted DNS endpoints consistently across the four bundled profiles: AliDNS, 18bit, Cloudflare, AdGuard.
 
 - PROMAX cross-checks HaGeZi TIF IPv4 with IPsum level 7. Exact IP blocks follow upstream reject/drop actions, defaulting to reject for address-only feeds.

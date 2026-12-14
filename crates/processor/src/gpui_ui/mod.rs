@@ -1018,7 +1018,8 @@ pub fn run(mut args: impl Iterator<Item = String>) -> ExitCode {
                         hub.templates.update(cx, |templates, cx| {
                             templates.prepare(sources, public, backup, cx)
                         });
-                    } else {
+                    } else if root.is_some() || !cfg!(target_os = "macos") {
+                        // Probing even one ancestor of a Downloads-hosted app can trigger TCC.
                         hub.load_project(root, cx);
                     }
                     hub

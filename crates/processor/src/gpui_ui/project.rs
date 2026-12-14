@@ -51,7 +51,13 @@ impl Hub {
                             hub.message = Some(warnings.join("\n"));
                         }
                     }
-                    Ok(None) => {}
+                    Ok(None) => {
+                        hub.message = Some(hub.local(
+                            "No accessible local repository. Using the bundled library.",
+                            "未找到可访问的本地仓库，继续使用内置资源库。",
+                            "ローカルリポジトリにアクセスできません。内蔵ライブラリを使用します。",
+                        ).into());
+                    }
                     Err(error) => {
                         if hub.root.take().is_some() {
                             hub.rule_sources
@@ -499,6 +505,27 @@ impl Hub {
                             .flex()
                             .flex_wrap()
                             .gap_2()
+                            .when(cfg!(target_os = "macos") && self.root.is_none(), |row| {
+                                row.child(
+                                    button(
+                                        "load-local-project",
+                                        self.local(
+                                            "Load local repository for this session",
+                                            "本次使用本地仓库",
+                                            "今回のみローカルリポジトリを読み込む",
+                                        ),
+                                        palette,
+                                        false,
+                                    )
+                                    .on_click(cx.listener(
+                                        |hub, _, _, cx| {
+                                            if !hub.loading {
+                                                hub.load_project(None, cx);
+                                            }
+                                        },
+                                    )),
+                                )
+                            })
                             .child(
                                 button(
                                     "save-preferences",
