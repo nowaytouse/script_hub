@@ -4,14 +4,7 @@
 #!tag=去广告, 综合, PROMAX-build
 #!date=2026-12-11 17:38:25
 #!arguments=xhs_enable:true,per_filter_video_thread:"0",DT:false,FX:true,MY:true,whyiyyybyt_enable:true
-# Upstream modules merged by Script Hub (Rust)
-# - Xiaohongshu: https://raw.githubusercontent.com/fmz200/wool_scripts/main/Surge/module/split/partX/Xiaohongshu.sgmodule
-# - Baidu: https://raw.githubusercontent.com/fmz200/wool_scripts/main/Surge/module/split/partB/Baidu.sgmodule
-# - BaiduTieba: https://raw.githubusercontent.com/fmz200/wool_scripts/main/Surge/module/split/partB/BaiduTieba.sgmodule
-# - NetEaseCloudMusic: https://raw.githubusercontent.com/fmz200/wool_scripts/main/Surge/module/split/partW/NetEaseCloudMusic.sgmodule
-# - AutoNavi: https://raw.githubusercontent.com/fmz200/wool_scripts/main/Surge/module/split/partG/AutoNavi.sgmodule
-# - Douban: https://raw.githubusercontent.com/fmz200/wool_scripts/main/Surge/module/split/partD/Douban.sgmodule
-# - WeChatOfficial: https://raw.githubusercontent.com/fmz200/wool_scripts/main/Surge/module/split/partW/WeChatOfficialAccount.sgmodule
+# PROMAX build source — install head_expanse/PROMAX only
 
 [Rule]
 DOMAIN,ads-img-qc.xhscdn.com,REJECT
@@ -196,6 +189,7 @@ DOMAIN-SUFFIX,u51.me,REJECT
 DOMAIN-SUFFIX,erebor.douban.com,REJECT
 DOMAIN-SUFFIX,ad.doubanio.com,REJECT
 
+
 [URL Rewrite]
 ^https?:\/\/fcvbjbcebos\.baidu\.com\/.+.mp4 - reject
 ^https?:\/\/cover\.baidu\.com\/cover\/page\/dspSwitchAds\/ - reject
@@ -212,6 +206,7 @@ DOMAIN-SUFFIX,ad.doubanio.com,REJECT
 ^https?:\/\/img\d\.doubanio\.com\/view\/dale-online\/dale_ad\/ - reject
 ^https?:\/\/frodo\.douban\.com\/api\/v2\/movie\/banner - reject
 ^https?:\/\/erebor\.douban\.com\/count\/\?ad= - reject
+
 
 [Map Local]
 # 惊喜弹窗
@@ -252,6 +247,7 @@ https?:\/\/(ipv4|interface\d?)\.music\.163.com\/e?api\/ad data-type=text data="{
 # 公众号去除商品推广
 ^https?:\/\/mp\.weixin\.qq\.com\/mp\/cps_product_info\?action data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 
+
 [Script]
 # 搜索页
 小红书搜索页                            = type=http-response, pattern=^https?:\/\/edith\.(xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/search\/(banner|hot)_list, script-path=https://github.com/fmz200/wool_scripts/raw/main/Scripts/xiaohongshu/xiaohongshu.js, requires-body=true, timeout=60
@@ -275,8 +271,10 @@ https?:\/\/(ipv4|interface\d?)\.music\.163.com\/e?api\/ad data-type=text data="{
 # 我的 MyPageBar ad
 # 显示未关注你
 
+
 [Body Rewrite]
 http-response ^https?:\/\/mp\.weixin\.qq\.com\/mp\/getappmsgad advertisement fmz200
+
 
 [MITM]
 hostname = %APPEND% afd.baidu.com, amap-aos-info-nogw.amap.com, api*.tuisong.baidu.com, api.douban.com, baichuan.baidu.com, ci.rnote.com, ci.xiaohongshu.com, cover.baidu.com, edith.rnote.com, edith.xiaohongshu.com, fcvbjbcebos.baidu.com, interface.music.163.com, interface3.music.163.com, interface9.music.163.com, ipv4.music.163.com, issuecdn.baidupcs.com, m*.amap.com, m.baidu.com, mobads.baidu.com, mp.weixin.qq.com, optimus-ads.amap.com, rec.rnote.com, rec.xiaohongshu.com, sa*.tuisong.baidu.com, so.rnote.com, so.xiaohongshu.com, sofire.baidu.com, tiebac.baidu.com, update.pan.baidu.com, www.baidu.com, www.rnote.com, www.xiaohongshu.com

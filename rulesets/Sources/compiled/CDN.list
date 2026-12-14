@@ -1,9 +1,8 @@
 # Ruleset: CDN
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 3707
+# Rules: 3715
 DOMAIN,3dna.nationbuilder.com
-DOMAIN,4gtvimg2.4gtv.tv
 DOMAIN,a-tiles.locationiq.com
 DOMAIN,a.deviantart.net
 DOMAIN,a.fireside.fm
@@ -397,7 +396,6 @@ DOMAIN,cache.mapcomplete.org
 DOMAIN,cache.omnicalculator.com
 DOMAIN,cached.rebuyengine.com
 DOMAIN,canny-assets.io
-DOMAIN,canvas-lb.tubitv.com
 DOMAIN,cartodb-basemaps-a.global.ssl.fastly.net
 DOMAIN,cassette.sphdigital.com.sg
 DOMAIN,categoriespages-cdn.trustpilot.net
@@ -483,6 +481,7 @@ DOMAIN,cdn.aptoide.com
 DOMAIN,cdn.arduino.cc
 DOMAIN,cdn.arstechnica.net
 DOMAIN,cdn.ashbyprd.com
+DOMAIN,cdn.auth0.com
 DOMAIN,cdn.axieinfinity.com
 DOMAIN,cdn.babylonjs.com
 DOMAIN,cdn.beacondb.net
@@ -895,6 +894,7 @@ DOMAIN,cdn11.bigcommerce.com
 DOMAIN,cdn2-imgix.macpaw.com
 DOMAIN,cdn2.abiresearch.com
 DOMAIN,cdn2.airdroid.com
+DOMAIN,cdn2.auth0.com
 DOMAIN,cdn2.bigcommerce.com
 DOMAIN,cdn2.cameo.com
 DOMAIN,cdn2.dan.com
@@ -963,12 +963,15 @@ DOMAIN,changelog-widget.canny.io
 DOMAIN,chat-assets.front.app
 DOMAIN,chat.digitalgenius.com
 DOMAIN,checkout-sdk.bigcommerce.com
+DOMAIN,checkout.stripe.com
 DOMAIN,chunk-composing.canva.com
 DOMAIN,ci.testling.com
 DOMAIN,cimg.cnyes.cool
 DOMAIN,circle-flags.zeljko.me
 DOMAIN,clickup.marketlinc.com
 DOMAIN,client-log-forwarder.1password.com
+DOMAIN,clientsdk.launchdarkly.com
+DOMAIN,clientstream.launchdarkly.com
 DOMAIN,clips.kick.com
 DOMAIN,cloud.redhat.com
 DOMAIN,cloud.typenetwork.com
@@ -1005,6 +1008,7 @@ DOMAIN,components.justanswer.com
 DOMAIN,components.trynow.net
 DOMAIN,conf.config-security.com
 DOMAIN,config.extension.grammarly.com
+DOMAIN,connect-js.stripe.com
 DOMAIN,connect.getflowbox.com
 DOMAIN,consent-manager.ft.com
 DOMAIN,consent-notice.ft.com
@@ -1201,6 +1205,7 @@ DOMAIN,files.readme.io
 DOMAIN,files.reg.ru
 DOMAIN,files.scamadviser.com
 DOMAIN,files.smashing.media
+DOMAIN,files.stripe.com
 DOMAIN,files.svc.ui.com
 DOMAIN,files.thehackernews.com
 DOMAIN,files.writefreely.org
@@ -1441,7 +1446,6 @@ DOMAIN,images.nvidia.com
 DOMAIN,images.opencollective.com
 DOMAIN,images.pling.com
 DOMAIN,images.plurk.com
-DOMAIN,images.pluto.tv
 DOMAIN,images.prismic.io
 DOMAIN,images.profile.autodesk.com
 DOMAIN,images.ptt.cc
@@ -1677,6 +1681,7 @@ DOMAIN,js.recurly.com
 DOMAIN,js.rtoaster.jp
 DOMAIN,js.short.io
 DOMAIN,js.smile.io
+DOMAIN,js.stripe.com
 DOMAIN,js.txxx.tube
 DOMAIN,js.upload.io
 DOMAIN,js.upscope.io
@@ -1874,7 +1879,6 @@ DOMAIN,nel.bgptools-agent-cf.com
 DOMAIN,net-fe-static-assets.network-controller.svc.ui.com
 DOMAIN,netlify.apollo.io
 DOMAIN,newassets.hcaptcha.com
-DOMAIN,news-data.pts.org.tw
 DOMAIN,newsletter.postmarkapp.com
 DOMAIN,next-images.123rf.com
 DOMAIN,next-images.opencollective.com
@@ -2117,6 +2121,7 @@ DOMAIN,s3.cointelegraph.com
 DOMAIN,s3.documentcloud.org
 DOMAIN,s3.duellinksmeta.com
 DOMAIN,s3.dzeninfra.ru
+DOMAIN,s3.envato.com
 DOMAIN,s3.eu-central-003.backblazeb2.com
 DOMAIN,s3.eu-central-2.wasabisys.com
 DOMAIN,s3.filebase.com
@@ -2275,7 +2280,6 @@ DOMAIN,static-exp3.licdn.com
 DOMAIN,static-files.bitchute.com
 DOMAIN,static-forms.klaviyo.com
 DOMAIN,static-gcp.freepikcompany.com
-DOMAIN,static-homepage-en.pluto.tv
 DOMAIN,static-id.fc2.com
 DOMAIN,static-images.aptoide.com
 DOMAIN,static-images.remax.com
@@ -2419,6 +2423,7 @@ DOMAIN,static.k2s.cc
 DOMAIN,static.karousell.com
 DOMAIN,static.killedbygoogle.com
 DOMAIN,static.kobo.com
+DOMAIN,static.launchdarkly.com
 DOMAIN,static.licdn.com
 DOMAIN,static.linear.app
 DOMAIN,static.lingq.com
@@ -2955,6 +2960,7 @@ DOMAIN-SUFFIX,bundle.run
 DOMAIN-SUFFIX,bunnycdn.com
 DOMAIN-SUFFIX,butterfly-effect-cdn.dev
 DOMAIN-SUFFIX,bytebucket.org
+DOMAIN-SUFFIX,bytedapm.com
 DOMAIN-SUFFIX,c-dn.net
 DOMAIN-SUFFIX,cartastatic.com
 DOMAIN-SUFFIX,cartocdn.com
@@ -3064,6 +3070,8 @@ DOMAIN-SUFFIX,eclipsecontent.org
 DOMAIN-SUFFIX,eggjs.org
 DOMAIN-SUFFIX,els-cdn.com
 DOMAIN-SUFFIX,embedgram.com
+DOMAIN-SUFFIX,envato-static.com
+DOMAIN-SUFFIX,envatousercontent.com
 DOMAIN-SUFFIX,epimg.net
 DOMAIN-SUFFIX,erocdn.co
 DOMAIN-SUFFIX,eroimg.net

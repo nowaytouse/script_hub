@@ -1,7 +1,7 @@
 # Ruleset: GlobalProxy
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 39893
+# Rules: 39906
 DOMAIN,083link.brsserver.com.br
 DOMAIN,10.speedtesttvzamora.com
 DOMAIN,1010.hkspeedtest.com
@@ -877,6 +877,7 @@ DOMAIN,cdn.aptoide.com
 DOMAIN,cdn.arduino.cc
 DOMAIN,cdn.arstechnica.net
 DOMAIN,cdn.ashbyprd.com
+DOMAIN,cdn.auth0.com
 DOMAIN,cdn.axieinfinity.com
 DOMAIN,cdn.babylonjs.com
 DOMAIN,cdn.beacondb.net
@@ -1246,6 +1247,7 @@ DOMAIN,cdn11.bigcommerce.com
 DOMAIN,cdn2-imgix.macpaw.com
 DOMAIN,cdn2.abiresearch.com
 DOMAIN,cdn2.airdroid.com
+DOMAIN,cdn2.auth0.com
 DOMAIN,cdn2.bigcommerce.com
 DOMAIN,cdn2.cameo.com
 DOMAIN,cdn2.dan.com
@@ -1335,6 +1337,7 @@ DOMAIN,chch1.linetest.nz
 DOMAIN,chchbroadbandcheck.sky.co.nz
 DOMAIN,che-speedtest.airconnectindia.com
 DOMAIN,checkout-sdk.bigcommerce.com
+DOMAIN,checkout.stripe.com
 DOMAIN,chennai-speedtest.ishancloud.com
 DOMAIN,chennai.dvpl.in
 DOMAIN,chennai.rainbowisp.com
@@ -1392,6 +1395,8 @@ DOMAIN,client-110-17.prudnik.net.pl
 DOMAIN,client-api.arkoselabs.com
 DOMAIN,client-log-forwarder.1password.com
 DOMAIN,clientes.infinitynet.com.ar
+DOMAIN,clientsdk.launchdarkly.com
+DOMAIN,clientstream.launchdarkly.com
 DOMAIN,clips.kick.com
 DOMAIN,clk-spdtst-srv.convergeict.com
 DOMAIN,clk-srv04.convergeict.com
@@ -1454,6 +1459,7 @@ DOMAIN,conexao3.netserv.com.br
 DOMAIN,conexttelecom.brsserver.com.br
 DOMAIN,config.extension.grammarly.com
 DOMAIN,config.ubnt.com
+DOMAIN,connect-js.stripe.com
 DOMAIN,connect.getflowbox.com
 DOMAIN,connectfibrasb.ravisystems.com.br
 DOMAIN,consent-manager.ft.com
@@ -1936,6 +1942,7 @@ DOMAIN,files.readme.io
 DOMAIN,files.reg.ru
 DOMAIN,files.scamadviser.com
 DOMAIN,files.smashing.media
+DOMAIN,files.stripe.com
 DOMAIN,files.svc.ui.com
 DOMAIN,files.thehackernews.com
 DOMAIN,files.writefreely.org
@@ -2769,6 +2776,7 @@ DOMAIN,js.qualified.com
 DOMAIN,js.recurly.com
 DOMAIN,js.short.io
 DOMAIN,js.smile.io
+DOMAIN,js.stripe.com
 DOMAIN,js.txxx.tube
 DOMAIN,js.upload.io
 DOMAIN,js.userflow.com
@@ -3421,6 +3429,7 @@ DOMAIN,mondebit.orange.sn
 DOMAIN,mondebit.sotelma.ml
 DOMAIN,mondebit1.orange.sn
 DOMAIN,monitor.infibratelecom.com.br
+DOMAIN,monitoring.multimetro.pl
 DOMAIN,monroe1.cabospeed.com
 DOMAIN,monterrey.speedtest.totalplay.com.mx
 DOMAIN,montreal.speedtest.telus.com
@@ -4891,6 +4900,7 @@ DOMAIN,s3.cointelegraph.com
 DOMAIN,s3.documentcloud.org
 DOMAIN,s3.duellinksmeta.com
 DOMAIN,s3.dzeninfra.ru
+DOMAIN,s3.envato.com
 DOMAIN,s3.eu-central-003.backblazeb2.com
 DOMAIN,s3.eu-central-2.wasabisys.com
 DOMAIN,s3.filebase.com
@@ -16747,6 +16757,7 @@ DOMAIN,static.k2s.cc
 DOMAIN,static.karousell.com
 DOMAIN,static.killedbygoogle.com
 DOMAIN,static.kobo.com
+DOMAIN,static.launchdarkly.com
 DOMAIN,static.licdn.com
 DOMAIN,static.linear.app
 DOMAIN,static.lingq.com
@@ -19496,6 +19507,7 @@ DOMAIN-KEYWORD,scripts.trustpilot.com
 DOMAIN-KEYWORD,static.grammarly.com
 DOMAIN-KEYWORD,static.trustpilot.com
 DOMAIN-KEYWORD,telegram
+DOMAIN-KEYWORD,tiktokcdn
 DOMAIN-KEYWORD,ttvnw
 DOMAIN-KEYWORD,tvbanywhere
 DOMAIN-KEYWORD,twimg
@@ -22778,6 +22790,7 @@ DOMAIN-SUFFIX,byteacct.com
 DOMAIN-SUFFIX,bytebucket.org
 DOMAIN-SUFFIX,byted-dast.com
 DOMAIN-SUFFIX,bytedancehermestest.com
+DOMAIN-SUFFIX,bytedapm.com
 DOMAIN-SUFFIX,bytegeckoext.com
 DOMAIN-SUFFIX,bytenewst.com
 DOMAIN-SUFFIX,byteplus-api-test.com
