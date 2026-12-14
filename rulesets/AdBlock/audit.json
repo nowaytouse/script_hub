@@ -16,7 +16,9 @@
     "login.microsoftonline.com"
   ],
   "applied": [],
-  "review_only": {},
+  "review_only": {
+    "assets.adobe.com": "ThreatIntel / DOMAIN-SUFFIX,assets.adobe.com / Sources/custom/DownloadDirect_manual.list"
+  },
   "reviewed_blocked": {
     "api.crashguard.me": {
       "source": "Sources/compiled/CDN.list",
@@ -162,14 +164,14 @@
     }
   },
   "redundant_by_category": {
-    "Advertising": 32167,
+    "Advertising": 32134,
     "AntiAD": 1705,
     "Local": 937,
     "Privacy": 4479,
-    "Privacy_CNAME": 185702,
+    "Privacy_CNAME": 185708,
     "Security": 3,
-    "ThreatIntel": 1088,
-    "ThreatIntel_TIF": 396,
-    "ThreatIntel_Ultimate": 1896
+    "ThreatIntel": 1080,
+    "ThreatIntel_TIF": 394,
+    "ThreatIntel_Ultimate": 1895
   }
 }
