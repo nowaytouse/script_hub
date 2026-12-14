@@ -7,6 +7,32 @@ use std::{
 
 pub const MAX_CDN_FILE_BYTES: u64 = 20_000_000;
 
+pub fn install_urls(path: &Path, relative: &str) -> io::Result<(String, String)> {
+    use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
+    let (dir, name) = relative
+        .rsplit_once('/')
+        .ok_or_else(|| io::Error::other("Invalid module path"))?;
+    let encode = |s: &str| utf8_percent_encode(s, NON_ALPHANUMERIC).to_string();
+    let directory = dir.split('/').map(encode).collect::<Vec<_>>().join("/");
+    let file = encode(name);
+    let cdn = if path.metadata()?.len() <= MAX_CDN_FILE_BYTES {
+        format!("https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/{directory}/{file}")
+    } else {
+        String::new()
+    };
+    // A raw URL to the ordinary file would still serve its CDN dependencies.
+    let mirror = path.with_file_name("github").join(name);
+    let raw = match mirror.symlink_metadata() {
+        Ok(meta) if meta.is_file() => format!(
+            "https://raw.githubusercontent.com/nowaytouse/script_hub/master/{directory}/github/{file}"
+        ),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(e),
+        _ => return Err(io::Error::other("Nonregular GitHub module mirror")),
+    };
+    Ok((cdn, raw))
+}
+
 pub fn read(path: &Path) -> io::Result<String> {
     const LIMIT: u64 = 1024 * 1024;
     let mut reader = BufReader::new(File::open(path)?.take(LIMIT + 1));

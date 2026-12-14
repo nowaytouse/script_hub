@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Keep GitHub Raw and jsDelivr module resources separate on refresh and export. Reject mixed publications instead of silently switching channels.
+
 - Follow BuFanChe's A-tier phone telemetry list with exact host rules, preserve Apple services, narrow carrier blocks and protect Steam Store requests.
 
 - Game downloads now include reviewed patch hosts from UK LAN Techs. Regional streaming rules add broadcaster websites from IPTV-org and selected V2Fly playback hosts. GlobalProxy includes StreamKR for profiles without a separate Korean streaming rule. For a custom Korean policy, place StreamKR before GlobalProxy.

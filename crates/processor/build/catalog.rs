@@ -1,4 +1,3 @@
-use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, fs, path::Path};
 #[path = "../src/module_header.rs"]
@@ -49,7 +48,6 @@ pub fn modules(root: &Path, platform: &str, extension: &str) -> std::io::Result<
                 return Err(std::io::Error::other("Nonregular public module"));
             }
             let content = module_header::read(&path)?;
-            let cdn_available = fs::metadata(&path)?.len() <= module_header::MAX_CDN_FILE_BYTES;
             let mut metadata = BTreeMap::new();
             for line in content
                 .lines()
@@ -82,23 +80,8 @@ pub fn modules(root: &Path, platform: &str, extension: &str) -> std::io::Result<
                         .any(|t| t.trim().eq_ignore_ascii_case("deprecated"))
                 });
             let relative = format!("modules/{platform}/{category}/{filename}");
-            let mirror = path
-                .parent()
-                .unwrap()
-                .join("github")
-                .join(filename.as_ref());
-            let raw = if mirror.is_file() {
-                format!("modules/{platform}/{category}/github/{filename}")
-            } else {
-                relative.clone()
-            };
-            let encode = |p: &str| {
-                p.split('/')
-                    .map(|s| utf8_percent_encode(s, NON_ALPHANUMERIC).to_string())
-                    .collect::<Vec<_>>()
-                    .join("/")
-            };
-            modules.push(json!({"name":name,"desc":metadata.get("desc").cloned().unwrap_or_default(),"category":category,"author":metadata.get("author").cloned().unwrap_or_default(),"date":metadata.get("date").cloned().unwrap_or_default(),"filename":filename,"merged_into":if retired {"PROMAX"}else{""},"install_url":if cdn_available {format!("https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/{}",encode(&relative))}else{String::new()},"github_install_url":format!("https://raw.githubusercontent.com/nowaytouse/script_hub/master/{}",encode(&raw))}));
+            let (cdn, raw) = module_header::install_urls(&path, &relative)?;
+            modules.push(json!({"name":name,"desc":metadata.get("desc").cloned().unwrap_or_default(),"category":category,"author":metadata.get("author").cloned().unwrap_or_default(),"date":metadata.get("date").cloned().unwrap_or_default(),"filename":filename,"merged_into":if retired {"PROMAX"}else{""},"install_url":cdn,"github_install_url":raw}));
         }
     }
     Ok(json!(modules))

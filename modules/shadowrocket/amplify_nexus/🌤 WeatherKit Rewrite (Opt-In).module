@@ -6,7 +6,7 @@
 #!tag=Apple, WeatherKit, Opt-In
 #!arguments=endpoint:weatherkit.pages.dev
 #!arguments-desc=endpoint: iRingo 天气改写服务（默认 weatherkit.pages.dev）
-# Source: https://raw.githubusercontent.com/NSRingo/WeatherKit/main/modules/iRingo.WeatherKit.Rewrite.srmodule
+# Source: https://cdn.jsdelivr.net/gh/NSRingo/WeatherKit@main/modules/iRingo.WeatherKit.Rewrite.srmodule
 
 [URL Rewrite]
 ^https?:\/\/weatherkit\.apple\.com\/api\/v1\/availability\/ https://{{{endpoint}}}/api/v1/availability/ header

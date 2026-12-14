@@ -264,8 +264,15 @@ fn publish_artifacts_inner(
                 artifact.kind,
                 ArtifactKind::Surge | ArtifactKind::Shadowrocket
             ) {
-                let content = crate::rewrite_syntax::normalize_module(&artifact.content)
+                let mut content = crate::rewrite_syntax::normalize_module(&artifact.content)
                     .map_err(|e| e.to_string())?;
+                if artifact.target.starts_with(root.join("modules/surge"))
+                    || artifact
+                        .target
+                        .starts_with(root.join("modules/shadowrocket"))
+                {
+                    content = crate::url_rewriter::publication_variant(&artifact.target, &content)?;
+                }
                 Ok(std::borrow::Cow::Owned(GeneratedArtifact {
                     target: artifact.target.clone(),
                     content,

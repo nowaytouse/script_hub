@@ -1,11 +1,8 @@
-use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use serde::Serialize;
 use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const CDN: &str = "https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/";
-const RAW: &str = "https://raw.githubusercontent.com/nowaytouse/script_hub/master/";
 const CATEGORIES: [(&str, &str); 3] = [
     ("amplify_nexus", "🛠️ Amplify Nexus › 增幅枢纽"),
     ("head_expanse", "🔝 Head Expanse › 首端扩域"),
@@ -32,13 +29,6 @@ struct ModuleInfo {
     essential: Option<bool>,
     #[serde(skip_serializing_if = "String::is_empty")]
     note: String,
-}
-
-fn encode_path(path: &str) -> String {
-    path.split('/')
-        .map(|part| utf8_percent_encode(part, NON_ALPHANUMERIC).to_string())
-        .collect::<Vec<_>>()
-        .join("/")
 }
 
 fn relative_path(root: &Path, path: &Path) -> String {
@@ -73,8 +63,6 @@ fn scan_modules(root: &Path, platform: &str, extension: &str) -> Result<Vec<Modu
         for path in paths {
             let content = crate::module_header::read(&path)
                 .map_err(|error| format!("cannot read {}: {error}", path.display()))?;
-            let cdn_available = fs::metadata(&path).map_err(|e| e.to_string())?.len()
-                <= crate::module_header::MAX_CDN_FILE_BYTES;
             let meta = crate::merge_bundles::module_metadata_pub(&content);
             let filename = path
                 .file_name()
@@ -102,8 +90,8 @@ fn scan_modules(root: &Path, platform: &str, extension: &str) -> Result<Vec<Modu
                 || tags
                     .iter()
                     .any(|tag| tag.eq_ignore_ascii_case("deprecated"));
-            let mirror = path.parent().unwrap_or(&dir).join("github").join(&filename);
-            let mirror_rel = relative_path(root, &mirror);
+            let (install_url, github_install_url) = crate::module_header::install_urls(&path, &rel)
+                .map_err(|e| format!("cannot inspect {}: {e}", path.display()))?;
             modules.push(ModuleInfo {
                 id: filename
                     .trim_end_matches(extension)
@@ -111,23 +99,15 @@ fn scan_modules(root: &Path, platform: &str, extension: &str) -> Result<Vec<Modu
                     .to_string(),
                 filename,
                 category: category.to_string(),
-                path: rel.clone(),
+                path: rel,
                 has_arguments: meta.contains_key("arguments"),
                 merged_into: if deprecated {
                     "PROMAX".to_string()
                 } else {
                     String::new()
                 },
-                install_url: if cdn_available {
-                    format!("{CDN}{}", encode_path(&rel))
-                } else {
-                    String::new()
-                },
-                github_install_url: if mirror.is_file() {
-                    format!("{RAW}{}", encode_path(&mirror_rel))
-                } else {
-                    format!("{RAW}{}", encode_path(&rel))
-                },
+                install_url,
+                github_install_url,
                 name,
                 desc: meta.get("desc").cloned().unwrap_or_default(),
                 tags,
@@ -181,6 +161,12 @@ mod tests {
         file.set_len(crate::module_header::MAX_CDN_FILE_BYTES + 1)
             .unwrap();
         drop(file);
+        fs::create_dir_all(directory.join("github")).unwrap();
+        fs::write(
+            directory.join("github/PROMAX.sgmodule"),
+            "#!name=Single PROMAX\n",
+        )
+        .unwrap();
         let items = catalog_snapshot(&root, false).unwrap();
         assert_eq!(items[0]["name"], "Single PROMAX");
         assert_eq!(items[0]["install_url"], "");
@@ -188,7 +174,7 @@ mod tests {
             items[0]["github_install_url"]
                 .as_str()
                 .unwrap()
-                .contains("/modules/surge/")
+                .contains("/modules/surge/head%5Fexpanse/github/")
         );
         fs::remove_dir_all(root).unwrap();
     }
@@ -207,10 +193,7 @@ mod tests {
         let snapshot = catalog_snapshot(&root, false).unwrap();
         assert_eq!(snapshot[0]["merged_into"], "PROMAX");
         assert_eq!(snapshot[0]["essential"], false);
-        assert_eq!(
-            snapshot[0]["github_install_url"],
-            "https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/surge/head%5Fexpanse/Old%2Esgmodule"
-        );
+        assert_eq!(snapshot[0]["github_install_url"], "");
         assert!(!root.join("modules/helper").exists());
         fs::remove_dir_all(root).unwrap();
     }

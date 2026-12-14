@@ -27,7 +27,7 @@ static MOCK_REPLACEMENTS: Lazy<Vec<(Regex, &'static str)>> = Lazy::new(|| {
 });
 
 static RESOURCE_URL: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r#"(?i)(^|[^/a-z0-9])https://(?:cdn\.jsdelivr\.net/gh|raw\.githubusercontent\.com|github\.com)/[^\s"',]+"#).unwrap()
+    Regex::new(r#"(?i)(^|[^/a-z0-9])https?://(?:(?:[a-z0-9-]+\.)*jsdelivr\.net/gh|raw\.githubusercontent\.com|github\.com/[^/\s]+/[^/\s]+/raw)/[^\s"',\\]+"#).unwrap()
 });
 static GENERATED_DATE_SUFFIX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"\s*-\s*\[\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}:\d{2})?\]").unwrap());
@@ -257,6 +257,16 @@ pub fn semantic_content_for_path_pub(path: &Path, text: &str) -> String {
     let mut lines = Vec::new();
     for line in text.lines() {
         let stripped = line.trim();
+        // Attribution links are part of the published channel, unlike ordinary prose.
+        if stripped.contains("://")
+            && (is_module || path.extension().is_some_and(|ext| ext == "list"))
+        {
+            lines.extend(
+                RESOURCE_URL
+                    .captures_iter(stripped)
+                    .map(|m| m[0][m[1].len()..].to_owned()),
+            );
+        }
         if stripped.is_empty() || stripped.starts_with("//") || is_volatile_metadata(stripped) {
             continue;
         }
@@ -358,14 +368,7 @@ fn safe_write_file(path: &Path, content: &str) -> std::io::Result<()> {
 }
 
 fn is_github_source(path: &Path) -> bool {
-    for comp in path.components() {
-        if let Some(s) = comp.as_os_str().to_str()
-            && s == "github"
-        {
-            return true;
-        }
-    }
-    false
+    path.parent().is_some_and(|dir| dir.ends_with("github"))
 }
 
 pub(crate) fn github_variant(content: &str) -> std::borrow::Cow<'_, str> {
@@ -377,7 +380,9 @@ pub(crate) fn module_variant(content: &str, cdn: bool) -> String {
 }
 
 fn github_file(url: &str) -> Option<(&str, &str, &str, &str)> {
-    let parts = if let Some(rest) = url.strip_prefix("https://cdn.jsdelivr.net/gh/") {
+    let (host, rest) = url.strip_prefix("https://")?.split_once('/')?;
+    let parts = if host.to_ascii_lowercase().ends_with(".jsdelivr.net") {
+        let rest = rest.strip_prefix("gh/")?;
         let (owner, rest) = rest.split_once('/')?;
         let (project, path) = rest.split_once('/')?;
         let (repo, reference) = project.split_once('@')?;
@@ -390,15 +395,14 @@ fn github_file(url: &str) -> Option<(&str, &str, &str, &str)> {
         };
         (owner, repo, reference, path)
     } else {
-        let rest = url
-            .strip_prefix("https://raw.githubusercontent.com/")
-            .or_else(|| url.strip_prefix("https://github.com/"))?;
         let (owner, rest) = rest.split_once('/')?;
         let (repo, rest) = rest.split_once('/')?;
-        let rest = if url.starts_with("https://github.com/") {
+        let rest = if host.eq_ignore_ascii_case("github.com") {
             rest.strip_prefix("raw/")?
-        } else {
+        } else if host.eq_ignore_ascii_case("raw.githubusercontent.com") {
             rest
+        } else {
+            return None;
         };
         let rest = rest
             .strip_prefix("refs/heads/")
@@ -414,9 +418,9 @@ fn github_file(url: &str) -> Option<(&str, &str, &str, &str)> {
         .chain(path.split('/'))
         .any(|s| {
             matches!(s, "" | "." | "..")
-                || !s
-                    .chars()
-                    .all(|c| c.is_alphanumeric() || matches!(c, '.' | '_' | '-' | '%' | '~'))
+                || !s.chars().all(|c| {
+                    c.is_alphanumeric() || matches!(c, '.' | '_' | '-' | '%' | '~' | '(' | ')')
+                })
         })
         || reference == "latest"
         || reference.contains(['%', '~'])
@@ -433,34 +437,101 @@ fn github_file(url: &str) -> Option<(&str, &str, &str, &str)> {
     Some(parts)
 }
 
+// Keep the match expression intact; only a literal redirect target is a resource.
+fn resource_part<'a>(line: &'a str, in_url_rewrite: &mut bool) -> &'a str {
+    let trimmed = line.trim();
+    if trimmed.starts_with('[') && trimmed.ends_with(']') {
+        *in_url_rewrite = trimmed.eq_ignore_ascii_case("[URL Rewrite]");
+    }
+    if *in_url_rewrite && !trimmed.starts_with(['#', ';']) && !trimmed.starts_with("//") {
+        return line
+            .trim_start()
+            .split_once(char::is_whitespace)
+            .map_or("", |(_, target)| target);
+    }
+    line
+}
+
+fn resources(content: &str) -> impl Iterator<Item = (usize, &str)> {
+    let mut in_url_rewrite = false;
+    content
+        .lines()
+        .enumerate()
+        .map(move |(i, line)| (i + 1, resource_part(line, &mut in_url_rewrite)))
+        .filter(|(_, line)| line.contains("://"))
+        .flat_map(|(i, line)| {
+            RESOURCE_URL.captures_iter(line).map(move |m| {
+                let whole = m.get(0).unwrap().as_str();
+                (i, &whole[m[1].len()..])
+            })
+        })
+}
+
+pub(crate) fn validate_channel(path: &Path, content: &str) -> Result<(), String> {
+    let origin = if is_github_source(path) {
+        "https://raw.githubusercontent.com/"
+    } else {
+        "https://cdn.jsdelivr.net/gh/"
+    };
+    if let Some((line, _)) = resources(content).find(|(_, url)| !url.starts_with(origin)) {
+        return Err(format!(
+            "wrong GitHub resource channel at line {line}; expected {origin}"
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) fn same_module_resources(cdn: &str, raw: &str) -> bool {
+    resources(&github_variant(cdn))
+        .map(|(_, url)| url)
+        .eq(resources(raw).map(|(_, url)| url))
+}
+
+pub(crate) fn publication_variant(path: &Path, content: &str) -> Result<String, String> {
+    let body = module_variant(content, !is_github_source(path));
+    validate_channel(path, &body).map_err(|error| format!("{}: {error}", path.display()))?;
+    Ok(body)
+}
+
 fn rewrite_module(content: &str, cdn: bool, normalize_mocks: bool) -> String {
     let mut in_url_rewrite = false;
     let mut output = String::with_capacity(content.len());
     for line in content.split_inclusive('\n') {
-        let trimmed = line.trim();
-        if trimmed.starts_with('[') && trimmed.ends_with(']') {
-            in_url_rewrite = trimmed.eq_ignore_ascii_case("[URL Rewrite]");
-        }
-        if in_url_rewrite
-            || (trimmed.starts_with('#') && !trimmed.starts_with("#!"))
-            || trimmed.starts_with("//")
-            || trimmed.starts_with(';')
-            || !line.contains("https://")
-        {
+        let resources = resource_part(line, &mut in_url_rewrite);
+        if !resources.contains("https://") {
             output.push_str(line);
             continue;
         }
-        output.push_str(&RESOURCE_URL.replace_all(line, |caps: &regex::Captures<'_>| {
+        output.push_str(&line[..line.len() - resources.len()]);
+        let mocks = normalize_mocks
+            && !line.trim_start().starts_with(['#', ';'])
+            && !line.trim_start().starts_with("//");
+        let rewritten = RESOURCE_URL.replace_all(resources, |caps: &regex::Captures<'_>| {
             let prefix = &caps[1];
             let original = &caps[0][prefix.len()..];
-            if original.contains(['?', '#', '\\', '[', ']', '{', '}', '(', ')', '$', '^', '*', '|']) {return caps[0].to_owned();}
-            let url = if normalize_mocks {
-                MOCK_REPLACEMENTS[..7].iter().find_map(|(re, target)| re.is_match(original).then_some(*target)).unwrap_or(original)
-            } else {original};
-            let Some((owner, repo, reference, path)) = github_file(url) else {return caps[0].to_owned();};
-            if cdn { format!("{prefix}https://cdn.jsdelivr.net/gh/{owner}/{repo}@{reference}/{path}") }
-            else { format!("{prefix}https://raw.githubusercontent.com/{owner}/{repo}/{reference}/{path}") }
-        }));
+            if original.contains(['?', '#', '[', ']', '{', '}', '$', '^', '*', '|']) {
+                return caps[0].to_owned();
+            }
+            let url = if mocks {
+                MOCK_REPLACEMENTS[..7]
+                    .iter()
+                    .find_map(|(re, target)| re.is_match(original).then_some(*target))
+                    .unwrap_or(original)
+            } else {
+                original
+            };
+            let Some((owner, repo, reference, path)) = github_file(url) else {
+                return caps[0].to_owned();
+            };
+            if cdn {
+                format!("{prefix}https://cdn.jsdelivr.net/gh/{owner}/{repo}@{reference}/{path}")
+            } else {
+                format!(
+                    "{prefix}https://raw.githubusercontent.com/{owner}/{repo}/{reference}/{path}"
+                )
+            }
+        });
+        output.push_str(&rewritten);
     }
     output
 }
@@ -473,8 +544,10 @@ pub fn copy_github_variants(root_dir: &str) -> Result<(), String> {
     let dirs_to_copy = vec![
         modules_dir.join("surge").join("amplify_nexus"),
         modules_dir.join("surge").join("head_expanse"),
+        modules_dir.join("surge").join("narrow_pierce"),
         modules_dir.join("shadowrocket").join("amplify_nexus"),
         modules_dir.join("shadowrocket").join("head_expanse"),
+        modules_dir.join("shadowrocket").join("narrow_pierce"),
         rulesets_dir.join("RULE-SET"),
         rulesets_dir.join("AdBlock"),
     ];
@@ -524,7 +597,18 @@ pub fn copy_github_variants(root_dir: &str) -> Result<(), String> {
                 let content = fs::read_to_string(&src_path).map_err(|error| {
                     format!("cannot read mirror source {}: {error}", src_path.display())
                 })?;
-                let new_content = github_variant(&content);
+                if !content.contains("://") {
+                    safe_write_file(&dest_path, &content).map_err(|error| {
+                        format!("cannot write {}: {error}", dest_path.display())
+                    })?;
+                    continue;
+                }
+                let cdn = publication_variant(&src_path, &content)?;
+                let new_content = publication_variant(&dest_path, &cdn)?;
+                if cdn != content {
+                    safe_write_file(&src_path, &cdn)
+                        .map_err(|error| format!("cannot write {}: {error}", src_path.display()))?;
+                }
                 safe_write_file(&dest_path, &new_content)
                     .map_err(|error| format!("cannot write {}: {error}", dest_path.display()))?;
             }
@@ -624,18 +708,18 @@ pub fn run_url_rewrites(directory: &str) -> i32 {
             .is_some_and(|ext| ext == "sgmodule" || ext == "module")
         {
             let github = is_github_source(entry_path);
-            let paired = !github
-                && entry_path.parent().is_some_and(|parent| {
-                    parent
-                        .join("github")
-                        .join(entry_path.file_name().unwrap())
-                        .is_file()
-                });
-            new_content = rewrite_module(&new_content, paired, !github);
-        } else if is_github_source(entry_path) {
-            new_content = EXPLICIT_CDN_REF_REGEX
-                .replace_all(&new_content, "https://cdn.jsdelivr.net/gh/${1}/${2}@${3}/")
-                .into_owned();
+            new_content = rewrite_module(&new_content, !github, !github);
+        } else if entry_path.extension().is_some_and(|ext| ext == "list")
+            || is_github_source(entry_path)
+        {
+            if new_content.contains("://") {
+                new_content = module_variant(&new_content, !is_github_source(entry_path));
+            }
+        } else if entry_path.ends_with("AdBlock/catalog.json")
+            || entry_path.ends_with("AdBlock/README.md")
+        {
+            // These indexes intentionally advertise both channels.
+            continue;
         } else {
             for (pattern, replacement) in MOCK_REPLACEMENTS.iter() {
                 new_content = pattern.replace_all(&new_content, *replacement).into_owned();
@@ -936,6 +1020,52 @@ mod tests {
         assert!(content.contains(raw));
         assert!(content.contains("https://raw.githubusercontent.com/owner/repo/main/b.js"));
         assert!(!fs::read_to_string(canonical).unwrap().contains("@refs/"));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn exports_follow_upstream_in_both_channels_without_changing_match_patterns() {
+        let root = std::env::temp_dir().join(format!("module-channels-{}", std::process::id()));
+        let dir = root.join("modules/surge/narrow_pierce");
+        fs::create_dir_all(&dir).unwrap();
+        let cdn = dir.join("Example.sgmodule");
+        let raw = dir.join("github/Example.sgmodule");
+        for name in ["old", "new"] {
+            let source = format!(
+                "# Source: https://github.com/a/b/raw/refs/heads/main/{name}.sgmodule\n#!arguments-desc=https://fastly.jsdelivr.net/gh/a/b@main/{name}.js\\n说明\n[URL Rewrite]\n  ^https://example.org/   https://raw.githubusercontent.com/a/b/main/{name}.html 302\n"
+            );
+            fs::write(&cdn, &source).unwrap();
+            copy_github_variants(root.to_str().unwrap()).unwrap();
+            for (path, prefix) in [
+                (&cdn, "https://cdn.jsdelivr.net/gh/a/b@main/"),
+                (&raw, "https://raw.githubusercontent.com/a/b/main/"),
+            ] {
+                let body = fs::read_to_string(path).unwrap();
+                assert_eq!(body.matches(prefix).count(), 3);
+                assert!(body.contains(&format!("{name}.js\\n说明")));
+                assert!(body.contains(&format!(
+                    "  ^https://example.org/   {prefix}{name}.html 302\n"
+                )));
+                assert_eq!(super::module_variant(&body, path == &cdn), body);
+                super::validate_channel(path, &body).unwrap();
+            }
+        }
+        let previous = fs::read(&raw).unwrap();
+        let source = fs::read_to_string(&cdn).unwrap();
+        let body = fs::read_to_string(&raw).unwrap();
+        assert!(super::same_module_resources(&source, &body));
+        assert!(!super::same_module_resources(
+            &source,
+            &body.replace("new.js", "old.js")
+        ));
+        fs::write(
+            &cdn,
+            "x = script-path=https://cdn.jsdelivr.net/gh/a/b@latest/file.js?token=secret\n",
+        )
+        .unwrap();
+        let error = copy_github_variants(root.to_str().unwrap()).unwrap_err();
+        assert!(error.contains("line 1") && !error.contains("secret"));
+        assert_eq!(fs::read(&raw).unwrap(), previous);
         fs::remove_dir_all(root).unwrap();
     }
 

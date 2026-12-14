@@ -567,7 +567,7 @@ fn render_helper(
         format!("hostname = %INSERT% {}", exclusions.join(", ")),
         String::new(),
     ]);
-    output.join("\n")
+    crate::url_rewriter::module_variant(&output.join("\n"), true)
 }
 
 fn render_alidns(shadowrocket: bool, version: &str) -> String {

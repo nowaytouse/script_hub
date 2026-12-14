@@ -10,7 +10,7 @@
 # Local names selected from IANA IPv4 Locally-Served DNS Zones (registry data: CC0-1.0): https://www.iana.org/assignments/locally-served-dns-zones/ipv4.csv
 # Local names selected from IANA IPv6 Locally-Served DNS Zones (registry data: CC0-1.0): https://www.iana.org/assignments/locally-served-dns-zones/ipv6.csv
 # Local names selected from V2Fly/domain-list-community (source data: MIT): https://api.github.com/repos/v2fly/domain-list-community/contents/data/private?ref=master
-# Reviewed Crush Cloud split DNS: https://raw.githubusercontent.com/crushcloud91/Crush-Cloud/main/crushcloud-dns.sgmodule
+# Reviewed Crush Cloud split DNS: https://cdn.jsdelivr.net/gh/crushcloud91/Crush-Cloud@main/crushcloud-dns.sgmodule
 *.0.in-addr.arpa = server:system
 *.10.in-addr.arpa = server:system
 *.100.100.in-addr.arpa = server:system

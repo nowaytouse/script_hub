@@ -14,6 +14,16 @@ fn validate_file(
         .and_then(|value| value.to_str())
         .unwrap_or_default();
     let content = read_artifact(path)?;
+    if content.contains("://")
+        && path.ancestors().any(|p| {
+            p.ends_with("modules/surge")
+                || p.ends_with("modules/shadowrocket")
+                || p.ends_with("rulesets/AdBlock")
+                || p.ends_with("rulesets/RULE-SET")
+        })
+    {
+        rust_processor::url_rewriter::validate_channel(path, &content)?;
+    }
     let mut validation = match extension {
         "sgmodule" => rust_processor::promax::validation::validate_surge_module(&content),
         "module" => rust_processor::promax::validation::validate_shadowrocket_module(&content),
@@ -199,6 +209,28 @@ fn validate_tree(root: &Path) -> Result<(usize, usize), String> {
                 .and_then(|value| value.to_str())
                 .unwrap_or_default();
             if matches!(extension, "sgmodule" | "module") {
+                let dir = path.parent().unwrap();
+                if dir.ends_with("github") {
+                    let base = dir.parent().unwrap().join(entry.file_name());
+                    if !base.is_file() {
+                        return Err(format!("orphan GitHub module: {}", path.display()));
+                    }
+                } else {
+                    let mirrors = dir.join("github");
+                    require_publication_directory(root, &mirrors)?;
+                    let raw = mirrors.join(entry.file_name());
+                    let body =
+                        read_artifact(&raw).map_err(|e| format!("{}: {e}", raw.display()))?;
+                    if !rust_processor::url_rewriter::same_module_resources(
+                        &read_artifact(path)?,
+                        &body,
+                    ) {
+                        return Err(format!(
+                            "GitHub module resources out of sync: {}",
+                            raw.display()
+                        ));
+                    }
+                }
                 let validation = match validate_file(path) {
                     Ok(validation) => validation,
                     Err(error) => {
