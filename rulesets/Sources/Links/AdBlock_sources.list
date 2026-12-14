@@ -1,7 +1,7 @@
 # Canonical AdBlock source manifest
 # Format: SOURCE|POLICY|KIND(optional)|CATEGORY(optional)
 # POLICY: REJECT, REJECT-DROP, REJECT-NO-DROP, DIRECT
-# KIND: auto (default), domainset, browser-domains, spamhaus-drop (attributed IP feed)
+# KIND: auto (default), domainset, browser-domains, spamhaus-drop, ip-consensus
 # CATEGORY: Local, Advertising, Privacy, Privacy_CNAME, Security, AntiAD,
 #           ThreatIntel_Ultimate, ThreatIntel_TIF, ThreatIntel, Other
 #
@@ -114,6 +114,10 @@ https://raw.githubusercontent.com/app2smile/rules/master/rule/tieba-ad.list|REJE
 # is kept for subscriptions. TIF Medium and phishing use separate threat shards.
 https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt|REJECT|auto|ThreatIntel_Ultimate
 https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt|REJECT|auto|ThreatIntel_TIF
+
+# Paired exact IPv4 feeds: intersection only. Enable or remove both together.
+https://raw.githubusercontent.com/hagezi/dns-blocklists/main/ips/tif.txt|REJECT|ip-consensus|Security
+https://raw.githubusercontent.com/stamparm/ipsum/master/levels/7.txt|REJECT|ip-consensus|Security
 
 # Keep DROP attribution and both address families together in a separate RULE-SET.
 https://www.spamhaus.org/drop/drop_v4.json|REJECT|spamhaus-drop|ThreatIntel

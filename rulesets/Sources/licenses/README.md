@@ -19,6 +19,7 @@
 | [fmz200 — X Web Ads endpoint and response schema](https://github.com/fmz200/wool_scripts/blob/main/Shadowrocket/module/split/partX/XWebAds.srmodule) | [GPL-3.0](https://github.com/fmz200/wool_scripts/blob/main/LICENSE) |
 | [EasyList ad servers](https://github.com/easylist/easylist/blob/master/easylist/easylist_adservers.txt), reviewed exact hosts | [GPL-3.0](https://easylist.to/pages/licence.html) |
 | [AdGuard first-party trackers](https://github.com/AdguardTeam/AdguardFilters/blob/master/SpywareFilter/sections/tracking_servers_firstparty.txt), reviewed exact hosts | [GPL-3.0](https://github.com/AdguardTeam/AdguardFilters/blob/master/LICENSE) |
+| [IPsum level 7](https://github.com/stamparm/ipsum/blob/master/levels/7.txt), intersection with [HaGeZi TIF IPv4](https://github.com/hagezi/dns-blocklists/blob/main/ips/tif.txt) only | [Unlicense](https://github.com/stamparm/ipsum/blob/master/LICENSE), [GPL-3.0](https://github.com/hagezi/dns-blocklists/blob/main/LICENSE) |
 | [HaGeZi](https://github.com/hagezi/dns-blocklists) | [GPL-3.0](https://github.com/hagezi/dns-blocklists/blob/main/LICENSE) |
 | [V2Fly Domain List Community](https://github.com/v2fly/domain-list-community), private devices and reviewed service domains | [MIT](V2Fly-MIT.txt) |
 | [Brave First-Party filters — reviewed advertising hosts only](https://github.com/brave/adblock-lists/blob/master/brave-lists/brave-firstparty.txt) | [MPL-2.0](https://github.com/brave/adblock-lists/blob/master/LICENSE) |

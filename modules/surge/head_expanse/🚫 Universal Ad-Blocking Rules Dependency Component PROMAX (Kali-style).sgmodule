@@ -1,10 +1,10 @@
-#!name=🚫 Universal Ad-Blocking Rules (PROMAX) - [2026-12-13]
-#!desc=按用途分片(24片) + 应用内去广告(Port Reject=77, IP Rewrite=1196, URL Rewrite=545, Map Local=1243, Script=268, Body Rewrite=90, MITM=765); 索引 rulesets/AdBlock/catalog.json
+#!name=🚫 Universal Ad-Blocking Rules (PROMAX) - [2026-12-14]
+#!desc=按用途分片(24片) + 应用内去广告(Port Reject=77, IP Rewrite=1556, URL Rewrite=543, Map Local=1245, Script=268, Body Rewrite=90, MITM=765); 索引 rulesets/AdBlock/catalog.json
 #!author=ScriptHub-Automated
 #!icon=https://cdn.jsdelivr.net/gh/luestr/IconResource@main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Firewall, Dependency, HTTPDNS, Script
-#!date=2026-12-13 12:26:25
+#!date=2026-12-14 16:14:36
 #!requirement=CORE_VERSION>=6010000
 # app2smile/rules + AdGuard CNAME + Steven Black original hosts: MIT; notices: rulesets/Sources/licenses/README.md
 
@@ -31,37 +31,57 @@
 101.227.97.240 = reject
 101.251.211.235 = reject
 101.36.166.16 = reject
+101.47.158.56 = reject
 101.91.140.124 = reject
 101.91.140.224 = reject
+102.140.97.134 = reject
+102.216.240.51 = reject
+102.220.45.186 = reject
+102.223.92.101 = reject
+102.23.122.235 = reject
+102.88.137.80 = reject
+103.132.243.250 = reject
+103.14.33.254 = reject
+103.147.159.91 = reject
 103.155.214.207 = reject
 103.167.92.73 = reject
 103.169.90.205 = reject
 103.174.102.240 = reject
 103.179.189.35 = reject
+103.182.132.154 = reject
+103.189.89.145 = reject
 103.19.128.222 = reject
+103.200.25.198 = reject
 103.21.91.144 = reject
+103.214.174.245 = reject
 103.224.182.210 = reject
 103.224.182.220 = reject
 103.224.182.251 = reject
 103.224.222.208 = reject
 103.233.216.77 = reject
+103.248.120.6 = reject
 103.249.254.113 = reject
 103.29.182.53 = reject
 103.37.152.97 = reject
 103.37.155.60 = reject
 103.41.167.237 = reject
 103.49.209.27 = reject
+103.53.158.121 = reject
+103.61.44.43 = reject
 103.67.200.64 = reject
 103.71.154.76 = reject
 103.75.152.210 = reject
 103.75.153.3 = reject
+103.88.76.27 = reject
 104.195.62.12 = reject
 104.197.140.120 = reject
 104.198.198.188 = reject
 104.203.214.3 = reject
 104.203.72.254 = reject
+104.208.108.166 = reject
 104.233.177.93 = reject
 104.239.213.7 = reject
+104.244.79.113 = reject
 106.11.25.31 = reject
 106.162.242.73 = reject
 106.162.242.74 = reject
@@ -82,9 +102,12 @@
 108.170.31.123 = reject
 108.170.52.156 = reject
 108.171.248.234 = reject
+108.174.147.36 = reject
 108.61.242.65 = reject
 108.61.99.63 = reject
 108.62.157.10 = reject
+109.105.210.67 = reject
+109.105.210.70 = reject
 109.123.233.251 = reject
 109.201.135.46 = reject
 109.206.163.112 = reject
@@ -96,6 +119,7 @@
 109.206.181.2 = reject
 109.206.191.198 = reject
 109.230.237.116 = reject
+110.166.67.189 = reject
 110.167.64.171 = reject
 110.241.119.159 = reject
 110.89.11.167 = reject
@@ -145,6 +169,7 @@
 114.38.176.185 = reject
 114.55.123.44 = reject
 114.95.102.77 = reject
+115.178.75.243 = reject
 115.182.16.79 = reject
 115.194.38.143 = reject
 115.204.119.237 = reject
@@ -161,6 +186,7 @@
 115.56.169.134 = reject
 115.56.31.133 = reject
 115.59.197.46 = reject
+115.79.192.73 = reject
 116.128.177.249 = reject
 116.130.224.150 = reject
 116.130.224.205 = reject
@@ -185,15 +211,19 @@
 117.46.16.70/31 = reject
 117.46.7.204 = reject
 117.46.7.206/31 = reject
+117.6.44.221 = reject
+117.62.22.127 = reject
 117.71.105.23 = reject
 117.92.229.188 = reject
 118.107.47.88 = reject
 118.144.88.126 = reject
 118.144.88.215 = reject
 118.144.88.216 = reject
+118.194.228.101 = reject
 118.75.87.102 = reject
 119.102.7.115 = reject
 119.113.248.74 = reject
+119.156.28.157 = reject
 119.179.84.145 = reject
 119.18.193.135 = reject
 119.183.146.191 = reject
@@ -202,8 +232,10 @@
 119.188.172.192/28 = reject
 119.188.173.0/27 = reject
 119.188.43.61 = reject
+119.203.251.187 = reject
 119.250.236.122 = reject
 119.4.249.166 = reject
+12.156.67.18 = reject
 120.12.138.133 = reject
 120.132.57.41 = reject
 120.132.63.203 = reject
@@ -232,6 +264,7 @@
 121.61.48.170 = reject
 122.114.239.160 = reject
 122.159.29.192 = reject
+122.176.122.24 = reject
 122.192.106.84 = reject
 122.192.177.176 = reject
 122.225.103.120 = reject
@@ -267,6 +300,8 @@
 123.59.78.229 = reject
 124.14.21.147 = reject
 124.14.21.151 = reject
+124.155.125.131 = reject
+124.156.219.48 = reject
 124.160.194.11 = reject
 124.163.130.175 = reject
 124.192.153.42 = reject
@@ -275,6 +310,7 @@
 124.91.237.188 = reject
 125.106.63.93 = reject
 125.120.13.184 = reject
+125.138.175.113 = reject
 125.211.213.130/31 = reject
 125.211.213.132/31 = reject
 125.211.213.134 = reject
@@ -285,13 +321,19 @@
 125.47.243.187 = reject
 125.76.239.244/31 = reject
 125.89.69.5 = reject
+128.1.32.150 = reject
+129.121.144.152 = reject
+129.121.145.8 = reject
+129.121.74.52 = reject
 13.140.171.211 = reject
 13.248.148.254 = reject
 132.148.220.142 = reject
 134.122.115.190 = reject
 134.209.136.174 = reject
 134.73.54.252 = reject
+135.237.122.43 = reject
 136.0.56.196 = reject
+136.248.121.226 = reject
 137.175.69.92 = reject
 138.128.161.250/31 = reject
 138.128.161.252/31 = reject
@@ -312,7 +354,10 @@
 139.99.254.243 = reject
 139.99.254.244/31 = reject
 139.99.254.246 = reject
+14.55.144.22 = reject
+14.55.199.214 = reject
 141.8.226.34 = reject
+141.95.162.162 = reject
 141.98.82.232 = reject
 142.0.129.74 = reject
 142.147.98.208 = reject
@@ -328,7 +373,9 @@
 142.91.159.220 = reject
 142.91.159.223 = reject
 142.91.159.244 = reject
+143.20.154.71 = reject
 143.92.60.44 = reject
+143.95.209.86 = reject
 144.76.0.242 = reject
 144.76.1.130 = reject
 146.148.85.61 = reject
@@ -337,12 +384,32 @@
 146.70.78.43 = reject
 147.135.16.27 = reject
 147.135.253.55 = reject
+147.185.132.121 = reject
+147.185.132.144 = reject
+147.185.132.147 = reject
+147.185.132.153 = reject
+147.185.132.207 = reject
+147.185.132.22 = reject
+147.185.132.27 = reject
+147.185.132.70 = reject
+147.185.132.84 = reject
+147.185.132.97 = reject
+147.185.133.180 = reject
+147.185.133.225 = reject
 147.93.63.211 = reject
+148.153.188.254 = reject
+148.153.189.62 = reject
 149.30.232.154 = reject
 15.197.244.48 = reject
+150.107.38.251 = reject
+150.5.141.198 = reject
+150.5.146.193 = reject
 151.236.60.142 = reject
 151.243.18.53 = reject
 151.77.100.133 = reject
+152.32.189.59 = reject
+152.32.230.104 = reject
+152.52.15.213 = reject
 153.153.159.218 = reject
 153.153.176.106 = reject
 153.3.3.226 = reject
@@ -353,8 +420,12 @@
 154.22.214.2 = reject
 154.223.16.232 = reject
 154.7.80.158 = reject
+156.225.1.104 = reject
+156.225.1.33 = reject
+156.225.1.96 = reject
 156.232.37.2 = reject
 156.233.32.123 = reject
+156.235.89.153 = reject
 156.245.23.49 = reject
 156.246.162.2 = reject
 157.148.47.204 = reject
@@ -368,9 +439,12 @@
 158.94.209.86/31 = reject
 158.94.209.88/31 = reject
 158.94.209.90 = reject
+159.112.138.47 = reject
 159.148.186.228 = reject
 159.223.137.164 = reject
+159.223.97.218 = reject
 159.89.10.102 = reject
+160.119.71.100 = reject
 160.13.90.82 = reject
 160.202.163.100 = reject
 162.19.71.16 = reject
@@ -384,20 +458,40 @@
 163.179.168.44 = reject
 163.197.136.33 = reject
 163.197.167.236 = reject
+163.7.9.55 = reject
 164.132.74.156 = reject
 164.155.185.254 = reject
+165.154.202.254 = reject
+165.154.255.63 = reject
+165.154.36.71 = reject
 165.227.168.212 = reject
 165.231.251.197 = reject
 165.231.4.90 = reject
 167.206.10.148 = reject
 167.235.163.216 = reject
 167.71.252.38 = reject
+167.71.8.90 = reject
+167.94.146.48 = reject
+167.94.146.49 = reject
+167.94.146.50 = reject
+167.94.146.52 = reject
+167.94.146.53 = reject
+167.94.146.54 = reject
+167.94.146.55 = reject
+167.94.146.56 = reject
+167.94.146.57 = reject
+167.94.146.58 = reject
+167.94.146.59 = reject
+167.94.146.61 = reject
+167.94.146.62 = reject
+167.94.146.63 = reject
 167.99.154.23 = reject
 167.99.249.47 = reject
 167.99.31.227 = reject
 168.90.205.46 = reject
 169.254.169.254 = reject
 171.112.177.90 = reject
+171.25.158.58 = reject
 171.35.161.209 = reject
 171.37.29.87 = reject
 171.40.0.127 = reject
@@ -444,11 +538,13 @@
 174.123.15.43 = reject
 174.139.53.195 = reject
 175.0.95.85 = reject
+175.45.204.121 = reject
 175.6.223.15 = reject
 176.111.174.118 = reject
 176.113.115.191 = reject
 176.117.68.141 = reject
 178.128.142.109 = reject
+178.128.84.112 = reject
 178.162.203.202 = reject
 178.162.203.211 = reject
 178.162.203.226 = reject
@@ -456,8 +552,11 @@
 178.238.235.145 = reject
 178.63.248.53 = reject
 178.63.5.120 = reject
+179.51.153.37 = reject
+18.116.101.220 = reject
 18.142.131.147 = reject
 18.202.86.139 = reject
+18.218.118.203 = reject
 180.153.103.224 = reject
 180.153.202.85 = reject
 180.166.52.24 = reject
@@ -470,7 +569,9 @@
 180.76.2.18 = reject
 180.76.76.112 = reject
 180.76.76.220 = reject
+180.93.99.118 = reject
 180.96.2.114 = reject
+181.188.176.242 = reject
 182.116.104.6 = reject
 182.117.231.182 = reject
 182.121.191.201 = reject
@@ -482,7 +583,10 @@
 182.254.116.117 = reject
 182.254.118.119 = reject
 182.59.69.21 = reject
+182.92.202.149 = reject
 182.92.81.104 = reject
+182.93.50.90 = reject
+182.93.7.194 = reject
 183.131.79.130 = reject
 183.131.79.30 = reject
 183.15.90.156 = reject
@@ -494,12 +598,14 @@
 183.221.250.11 = reject
 183.224.40.24 = reject
 183.59.53.237 = reject
+183.82.111.224 = reject
 183.92.123.145 = reject
 184.106.248.76 = reject
 185.100.157.222 = reject
 185.106.94.139 = reject
 185.107.74.103 = reject
 185.107.74.69 = reject
+185.143.197.45 = reject
 185.149.120.161 = reject
 185.149.120.163 = reject
 185.149.120.173 = reject
@@ -527,8 +633,14 @@
 185.56.234.205 = reject
 185.68.16.189 = reject
 185.7.99.190 = reject
+185.87.121.27 = reject
 185.87.148.199 = reject
+186.64.123.242 = reject
 186.76.76.200 = reject
+186.96.158.180 = reject
+187.110.238.50 = reject
+187.16.96.250 = reject
+187.73.183.12 = reject
 188.120.50.98 = reject
 188.42.129.108 = reject
 188.42.129.116 = reject
@@ -544,7 +656,13 @@
 188.72.219.35 = reject
 188.72.219.36 = reject
 188.89.204.198 = reject
+189.217.130.86 = reject
+189.238.220.199 = reject
+189.244.46.28 = reject
+190.181.15.3 = reject
+190.181.25.210 = reject
 190.238.183.5 = reject
+191.210.70.23 = reject
 191.96.224.140 = reject
 192.142.110.7 = reject
 192.142.110.8/30 = reject
@@ -581,6 +699,10 @@
 193.32.161.62/31 = reject
 193.34.144.235 = reject
 193.37.152.80 = reject
+193.47.62.148 = reject
+193.47.62.149 = reject
+193.47.62.152 = reject
+193.47.62.153 = reject
 194.110.247.242 = reject
 194.180.36.92/30 = reject
 194.180.36.96 = reject
@@ -594,9 +716,12 @@
 194.87.138.20 = reject
 195.201.253.130/31 = reject
 195.201.92.254 = reject
+196.190.151.250 = reject
 196.196.153.151 = reject
 196.242.16.29 = reject
 196.245.152.139 = reject
+197.221.232.44 = reject
+197.44.15.210 = reject
 198.105.254.11 = reject
 198.12.86.90 = reject
 198.134.116.17 = reject
@@ -604,13 +729,32 @@
 198.199.120.251 = reject
 198.23.198.110 = reject
 198.23.255.14 = reject
+198.235.24.168 = reject
+198.235.24.236 = reject
+198.235.24.52 = reject
 198.251.82.186 = reject
 198.40.52.11 = reject
 198.58.118.167 = reject
+198.98.62.211 = reject
+199.165.159.129 = reject
+199.165.159.153 = reject
+199.165.159.177 = reject
+199.165.159.185 = reject
+199.165.159.193 = reject
+199.165.159.201 = reject
+199.165.159.209 = reject
+199.165.159.217 = reject
+199.165.159.33 = reject
+199.165.159.57 = reject
+199.165.159.73 = reject
+199.165.159.97 = reject
 199.168.185.4 = reject
 199.59.243.222 = reject
+2.57.121.112 = reject
+2.57.121.25 = reject
 2.87.160.7 = reject
 200.72.40.46 = reject
+200.77.172.159 = reject
 2001:240:bb46:8267:0:1:dae1:f840 = reject
 2001:240:bb5f:1980:0:1:80b:ad00 = reject
 202.100.220.54 = reject
@@ -623,8 +767,13 @@
 202.106.199.36/31 = reject
 202.106.199.38 = reject
 202.12.80.74 = reject
+202.145.0.61 = reject
+202.165.25.43 = reject
 202.238.237.234 = reject
 202.238.237.249 = reject
+202.51.214.99 = reject
+202.59.208.104 = reject
+202.70.78.237 = reject
 202.90.108.13 = reject
 202.90.110.46 = reject
 202.98.24.121 = reject
@@ -639,6 +788,8 @@
 203.119.211.219 = reject
 203.119.238.194 = reject
 203.188.171.156 = reject
+203.190.153.90 = reject
+203.192.232.180 = reject
 203.195.121.0 = reject
 203.195.121.0/31 = reject
 203.195.121.1 = reject
@@ -673,6 +824,8 @@
 205.185.126.200 = reject
 205.209.138.102 = reject
 206.119.178.163 = reject
+206.189.233.193 = reject
+206.42.56.228 = reject
 206.54.181.250 = reject
 207.148.44.179 = reject
 207.154.244.157 = reject
@@ -697,6 +850,7 @@
 211.161.101.106 = reject
 211.161.101.110 = reject
 211.167.105.131 = reject
+211.46.188.16 = reject
 211.98.70.226/31 = reject
 211.98.71.195 = reject
 212.117.186.252 = reject
@@ -719,9 +873,16 @@
 213.227.149.208 = reject
 213.227.149.211 = reject
 213.227.149.216 = reject
+213.230.127.104 = reject
 213.232.113.250 = reject
+216.155.93.75 = reject
 216.172.154.226 = reject
+216.180.246.153 = reject
+216.25.90.108 = reject
+216.25.90.23 = reject
+216.25.90.28 = reject
 217.145.226.0 = reject
+217.182.253.249 = reject
 218.25.246.118 = reject
 218.28.144.36/30 = reject
 218.28.144.40/31 = reject
@@ -743,6 +904,7 @@
 220.165.8.174 = reject
 220.196.159.73 = reject
 220.196.52.141 = reject
+220.247.224.226 = reject
 220.250.64.18/31 = reject
 220.250.64.20/30 = reject
 220.250.64.225 = reject
@@ -751,6 +913,7 @@
 220.250.64.24/30 = reject
 220.250.64.28/31 = reject
 220.250.64.30 = reject
+220.80.223.144 = reject
 221.109.58.36/31 = reject
 221.179.131.72 = reject
 221.179.140.0/24 = reject
@@ -773,6 +936,7 @@
 221.228.32.13 = reject
 221.231.6.79 = reject
 221.6.4.148 = reject
+222.108.100.117 = reject
 222.142.183.194 = reject
 222.186.12.235 = reject
 222.186.61.91 = reject
@@ -783,6 +947,7 @@
 222.221.5.252/31 = reject
 222.73.156.235 = reject
 223.111.27.248 = reject
+223.197.186.7 = reject
 223.29.226.200 = reject
 223.6.255.99 = reject
 223.82.248.117 = reject
@@ -896,6 +1061,9 @@
 27.45.119.22 = reject
 27.45.14.109 = reject
 27.47.73.159 = reject
+3.129.187.38 = reject
+3.130.168.2 = reject
+3.131.220.121 = reject
 3.216.243.46 = reject
 3.220.51.12 = reject
 3.226.8.132 = reject
@@ -903,6 +1071,8 @@
 3.231.137.120 = reject
 3.33.130.190 = reject
 31.14.252.148 = reject
+31.14.32.4 = reject
+31.179.197.26 = reject
 31.220.27.134 = reject
 34.102.137.201 = reject
 34.117.199.78 = reject
@@ -918,10 +1088,13 @@
 35.232.188.118 = reject
 35.238.205.163 = reject
 35.239.57.233 = reject
+36.64.68.99 = reject
+36.66.16.233 = reject
 37.0.10.83 = reject
 37.1.209.213 = reject
 37.1.213.100 = reject
 37.1.223.231 = reject
+37.187.35.26 = reject
 37.220.26.135 = reject
 37.220.26.136/31 = reject
 37.34.176.37 = reject
@@ -939,6 +1112,9 @@
 39.83.80.247 = reject
 39.97.128.148 = reject
 39.97.130.51 = reject
+4.221.162.168 = reject
+41.208.147.131 = reject
+42.1.65.89 = reject
 42.123.125.237 = reject
 42.187.182.106 = reject
 42.187.182.123 = reject
@@ -948,19 +1124,28 @@
 42.51.146.207 = reject
 42.53.240.249 = reject
 42.81.232.18 = reject
+42.96.20.16 = reject
 43.100.125.58 = reject
 43.128.142.70 = reject
 43.130.30.237 = reject
 43.130.30.240 = reject
+43.135.130.175 = reject
 43.137.153.151 = reject
 43.137.159.31 = reject
 43.152.112.101 = reject
 43.153.248.120 = reject
+43.156.12.237 = reject
+43.156.162.193 = reject
+43.156.174.133 = reject
+43.156.80.135 = reject
 43.157.122.86 = reject
 43.157.46.83 = reject
+43.159.129.183 = reject
 43.159.140.215 = reject
 43.162.119.45 = reject
+43.163.195.193 = reject
 43.164.196.209 = reject
+43.228.112.254 = reject
 44.223.210.42 = reject
 44.228.230.225 = reject
 44.228.85.26 = reject
@@ -971,6 +1156,10 @@
 45.15.156.210 = reject
 45.150.108.213 = reject
 45.150.34.21 = reject
+45.156.129.157 = reject
+45.156.129.160 = reject
+45.156.129.70 = reject
+45.156.129.90 = reject
 45.202.32.3 = reject
 45.224.171.130 = reject
 45.32.105.134 = reject
@@ -982,6 +1171,7 @@
 45.34.240.72 = reject
 45.5.209.75 = reject
 45.56.79.23 = reject
+45.61.187.220 = reject
 45.79.19.196 = reject
 45.8.92.138 = reject
 45.82.68.79 = reject
@@ -990,6 +1180,7 @@
 45.90.58.90 = reject
 45.95.169.115 = reject
 46.101.81.149 = reject
+46.151.178.14 = reject
 46.165.197.153 = reject
 46.165.197.231 = reject
 47.100.123.169 = reject
@@ -1001,7 +1192,9 @@
 47.96.162.122 = reject
 47.97.215.55 = reject
 47.99.42.29 = reject
+49.248.223.6 = reject
 49.71.37.101 = reject
+5.182.83.231 = reject
 5.188.62.36 = reject
 5.45.123.44 = reject
 5.61.55.143 = reject
@@ -1010,9 +1203,27 @@
 5.8.34.26 = reject
 5.8.47.3 = reject
 50.112.124.170 = reject
+50.6.193.166 = reject
+50.6.195.83 = reject
+50.6.198.171 = reject
+50.6.200.152 = reject
+50.6.200.19 = reject
+50.6.203.107 = reject
+50.6.204.227 = reject
+50.6.205.45 = reject
+50.6.206.120 = reject
+50.6.206.62 = reject
+50.6.207.12 = reject
+50.6.207.146 = reject
+50.6.22.250 = reject
+50.84.211.204 = reject
 51.15.3.223 = reject
 51.178.76.105 = reject
+51.178.84.57 = reject
+51.254.103.32 = reject
+51.68.226.87 = reject
 51.68.87.229 = reject
+51.75.247.232 = reject
 51.77.227.100 = reject
 51.77.227.101 = reject
 51.77.227.102 = reject
@@ -1034,6 +1245,7 @@
 51.91.211.94 = reject
 51.91.66.125 = reject
 52.15.34.25 = reject
+52.187.9.8 = reject
 52.197.6.49 = reject
 52.202.53.245 = reject
 52.204.19.219 = reject
@@ -1054,14 +1266,18 @@
 54.237.193.255 = reject
 54.36.118.105 = reject
 54.37.5.34 = reject
+54.38.109.115 = reject
+54.38.52.18 = reject
 54.85.113.62 = reject
 54.91.125.197 = reject
 57.128.71.215 = reject
 58.215.179.159 = reject
 58.221.28.166 = reject
 58.249.74.79 = reject
+59.103.237.123 = reject
 59.111.239.61 = reject
 59.111.239.62 = reject
+59.179.31.238 = reject
 59.47.187.147 = reject
 59.82.99.47 = reject
 60.13.60.19 = reject
@@ -1073,6 +1289,7 @@
 60.191.124.196 = reject
 60.191.124.236 = reject
 60.191.124.252 = reject
+60.199.224.55 = reject
 60.211.171.128/29 = reject
 60.211.211.1 = reject
 60.28.172.100 = reject
@@ -1096,6 +1313,7 @@
 61.191.12.74 = reject
 61.191.206.4 = reject
 61.213.209.42 = reject
+61.222.211.114 = reject
 61.52.79.32 = reject
 61.52.8.62 = reject
 61.52.97.35 = reject
@@ -1108,55 +1326,189 @@
 62.76.25.27 = reject
 62.76.25.28 = reject
 63.33.119.172 = reject
+63.41.9.210 = reject
 64.28.236.188 = reject
+64.62.197.122 = reject
+64.62.197.137 = reject
+64.62.197.152 = reject
+64.62.197.167 = reject
+64.62.197.17 = reject
+64.62.197.182 = reject
+64.62.197.197 = reject
+64.62.197.2 = reject
+64.62.197.212 = reject
+64.62.197.32 = reject
+64.62.197.48 = reject
+64.62.197.62 = reject
+64.62.197.77 = reject
+64.62.197.92 = reject
+65.49.1.122 = reject
+65.49.1.132 = reject
+65.49.1.152 = reject
+65.49.1.162 = reject
+65.49.1.182 = reject
+65.49.1.202 = reject
+65.49.1.212 = reject
+65.49.1.38 = reject
+65.49.1.52 = reject
+65.49.1.80 = reject
+65.49.1.94 = reject
+66.116.224.33 = reject
+66.132.159.103 = reject
+66.132.159.143 = reject
+66.132.159.151 = reject
+66.132.159.68 = reject
+66.132.159.97 = reject
+66.132.172.102 = reject
+66.132.172.110 = reject
+66.132.172.130 = reject
+66.132.172.133 = reject
+66.132.172.135 = reject
+66.132.172.138 = reject
+66.132.172.176 = reject
+66.132.172.180 = reject
+66.132.172.183 = reject
+66.132.172.186 = reject
+66.132.172.188 = reject
+66.132.172.192 = reject
+66.132.172.193 = reject
+66.132.172.196 = reject
+66.132.172.199 = reject
+66.132.172.214 = reject
+66.132.172.215 = reject
+66.132.172.219 = reject
+66.132.172.220 = reject
+66.132.172.32 = reject
+66.132.172.36 = reject
+66.132.172.47 = reject
+66.132.172.98 = reject
+66.132.186.182 = reject
+66.132.186.198 = reject
+66.132.195.100 = reject
+66.132.195.105 = reject
+66.132.195.110 = reject
+66.132.195.111 = reject
+66.132.195.112 = reject
+66.132.195.113 = reject
+66.132.195.118 = reject
+66.132.195.123 = reject
+66.132.195.174 = reject
+66.132.195.212 = reject
+66.132.195.239 = reject
+66.132.195.250 = reject
+66.132.195.38 = reject
+66.132.195.49 = reject
+66.132.195.50 = reject
+66.132.195.53 = reject
+66.132.195.57 = reject
+66.132.195.58 = reject
+66.132.195.59 = reject
+66.132.195.60 = reject
+66.132.195.62 = reject
+66.132.195.67 = reject
+66.132.195.68 = reject
+66.132.195.69 = reject
+66.132.195.72 = reject
+66.132.195.91 = reject
+66.132.195.97 = reject
+66.132.195.98 = reject
+66.132.224.225 = reject
+66.132.224.235 = reject
+66.132.224.81 = reject
 66.228.52.30 = reject
 66.85.156.85 = reject
 66.85.156.86 = reject
 67.228.151.70 = reject
 67.229.224.28 = reject
 68.197.33.124 = reject
+68.233.116.124 = reject
 69.16.230.226 = reject
 69.162.70.109 = reject
 69.162.80.56 = reject
 69.172.200.185 = reject
 69.28.57.245 = reject
 69.49.231.244 = reject
+69.5.169.50 = reject
+69.5.169.76 = reject
+69.5.20.205 = reject
+69.5.21.196 = reject
+69.6.207.8 = reject
+69.6.234.27 = reject
 69.64.49.203 = reject
 69.64.52.249 = reject
+71.6.135.131 = reject
+71.6.146.186 = reject
+71.6.158.166 = reject
+71.6.199.23 = reject
 72.11.130.164 = reject
 72.11.130.170/31 = reject
 72.11.130.173 = reject
 72.11.130.174 = reject
 72.14.178.174 = reject
 72.14.185.43 = reject
+72.240.125.133 = reject
 72.51.127.213 = reject
 72.9.157.254 = reject
 74.117.182.77 = reject
 74.208.27.239 = reject
+74.225.156.91 = reject
 74.55.82.102 = reject
+74.82.47.2 = reject
 75.2.46.165 = reject
 76.223.15.82 = reject
 77.162.125.199 = reject
 77.220.214.153 = reject
 77.247.178.41 = reject
 77.91.96.188 = reject
+78.128.112.74 = reject
+78.135.111.47 = reject
 78.140.131.214 = reject
 78.140.134.198 = reject
 78.140.149.216 = reject
+78.142.231.41 = reject
 78.36.32.242 = reject
 79.125.117.123 = reject
 79.133.46.252 = reject
 79.143.181.251 = reject
+79.3.96.178 = reject
 8.134.241.67 = reject
+80.82.77.139 = reject
+80.82.77.33 = reject
+81.172.150.13 = reject
+81.192.46.49 = reject
 81.71.61.216 = reject
 82.147.85.156 = reject
+83.168.71.124 = reject
+83.235.16.111 = reject
+83.98.196.175 = reject
 85.159.213.158 = reject
 85.17.31.122 = reject
 85.17.31.152 = reject
 85.17.31.82 = reject
 85.17.80.16 = reject
+85.198.19.217 = reject
+85.216.81.75 = reject
+85.217.140.11 = reject
+85.217.140.19 = reject
+85.217.140.3 = reject
+85.217.140.32 = reject
+85.217.140.36 = reject
+85.217.140.41 = reject
+85.217.140.47 = reject
+85.217.140.48 = reject
+85.217.149.12 = reject
+85.217.149.16 = reject
+85.217.149.24 = reject
+85.217.149.41 = reject
+85.217.149.45 = reject
+85.217.149.57 = reject
+85.217.149.69 = reject
+85.217.149.8 = reject
 85.239.33.9 = reject
+86.54.31.32 = reject
+86.65.168.139 = reject
 87.120.254.39 = reject
+88.142.46.185 = reject
 88.208.22.1 = reject
 88.208.46.222 = reject
 88.214.50.173 = reject
@@ -1166,6 +1518,8 @@
 88.85.77.92 = reject
 89.126.250.172 = reject
 89.127.233.127 = reject
+89.144.20.89 = reject
+89.218.69.66 = reject
 91.121.67.60 = reject
 91.202.233.143 = reject
 91.204.226.224 = reject
@@ -1176,7 +1530,10 @@
 91.241.19.38 = reject
 91.241.60.117 = reject
 91.243.121.19 = reject
+91.92.199.36 = reject
 92.204.160.240 = reject
+92.27.101.99 = reject
+93.174.95.106 = reject
 93.93.51.223 = reject
 94.130.167.163 = reject
 94.130.185.237 = reject
@@ -1192,6 +1549,7 @@
 94.237.84.54 = reject
 94.237.93.242 = reject
 94.237.99.118 = reject
+94.254.0.234 = reject
 95.168.170.165 = reject
 95.181.157.36 = reject
 95.181.172.204 = reject
@@ -1199,11 +1557,13 @@
 95.211.229.247 = reject
 95.211.26.202 = reject
 95.214.26.78 = reject
+95.85.114.218 = reject
 95.85.89.98 = reject
 96.126.123.244 = reject
 96.47.230.67 = reject
 96.47.230.68/31 = reject
 96.47.230.70 = reject
+96.78.175.36 = reject
 99.83.230.223 = reject
 
 [Rule]
@@ -2159,9 +2519,7 @@ http:\/\/ad\.myfriday\.cn\/d\/json\/1\.1 _ reject
 ^https:\/\/music\.y\.qq\.com\/maproxy\/getPbCompressAd - reject
 ^https:\/\/god\.gameyw\.netease\.com\/v\d\/ad - reject
 ^https:\/\/api\.weibo\.cn\/2\/logservice\/service\? - reject
-^https?:\/\/www\.123pan\.com\/api\/config\/get - reject-dict
 ^https?:\/\/dat\.ruanmei\.com\/ithome\/money\/acd\.json$ - reject
-^https?:\/\/api\.weibo\.cn\/2\/ad\/weibointl\? - reject-dict
 ^https:\/\/huichuan\.sm\.cn\/nativead$ - reject
 
 [Map Local]
@@ -3389,7 +3747,9 @@ https?:\/\/(ipv4|interface\d?)\.music\.163.com\/e?api\/ad data-type=text data="{
 ^https:\/\/(m|mwsa)\.ximalaya\.com\/community\/square\/v\d\/stream\? data-type=text data="{\"data\":{\"cards\":[{\"content\":{},\"type\":\"RECOMMENDS\"}]},\"ret\":0}" status-code=200 header=Content-Type:application/json
 https://mgesq.api.mgtv.com/v2/user/center/icon data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 https://.+\.gamersky.com/v1/statisticAd data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/www\.123pan\.com\/api\/config\/get data="https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/mocks/reject-dict.json"
 ^https?:\/\/rms\.meituan\.com\/api\/v\d\/rmsmina\/c\/queryWechatAdvertisement(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/api\.weibo\.cn\/2\/ad\/weibointl\? data="https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/mocks/reject-dict.json"
 ^https:\/\/stars\.shuqireader\.com\/kkios\/render\/load\/resource\/appConfig$ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https:\/\/api\.xiaoyuzhoufm\.com\/v\d\/flash data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https:\/\/api\.xiaoyuzhoufm\.com\/v\d\/ai data-type=text data="{}" status-code=200 header="Content-Type:application/json"
@@ -5043,38 +5403,398 @@ IP-CIDR6,2402:4e00:1900:1700:0:9554:1ad9:c3a/128,no-resolve
 IP-CIDR6,240e:928:1400:10::25/128,no-resolve
 
 [Ruleset Script Hub PROMAX IP pre-match 04]
+IP-CIDR,101.47.158.56/32,no-resolve
+IP-CIDR,102.140.97.134/32,no-resolve
+IP-CIDR,102.216.240.51/32,no-resolve
+IP-CIDR,102.220.45.186/32,no-resolve
+IP-CIDR,102.223.92.101/32,no-resolve
+IP-CIDR,102.23.122.235/32,no-resolve
+IP-CIDR,102.88.137.80/32,no-resolve
+IP-CIDR,103.132.243.250/32,no-resolve
+IP-CIDR,103.14.33.254/32,no-resolve
+IP-CIDR,103.147.159.91/32,no-resolve
+IP-CIDR,103.182.132.154/32,no-resolve
+IP-CIDR,103.189.89.145/32,no-resolve
+IP-CIDR,103.200.25.198/32,no-resolve
+IP-CIDR,103.214.174.245/32,no-resolve
+IP-CIDR,103.248.120.6/32,no-resolve
+IP-CIDR,103.53.158.121/32,no-resolve
+IP-CIDR,103.61.44.43/32,no-resolve
+IP-CIDR,103.88.76.27/32,no-resolve
+IP-CIDR,104.208.108.166/32,no-resolve
+IP-CIDR,104.244.79.113/32,no-resolve
 IP-CIDR,106.39.206.21/32,no-resolve
 IP-CIDR,106.39.206.25/32,no-resolve
 IP-CIDR,106.39.206.70/32,no-resolve
+IP-CIDR,108.174.147.36/32,no-resolve
+IP-CIDR,109.105.210.67/32,no-resolve
+IP-CIDR,109.105.210.70/32,no-resolve
+IP-CIDR,110.166.67.189/32,no-resolve
 IP-CIDR,111.31.201.194/32,no-resolve
 IP-CIDR,111.31.241.140/32,no-resolve
 IP-CIDR,111.31.241.76/32,no-resolve
+IP-CIDR,115.178.75.243/32,no-resolve
+IP-CIDR,115.79.192.73/32,no-resolve
 IP-CIDR,116.128.177.249/32,no-resolve
 IP-CIDR,116.130.224.150/32,no-resolve
 IP-CIDR,116.130.224.205/32,no-resolve
 IP-CIDR,117.185.247.73/32,no-resolve
+IP-CIDR,117.6.44.221/32,no-resolve
+IP-CIDR,117.62.22.127/32,no-resolve
+IP-CIDR,118.194.228.101/32,no-resolve
+IP-CIDR,119.156.28.157/32,no-resolve
+IP-CIDR,119.203.251.187/32,no-resolve
+IP-CIDR,12.156.67.18/32,no-resolve
+IP-CIDR,122.176.122.24/32,no-resolve
 IP-CIDR,123.151.48.171/32,no-resolve
 IP-CIDR,123.151.48.193/32,no-resolve
 IP-CIDR,123.151.48.208/32,no-resolve
+IP-CIDR,124.155.125.131/32,no-resolve
+IP-CIDR,124.156.219.48/32,no-resolve
+IP-CIDR,125.138.175.113/32,no-resolve
+IP-CIDR,128.1.32.150/32,no-resolve
+IP-CIDR,129.121.144.152/32,no-resolve
+IP-CIDR,129.121.145.8/32,no-resolve
+IP-CIDR,129.121.74.52/32,no-resolve
+IP-CIDR,135.237.122.43/32,no-resolve
+IP-CIDR,136.248.121.226/32,no-resolve
+IP-CIDR,14.55.144.22/32,no-resolve
+IP-CIDR,14.55.199.214/32,no-resolve
+IP-CIDR,141.95.162.162/32,no-resolve
+IP-CIDR,143.20.154.71/32,no-resolve
+IP-CIDR,143.95.209.86/32,no-resolve
+IP-CIDR,147.185.132.121/32,no-resolve
+IP-CIDR,147.185.132.144/32,no-resolve
+IP-CIDR,147.185.132.147/32,no-resolve
+IP-CIDR,147.185.132.153/32,no-resolve
+IP-CIDR,147.185.132.207/32,no-resolve
+IP-CIDR,147.185.132.22/32,no-resolve
+IP-CIDR,147.185.132.27/32,no-resolve
+IP-CIDR,147.185.132.70/32,no-resolve
+IP-CIDR,147.185.132.84/32,no-resolve
+IP-CIDR,147.185.132.97/32,no-resolve
+IP-CIDR,147.185.133.180/32,no-resolve
+IP-CIDR,147.185.133.225/32,no-resolve
+IP-CIDR,148.153.188.254/32,no-resolve
+IP-CIDR,148.153.189.62/32,no-resolve
+IP-CIDR,150.107.38.251/32,no-resolve
+IP-CIDR,150.5.141.198/32,no-resolve
+IP-CIDR,150.5.146.193/32,no-resolve
+IP-CIDR,152.32.189.59/32,no-resolve
+IP-CIDR,152.32.230.104/32,no-resolve
+IP-CIDR,152.52.15.213/32,no-resolve
+IP-CIDR,156.225.1.104/32,no-resolve
+IP-CIDR,156.225.1.33/32,no-resolve
+IP-CIDR,156.225.1.96/32,no-resolve
+IP-CIDR,156.235.89.153/32,no-resolve
+IP-CIDR,159.112.138.47/32,no-resolve
+IP-CIDR,159.223.97.218/32,no-resolve
+IP-CIDR,160.119.71.100/32,no-resolve
+IP-CIDR,163.7.9.55/32,no-resolve
+IP-CIDR,165.154.202.254/32,no-resolve
+IP-CIDR,165.154.255.63/32,no-resolve
+IP-CIDR,165.154.36.71/32,no-resolve
+IP-CIDR,167.71.8.90/32,no-resolve
+IP-CIDR,167.94.146.48/32,no-resolve
+IP-CIDR,167.94.146.49/32,no-resolve
+IP-CIDR,167.94.146.50/32,no-resolve
+IP-CIDR,167.94.146.52/32,no-resolve
+IP-CIDR,167.94.146.53/32,no-resolve
+IP-CIDR,167.94.146.54/32,no-resolve
+IP-CIDR,167.94.146.55/32,no-resolve
+IP-CIDR,167.94.146.56/32,no-resolve
+IP-CIDR,167.94.146.57/32,no-resolve
+IP-CIDR,167.94.146.58/32,no-resolve
+IP-CIDR,167.94.146.59/32,no-resolve
+IP-CIDR,167.94.146.61/32,no-resolve
+IP-CIDR,167.94.146.62/32,no-resolve
+IP-CIDR,167.94.146.63/32,no-resolve
+IP-CIDR,171.25.158.58/32,no-resolve
+IP-CIDR,175.45.204.121/32,no-resolve
+IP-CIDR,178.128.84.112/32,no-resolve
+IP-CIDR,179.51.153.37/32,no-resolve
+IP-CIDR,18.116.101.220/32,no-resolve
+IP-CIDR,18.218.118.203/32,no-resolve
 IP-CIDR,180.153.202.85/32,no-resolve
+IP-CIDR,180.93.99.118/32,no-resolve
+IP-CIDR,181.188.176.242/32,no-resolve
+IP-CIDR,182.92.202.149/32,no-resolve
+IP-CIDR,182.93.50.90/32,no-resolve
+IP-CIDR,182.93.7.194/32,no-resolve
 IP-CIDR,183.192.196.31/32,no-resolve
+IP-CIDR,183.82.111.224/32,no-resolve
+IP-CIDR,185.143.197.45/32,no-resolve
+IP-CIDR,185.87.121.27/32,no-resolve
+IP-CIDR,186.64.123.242/32,no-resolve
 IP-CIDR,186.76.76.200/32,no-resolve
+IP-CIDR,186.96.158.180/32,no-resolve
+IP-CIDR,187.110.238.50/32,no-resolve
+IP-CIDR,187.16.96.250/32,no-resolve
+IP-CIDR,187.73.183.12/32,no-resolve
+IP-CIDR,189.217.130.86/32,no-resolve
+IP-CIDR,189.238.220.199/32,no-resolve
+IP-CIDR,189.244.46.28/32,no-resolve
+IP-CIDR,190.181.15.3/32,no-resolve
+IP-CIDR,190.181.25.210/32,no-resolve
+IP-CIDR,191.210.70.23/32,no-resolve
+IP-CIDR,193.47.62.148/32,no-resolve
+IP-CIDR,193.47.62.149/32,no-resolve
+IP-CIDR,193.47.62.152/32,no-resolve
+IP-CIDR,193.47.62.153/32,no-resolve
+IP-CIDR,196.190.151.250/32,no-resolve
+IP-CIDR,197.221.232.44/32,no-resolve
+IP-CIDR,197.44.15.210/32,no-resolve
+IP-CIDR,198.235.24.168/32,no-resolve
+IP-CIDR,198.235.24.236/32,no-resolve
+IP-CIDR,198.235.24.52/32,no-resolve
+IP-CIDR,198.98.62.211/32,no-resolve
+IP-CIDR,199.165.159.129/32,no-resolve
+IP-CIDR,199.165.159.153/32,no-resolve
+IP-CIDR,199.165.159.177/32,no-resolve
+IP-CIDR,199.165.159.185/32,no-resolve
+IP-CIDR,199.165.159.193/32,no-resolve
+IP-CIDR,199.165.159.201/32,no-resolve
+IP-CIDR,199.165.159.209/32,no-resolve
+IP-CIDR,199.165.159.217/32,no-resolve
+IP-CIDR,199.165.159.33/32,no-resolve
+IP-CIDR,199.165.159.57/32,no-resolve
+IP-CIDR,199.165.159.73/32,no-resolve
+IP-CIDR,199.165.159.97/32,no-resolve
+IP-CIDR,2.57.121.112/32,no-resolve
+IP-CIDR,2.57.121.25/32,no-resolve
+IP-CIDR,200.77.172.159/32,no-resolve
+IP-CIDR,202.145.0.61/32,no-resolve
+IP-CIDR,202.165.25.43/32,no-resolve
+IP-CIDR,202.51.214.99/32,no-resolve
+IP-CIDR,202.59.208.104/32,no-resolve
+IP-CIDR,202.70.78.237/32,no-resolve
+IP-CIDR,203.190.153.90/32,no-resolve
+IP-CIDR,203.192.232.180/32,no-resolve
 IP-CIDR,203.205.129.102/32,no-resolve
 IP-CIDR,203.205.234.132/32,no-resolve
+IP-CIDR,206.189.233.193/32,no-resolve
+IP-CIDR,206.42.56.228/32,no-resolve
+IP-CIDR,211.46.188.16/32,no-resolve
+IP-CIDR,213.230.127.104/32,no-resolve
+IP-CIDR,216.155.93.75/32,no-resolve
+IP-CIDR,216.180.246.153/32,no-resolve
+IP-CIDR,216.25.90.108/32,no-resolve
+IP-CIDR,216.25.90.23/32,no-resolve
+IP-CIDR,216.25.90.28/32,no-resolve
+IP-CIDR,217.182.253.249/32,no-resolve
 IP-CIDR,220.196.159.73/32,no-resolve
+IP-CIDR,220.247.224.226/32,no-resolve
+IP-CIDR,220.80.223.144/32,no-resolve
+IP-CIDR,222.108.100.117/32,no-resolve
+IP-CIDR,223.197.186.7/32,no-resolve
+IP-CIDR,3.129.187.38/32,no-resolve
+IP-CIDR,3.130.168.2/32,no-resolve
+IP-CIDR,3.131.220.121/32,no-resolve
+IP-CIDR,31.14.32.4/32,no-resolve
+IP-CIDR,31.179.197.26/32,no-resolve
+IP-CIDR,36.64.68.99/32,no-resolve
+IP-CIDR,36.66.16.233/32,no-resolve
+IP-CIDR,37.187.35.26/32,no-resolve
 IP-CIDR,39.156.140.245/32,no-resolve
 IP-CIDR,39.156.140.30/32,no-resolve
 IP-CIDR,39.156.140.47/32,no-resolve
+IP-CIDR,4.221.162.168/32,no-resolve
+IP-CIDR,41.208.147.131/32,no-resolve
+IP-CIDR,42.1.65.89/32,no-resolve
+IP-CIDR,42.96.20.16/32,no-resolve
 IP-CIDR,43.130.30.237/32,no-resolve
 IP-CIDR,43.130.30.240/32,no-resolve
+IP-CIDR,43.135.130.175/32,no-resolve
 IP-CIDR,43.137.153.151/32,no-resolve
 IP-CIDR,43.137.159.31/32,no-resolve
 IP-CIDR,43.152.112.101/32,no-resolve
 IP-CIDR,43.153.248.120/32,no-resolve
+IP-CIDR,43.156.12.237/32,no-resolve
+IP-CIDR,43.156.162.193/32,no-resolve
+IP-CIDR,43.156.174.133/32,no-resolve
+IP-CIDR,43.156.80.135/32,no-resolve
+IP-CIDR,43.159.129.183/32,no-resolve
+IP-CIDR,43.163.195.193/32,no-resolve
+IP-CIDR,43.228.112.254/32,no-resolve
+IP-CIDR,45.156.129.157/32,no-resolve
+IP-CIDR,45.156.129.160/32,no-resolve
+IP-CIDR,45.156.129.70/32,no-resolve
+IP-CIDR,45.156.129.90/32,no-resolve
+IP-CIDR,45.61.187.220/32,no-resolve
+IP-CIDR,46.151.178.14/32,no-resolve
+IP-CIDR,49.248.223.6/32,no-resolve
+IP-CIDR,5.182.83.231/32,no-resolve
+IP-CIDR,50.6.193.166/32,no-resolve
+IP-CIDR,50.6.195.83/32,no-resolve
+IP-CIDR,50.6.198.171/32,no-resolve
+IP-CIDR,50.6.200.152/32,no-resolve
+IP-CIDR,50.6.200.19/32,no-resolve
+IP-CIDR,50.6.203.107/32,no-resolve
+IP-CIDR,50.6.204.227/32,no-resolve
+IP-CIDR,50.6.205.45/32,no-resolve
+IP-CIDR,50.6.206.120/32,no-resolve
+IP-CIDR,50.6.206.62/32,no-resolve
+IP-CIDR,50.6.207.12/32,no-resolve
+IP-CIDR,50.6.207.146/32,no-resolve
+IP-CIDR,50.6.22.250/32,no-resolve
+IP-CIDR,50.84.211.204/32,no-resolve
+IP-CIDR,51.178.84.57/32,no-resolve
+IP-CIDR,51.254.103.32/32,no-resolve
+IP-CIDR,51.68.226.87/32,no-resolve
+IP-CIDR,51.75.247.232/32,no-resolve
+IP-CIDR,52.187.9.8/32,no-resolve
+IP-CIDR,54.38.109.115/32,no-resolve
+IP-CIDR,54.38.52.18/32,no-resolve
+IP-CIDR,59.103.237.123/32,no-resolve
+IP-CIDR,59.179.31.238/32,no-resolve
+IP-CIDR,60.199.224.55/32,no-resolve
 IP-CIDR,60.28.172.100/32,no-resolve
 IP-CIDR,61.151.231.157/32,no-resolve
+IP-CIDR,61.222.211.114/32,no-resolve
+IP-CIDR,63.41.9.210/32,no-resolve
+IP-CIDR,64.62.197.122/32,no-resolve
+IP-CIDR,64.62.197.137/32,no-resolve
+IP-CIDR,64.62.197.152/32,no-resolve
+IP-CIDR,64.62.197.167/32,no-resolve
+IP-CIDR,64.62.197.17/32,no-resolve
+IP-CIDR,64.62.197.182/32,no-resolve
+IP-CIDR,64.62.197.197/32,no-resolve
+IP-CIDR,64.62.197.2/32,no-resolve
+IP-CIDR,64.62.197.212/32,no-resolve
+IP-CIDR,64.62.197.32/32,no-resolve
+IP-CIDR,64.62.197.48/32,no-resolve
+IP-CIDR,64.62.197.62/32,no-resolve
+IP-CIDR,64.62.197.77/32,no-resolve
+IP-CIDR,64.62.197.92/32,no-resolve
+IP-CIDR,65.49.1.122/32,no-resolve
+IP-CIDR,65.49.1.132/32,no-resolve
+IP-CIDR,65.49.1.152/32,no-resolve
+IP-CIDR,65.49.1.162/32,no-resolve
+IP-CIDR,65.49.1.182/32,no-resolve
+IP-CIDR,65.49.1.202/32,no-resolve
+IP-CIDR,65.49.1.212/32,no-resolve
+IP-CIDR,65.49.1.38/32,no-resolve
+IP-CIDR,65.49.1.52/32,no-resolve
+IP-CIDR,65.49.1.80/32,no-resolve
+IP-CIDR,65.49.1.94/32,no-resolve
+IP-CIDR,66.116.224.33/32,no-resolve
+IP-CIDR,66.132.159.103/32,no-resolve
+IP-CIDR,66.132.159.143/32,no-resolve
+IP-CIDR,66.132.159.151/32,no-resolve
+IP-CIDR,66.132.159.68/32,no-resolve
+IP-CIDR,66.132.159.97/32,no-resolve
+IP-CIDR,66.132.172.102/32,no-resolve
+IP-CIDR,66.132.172.110/32,no-resolve
+IP-CIDR,66.132.172.130/32,no-resolve
+IP-CIDR,66.132.172.133/32,no-resolve
+IP-CIDR,66.132.172.135/32,no-resolve
+IP-CIDR,66.132.172.138/32,no-resolve
+IP-CIDR,66.132.172.176/32,no-resolve
+IP-CIDR,66.132.172.180/32,no-resolve
+IP-CIDR,66.132.172.183/32,no-resolve
+IP-CIDR,66.132.172.186/32,no-resolve
+IP-CIDR,66.132.172.188/32,no-resolve
+IP-CIDR,66.132.172.192/32,no-resolve
+IP-CIDR,66.132.172.193/32,no-resolve
+IP-CIDR,66.132.172.196/32,no-resolve
+IP-CIDR,66.132.172.199/32,no-resolve
+IP-CIDR,66.132.172.214/32,no-resolve
+IP-CIDR,66.132.172.215/32,no-resolve
+IP-CIDR,66.132.172.219/32,no-resolve
+IP-CIDR,66.132.172.220/32,no-resolve
+IP-CIDR,66.132.172.32/32,no-resolve
+IP-CIDR,66.132.172.36/32,no-resolve
+IP-CIDR,66.132.172.47/32,no-resolve
+IP-CIDR,66.132.172.98/32,no-resolve
+IP-CIDR,66.132.186.182/32,no-resolve
+IP-CIDR,66.132.186.198/32,no-resolve
+IP-CIDR,66.132.195.100/32,no-resolve
+IP-CIDR,66.132.195.105/32,no-resolve
+IP-CIDR,66.132.195.110/32,no-resolve
+IP-CIDR,66.132.195.111/32,no-resolve
+IP-CIDR,66.132.195.112/32,no-resolve
+IP-CIDR,66.132.195.113/32,no-resolve
+IP-CIDR,66.132.195.118/32,no-resolve
+IP-CIDR,66.132.195.123/32,no-resolve
+IP-CIDR,66.132.195.174/32,no-resolve
+IP-CIDR,66.132.195.212/32,no-resolve
+IP-CIDR,66.132.195.239/32,no-resolve
+IP-CIDR,66.132.195.250/32,no-resolve
+IP-CIDR,66.132.195.38/32,no-resolve
+IP-CIDR,66.132.195.49/32,no-resolve
+IP-CIDR,66.132.195.50/32,no-resolve
+IP-CIDR,66.132.195.53/32,no-resolve
+IP-CIDR,66.132.195.57/32,no-resolve
+IP-CIDR,66.132.195.58/32,no-resolve
+IP-CIDR,66.132.195.59/32,no-resolve
+IP-CIDR,66.132.195.60/32,no-resolve
+IP-CIDR,66.132.195.62/32,no-resolve
+IP-CIDR,66.132.195.67/32,no-resolve
+IP-CIDR,66.132.195.68/32,no-resolve
+IP-CIDR,66.132.195.69/32,no-resolve
+IP-CIDR,66.132.195.72/32,no-resolve
+IP-CIDR,66.132.195.91/32,no-resolve
+IP-CIDR,66.132.195.97/32,no-resolve
+IP-CIDR,66.132.195.98/32,no-resolve
+IP-CIDR,66.132.224.225/32,no-resolve
+IP-CIDR,66.132.224.235/32,no-resolve
+IP-CIDR,66.132.224.81/32,no-resolve
+IP-CIDR,68.233.116.124/32,no-resolve
+IP-CIDR,69.5.169.50/32,no-resolve
+IP-CIDR,69.5.169.76/32,no-resolve
+IP-CIDR,69.5.20.205/32,no-resolve
+IP-CIDR,69.5.21.196/32,no-resolve
+IP-CIDR,69.6.207.8/32,no-resolve
+IP-CIDR,69.6.234.27/32,no-resolve
+IP-CIDR,71.6.135.131/32,no-resolve
+IP-CIDR,71.6.146.186/32,no-resolve
+IP-CIDR,71.6.158.166/32,no-resolve
+IP-CIDR,71.6.199.23/32,no-resolve
+IP-CIDR,72.240.125.133/32,no-resolve
+IP-CIDR,74.225.156.91/32,no-resolve
+IP-CIDR,74.82.47.2/32,no-resolve
+IP-CIDR,78.128.112.74/32,no-resolve
+IP-CIDR,78.135.111.47/32,no-resolve
+IP-CIDR,78.142.231.41/32,no-resolve
+IP-CIDR,79.3.96.178/32,no-resolve
 IP-CIDR,8.134.241.67/32,no-resolve
+IP-CIDR,80.82.77.139/32,no-resolve
+IP-CIDR,80.82.77.33/32,no-resolve
+IP-CIDR,81.172.150.13/32,no-resolve
+IP-CIDR,81.192.46.49/32,no-resolve
 IP-CIDR,81.71.61.216/32,no-resolve
+IP-CIDR,83.168.71.124/32,no-resolve
+IP-CIDR,83.235.16.111/32,no-resolve
+IP-CIDR,83.98.196.175/32,no-resolve
+IP-CIDR,85.198.19.217/32,no-resolve
+IP-CIDR,85.216.81.75/32,no-resolve
+IP-CIDR,85.217.140.11/32,no-resolve
+IP-CIDR,85.217.140.19/32,no-resolve
+IP-CIDR,85.217.140.3/32,no-resolve
+IP-CIDR,85.217.140.32/32,no-resolve
+IP-CIDR,85.217.140.36/32,no-resolve
+IP-CIDR,85.217.140.41/32,no-resolve
+IP-CIDR,85.217.140.47/32,no-resolve
+IP-CIDR,85.217.140.48/32,no-resolve
+IP-CIDR,85.217.149.12/32,no-resolve
+IP-CIDR,85.217.149.16/32,no-resolve
+IP-CIDR,85.217.149.24/32,no-resolve
+IP-CIDR,85.217.149.41/32,no-resolve
+IP-CIDR,85.217.149.45/32,no-resolve
+IP-CIDR,85.217.149.57/32,no-resolve
+IP-CIDR,85.217.149.69/32,no-resolve
+IP-CIDR,85.217.149.8/32,no-resolve
+IP-CIDR,86.54.31.32/32,no-resolve
+IP-CIDR,86.65.168.139/32,no-resolve
+IP-CIDR,88.142.46.185/32,no-resolve
+IP-CIDR,89.144.20.89/32,no-resolve
+IP-CIDR,89.218.69.66/32,no-resolve
+IP-CIDR,91.92.199.36/32,no-resolve
+IP-CIDR,92.27.101.99/32,no-resolve
+IP-CIDR,93.174.95.106/32,no-resolve
+IP-CIDR,94.254.0.234/32,no-resolve
+IP-CIDR,95.85.114.218/32,no-resolve
+IP-CIDR,96.78.175.36/32,no-resolve
 IP-CIDR6,2402:4e00:8030:1::17/128,no-resolve
 IP-CIDR6,2408:8711:10:10::20/128,no-resolve
 IP-CIDR6,2409:8702:4860:10::4d/128,no-resolve

@@ -314,6 +314,7 @@ impl SourceEntry {
 }
 
 mod audit;
+mod ip_consensus;
 pub(crate) use audit::reconcile_audit;
 
 pub struct AdBlockManager {
@@ -591,7 +592,7 @@ impl AdBlockManager {
                 }
                 if !matches!(
                     kind.as_str(),
-                    "auto" | "domainset" | "browser-domains" | "spamhaus-drop"
+                    "auto" | "domainset" | "browser-domains" | "spamhaus-drop" | "ip-consensus"
                 ) || kind == "browser-domains" && policy != "REJECT"
                 {
                     println!(
@@ -1166,6 +1167,21 @@ impl AdBlockManager {
             return;
         }
 
+        // Surge URL Rewrite rejects reject-dict. Keep the empty JSON response via Map Local.
+        if section_name == "URL Rewrite"
+            && stripped.ends_with("reject-dict")
+            && let Ok(fields) = crate::rewrite_syntax::parse_source(stripped)
+            && let [pattern, target, action] = fields.as_slice()
+            && target == "-"
+            && action == "reject-dict"
+            && let Ok(pattern) = crate::rewrite_syntax::quote_field(pattern)
+        {
+            self.add_section_line(
+                "Map Local",
+                &format!(r#"{pattern} data="{CDN_BASE_URL}modules/source/mocks/reject-dict.json""#),
+            );
+            return;
+        }
         let key = crate::smart_cleanup::dedupe_key_pub(section_name, stripped);
         if key.is_empty() {
             return;
@@ -1369,6 +1385,25 @@ impl AdBlockManager {
 
             if in_rule_section {
                 self.add_rule_line(stripped, default_policy, category);
+            } else if current_section.eq_ignore_ascii_case("IP Rewrite") {
+                if let Some((target, action)) =
+                    crate::strip_inline_comment(stripped).split_once('=')
+                    && let Some(policy) = ip_consensus::action_policy(action.trim())
+                    && let Ok(net) = target.trim().parse::<ipnet::IpNet>().or_else(|_| {
+                        target
+                            .trim()
+                            .parse::<std::net::IpAddr>()
+                            .map(ipnet::IpNet::from)
+                    })
+                    && super::drop_feed::allowed_network(&net, net.addr().is_ipv4())
+                {
+                    let kind = if net.addr().is_ipv4() {
+                        "IP-CIDR"
+                    } else {
+                        "IP-CIDR6"
+                    };
+                    self.add_rule_line(&format!("{kind},{net},no-resolve"), policy, category);
+                }
             } else if include_sections && !stripped.starts_with('#') {
                 if self.sections.contains_key(current_section) {
                     self.add_section_line(current_section, stripped);
@@ -1429,7 +1464,7 @@ impl AdBlockManager {
         // Network feeds own a literal rule when browser feeds provide the same rule.
         let (network, browser): (Vec<_>, Vec<_>) = source_entries
             .iter()
-            .filter(|entry| entry.kind != "spamhaus-drop")
+            .filter(|entry| !matches!(entry.kind.as_str(), "spamhaus-drop" | "ip-consensus"))
             .partition(|entry| entry.kind != "browser-domains");
         for entry in network.into_iter().chain(browser) {
             let category = entry
@@ -1528,7 +1563,10 @@ impl AdBlockManager {
                             && !stripped.starts_with('#')
                         {
                             let name = &stripped[1..stripped.len() - 1];
-                            if name == "Rule" || name == "Adblock Plus" {
+                            if name == "Rule"
+                                || name == "Adblock Plus"
+                                || name.eq_ignore_ascii_case("IP Rewrite")
+                            {
                                 has = true;
                                 break;
                             }
@@ -3047,6 +3085,13 @@ impl AdBlockManager {
         self.load_hashes();
 
         let mut source_entries = self.load_source_entries();
+        let consensus = match ip_consensus::configured(&source_entries) {
+            Ok(enabled) => enabled,
+            Err(error) => {
+                eprintln!("[ERROR] {error}");
+                return false;
+            }
+        };
 
         let priority_map: HashMap<String, usize> = CATEGORIES
             .iter()
@@ -3153,7 +3198,19 @@ impl AdBlockManager {
         }
 
         println!("\x1b[0;32m[INFO]\x1b[0m Fetching Canonical AdBlock Sources");
-        let failures = self.process_source_entries(&source_entries, &remote_contents);
+        let mut failures = self.process_source_entries(&source_entries, &remote_contents);
+        if consensus
+            && failures.is_empty()
+            && let Err(error) = self.add_consensus_ips(
+                &remote_contents,
+                drop_artifact
+                    .as_ref()
+                    .map_or("", |artifact| artifact.content.as_str()),
+            )
+        {
+            eprintln!("[ERROR] IP consensus: {error}");
+            failures.push(error);
+        }
 
         if !failures.is_empty() {
             println!(

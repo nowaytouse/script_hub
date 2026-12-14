@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- PROMAX cross-checks HaGeZi TIF IPv4 with IPsum level 7. Exact IP blocks follow upstream reject/drop actions, defaulting to reject for address-only feeds.
+
 - PROMAX follows reviewed EasyList and AdGuard hosts and a narrow HaGeZi impersonation subset. Adobe cloud assets are protected.
 
 - Split AI subscriptions into AI_direct and AI_proxy across all four profiles. Shared ByteDance domains use Direct; social apps no longer inherit AI routing.

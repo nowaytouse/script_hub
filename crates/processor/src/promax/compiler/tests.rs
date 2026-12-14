@@ -1081,7 +1081,7 @@ fn reviewed_exact_ip_drops_keep_priority_with_other_accepted_networks() {
     fs::remove_dir_all(root).unwrap();
 }
 
-fn compiled_ip_rewrite_lines(module: &str) -> Vec<&str> {
+pub(super) fn compiled_ip_rewrite_lines(module: &str) -> Vec<&str> {
     module
         .split_once("[IP Rewrite]\n")
         .map(|(_, section)| section.split('[').next().unwrap())
@@ -1089,6 +1089,69 @@ fn compiled_ip_rewrite_lines(module: &str) -> Vec<&str> {
         .lines()
         .filter(|line| !line.is_empty() && !line.starts_with('#'))
         .collect()
+}
+
+#[test]
+fn dictionary_rejection_uses_a_native_json_response() {
+    let root = std::env::temp_dir().join(format!("promax-dict-{}", std::process::id()));
+    let mut manager = AdBlockManager::new(root);
+    let pattern = r"^https?:\/\/api\.example\.org\/ad\?";
+    manager.add_section_line("URL Rewrite", &format!("{pattern} - reject-dict"));
+    assert!(manager.sections["URL Rewrite"].is_empty());
+    assert_eq!(
+        manager.sections["Map Local"],
+        [format!(
+            r#"{pattern} data="{}modules/source/mocks/reject-dict.json""#,
+            super::CDN_BASE_URL
+        )]
+    );
+}
+
+#[test]
+fn native_ip_rewrite_import_keeps_actions_and_protected_services() {
+    let root = std::env::temp_dir().join(format!("promax-native-ip-{}", std::process::id()));
+    let mut manager = AdBlockManager::new(root.clone());
+    manager.safety = crate::promax::safety::SafetyPolicy::from_lines(["IP-CIDR,93.184.216.30/32"]);
+    let entry = super::SourceEntry {
+        manifest_path: "rulesets/Sources/Links/AdBlock_sources.list".into(),
+        source: "https://example.test/native.sgmodule".into(),
+        policy: "REJECT".into(),
+        kind: "auto".into(),
+        category: Some("Security".into()),
+    };
+    let contents = HashMap::from([(
+        entry.source.clone(),
+        "[IP Rewrite]
+93.184.216.1 = drop
+93.184.216.2/32 = reject
+2606:2800:220::/64 = drop
+93.184.216.30 = drop
+127.0.0.1 = drop
+93.184.216.3 = reflect
+93.184.216.4 = drop,foo
+0.0.0.0/0 = drop"
+            .into(),
+    )]);
+    assert!(
+        manager
+            .process_source_entries(&[entry], &contents)
+            .is_empty()
+    );
+    let module = manager.generate_module(&[], "cdn").content;
+    assert_eq!(
+        compiled_ip_rewrite_lines(&module),
+        [
+            "93.184.216.2 = reject",
+            "2606:2800:220::/64 = drop",
+            "93.184.216.1 = drop"
+        ]
+    );
+    assert!(module.contains("IP-CIDR,93.184.216.1/32,REJECT-DROP,no-resolve"));
+    assert!(crate::promax::validation::validate_surge_module(&module).is_empty());
+    let converted = crate::promax::artifact::convert_surge_to_shadowrocket(&module);
+    assert!(!converted.contains("[IP Rewrite]"));
+    assert!(converted.contains("IP-CIDR,93.184.216.1/32,REJECT,no-resolve"));
+    fs::remove_dir_all(root).unwrap();
 }
 
 #[test]
