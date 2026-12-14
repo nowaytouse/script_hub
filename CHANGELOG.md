@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Bundled profiles now use the shared AI rules for ByteDance service domains without inline routing overrides.
+
 - All four templates resolve 18Bit through dual-stack AliDNS without a separate module. The template editor adds syntax highlighting, search and line jumps.
 - Generated GitHub modules prefer raw resources. Paired CDN editions use jsDelivr where a file reference can be mapped safely.
 

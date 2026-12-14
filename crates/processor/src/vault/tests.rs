@@ -198,10 +198,15 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
         assert!(!rendered.contains("/Microsoft_extra.list"));
         assert!(!rendered.contains("/GitHub.list"));
         assert!(!rendered.contains("/Microsoft.list"));
+        assert!(
+            rendered.contains("AI.list")
+                || rendered.contains("AI.yaml")
+                || rendered.contains("AI_Singbox.srs")
+        );
         for domain in ["zijieapi.com", "bytednsdoc.com"] {
             assert!(
-                rendered.contains(domain),
-                "missing inline exception: {domain}"
+                !rendered.contains(domain),
+                "inline profile override: {domain}"
             );
         }
         if matches!(template.client, Client::Surge | Client::Shadowrocket) {
