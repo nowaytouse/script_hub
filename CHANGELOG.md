@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Game downloads now include reviewed patch hosts from UK LAN Techs. Regional streaming rules add broadcaster websites from IPTV-org and selected V2Fly playback hosts. GlobalProxy includes StreamKR for profiles without a separate Korean streaming rule. For a custom Korean policy, place StreamKR before GlobalProxy.
+
 - Add named subscriptions to Surge and FlClash templates. New source groups stay hidden and feed the same regional selectors without saving subscription URLs.
 
 - macOS starts with the bundled library. Load the local repository on demand in Settings or launch with `--root`.

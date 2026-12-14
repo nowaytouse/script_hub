@@ -1,0 +1,180 @@
+//! Restricted adapters for non-rule data. Upstreams can remove reviewed entries,
+//! but cannot add wildcards, publisher-wide game routes or arbitrary web sites.
+use serde::Deserialize;
+use std::collections::BTreeSet;
+
+pub(super) const CHANNELS: &str = "https://iptv-org.github.io/api/channels.json";
+pub(super) const CACHE: &str = "https://raw.githubusercontent.com/uklans/cache-domains/master/";
+
+pub(super) fn packages(category: &str, file: &str, content: &str) -> Result<String, String> {
+    if category != "Gaming_Download" {
+        return Err("cache-domains is restricted to game downloads".into());
+    }
+    // Exact file + host pairs. In particular, don't inherit *.dyn.riotcdn.net,
+    // Windows Update, login or store endpoints from a general cache policy.
+    let allowed: &[&str] = match file {
+        "arenanet.txt" => &[
+            "assetcdn.101.arenanetworks.com",
+            "assetcdn.102.arenanetworks.com",
+            "assetcdn.103.arenanetworks.com",
+        ],
+        "cod.txt" => &["cod-assets.cdn.callofduty.com"],
+        "daybreak.txt" => &["pls.patch.daybreakgames.com"],
+        "riot.txt" => &["riotgamespatcher-a.akamaihd.net"],
+        "rockstar.txt" => &["patches.rockstargames.com"],
+        "square.txt" => &["patch-dl.ffxiv.com"],
+        "teso.txt" => &["live.patcher.elderscrollsonline.com"],
+        "warframe.txt" => &["content.warframe.com"],
+        "wargaming.net.txt" => &[
+            "dl-wot-gc.wargaming.net",
+            "dl-wowp-gc.wargaming.net",
+            "dl-wows-gc.wargaming.net",
+        ],
+        "cityofheroes.txt" => &[
+            "cdn-eu1.homecomingservers.com",
+            "cdn-na1.homecomingservers.com",
+            "cdn-na2.homecomingservers.com",
+            "cdn-na3.homecomingservers.com",
+        ],
+        _ => return Err("unreviewed cache-domains source".into()),
+    };
+    let hosts: BTreeSet<_> = content
+        .lines()
+        .map(str::trim)
+        .filter(|name| allowed.contains(name))
+        .collect();
+    if hosts.is_empty() {
+        return Err(format!("no reviewed game downloads left in {file}"));
+    }
+    Ok(hosts
+        .into_iter()
+        .map(|host| format!("DOMAIN,{host}\n"))
+        .collect())
+}
+
+#[derive(Deserialize)]
+struct Channel {
+    id: String,
+    country: String,
+    is_nsfw: bool,
+    closed: serde_json::Value,
+    replaced_by: serde_json::Value,
+    website: Option<String>,
+}
+
+pub(super) fn stations(category: &str, content: &str) -> Result<String, String> {
+    // Only dedicated broadcaster zones. The station ID and the exact website
+    // must agree with the reviewed zone. No playlists or stream URLs are read.
+    let country = category.strip_prefix("Stream").unwrap_or_default();
+    let sites: &[(&str, &str, &str)] = match country {
+        "KR" => &[
+            ("KBSWorld.kr", "kbsworld.kbs.co.kr", "kbs.co.kr"),
+            ("EBS.kr", "www.ebs.co.kr", "ebs.co.kr"),
+            ("MBCTV.kr", "www.imbc.com", "imbc.com"),
+            ("SBS.kr", "www.sbs.co.kr", "sbs.co.kr"),
+            ("ChannelA.kr", "www.ichannela.com", "ichannela.com"),
+            ("MBN.kr", "www.mbn.co.kr", "mbn.co.kr"),
+            ("TVChosun.kr", "www.tvchosun.com", "tvchosun.com"),
+            (
+                "YonhapNewsTV.kr",
+                "www.yonhapnewstv.co.kr",
+                "yonhapnewstv.co.kr",
+            ),
+            ("YTN.kr", "www.ytn.co.kr", "ytn.co.kr"),
+        ],
+        "TW" => &[
+            ("FTV.tw", "www.ftv.com.tw", "ftv.com.tw"),
+            ("PTS.tw", "www.pts.org.tw", "pts.org.tw"),
+            ("CTS.tw", "www.cts.com.tw", "cts.com.tw"),
+            ("TTV.tw", "www.ttv.com.tw", "ttv.com.tw"),
+            ("TVBS.tw", "www.tvbs.com.tw", "tvbs.com.tw"),
+        ],
+        "JP" => &[
+            ("BS11.jp", "www.bs11.jp", "bs11.jp"),
+            ("FujiTV.jp", "www.fujitv.co.jp", "fujitv.co.jp"),
+            ("KansaiTV.jp", "www.ktv.jp", "ktv.jp"),
+            ("MBSTV.jp", "www.mbs.jp", "mbs.jp"),
+            ("NipponTV.jp", "www.ntv.co.jp", "ntv.co.jp"),
+            ("TBSTV.jp", "www.tbs.co.jp", "tbs.co.jp"),
+            ("TVAsahi.jp", "www.tv-asahi.co.jp", "tv-asahi.co.jp"),
+        ],
+        "HK" => &[("HOY77.hk", "hoy.tv", "hoy.tv")],
+        _ => return Err("channel directory outside a reviewed region".into()),
+    };
+    let channels: Vec<Channel> =
+        serde_json::from_str(content).map_err(|e| format!("invalid channel directory: {e}"))?;
+    let mut zones = BTreeSet::new();
+    for channel in channels {
+        if channel.country != country
+            || channel.is_nsfw
+            || !channel.closed.is_null()
+            || !channel.replaced_by.is_null()
+        {
+            continue;
+        }
+        let Some(&(_, expected, zone)) = sites.iter().find(|(id, _, _)| *id == channel.id) else {
+            continue;
+        };
+        let Some(uri) = channel
+            .website
+            .and_then(|site| site.parse::<ureq::http::Uri>().ok())
+        else {
+            continue;
+        };
+        if matches!(uri.scheme_str(), Some("https" | "http"))
+            && uri
+                .authority()
+                .is_some_and(|a| a.as_str().eq_ignore_ascii_case(expected))
+        {
+            zones.insert(zone);
+        }
+    }
+    if zones.is_empty() {
+        return Err(format!("no reviewed stations left for {category}"));
+    }
+    Ok(zones
+        .into_iter()
+        .map(|zone| format!("DOMAIN-SUFFIX,{zone}\n"))
+        .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn package_hosts_are_scoped_and_not_widened() {
+        let rows = "*.dyn.riotcdn.net\nriotgamespatcher-a.akamaihd.net\nlogin.riotgames.com\npatch-dl.ffxiv.com\nriotgamespatcher-a.akamaihd.net\n";
+        assert_eq!(
+            packages("Gaming_Download", "riot.txt", rows).unwrap(),
+            "DOMAIN,riotgamespatcher-a.akamaihd.net\n"
+        );
+        assert!(packages("Gaming_Web", "riot.txt", rows).is_err());
+        assert!(packages("Gaming_Download", "windowsupdates.txt", rows).is_err());
+        assert!(packages("Gaming_Download", "riot.txt", "*.akamaihd.net").is_err());
+    }
+
+    #[test]
+    fn station_directory_needs_region_identity_status_and_exact_authority() {
+        let entry = serde_json::json!({"id":"EBS.kr","country":"KR","website":"https://www.ebs.co.kr/tv","is_nsfw":false,"closed":null,"replaced_by":null});
+        let parse = |row| stations("StreamKR", &serde_json::json!([row]).to_string());
+        assert_eq!(parse(entry.clone()).unwrap(), "DOMAIN-SUFFIX,ebs.co.kr\n");
+        for (key, value) in [
+            ("country", serde_json::json!("JP")),
+            ("id", serde_json::json!("other.kr")),
+            ("closed", serde_json::json!("2020-01-01")),
+            ("is_nsfw", serde_json::json!(true)),
+            ("replaced_by", serde_json::json!("another.kr")),
+            (
+                "website",
+                serde_json::json!("https://www.ebs.co.kr.example.org/"),
+            ),
+            ("website", serde_json::json!("https://name@www.ebs.co.kr/")),
+        ] {
+            let mut altered = entry.clone();
+            altered[key] = value;
+            assert!(parse(altered).is_err());
+        }
+        assert!(stations("StreamKR", "not a directory").is_err());
+    }
+}

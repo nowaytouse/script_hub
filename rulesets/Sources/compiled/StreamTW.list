@@ -1,17 +1,24 @@
 # Ruleset: StreamTW
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 19
+# Rules: 26
 
+DOMAIN-SUFFIX,4gtv.tv
 DOMAIN-SUFFIX,kktv.me
 DOMAIN-SUFFIX,litv.tv
 DOMAIN-SUFFIX,gvt1.com
 DOMAIN-SUFFIX,friday.tw
 DOMAIN-SUFFIX,hinet.net
+DOMAIN-SUFFIX,ofiii.com
 DOMAIN-SUFFIX,fetnet.net
 DOMAIN-SUFFIX,viblast.com
 DOMAIN-SUFFIX,digicert.com
+DOMAIN-SUFFIX,cts.com.tw
+DOMAIN-SUFFIX,ftv.com.tw
+DOMAIN-SUFFIX,pts.org.tw
+DOMAIN-SUFFIX,ttv.com.tw
 DOMAIN-SUFFIX,kktv.com.tw
+DOMAIN-SUFFIX,tvbs.com.tw
 DOMAIN-SUFFIX,gamer.com.tw
 DOMAIN-SUFFIX,bahamut.com.tw
 DOMAIN-SUFFIX,chocotv.com.tw

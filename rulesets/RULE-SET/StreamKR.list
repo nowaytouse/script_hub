@@ -1,8 +1,15 @@
 # Ruleset: StreamKR
 # Policy: USER-DEFINED
-# Description: Auto-merged ruleset
-# Rules: 8
+# Description: Rust-merged canonical ruleset
+# Rules: 17
+DOMAIN-SUFFIX,ebs.co.kr
+DOMAIN-SUFFIX,ichannela.com
+DOMAIN-SUFFIX,imbc.com
+DOMAIN-SUFFIX,kbs.co.kr
+DOMAIN-SUFFIX,mbn.co.kr
 DOMAIN-SUFFIX,pooq.co.kr
+DOMAIN-SUFFIX,sbs.co.kr
+DOMAIN-SUFFIX,tvchosun.com
 DOMAIN-SUFFIX,tving.co.kr
 DOMAIN-SUFFIX,tving.com
 DOMAIN-SUFFIX,watcha.co.kr
@@ -10,3 +17,5 @@ DOMAIN-SUFFIX,watcha.com
 DOMAIN-SUFFIX,watcha.tv
 DOMAIN-SUFFIX,watchaplay.com
 DOMAIN-SUFFIX,wavve.com
+DOMAIN-SUFFIX,yonhapnewstv.co.kr
+DOMAIN-SUFFIX,ytn.co.kr

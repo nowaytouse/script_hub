@@ -4,6 +4,8 @@
 
 | Source | License |
 | --- | --- |
+| [UK LAN Techs game download hosts](https://github.com/uklans/cache-domains) | [MIT](UKLAN-MIT.txt) |
+| [IPTV-org](https://github.com/iptv-org/api) | [Unlicense](https://github.com/iptv-org/database/blob/master/LICENSE) |
 | [Sub-Store Beta module](https://github.com/sub-store-org/Sub-Store/blob/master/config/Surge-Beta.sgmodule) (upstream snapshot; the tools bundle selects its handlers and overrides local defaults) | [AGPL-3.0](Sub-Store-AGPL-3.0.txt) |
 | [app2smile/rules](https://github.com/app2smile/rules) | [MIT](app2smile-MIT.txt) |
 | [AdGuard CNAME](https://github.com/AdguardTeam/cname-trackers) | [MIT](AdGuard-CNAME-MIT.txt) |

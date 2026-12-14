@@ -1,9 +1,12 @@
 # Ruleset: StreamJP
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 57
+# Rules: 64
 
+DOMAIN-SUFFIX,ktv.jp
+DOMAIN-SUFFIX,mbs.jp
 DOMAIN-SUFFIX,nhk.jp
+DOMAIN-SUFFIX,bs11.jp
 DOMAIN-SUFFIX,hulu.jp
 DOMAIN-SUFFIX,nico.ms
 DOMAIN-SUFFIX,nimg.jp
@@ -41,8 +44,12 @@ DOMAIN-SUFFIX,screens-lab.jp
 DOMAIN-SUFFIX,amebaowndme.com
 DOMAIN-SUFFIX,dokusho-ojikan.jp
 DOMAIN-SUFFIX,nhk.or.jp
+DOMAIN-SUFFIX,ntv.co.jp
 DOMAIN-SUFFIX,s.yimg.jp
+DOMAIN-SUFFIX,tbs.co.jp
 DOMAIN-SUFFIX,tver.co.jp
+DOMAIN-SUFFIX,fujitv.co.jp
+DOMAIN-SUFFIX,tv-asahi.co.jp
 DOMAIN-SUFFIX,tv-tokyo.co.jp
 DOMAIN-SUFFIX,control.kochava.com
 DOMAIN-SUFFIX,logx.optimizely.com

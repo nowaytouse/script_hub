@@ -1,11 +1,12 @@
 # Ruleset: us
 # Policy: USER-DEFINED
 # Description: Current consolidated subscription; policy selected by consumer
-# Rules: 390
+# Rules: 400
 DOMAIN,adeventtracker.spotify.com
 DOMAIN,adstudio-assets.scdn.co
 DOMAIN,aod-dash-uk-live.akamaized.net
 DOMAIN,aod-hls-uk-live.akamaized.net
+DOMAIN,aod-pod-uk-live.akamaized.net
 DOMAIN,as-dash-uk-live.akamaized.net
 DOMAIN,as-hls-uk-live.akamaized.net
 DOMAIN,audio4-ak-spotify-com.akamaized.net
@@ -50,6 +51,8 @@ DOMAIN,link.theplatform.com
 DOMAIN,live-mediashield-ava-hulustream-com.akamaized.net
 DOMAIN,spotify.map.fastly.net
 DOMAIN,spotify.map.fastlylb.net
+DOMAIN,ve-dash-uk-live.akamaized.net
+DOMAIN,ve-uhd-push-uk-live.akamaized.net
 DOMAIN,vod-dash-uk-live.akamaized.net
 DOMAIN,vod-dash-ww-live.akamaized.net
 DOMAIN,vod-hls-uk-live.akamaized.net
@@ -57,6 +60,9 @@ DOMAIN,vod-sub-uk-live.akamaized.net
 DOMAIN,vod-thumb-uk-live.akamaized.net
 DOMAIN,vod-thumb-ww-live.akamaized.net
 DOMAIN,vs-cmaf-push-uk-live.akamaized.net
+DOMAIN,vs-cmaf-pushb-ww-live.akamaized.net
+DOMAIN,vs-hls-push-uk-live.akamaized.net
+DOMAIN,vs-hls-pushb-uk-live.akamaized.net
 DOMAIN-KEYWORD,bbcfmt
 DOMAIN-KEYWORD,discovery.uplynk.com
 DOMAIN-KEYWORD,spotify
@@ -268,6 +274,7 @@ DOMAIN-SUFFIX,hsprepack.akamaized.net
 DOMAIN-SUFFIX,hu1u.com
 DOMAIN-SUFFIX,huloo.cc
 DOMAIN-SUFFIX,huloo.tv
+DOMAIN-SUFFIX,hulu.com
 DOMAIN-SUFFIX,hulu.hb.omtrdc.net
 DOMAIN-SUFFIX,hulu.tv
 DOMAIN-SUFFIX,hulu.us
@@ -336,6 +343,7 @@ DOMAIN-SUFFIX,payhulu.com
 DOMAIN-SUFFIX,peacocktv.com
 DOMAIN-SUFFIX,players.brightcove.net
 DOMAIN-SUFFIX,playmation.com
+DOMAIN-SUFFIX,pluto.tv
 DOMAIN-SUFFIX,pplusstatic.com
 DOMAIN-SUFFIX,prod.hjholdings.tv
 DOMAIN-SUFFIX,pscdn.co
@@ -381,6 +389,8 @@ DOMAIN-SUFFIX,thewaltdisneycompany.com
 DOMAIN-SUFFIX,thisispolaris.com
 DOMAIN-SUFFIX,tospotify.com
 DOMAIN-SUFFIX,ttvnw.net
+DOMAIN-SUFFIX,tubi.tv
+DOMAIN-SUFFIX,tubitv.com
 DOMAIN-SUFFIX,twitch.tv
 DOMAIN-SUFFIX,twitchcdn.net
 DOMAIN-SUFFIX,twitchcon.com

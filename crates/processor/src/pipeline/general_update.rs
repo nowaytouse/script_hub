@@ -8,6 +8,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+mod reviewed;
 mod service_ownership;
 
 const NSFW_PROTECTED_CATEGORY_FILES: &[&str] = &[
@@ -505,7 +506,19 @@ fn reviewed_v2fly_rules(source: &str) -> Option<&'static [(Kind, &'static str)]>
         ],
         // The playback endpoint already matches StreamUS's bamgrid.com suffix.
         "hulu" => &[(DomainSuffix, "hulu.com")],
-        "tubi" => &[(DomainSuffix, "tubi.tv")],
+        "tubi" => &[(DomainSuffix, "tubi.tv"), (DomainSuffix, "tubitv.com")],
+        "plutotv" => &[(DomainSuffix, "pluto.tv")],
+        "litv" => &[(DomainSuffix, "ofiii.com")],
+        "ftv" => &[(DomainSuffix, "4gtv.tv")],
+        // Only the named playback endpoints, never the shared CDN or reporting API.
+        "bbc" => &[
+            (Kind::Domain, "aod-pod-uk-live.akamaized.net"),
+            (Kind::Domain, "ve-dash-uk-live.akamaized.net"),
+            (Kind::Domain, "ve-uhd-push-uk-live.akamaized.net"),
+            (Kind::Domain, "vs-cmaf-pushb-ww-live.akamaized.net"),
+            (Kind::Domain, "vs-hls-push-uk-live.akamaized.net"),
+            (Kind::Domain, "vs-hls-pushb-uk-live.akamaized.net"),
+        ],
         "tumblr" => &[(DomainSuffix, "tumblr.com")],
         _ => return None,
     })
@@ -582,6 +595,11 @@ fn geosite_supplements_keep_exact_and_suffix_semantics() {
         rule.kind == Kind::Domain && rule.value == "hulu.playback.edge.bamgrid.com"
     }));
     assert!(portable_geosite(&hulu, "hulu.com @ads\nregexp:hulu.com\n").is_err());
+    let bbc = format!("{V2FLY_GEOSITE}bbc");
+    assert_eq!(
+        portable_geosite(&bbc, "full:ve-dash-uk-live.akamaized.net\nve-dash-uk-live.akamaized.net\nakamaized.net\nbbc-reporting-api.app\n").unwrap(),
+        "DOMAIN,ve-dash-uk-live.akamaized.net\n"
+    );
 }
 
 const SEARXNG_INSTANCES: &str =
@@ -645,6 +663,7 @@ fn search_instances_are_exact_public_origins() {
 }
 
 fn remote_content(
+    category: &str,
     remote_urls: &[String],
     downloads: &HashMap<String, String>,
 ) -> Result<String, String> {
@@ -662,7 +681,11 @@ fn remote_content(
             if !first_source {
                 output.push('\n');
             }
-            if url == SEARXNG_INSTANCES {
+            if let Some(file) = url.strip_prefix(reviewed::CACHE) {
+                output.push_str(&reviewed::packages(category, file, content)?);
+            } else if url == reviewed::CHANNELS {
+                output.push_str(&reviewed::stations(category, content)?);
+            } else if url == SEARXNG_INSTANCES {
                 output.push_str(&searxng_hosts(content)?);
             } else if is_geosite_supplement(url) {
                 output.push_str(&portable_geosite(url, content)?);
@@ -702,7 +725,11 @@ pub(crate) fn refresh_geosite_supplements(root: &Path) -> Result<(), String> {
         let path = input_path(root, &manifest.name, "");
         let mut rules = read_rules(&path)?;
         let before = rules.len();
-        rules.extend(parse_rules(&remote_content(&sources, &batch.contents)?));
+        rules.extend(parse_rules(&remote_content(
+            &manifest.name,
+            &sources,
+            &batch.contents,
+        )?));
         println!(
             "[INFO] {}: {} new unique rows from reviewed GeoSite sources",
             manifest.name,
@@ -762,7 +789,7 @@ fn process_manifest(
         "rulesets/RULE-SET"
     });
     fs::create_dir_all(&target).map_err(|error| error.to_string())?;
-    let mut remote_content = remote_content(&manifest.remote_urls, downloads)?;
+    let mut remote_content = remote_content(&manifest.name, &manifest.remote_urls, downloads)?;
     if manifest.name == "Apple" {
         let aliases = read_apple_alias_rules(root)?;
         if !aliases.is_empty() {
@@ -921,6 +948,9 @@ fn read_optional_rules(path: &Path) -> Result<BTreeSet<String>, String> {
     }
 }
 
+// StreamKR is a standalone subscription, but the bundled profiles subscribe
+// to GlobalProxy without a Korea selector. Keep their fallback populated too.
+const OPTIONAL_KOREA: &str = "StreamKR";
 const CONSOLIDATED_RULESETS: &[(&str, &[&str])] = &[
     ("us", &["StreamUS", "StreamEU", "Spotify"]),
     ("JP", &["NSFW", "StreamJP", "Pixiv"]),
@@ -928,7 +958,14 @@ const CONSOLIDATED_RULESETS: &[(&str, &[&str])] = &[
     ("Apple", &["Apple", "AppleNews"]),
     (
         "GlobalProxy",
-        &["GlobalProxy", "CDN", "Cloudflare", "substore", "Binance"],
+        &[
+            "GlobalProxy",
+            "CDN",
+            "Cloudflare",
+            "substore",
+            "Binance",
+            OPTIONAL_KOREA,
+        ],
     ),
 ];
 
@@ -1886,8 +1923,10 @@ fn proxy_specialized_boundary(directory: &Path) -> Result<RuleBoundary, String> 
         let Some(name) = path.file_stem().and_then(|value| value.to_str()) else {
             continue;
         };
-        if matches!(name, "Direct" | "GlobalProxy" | "Apple" | "AdBlock")
-            || INTERNAL_RULESETS.contains(&name)
+        if matches!(
+            name,
+            "Direct" | "GlobalProxy" | "Apple" | "AdBlock" | OPTIONAL_KOREA
+        ) || INTERNAL_RULESETS.contains(&name)
             || name.ends_with("_ip")
             || name.ends_with("_extra")
         {
@@ -2419,6 +2458,7 @@ mod tests {
             "StreamJP",
             "StreamTW",
             "StreamHK",
+            "StreamKR",
             "Apple",
             "AppleNews",
             "GlobalProxy",
@@ -2602,9 +2642,13 @@ mod tests {
         assert!(jp.contains("DOMAIN-SUFFIX,misskey.io"));
         assert_eq!(read_rules(&rules.join("TW.list")).unwrap().len(), 2);
         assert_eq!(read_rules(&rules.join("Apple.list")).unwrap().len(), 2);
-        assert_eq!(
-            read_rules(&rules.join("GlobalProxy.list")).unwrap().len(),
-            5
+        let proxy = read_rules(&rules.join("GlobalProxy.list")).unwrap();
+        assert_eq!(proxy.len(), 6);
+        assert!(proxy.contains("DOMAIN-SUFFIX,streamkr.example.test"));
+        assert!(
+            read_rules(&rules.join("StreamKR.list"))
+                .unwrap()
+                .is_subset(&proxy)
         );
         assert_eq!(
             read_rules(&rules.join("GlobalProxy_ip.list")).unwrap(),
@@ -3202,6 +3246,9 @@ mod tests {
             ("ff.web.sdo.com", "Direct"),
             ("www.wegame.com.cn", "Direct"),
             ("account.battle.net", "Gaming_Web"),
+            ("patch-dl.ffxiv.com", "Gaming_Download"),
+            ("riotgamespatcher-a.akamaihd.net", "Gaming_Download"),
+            ("patches.rockstargames.com", "Gaming_Download"),
             ("resources.download.minecraft.net", "Gaming_Download"),
             ("libraries.minecraft.net", "Gaming_Download"),
             ("sessionserver.mojang.com", "Gaming_Web"),
@@ -3217,6 +3264,50 @@ mod tests {
             let first = owners.iter().find(|(_, rules)| rules.covers(&query));
             assert_eq!(first.map(|(name, _)| *name), Some(expected), "{host}");
         }
+    }
+
+    #[test]
+    fn broadcaster_routes_and_exact_playback_exceptions_precede_shared_cdns() {
+        let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../rulesets/RULE-SET");
+        let boundary = |name: &str| {
+            super::RuleBoundary::from_rules(
+                &read_rules(&directory.join(format!("{name}.list"))).unwrap(),
+            )
+        };
+        let fallback = read_rules(&directory.join("GlobalProxy.list")).unwrap();
+        let global = super::RuleBoundary::from_rules(&fallback);
+        for (name, hosts) in [
+            ("JP", ["www.fujitv.co.jp", "www.ntv.co.jp"]),
+            ("TW", ["hoy.tv", "www.pts.org.tw"]),
+            ("us", ["pluto.tv", "tubitv.com"]),
+        ] {
+            let service = boundary(name);
+            for host in hosts {
+                let rule = format!("DOMAIN,{host}");
+                assert!(service.covers(&rule), "{name} missing {host}");
+                assert!(!global.covers(&rule), "fallback still owns {host}");
+            }
+        }
+        for host in [
+            "www.ebs.co.kr",
+            "kbsworld.kbs.co.kr",
+            "www.ytn.co.kr",
+            "tving.com",
+        ] {
+            let rule = format!("DOMAIN,{host}");
+            assert!(boundary("StreamKR").covers(&rule));
+            assert!(global.covers(&rule), "bundled profiles would miss {host}");
+        }
+        // An exact BBC exception must not reclassify the shared Akamai parent.
+        let playback = "DOMAIN,ve-dash-uk-live.akamaized.net";
+        assert!(
+            read_rules(&directory.join("us.list"))
+                .unwrap()
+                .contains(playback)
+        );
+        assert!(!fallback.contains(playback));
+        assert!(global.covers("DOMAIN,unrelated.akamaized.net"));
+        assert!(!boundary("us").covers("DOMAIN,unrelated.akamaized.net"));
     }
 
     #[test]
@@ -3264,7 +3355,10 @@ mod tests {
             ("last".to_string(), "omega".to_string()),
         ]);
 
-        assert_eq!(remote_content(&urls, &downloads).unwrap(), "alpha\n\nomega");
+        assert_eq!(
+            remote_content("GlobalProxy", &urls, &downloads).unwrap(),
+            "alpha\n\nomega"
+        );
     }
 
     #[test]

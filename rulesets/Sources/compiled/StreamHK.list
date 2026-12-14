@@ -1,8 +1,9 @@
 # Ruleset: StreamHK
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 25
+# Rules: 26
 
+DOMAIN-SUFFIX,hoy.tv
 DOMAIN-SUFFIX,iq.com
 DOMAIN-SUFFIX,viu.tv
 DOMAIN-SUFFIX,jos.com
