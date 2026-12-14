@@ -96,7 +96,7 @@ fn endpoint(value: &str, https_only: bool) -> Result<&str, VaultError> {
 }
 
 // Surge quotes comma-bearing include-other-group, regex and modifier values.
-fn fields(line: &str) -> impl Iterator<Item = &str> {
+pub(super) fn fields(line: &str) -> impl Iterator<Item = &str> {
     let mut start = 0;
     let mut quoted = false;
     let mut escaped = false;

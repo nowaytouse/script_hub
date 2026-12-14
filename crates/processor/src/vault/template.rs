@@ -2,6 +2,8 @@
 
 mod derived;
 mod flclash;
+mod groups;
+pub(crate) use groups::{add_subscription_group, subscription_groups};
 mod links;
 mod source_refs;
 pub use source_refs::{TemplateRuleReferences, final_ruleset_references};

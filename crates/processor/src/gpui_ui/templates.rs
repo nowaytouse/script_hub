@@ -89,6 +89,10 @@ pub(super) struct Templates {
     selected: usize,
     client: Client,
     slots: Vec<(String, Entity<TextInput>)>,
+    groups: BTreeMap<String, String>,
+    group_source: Option<String>,
+    group_name: Entity<TextInput>,
+    undo_group: Option<(Template, bool)>,
     edit_name: Entity<TextInput>,
     edit_content: Entity<TextInput>,
     edit_find: Entity<TextInput>,
@@ -144,6 +148,10 @@ impl Templates {
             selected: 0,
             client: Client::Other,
             slots: Vec::new(),
+            groups: BTreeMap::new(),
+            group_source: None,
+            group_name: cx.new(|cx| TextInput::new("", false, cx)),
+            undo_group: None,
             edit_name: cx.new(|cx| TextInput::new("", false, cx)),
             edit_content: cx.new(|cx| TextInput::multiline("", 12, cx)),
             edit_find: cx.new(|cx| TextInput::new("", false, cx)),
@@ -353,6 +361,13 @@ impl Templates {
     fn select(&mut self, index: usize, cx: &mut Context<Self>) {
         self.selected = index;
         self.cancel_edit(cx);
+        self.group_name.update(cx, TextInput::clear);
+        self.group_source = None;
+        self.undo_group = None;
+        self.groups = self
+            .selected()
+            .map(vault::template::subscription_groups)
+            .unwrap_or_default();
         for (_, field) in &self.slots {
             field.update(cx, TextInput::clear);
         }
@@ -467,6 +482,7 @@ impl Templates {
                 }
             }
             Completed::Saved(path) => {
+                self.undo_group = None;
                 self.source = Source::Disk(path.clone());
                 self.managed = Some(path);
                 self.dirty = false;
@@ -761,6 +777,57 @@ impl Templates {
         self.preview = false;
         self.confirm_remove = false;
         self.plaintext = false;
+        self.error = None;
+        self.notice = None;
+        cx.notify();
+    }
+
+    fn change_group(&mut self, undo: bool, cx: &mut Context<Self>) {
+        let (updated, dirty) = if undo {
+            let Some(previous) = self.undo_group.take() else {
+                return;
+            };
+            previous
+        } else {
+            let (Some(template), Some(key)) = (self.selected(), self.group_source.as_ref()) else {
+                return;
+            };
+            let name = self.group_name.read(cx).value().trim();
+            match vault::template::add_subscription_group(template, key, name) {
+                Ok(template) => (template, true),
+                Err(VaultError::Format) => {
+                    return self.display_error(self.t(Text::VaultGroupInvalid), cx);
+                }
+                Err(error) => return self.display_error(error, cx),
+            }
+        };
+        let Some(vault) = self.vault.as_mut() else {
+            return;
+        };
+        let previous =
+            std::mem::replace(&mut vault.library_mut().templates[self.selected], updated);
+        if let Err(error) = vault.validate_for_storage() {
+            vault.library_mut().templates[self.selected] = previous;
+            self.display_error(error, cx);
+            return;
+        }
+        // Keep secrets with their slot, not their position in the serialized profile.
+        let mut inputs: BTreeMap<_, _> = std::mem::take(&mut self.slots).into_iter().collect();
+        let strict_dns = self.strict_dns;
+        self.select(self.selected, cx);
+        self.strict_dns = strict_dns;
+        for (key, input) in &mut self.slots {
+            if let Some(existing) = inputs.remove(key) {
+                *input = existing;
+            }
+        }
+        for input in inputs.into_values() {
+            input.update(cx, TextInput::clear);
+        }
+        if !undo {
+            self.undo_group = Some((previous, self.dirty));
+        }
+        self.dirty = dirty;
         self.error = None;
         self.notice = None;
         cx.notify();
@@ -1562,11 +1629,84 @@ impl Templates {
             .children(self.slots.iter().enumerate().map(|(index, (key, input))| {
                 let label = if key.is_empty() {
                     self.t(Text::VaultSeparateSubscription).to_owned()
+                } else if let Some(name) = self.groups.get(key) {
+                    format!("{name} · {}", self.t(Text::VaultSubscription))
                 } else {
                     format!("{} {}", self.t(Text::VaultSubscription), index + 1)
                 };
                 field(p, label, input)
             }))
+            .when(!self.groups.is_empty(), |node| {
+                if let Some(source) = &self.group_source {
+                    node.child(detail(p, self.t(Text::VaultGroupHelp)))
+                        .child(actions().children(self.groups.iter().enumerate().map(
+                            |(index, (key, name))| {
+                                let key = key.clone();
+                                choice(
+                                    ("vault-group-source", index),
+                                    name.clone(),
+                                    p,
+                                    &key == source,
+                                )
+                                .on_click(cx.listener(
+                                    move |view, _, _, cx| {
+                                        view.group_source = Some(key.clone());
+                                        cx.notify();
+                                    },
+                                ))
+                            },
+                        )))
+                        .child(field(p, self.t(Text::VaultGroupName), &self.group_name))
+                        .child(
+                            actions()
+                                .child(
+                                    button(
+                                        "vault-confirm-group",
+                                        self.t(Text::VaultAddGroup),
+                                        p,
+                                        true,
+                                    )
+                                    .on_click(
+                                        cx.listener(|view, _, _, cx| view.change_group(false, cx)),
+                                    ),
+                                )
+                                .child(
+                                    button("vault-cancel-group", self.t(Text::Cancel), p, false)
+                                        .on_click(cx.listener(|view, _, _, cx| {
+                                            view.group_source = None;
+                                            view.group_name.update(cx, TextInput::clear);
+                                            view.error = None;
+                                            cx.notify();
+                                        })),
+                                ),
+                        )
+                } else {
+                    node.child(
+                        actions()
+                            .child(
+                                button("vault-add-group", self.t(Text::VaultAddGroup), p, false)
+                                    .on_click(cx.listener(|view, _, window, cx| {
+                                        view.group_source = view.groups.keys().next().cloned();
+                                        view.group_name.read(cx).focus_handle(cx).focus(window);
+                                        cx.notify();
+                                    })),
+                            )
+                            .when(self.undo_group.is_some(), |row| {
+                                row.child(
+                                    button(
+                                        "vault-undo-group",
+                                        self.t(Text::VaultUndoGroup),
+                                        p,
+                                        false,
+                                    )
+                                    .on_click(
+                                        cx.listener(|view, _, _, cx| view.change_group(true, cx)),
+                                    ),
+                                )
+                            }),
+                    )
+                }
+            })
             .when(client == Client::FlClash, |node| {
                 node.child(
                     actions().child(

@@ -53,6 +53,7 @@ fn bundled_throughput_section_passes_native_parser() {
         .iter()
         .find(|entry| entry.client == Client::Surge)
         .unwrap();
+    let template = &template::add_subscription_group(template, "SUBSCRIPTION_1", "备用 A").unwrap();
     let mut section = "";
     let mut profile = String::new();
     let subscriptions = template::subscription_slots(template)
@@ -117,9 +118,15 @@ fn bundled_dns_passes_native_cores() {
         let (bin, args, config) = match entry.client {
             Client::SingBox => ("sing-box", ["check", "-c"], entry.content.clone()),
             Client::FlClash => {
-                let yaml: serde_json::Value = serde_saphyr::from_str(&entry.content).unwrap();
-                // Limit this core check to DNS so it cannot fetch rules or subscriptions.
-                let config = serde_json::json!({"dns":yaml["dns"], "hosts":yaml["hosts"], "ipv6":yaml["ipv6"], "rules":["MATCH,DIRECT"]});
+                let expanded =
+                    template::add_subscription_group(entry, "SUBSCRIPTION_2", "备用 B").unwrap();
+                let mut yaml: serde_json::Value =
+                    serde_saphyr::from_str(&expanded.content).unwrap();
+                // Check the real group graph without making the core fetch any resources.
+                for (name, provider) in yaml["proxy-providers"].as_object_mut().unwrap() {
+                    *provider = serde_json::json!({"type":"inline","payload":[{"type":"http","name":name,"server":"example.invalid","port":443}]});
+                }
+                let config = serde_json::json!({"dns":yaml["dns"], "hosts":yaml["hosts"], "ipv6":yaml["ipv6"], "proxy-groups":yaml["proxy-groups"], "proxy-providers":yaml["proxy-providers"], "rules":["MATCH,DIRECT"]});
                 ("mihomo", ["-t", "-f"], config.to_string())
             }
             _ => continue,
@@ -143,6 +150,125 @@ fn bundled_dns_passes_native_cores() {
             "{bin} rejected the bundled DNS settings"
         );
     }
+}
+
+#[test]
+fn visible_source_stays_visible_but_its_new_subscription_is_hidden() {
+    let source = Template {
+        name: "Fixture".to_owned(),
+        client: Client::Surge,
+        content: concat!(
+            "[Proxy Group]\r\n",
+            "Bank = url-test, policy-path={{SUBSCRIPTION_1}}, hidden=0\r\n",
+            "Region = select, include-other-group=Bank\r\n",
+            "Separate = select, include-other-group=Bank2\r\n"
+        )
+        .into(),
+    };
+    let added = template::add_subscription_group(&source, "SUBSCRIPTION_1", "Extra").unwrap();
+    assert!(
+        added
+            .content
+            .contains("Bank = url-test, policy-path={{SUBSCRIPTION_1}}, hidden=0\r\n")
+    );
+    assert!(
+        added
+            .content
+            .contains("Extra = url-test, policy-path={{SUBSCRIPTION_2}}, hidden=1\r\n")
+    );
+    assert!(
+        added
+            .content
+            .contains("Region = select, include-other-group=\"Bank,Extra\"\r\n")
+    );
+    assert!(
+        added
+            .content
+            .contains("Separate = select, include-other-group=Bank2\r\n")
+    );
+}
+
+#[test]
+fn bundled_subscription_groups_extend_region_pools_without_storing_urls() {
+    let pw = documented_sample_password(include_str!("../../../../docs/TEMPLATES.md"));
+    let mut v =
+        template::unlock_for_display(include_bytes!("../../assets/templates.vault"), pw).unwrap();
+    for t in &mut v.library_mut().templates {
+        if !matches!(t.client, Client::Surge | Client::FlClash) {
+            continue;
+        }
+        let groups = template::subscription_groups(t);
+        assert_eq!(groups.len(), 2);
+        for invalid in [
+            "",
+            "MIX",
+            "DIRECT",
+            "test, DIRECT",
+            "test\n[Rule]",
+            "https://wrong.test",
+        ] {
+            assert!(template::add_subscription_group(t, "SUBSCRIPTION_1", invalid).is_err());
+        }
+        for (slot, name) in [("SUBSCRIPTION_2", "备用 A"), ("SUBSCRIPTION_1", "备用 B")] {
+            *t = template::add_subscription_group(t, slot, name).unwrap();
+        }
+        let slots = template::subscription_slots(t);
+        assert_eq!(slots.len(), 4);
+        let inputs = slots
+            .iter()
+            .map(|key| (key.clone(), format!("https://example.invalid/{key}")))
+            .collect();
+        let output = template::render(t, &inputs).unwrap();
+        for url in inputs.values() {
+            assert_eq!(output.matches(url).count(), 1);
+            assert!(!t.content.contains(url));
+        }
+        if t.client == Client::Surge {
+            assert!(
+                output
+                    .contains("备用 B = smart, policy-path=https://example.invalid/SUBSCRIPTION_4")
+            );
+            assert_eq!(
+                output
+                    .lines()
+                    .filter(|l| l.contains("policy-path=") && l.contains("hidden=1"))
+                    .count(),
+                4
+            );
+            assert_eq!(output.matches("MIX,MIX(NOT SAFE),备用 A,备用 B").count(), 3);
+            assert!(output.contains("vif-lockdown = true"));
+            template::project_surge_profiles(t).unwrap();
+        } else {
+            let doc: serde_json::Value = serde_saphyr::from_str(&output).unwrap();
+            let groups = doc["proxy-groups"].as_array().unwrap();
+            assert_eq!(groups.iter().filter(|g| g["hidden"] == true).count(), 4);
+            assert!(
+                groups
+                    .iter()
+                    .all(|g| g.get("use").is_none_or(|v| v.is_array()))
+            );
+            assert_eq!(
+                groups
+                    .iter()
+                    .filter(|g| g["use"].as_array().is_some_and(|v| v.len() == 4))
+                    .count(),
+                3
+            );
+            assert!(groups.iter().any(
+                |g| g["name"] == "备用 B" && g["use"] == serde_json::json!(["subscription_4"])
+            ));
+        }
+    }
+    let saved = unlock(&v.seal().unwrap(), pw).unwrap();
+    assert_eq!(
+        saved
+            .library()
+            .templates
+            .iter()
+            .filter(|t| template::subscription_slots(t).len() == 4)
+            .count(),
+        2
+    );
 }
 
 #[test]

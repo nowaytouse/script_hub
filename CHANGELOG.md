@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Add named subscriptions to Surge and FlClash templates. New source groups stay hidden and feed the same regional selectors without saving subscription URLs.
+
 - macOS starts with the bundled library. Load the local repository on demand in Settings or launch with `--root`.
 
 - Order encrypted DNS endpoints consistently across the four bundled profiles: AliDNS, 18bit, Cloudflare, AdGuard.

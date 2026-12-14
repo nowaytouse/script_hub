@@ -797,6 +797,89 @@ pub(super) fn sanitize(template: &Template) -> Result<Template, VaultError> {
     })
 }
 
+pub(super) fn group_names(template: &Template) -> Result<BTreeMap<String, String>, VaultError> {
+    let doc = parse(&template.content)?;
+    validate(&doc.0, UrlMode::Slots)?;
+    let mut names = BTreeMap::new();
+    let providers = object(&doc.0["proxy-providers"])?;
+    let groups = doc.0["proxy-groups"].as_array().ok_or(VaultError::Format)?;
+    for group in groups {
+        let Some([provider]) = group["use"].as_array().map(Vec::as_slice) else {
+            continue;
+        };
+        let Some(value) = providers.get(text(provider)?) else {
+            continue;
+        };
+        let key = slot(text(&value["url"])?).ok_or(VaultError::Format)?;
+        names
+            .entry(key)
+            .or_insert(text(&group["name"])?.to_string());
+    }
+    Ok(names)
+}
+
+pub(super) fn extend_group(
+    template: &Template,
+    source: &str,
+    base: &str,
+    name: &str,
+    new_slot: &str,
+) -> Result<String, VaultError> {
+    let mut doc = parse(&template.content)?;
+    validate(&doc.0, UrlMode::Slots)?;
+    let key = new_slot.trim_matches(['{', '}']).to_ascii_lowercase();
+    let groups = doc.0["proxy-groups"]
+        .as_array_mut()
+        .ok_or(VaultError::Format)?;
+    if groups.iter().any(|g| {
+        g["name"]
+            .as_str()
+            .is_some_and(|n| n.eq_ignore_ascii_case(name))
+    }) {
+        return Err(VaultError::Format);
+    }
+    let mut added = groups
+        .iter()
+        .find(|g| g["name"] == base)
+        .ok_or(VaultError::Format)?
+        .clone();
+    let old = text(&added["use"][0])?.to_owned();
+    let mut linked = false;
+    for group in groups.iter_mut() {
+        if group["name"] == base {
+            continue;
+        }
+        if let Some(uses) = group.get_mut("use").and_then(Value::as_array_mut)
+            && uses.iter().any(|p| p == &old)
+        {
+            uses.push(Value::String(key.clone()));
+            linked = true;
+        }
+    }
+    if !linked {
+        return Err(VaultError::Format);
+    }
+    added["name"] = name.into();
+    added["hidden"] = true.into();
+    added["use"] = serde_json::json!([key]);
+    groups.push(added);
+    let providers = doc.0["proxy-providers"]
+        .as_object_mut()
+        .ok_or(VaultError::Format)?;
+    if providers.contains_key(&key) {
+        return Err(VaultError::Format);
+    }
+    let mut provider = object(providers.get(&old).ok_or(VaultError::Format)?)?.clone();
+    if slot(text(&provider["url"])?).as_deref() != Some(source) {
+        return Err(VaultError::Format);
+    }
+    provider.remove("path");
+    provider.insert("url".into(), new_slot.into());
+    providers.insert(key, Value::Object(provider));
+    validate(&doc.0, UrlMode::Slots)?;
+    Ok(std::mem::take(&mut *serialize(&doc.0)?))
+}
+
 pub(super) fn subscription_slots(template: &Template) -> Result<Vec<String>, VaultError> {
     let value = parse(&template.content)?;
     validate(&value.0, UrlMode::Slots)?;
