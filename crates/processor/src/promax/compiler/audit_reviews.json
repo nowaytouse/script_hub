@@ -65,7 +65,7 @@
     "reason": "AdMob mobile advertising."
   },
   "cdn.usefathom.com": {
-    "source": "RULE-SET/AI.list",
+    "source": "RULE-SET/AI_proxy.list",
     "hits": [
       "ThreatIntel_Ultimate / DOMAIN-SUFFIX,usefathom.com"
     ],
@@ -79,7 +79,7 @@
     "reason": "Advertising click redirect."
   },
   "events.statsigapi.net": {
-    "source": "RULE-SET/AI.list",
+    "source": "RULE-SET/AI_proxy.list",
     "hits": [
       "Advertising / DOMAIN-SUFFIX,statsigapi.net"
     ],
@@ -107,7 +107,7 @@
     "reason": "Mixed use. Game deep links can fail, but the shared OneLink parent also handles campaign attribution."
   },
   "http-intake.logs.us5.datadoghq.com": {
-    "source": "RULE-SET/AI.list",
+    "source": "RULE-SET/AI_proxy.list",
     "hits": [
       "ThreatIntel_Ultimate / DOMAIN-SUFFIX,logs.us5.datadoghq.com"
     ],
@@ -119,13 +119,6 @@
       "Advertising / DOMAIN-SUFFIX,urchin.com"
     ],
     "reason": "Retired Urchin remote analytics endpoint."
-  },
-  "static.cloudflareinsights.com": {
-    "source": "RULE-SET/AI.list",
-    "hits": [
-      "Advertising / DOMAIN-SUFFIX,cloudflareinsights.com"
-    ],
-    "reason": "Cloudflare Web Analytics beacon."
   },
   "ubisoft.siteintercept.qualtrics.com": {
     "source": "RULE-SET/Gaming_Web.list",

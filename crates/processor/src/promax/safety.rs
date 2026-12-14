@@ -337,9 +337,11 @@ const REVIEWED_EXACT_PRIVACY_HOSTS: &[(&str, &str)] = &[
 /// this identity check does not grant a general whitelist exemption.
 pub(crate) fn is_reviewed_exact_privacy_domain(rule: &SurgeRule) -> bool {
     rule.kind == RuleKind::Domain
-        && REVIEWED_EXACT_PRIVACY_HOSTS
-            .iter()
-            .any(|(host, _source)| *host == rule.payload.as_str())
+        && (super::browser_filter::EASYLIST_AD_HOSTS.contains(&rule.payload.as_str())
+            || super::browser_filter::FIRST_PARTY_HOSTS.contains(&rule.payload.as_str())
+            || REVIEWED_EXACT_PRIVACY_HOSTS
+                .iter()
+                .any(|(host, _source)| *host == rule.payload.as_str()))
 }
 
 pub fn apple_mitm_exclusions() -> Vec<String> {
@@ -1228,6 +1230,8 @@ mod tests {
             "DOMAIN,na1r.services.adobe.com",
             "DOMAIN,na2m-pr.licenses.adobe.com",
             "DOMAIN,activate.adobe.com",
+            "DOMAIN,assets.adobe.com",
+            "DOMAIN-SUFFIX,assets.adobe.com",
         ] {
             let rule = SurgeRule::parse(candidate).unwrap();
             assert_eq!(
@@ -1285,6 +1289,26 @@ mod tests {
             safety.decision(&rule),
             SafetyDecision::Quarantine("protected-domain-intersection")
         );
+    }
+
+    #[test]
+    fn reviewed_browser_hosts_never_override_explicit_protection_or_apply_to_suffixes() {
+        let policy = SafetyPolicy::from_lines(
+            include_str!("../../../../rulesets/Sources/adblock_whitelist.list").lines(),
+        );
+        for host in super::super::browser_filter::EASYLIST_AD_HOSTS
+            .iter()
+            .chain(super::super::browser_filter::FIRST_PARTY_HOSTS)
+        {
+            let exact = SurgeRule::parse(&format!("DOMAIN,{host}")).unwrap();
+            let suffix = SurgeRule::parse(&format!("DOMAIN-SUFFIX,{host}")).unwrap();
+            assert_eq!(policy.decision(&exact), SafetyDecision::Keep, "{host}");
+            assert_ne!(policy.decision(&suffix), SafetyDecision::Keep, "{host}");
+            assert_ne!(
+                SafetyPolicy::from_lines([format!("DOMAIN,{host}")]).decision(&exact),
+                SafetyDecision::Keep
+            );
+        }
     }
 
     #[test]

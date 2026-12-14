@@ -1,5 +1,24 @@
 use std::collections::{BTreeMap, HashSet};
 
+const EASYLIST_SERVERS: &str =
+    "https://raw.githubusercontent.com/easylist/easylist/master/easylist/easylist_adservers.txt";
+const FIRST_PARTY_TRACKERS: &str = "https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/SpywareFilter/sections/tracking_servers_firstparty.txt";
+const TIF_FULL: &str =
+    "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.txt";
+pub(super) const EASYLIST_AD_HOSTS: &[&str] = &[
+    "adtago.s3.amazonaws.com",
+    "advice-ads.s3.amazonaws.com",
+    "adx1js.s3.amazonaws.com",
+    "mads-fe.amazon.com",
+];
+pub(super) const FIRST_PARTY_HOSTS: &[&str] = &[
+    "analytics.zoomit.ir",
+    "pixel.spotify.com",
+    "pixels.spotify.com",
+    "pixel.byspotify.com",
+    "pixel-config.reddit.com",
+];
+
 const HEIDAI_SUPPLEMENT: &str =
     "https://raw.githubusercontent.com/217heidai/adblockfilters/main/rules/myblock.txt";
 const HEIDAI_ADS: &[&str] = &[
@@ -156,6 +175,7 @@ fn impersonation_apex(name: &str) -> bool {
 pub(super) fn category(source: &str) -> Option<&'static str> {
     match source {
         BRAVE_FIRST_PARTY
+        | EASYLIST_SERVERS
         | BRAVE_IOS
         | GREEK_FILTER
         | HEIDAI_SUPPLEMENT
@@ -163,8 +183,8 @@ pub(super) fn category(source: &str) -> Option<&'static str> {
         | ADGUARD_BASE_ADSERVERS
         | ONE_HOSTS_LITE
         | AWAVENUE_ADS_ONLY => Some("Advertising"),
-        UBO_PRIVACY | ADGUARD_TRACKING_SERVERS => Some("Privacy"),
-        UBO_BADWARE | PHISHING_DATABASE => Some("ThreatIntel"),
+        UBO_PRIVACY | ADGUARD_TRACKING_SERVERS | FIRST_PARTY_TRACKERS => Some("Privacy"),
+        UBO_BADWARE | PHISHING_DATABASE | TIF_FULL => Some("ThreatIntel"),
         _ => None,
     }
 }
@@ -225,6 +245,13 @@ fn exception_host(rule: &str) -> Result<Option<(String, bool)>, &'static str> {
 pub(super) fn project(source: &str, text: &str) -> Result<Vec<(usize, String)>, String> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let reviewed = match source {
+        EASYLIST_SERVERS => Some(EASYLIST_AD_HOSTS),
+        FIRST_PARTY_TRACKERS => Some(FIRST_PARTY_HOSTS),
+        TIF_FULL => {
+            // Validate the entire feed, but only project exact impersonation hosts.
+            super::feed::parse_tif(source, text)?;
+            None
+        }
         BRAVE_FIRST_PARTY => Some(BRAVE_REVIEWED_AD_HOSTS),
         BRAVE_IOS => Some(BRAVE_IOS_AD_HOSTS),
         UBO_PRIVACY => Some(UBO_REVIEWED_TRACKERS),
@@ -299,8 +326,9 @@ pub(super) fn project(source: &str, text: &str) -> Result<Vec<(usize, String)>, 
             && let Some(name) = line
                 .strip_prefix("||")
                 .and_then(|line| line.strip_suffix('^'))
+                .filter(|s| source != TIF_FULL || s.contains('-'))
                 .and_then(host)
-            && (source != PHISHING_DATABASE || impersonation_apex(&name))
+            && (!matches!(source, PHISHING_DATABASE | TIF_FULL) || impersonation_apex(&name))
             && psl::suffix(name.as_bytes()).is_some_and(|suffix| suffix.is_known())
             && psl::domain_str(&name).is_some()
             && reviewed.is_none_or(|names| names.contains(&name.as_str()))
@@ -331,6 +359,31 @@ pub(super) fn project(source: &str, text: &str) -> Result<Vec<(usize, String)>, 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn supplement_requires_complete_feeds_and_restricts_shared_hosts() {
+        let data = "[Adblock Plus]\n! Version: fixture\n! Last modified: today\n! Number of entries: 2\n||ledger-login-fixture.com^\n||ordinary.org^";
+        assert_eq!(
+            project(TIF_FULL, data).unwrap(),
+            [(5, "DOMAIN,ledger-login-fixture.com".into())]
+        );
+        assert!(project(TIF_FULL, data.replace("entries: 2", "entries: 3").as_str()).is_err());
+        for (source, host) in [
+            (EASYLIST_SERVERS, "adtago.s3.amazonaws.com"),
+            (FIRST_PARTY_TRACKERS, "pixel.spotify.com"),
+        ] {
+            let text = format!("||{host}^\n||spotify.com^\n||s3.amazonaws.com^");
+            assert_eq!(
+                project(source, &text).unwrap(),
+                [(1, format!("DOMAIN,{host}"))]
+            );
+            assert!(
+                project(source, &format!("{text}\n@@||{host}^"))
+                    .unwrap()
+                    .is_empty()
+            );
+        }
+    }
 
     #[test]
     fn phishing_requires_an_active_unconditional_apex_and_keeps_exceptions() {
@@ -529,6 +582,9 @@ mod tests {
             BRAVE_FIRST_PARTY,
             BRAVE_IOS,
             PHISHING_DATABASE,
+            EASYLIST_SERVERS,
+            FIRST_PARTY_TRACKERS,
+            TIF_FULL,
             UBO_PRIVACY,
             UBO_BADWARE,
             GREEK_FILTER,

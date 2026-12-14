@@ -198,11 +198,19 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
         assert!(!rendered.contains("/Microsoft_extra.list"));
         assert!(!rendered.contains("/GitHub.list"));
         assert!(!rendered.contains("/Microsoft.list"));
-        assert!(
-            rendered.contains("AI.list")
-                || rendered.contains("AI.yaml")
-                || rendered.contains("AI_Singbox.srs")
-        );
+        assert!(rendered.contains("AI_direct") && rendered.contains("AI_proxy"));
+        for retired in [
+            "/AI.list",
+            "/AI.yaml",
+            "/AI_Singbox.srs",
+            "/AI_extra.",
+            "/AI_ip.",
+        ] {
+            assert!(
+                !rendered.contains(retired),
+                "retired AI provider: {retired}"
+            );
+        }
         for domain in ["zijieapi.com", "bytednsdoc.com"] {
             assert!(
                 !rendered.contains(domain),
@@ -260,6 +268,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 || line.split(',').any(|field| field.trim() == "台湾")));
             // Apple and mainland Bilibili defaults depend on direct template routes.
             for tag in [
+                "AI_direct",
                 "Apple",
                 "Apple_extra",
                 "Apple_ip",
@@ -296,11 +305,22 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 "The public sample must export the new Microsoft routing split"
             );
             let before_us = if template.client == Client::Surge {
+                assert!(
+                    rendered
+                        .split("[Ruleset US]")
+                        .nth(1)
+                        .unwrap()
+                        .split("\n[")
+                        .next()
+                        .unwrap()
+                        .contains("/AI_proxy.list")
+                );
                 (
                     rendered.find("RULE-SET,JP,日本"),
                     rendered.find("RULE-SET,US,美国"),
                 )
             } else {
+                assert!(rendered.contains("/AI_proxy.list,美国"));
                 (
                     rendered.find("/JP.list,日本"),
                     rendered.find("/GlobalProxy.list,美国"),
@@ -402,6 +422,13 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                             || line.strip_suffix(",no-resolve") == Some(rule.as_str()))),
                     "Review module defaults after a FlClash routing change ({tag})"
                 );
+            }
+            for (tag, policy) in [("AI_direct", "DIRECT"), ("AI_proxy", "美国")] {
+                let route = format!("RULE-SET,{tag},{policy}");
+                assert!(rules.iter().any(|rule| {
+                    rule.as_str()
+                        .is_some_and(|s| s.trim_end_matches(",no-resolve") == route)
+                }));
             }
             let jp = rules.iter().position(|rule| rule == "RULE-SET,JP,日本");
             let global = rules
@@ -578,6 +605,14 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             }
             assert_eq!(config["dns"]["final"], "doh-4");
             let rules = config["route"]["rules"].as_array().unwrap();
+            for (tag, policy) in [("AI_direct", "direct"), ("AI_proxy", "美国")] {
+                assert!(
+                    rules
+                        .iter()
+                        .any(|rule| rule["rule_set"] == serde_json::json!([tag])
+                            && rule["outbound"] == policy)
+                );
+            }
             let jp = rules
                 .iter()
                 .position(|rule| rule["rule_set"] == serde_json::json!(["JP"]));

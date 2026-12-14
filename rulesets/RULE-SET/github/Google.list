@@ -1,7 +1,7 @@
 # Ruleset: Google
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 915
+# Rules: 914
 
 DOMAIN-SUFFIX,gle
 DOMAIN-SUFFIX,goog
@@ -909,7 +909,6 @@ DOMAIN-SUFFIX,prod.databe.floonet.goog
 DOMAIN-SUFFIX,staging.databe.floonet.goog
 DOMAIN,download.tensorflow.google.com
 DOMAIN,redirector.c.youtubeeducation.com
-DOMAIN,alkalimakersuite-pa.clients6.google.com
 DOMAIN,c.android.clients.google.com
 DOMAIN-KEYWORD,appspot
 DOMAIN-KEYWORD,blogspot

@@ -16,9 +16,7 @@
     "login.microsoftonline.com"
   ],
   "applied": [],
-  "review_only": {
-    "assets.adobe.com": "ThreatIntel / DOMAIN-SUFFIX,assets.adobe.com / Sources/custom/DownloadDirect_manual.list"
-  },
+  "review_only": {},
   "reviewed_blocked": {
     "api.crashguard.me": {
       "source": "Sources/compiled/CDN.list",
@@ -86,7 +84,7 @@
       "reason": "AdMob mobile advertising."
     },
     "cdn.usefathom.com": {
-      "source": "RULE-SET/AI.list",
+      "source": "RULE-SET/AI_proxy.list",
       "hits": [
         "ThreatIntel_Ultimate / DOMAIN-SUFFIX,usefathom.com"
       ],
@@ -100,7 +98,7 @@
       "reason": "Advertising click redirect."
     },
     "events.statsigapi.net": {
-      "source": "RULE-SET/AI.list",
+      "source": "RULE-SET/AI_proxy.list",
       "hits": [
         "Advertising / DOMAIN-SUFFIX,statsigapi.net"
       ],
@@ -128,7 +126,7 @@
       "reason": "Mixed use. Game deep links can fail, but the shared OneLink parent also handles campaign attribution."
     },
     "http-intake.logs.us5.datadoghq.com": {
-      "source": "RULE-SET/AI.list",
+      "source": "RULE-SET/AI_proxy.list",
       "hits": [
         "ThreatIntel_Ultimate / DOMAIN-SUFFIX,logs.us5.datadoghq.com"
       ],
@@ -140,13 +138,6 @@
         "Advertising / DOMAIN-SUFFIX,urchin.com"
       ],
       "reason": "Retired Urchin remote analytics endpoint."
-    },
-    "static.cloudflareinsights.com": {
-      "source": "RULE-SET/AI.list",
-      "hits": [
-        "Advertising / DOMAIN-SUFFIX,cloudflareinsights.com"
-      ],
-      "reason": "Cloudflare Web Analytics beacon."
     },
     "ubisoft.siteintercept.qualtrics.com": {
       "source": "RULE-SET/Gaming_Web.list",
@@ -164,13 +155,13 @@
     }
   },
   "redundant_by_category": {
-    "Advertising": 32134,
+    "Advertising": 32141,
     "AntiAD": 1705,
     "Local": 937,
     "Privacy": 4479,
-    "Privacy_CNAME": 185708,
+    "Privacy_CNAME": 185707,
     "Security": 3,
-    "ThreatIntel": 1080,
+    "ThreatIntel": 1107,
     "ThreatIntel_TIF": 394,
     "ThreatIntel_Ultimate": 1895
   }

@@ -11,8 +11,9 @@ static PRIORITY_ORDER: &[&str] = &[
     "reject-no-drop.list",
     "HTTPDNS_Hijack.list",
     "Microsoft_direct.list",
-    "AI.list",
-    "AI_ip.list",
+    "AI_direct.list",
+    "AI_proxy.list",
+    "AI_proxy_ip.list",
     "SocialMedia.list",
     "SocialMedia_ip.list",
     "NSFW.list",
@@ -122,7 +123,8 @@ static NSFW_CONTAMINATION_KEYWORDS: &[&str] = &[
 static SEMANTIC_COVERAGE_RULESETS: &[&str] = &[
     "AdBlock_",
     "AdBlock.list",
-    "AI.list",
+    "AI_direct.list",
+    "AI_proxy.list",
     "SocialMedia.list",
     "NSFW.list",
     "StreamUS.list",
@@ -1904,7 +1906,7 @@ mod ruleset_cleanup_tests {
     fn fully_deduplicated_ruleset_is_removed_without_touching_readme() {
         let root = cleanup_fixture("empty-publication");
         let rulesets = root.join("rulesets/RULE-SET");
-        fs::write(rulesets.join("AI.list"), "DOMAIN,shared.example\n").unwrap();
+        fs::write(rulesets.join("AI_proxy.list"), "DOMAIN,shared.example\n").unwrap();
         let fallback = rulesets.join("Direct.list");
         fs::write(&fallback, "DOMAIN,shared.example\n").unwrap();
         let readme = rulesets.join("README.md");

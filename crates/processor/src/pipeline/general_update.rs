@@ -11,7 +11,8 @@ use std::time::Duration;
 mod service_ownership;
 
 const NSFW_PROTECTED_CATEGORY_FILES: &[&str] = &[
-    "AI.list",
+    "AI_direct.list",
+    "AI_proxy.list",
     "Apple.list",
     "AppleNews.list",
     "Bilibili.list",
@@ -328,7 +329,7 @@ pub fn validate_published_layout(root: &Path) -> Result<Vec<String>, String> {
             .strip_suffix("_ip")
             .or_else(|| name.strip_suffix("_extra"))
             .unwrap_or(name);
-        if INTERNAL_RULESETS.contains(&base) || base == "AdBlock" {
+        if INTERNAL_RULESETS.contains(&base) || matches!(base, "AdBlock" | "AI") {
             errors.push(format!("retired subscription remains published: {file}"));
         }
         let rules = read_rules(&entry.path())?;
@@ -772,10 +773,50 @@ fn process_manifest(
             }
         }
     }
-    // AdsGram is an advertising platform, not a messaging/collaboration service.
-    // Do not turn a service classification into an ad-platform routing overlay.
-    let mut conflicts = if manifest.name == "SocialMedia" {
-        vec!["adsgram.ai".to_string()]
+    // Exact shared hosts stay with their parent service, not the app using them.
+    let mut conflicts = if matches!(manifest.name.as_str(), "AI_direct" | "AI_proxy") {
+        [
+            "algolia.net",
+            "api.github.com",
+            "api.microsoftapp.net",
+            "api.msn.com",
+            "apis.google.com",
+            "assets.msn.com",
+            "auth0.com",
+            "challenges.cloudflare.com",
+            "client-api.arkoselabs.com",
+            "edgeservices.bing.com",
+            "envato-static.com",
+            "envato.com",
+            "envatousercontent.com",
+            "identrust.com",
+            "intercom.io",
+            "intercomcdn.com",
+            "launchdarkly.com",
+            "location.microsoft.com",
+            "odc.officeapps.live.com",
+            "r.bing.com",
+            "self.events.data.microsoft.com",
+            "services.bingapis.com",
+            "static.cloudflareinsights.com",
+            "stripe.com",
+            "themeforest.net",
+            "www.bing.com",
+        ]
+        .into_iter()
+        .map(str::to_string)
+        .collect()
+    } else if manifest.name == "SocialMedia" {
+        [
+            "adsgram.ai",
+            "snssdk.com",
+            "bytedapm.com",
+            "zijieapi.com",
+            "bytednsdoc.com",
+        ]
+        .into_iter()
+        .map(str::to_string)
+        .collect()
     } else if manifest.name == "Pixiv" {
         // The ecosystem aggregate also names its advertising domain.
         vec!["ads-pixiv.net".to_string()]
@@ -2906,10 +2947,25 @@ mod tests {
         ));
         for (name, body, retained, excluded) in [
             (
-                "AI",
-                "+.sentry.io\no33249.ingest.sentry.io\n+.openai.com\n",
+                "AI_proxy",
+                "+.sentry.io\no33249.ingest.sentry.io\n+.openai.com\n+.auth0.com\n+.stripe.com\n+.tiktok.com\n",
                 "DOMAIN,o33249.ingest.sentry.io",
-                vec!["DOMAIN-SUFFIX,sentry.io"],
+                vec![
+                    "DOMAIN-SUFFIX,sentry.io",
+                    "DOMAIN-SUFFIX,auth0.com",
+                    "DOMAIN-SUFFIX,stripe.com",
+                    "DOMAIN-SUFFIX,tiktok.com",
+                ],
+            ),
+            (
+                "AI_direct",
+                "+.doubao.com\n+.zijieapi.com\nmon.zijieapi.com\n+.bytednsdoc.com\n",
+                "DOMAIN-SUFFIX,doubao.com",
+                vec![
+                    "DOMAIN-SUFFIX,zijieapi.com",
+                    "DOMAIN,mon.zijieapi.com",
+                    "DOMAIN-SUFFIX,bytednsdoc.com",
+                ],
             ),
             (
                 "StreamUS",
@@ -2978,7 +3034,7 @@ mod tests {
         let mut social = None;
         for manifest in super::discover_manifests(&repo_root).unwrap() {
             match manifest.name.as_str() {
-                "AI" => ai = Some(manifest),
+                "AI_proxy" => ai = Some(manifest),
                 "SocialMedia" => social = Some(manifest),
                 _ => {}
             }
@@ -3028,7 +3084,7 @@ mod tests {
         ));
         let output = root.join("rulesets/RULE-SET");
         fs::create_dir_all(&output).unwrap();
-        fs::write(output.join("AI.list"), "DOMAIN,retired-ai.example\n").unwrap();
+        fs::write(output.join("AI_proxy.list"), "DOMAIN,retired-ai.example\n").unwrap();
         fs::write(
             output.join("SocialMedia.list"),
             "DOMAIN,retired-social.example\n",
@@ -3040,7 +3096,7 @@ mod tests {
         process_manifest(&root, &ai, &downloads).unwrap();
         process_manifest(&root, &social, &downloads).unwrap();
 
-        let ai_rules = fs::read_to_string(output.join("AI.list")).unwrap();
+        let ai_rules = fs::read_to_string(output.join("AI_proxy.list")).unwrap();
         let social_rules = fs::read_to_string(output.join("SocialMedia.list")).unwrap();
         for rule in [
             "DOMAIN-SUFFIX,cursorapi.com",
@@ -3070,9 +3126,9 @@ mod tests {
         assert!(!ai_rules.contains("DOMAIN-SUFFIX,amazonaws.com"));
         assert!(!ai_rules.contains("DOMAIN-SUFFIX,cloudinary.com"));
         assert_eq!(fs::read(output.join("Apple.list")).unwrap(), apple_before);
-        assert!(!output.join("AI_ip.list").exists());
+        assert!(!output.join("AI_proxy_ip.list").exists());
         assert!(!output.join("SocialMedia_ip.list").exists());
-        assert!(!output.join("AI_extra.list").exists());
+        assert!(!output.join("AI_proxy_extra.list").exists());
         assert!(!output.join("SocialMedia_extra.list").exists());
         fs::remove_dir_all(root).unwrap();
     }
@@ -3436,7 +3492,7 @@ mod tests {
             format!("{jp}\nDOMAIN-SUFFIX,japan.test\nDOMAIN,asset.shared.test\n"),
         )
         .unwrap();
-        fs::write(rules.join("AI.list"), "DOMAIN-SUFFIX,ai.test\n").unwrap();
+        fs::write(rules.join("AI_proxy.list"), "DOMAIN-SUFFIX,ai.test\n").unwrap();
         // A retired input must not independently claim a public fallback rule.
         fs::write(rules.join("Gaming.list"), "DOMAIN,legacy.test\n").unwrap();
         fs::write(adblock.join("Advertising.list"), "DOMAIN-SUFFIX,ads.test\n").unwrap();
@@ -3580,7 +3636,7 @@ mod tests {
                 "DOMAIN-SUFFIX,githubusercontent.com\nDOMAIN-SUFFIX,github-cloud.s3.amazonaws.com\nDOMAIN-SUFFIX,microsoftonline.com\nDOMAIN-SUFFIX,windows.net\nDOMAIN,login.microsoftonline.com\n",
             ),
             ("Microsoft_proxy_extra", "PROCESS-NAME,OneDrive\n"),
-            ("AI", "DOMAIN,api.github.com\nDOMAIN,api.ai.test\n"),
+            ("AI_proxy", "DOMAIN,api.github.com\nDOMAIN,api.ai.test\n"),
             (
                 "Direct",
                 "DOMAIN,github.com\nDOMAIN-SUFFIX,login.live.com\nDOMAIN,notgithub.com\n",
@@ -3619,7 +3675,7 @@ mod tests {
         );
         assert!(!rules.join("Microsoft_direct_ip.list").exists());
         assert_eq!(
-            read_rules(&rules.join("AI.list")).unwrap(),
+            read_rules(&rules.join("AI_proxy.list")).unwrap(),
             super::parse_rules("DOMAIN,api.ai.test\n")
         );
         let direct = read_rules(&rules.join("Microsoft_direct.list")).unwrap();

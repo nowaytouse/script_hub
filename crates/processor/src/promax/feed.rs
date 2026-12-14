@@ -25,7 +25,10 @@ pub(crate) fn verify_rolling_feed(
     if category != "ThreatIntel_TIF" || !OFFICIAL_SOURCES.contains(&source) {
         return Ok(None);
     }
+    parse_tif(source, text).map(Some)
+}
 
+pub(super) fn parse_tif(source: &str, text: &str) -> Result<VerifiedFeed, String> {
     let mut adblock_plus = false;
     let mut version = None;
     let mut last_modified = None;
@@ -109,12 +112,12 @@ pub(crate) fn verify_rolling_feed(
             "TIF entry count mismatch: declared {declared_entries}, found {entries}"
         ));
     }
-    Ok(Some(VerifiedFeed {
+    Ok(VerifiedFeed {
         source: source.to_string(),
         version: version.to_string(),
         declared_entries,
         domains: Arc::new(domains),
-    }))
+    })
 }
 
 #[cfg(test)]

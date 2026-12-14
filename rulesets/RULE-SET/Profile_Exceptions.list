@@ -1,12 +1,7 @@
 # Ruleset: Profile_Exceptions
 # Policy: USER-DEFINED
-# Description: Optional explicit profile domain exceptions; user selects the policy
-# Rules: 8
+# Description: Rust-merged canonical ruleset
+# Rules: 3
 DOMAIN-SUFFIX,amazonaws.com
-DOMAIN-SUFFIX,deepseek.com
 DOMAIN-SUFFIX,microsoftonline.com
-DOMAIN-SUFFIX,minimax.io
-DOMAIN-SUFFIX,minimaxi.com
 DOMAIN-SUFFIX,myhuaweicloud.com
-DOMAIN-SUFFIX,qianwen.com
-DOMAIN-SUFFIX,snssdk.com

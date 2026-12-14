@@ -230,7 +230,11 @@ mod bundled_tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let catalog = Catalog::bundled(ModulePlatform::Surge);
         let live = Catalog::load_platform(&root, ModulePlatform::Surge).unwrap();
-        for name in ["AI.list", "rulesets/AdBlock/AdBlock_Local.list"] {
+        for name in [
+            "AI_direct.list",
+            "AI_proxy.list",
+            "rulesets/AdBlock/AdBlock_Local.list",
+        ] {
             let (index, rule) = catalog
                 .rules
                 .iter()

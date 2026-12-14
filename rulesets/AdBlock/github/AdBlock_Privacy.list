@@ -2,7 +2,7 @@
 # Purpose: Privacy / tracking-protection / 防追踪列表
 # Category-Key: Privacy
 # Shard: 1/1
-# Total Rules: 460
+# Total Rules: 465
 DOMAIN,admarvel.s3.amazonaws.com
 DOMAIN,adpublisher.s3.amazonaws.com
 DOMAIN,ads-bidder-api.twitter.com
@@ -13,10 +13,15 @@ DOMAIN,adstrategy.biz.weibo.com
 DOMAIN,alb.reddit.com
 DOMAIN,analytics.m7g.twitch.tv
 DOMAIN,analytics.pgncs.notion.so
+DOMAIN,analytics.zoomit.ir
 DOMAIN,goshare-fleet-ads.s3.ap-southeast-1.amazonaws.com
 DOMAIN,iadsdk.apple.com
 DOMAIN,mads-eu.amazon.com
 DOMAIN,nativead.s3.amazonaws.com
+DOMAIN,pixel-config.reddit.com
+DOMAIN,pixel.byspotify.com
+DOMAIN,pixel.spotify.com
+DOMAIN,pixels.spotify.com
 DOMAIN,static.ads-twitter.com
 DOMAIN,supersonicads-a.akamaihd.net
 DOMAIN-SUFFIX,a8clk.9factor.com

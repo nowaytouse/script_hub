@@ -157,6 +157,7 @@ pub fn is_ruleset_watermark(value: &str) -> bool {
     let value = value.to_ascii_lowercase();
     value.ends_with(".skk.moe")
         && (value.contains("ru1353t.1s.m4d3.by.5ukk4w")
+            || value.contains("rul353t.1s.m4d3.by.sukk4w")
             || value.contains("ru1353t_1s_m4d3_by_5ukk4w")
             || value.contains("rul35et_i5_mad3_by_5ukk4w")
             || value.contains("rule5et_1s_m4d3_by_5ukk4w")
@@ -215,7 +216,7 @@ pub(crate) fn normalize_rule(line: &str) -> Option<String> {
 
 pub(crate) fn clean_rule(
     rule: &str,
-    _ruleset_name: &str,
+    ruleset_name: &str,
     conflict_domains: &[String],
     skip_conflict: bool,
 ) -> Option<String> {
@@ -278,6 +279,32 @@ pub(crate) fn clean_rule(
     }
 
     if !skip_conflict {
+        if matches!(ruleset_name, "AI_direct" | "AI_proxy") {
+            // Broad keywords and shared hosting networks do not identify an AI service.
+            let mut fields = normalized.split(',');
+            let kind = fields.next()?;
+            let value = fields.next()?;
+            if matches!(kind, "DOMAIN-KEYWORD" | "IP-ASN" | "GEOIP")
+                || (kind == "IP-CIDR" && !value.ends_with("/32"))
+                || (kind == "IP-CIDR6" && !value.ends_with("/128"))
+                || [
+                    "zijieapi.com",
+                    "bytednsdoc.com",
+                    "bytedance.com",
+                    "tiktok.com",
+                    "tiktokcdn.com",
+                ]
+                .iter()
+                .any(|root| {
+                    value == *root
+                        || value
+                            .strip_suffix(root)
+                            .is_some_and(|prefix| prefix.ends_with('.'))
+                })
+            {
+                return None;
+            }
+        }
         let payload = normalized.split(',').nth(1);
         for dom in conflict_domains {
             if payload == Some(dom.as_str()) {
@@ -829,7 +856,30 @@ mod tests {
     }
 
     #[test]
+    fn ai_services_do_not_claim_shared_networks_or_broad_keywords() {
+        for name in ["AI_direct", "AI_proxy"] {
+            for rule in [
+                "IP-ASN,14061",
+                "IP-CIDR,23.41.4.0/22",
+                "DOMAIN-KEYWORD,colab",
+                "DOMAIN-SUFFIX,bytednsdoc.com",
+            ] {
+                assert!(super::clean_rule(rule, name, &[], false).is_none());
+            }
+            for rule in ["IP-CIDR,192.0.2.1/32,no-resolve", "DOMAIN,notzijieapi.com"] {
+                assert_eq!(
+                    super::clean_rule(rule, name, &[], false).as_deref(),
+                    Some(rule)
+                );
+            }
+        }
+    }
+
+    #[test]
     fn identifies_upstream_ruleset_watermarks_without_matching_normal_hosts() {
+        assert!(is_ruleset_watermark(
+            "7h15.rul353t.1s.m4d3.by.sukk4w.skk.moe"
+        ));
         assert!(is_ruleset_watermark(
             "7h15.ru1353t.1s.m4d3.by.5ukk4w.skk.moe"
         ));

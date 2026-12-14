@@ -1,7 +1,7 @@
 # Ruleset: GlobalProxy
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 39888
+# Rules: 39898
 DOMAIN,083link.brsserver.com.br
 DOMAIN,10.speedtesttvzamora.com
 DOMAIN,1010.hkspeedtest.com
@@ -1392,6 +1392,7 @@ DOMAIN,clg-105-sptest.ncri.com
 DOMAIN,clgqaspd01.srvr.bell.ca
 DOMAIN,clicknetmoc.brsserver.com.br
 DOMAIN,client-110-17.prudnik.net.pl
+DOMAIN,client-api.arkoselabs.com
 DOMAIN,client-log-forwarder.1password.com
 DOMAIN,clientes.infinitynet.com.ar
 DOMAIN,clips.kick.com
@@ -20592,6 +20593,7 @@ DOMAIN-SUFFIX,alfera.com.my
 DOMAIN-SUFFIX,alfera.in
 DOMAIN-SUFFIX,alfera.my
 DOMAIN-SUFFIX,alforattv.net
+DOMAIN-SUFFIX,algolia.net
 DOMAIN-SUFFIX,algolianet.com
 DOMAIN-SUFFIX,algorithmart.com
 DOMAIN-SUFFIX,algoritmika.org
@@ -21220,6 +21222,7 @@ DOMAIN-SUFFIX,audiencenetwork.com
 DOMAIN-SUFFIX,audiencenetwork.tv
 DOMAIN-SUFFIX,augurit.com
 DOMAIN-SUFFIX,auroraoss.com
+DOMAIN-SUFFIX,auth0.com
 DOMAIN-SUFFIX,authorxml.com
 DOMAIN-SUFFIX,authpass.app
 DOMAIN-SUFFIX,authy.com
@@ -25520,6 +25523,9 @@ DOMAIN-SUFFIX,enterprisepaging.com
 DOMAIN-SUFFIX,enterprisessl.com
 DOMAIN-SUFFIX,entrust.com
 DOMAIN-SUFFIX,entrustdatacard.com
+DOMAIN-SUFFIX,envato-static.com
+DOMAIN-SUFFIX,envato.com
+DOMAIN-SUFFIX,envatousercontent.com
 DOMAIN-SUFFIX,envybox.company
 DOMAIN-SUFFIX,envybox.family
 DOMAIN-SUFFIX,envybox.kg
@@ -28447,6 +28453,7 @@ DOMAIN-SUFFIX,idecosoftware.ru
 DOMAIN-SUFFIX,idelreal.org
 DOMAIN-SUFFIX,identi.ca
 DOMAIN-SUFFIX,identrust.co.uk
+DOMAIN-SUFFIX,identrust.com
 DOMAIN-SUFFIX,identrust.net
 DOMAIN-SUFFIX,idiomconnection.com
 DOMAIN-SUFFIX,idnike.com
@@ -29933,6 +29940,7 @@ DOMAIN-SUFFIX,latamvmwareforum.com
 DOMAIN-SUFFIX,latencytop.com
 DOMAIN-SUFFIX,latepost.com
 DOMAIN-SUFFIX,latex-project.org
+DOMAIN-SUFFIX,launchdarkly.com
 DOMAIN-SUFFIX,launchpad.net
 DOMAIN-SUFFIX,launchpadcontent.net
 DOMAIN-SUFFIX,launchpadlibrarian.com
@@ -35549,6 +35557,7 @@ DOMAIN-SUFFIX,striiiipst.com
 DOMAIN-SUFFIX,strikingly.com
 DOMAIN-SUFFIX,strikinglycdn.com
 DOMAIN-SUFFIX,stripe-terminal-local-reader.net
+DOMAIN-SUFFIX,stripe.com
 DOMAIN-SUFFIX,stripe.dev
 DOMAIN-SUFFIX,stripe.events
 DOMAIN-SUFFIX,stripe.global
@@ -36132,6 +36141,7 @@ DOMAIN-SUFFIX,theinventionworks.net
 DOMAIN-SUFFIX,thelancet.com
 DOMAIN-SUFFIX,theman.in
 DOMAIN-SUFFIX,themathsfactor.com
+DOMAIN-SUFFIX,themeforest.net
 DOMAIN-SUFFIX,themercury.com.au
 DOMAIN-SUFFIX,themessengeradelaide.com.au
 DOMAIN-SUFFIX,themoviedb.org
