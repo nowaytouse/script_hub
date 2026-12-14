@@ -18,6 +18,51 @@ const MULTILINE: &str = "ScriptHubMultiline";
 const EDIT_LIMIT: usize = 1024 * 1024;
 const BULLET: &str = "•";
 
+#[derive(Clone, Copy)]
+pub(super) enum ConfigSyntax {
+    Ini,
+    Yaml,
+    Json,
+}
+
+fn syntax_prefix(line: &str, syntax: ConfigSyntax) -> Option<(usize, bool)> {
+    let trimmed = line.trim_start();
+    if trimmed.starts_with('#')
+        || matches!(syntax, ConfigSyntax::Ini)
+            && (trimmed.starts_with(';') || trimmed.starts_with("//"))
+    {
+        return Some((line.len(), true));
+    }
+    if matches!(syntax, ConfigSyntax::Ini) && trimmed.starts_with('[') && trimmed.contains(']') {
+        return Some((line.len(), false));
+    }
+    if matches!(syntax, ConfigSyntax::Ini)
+        && let Some((kind, _)) = trimmed.split_once(',')
+        && !kind.is_empty()
+        && kind
+            .bytes()
+            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'-')
+    {
+        return Some((line.len() - trimmed.len() + kind.len(), false));
+    }
+    let separator = match syntax {
+        ConfigSyntax::Ini => '=',
+        ConfigSyntax::Yaml | ConfigSyntax::Json => ':',
+    };
+    line.find(separator)
+        .map(|index| (index + separator.len_utf8(), false))
+}
+
+fn find_from(value: &str, needle: &str, start: usize) -> Option<usize> {
+    if needle.is_empty() {
+        return None;
+    }
+    value[start..]
+        .find(needle)
+        .map(|offset| start + offset)
+        .or_else(|| value.find(needle))
+}
+
 actions!(
     script_hub_input,
     [
@@ -59,6 +104,7 @@ pub(super) struct TextInput {
     reveal_cursor: bool,
     scroll_carry: f32,
     layout: Option<InputLayout>,
+    syntax: Option<ConfigSyntax>,
 }
 
 impl TextInput {
@@ -114,6 +160,7 @@ impl TextInput {
             reveal_cursor: true,
             scroll_carry: 0.0,
             layout: None,
+            syntax: None,
         }
     }
 
@@ -130,6 +177,43 @@ impl TextInput {
 
     pub(super) fn value(&self) -> &str {
         &self.value
+    }
+
+    pub(super) fn set_syntax(&mut self, syntax: Option<ConfigSyntax>, cx: &mut Context<Self>) {
+        self.syntax = syntax;
+        cx.notify();
+    }
+
+    pub(super) fn set_rows(&mut self, rows: usize, cx: &mut Context<Self>) {
+        self.rows = rows.max(2);
+        self.reveal_cursor = true;
+        cx.notify();
+    }
+
+    pub(super) fn go_to_line(&mut self, number: usize, cx: &mut Context<Self>) -> bool {
+        let Some(&offset) = number.checked_sub(1).and_then(|row| self.starts.get(row)) else {
+            return false;
+        };
+        self.move_to(offset, false, cx);
+        true
+    }
+
+    pub(super) fn find_next(
+        &mut self,
+        needle: &str,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let start = self.selected().end;
+        let found = find_from(&self.value, needle, start);
+        if let Some(start) = found {
+            self.anchor = start;
+            self.move_to(start + needle.len(), true, cx);
+            self.focus.focus(window);
+            true
+        } else {
+            false
+        }
     }
 
     pub(super) fn set_placeholder(
@@ -613,12 +697,33 @@ impl Element for InputSurface {
                 underline: None,
                 strikethrough: None,
             };
+            let mut runs = vec![run];
+            if !input.value.is_empty()
+                && !input.masked
+                && let Some((end, comment)) = input
+                    .syntax
+                    .and_then(|syntax| syntax_prefix(source, syntax))
+                && end > 0
+            {
+                runs[0].len = end;
+                runs[0].color = if comment {
+                    colors.muted.into()
+                } else {
+                    colors.accent.into()
+                };
+                if end < visible.len() {
+                    let mut rest = runs[0].clone();
+                    rest.len = visible.len() - end;
+                    rest.color = style.color;
+                    runs.push(rest);
+                }
+            }
             let mut line = VisualLine {
                 bytes,
                 shaped: window.text_system().shape_line(
                     visible,
                     style.font_size.to_pixels(window.rem_size()),
-                    &[run],
+                    &runs,
                     None,
                 ),
                 original_offsets,
@@ -674,11 +779,19 @@ impl Element for InputSurface {
         let cursor_row = input.row_at(caret);
         let focus = input.focus.clone();
         let focused = focus.is_focused(window);
+        let highlight_row = focused && input.syntax.is_some() && selection.is_empty();
         let colors = Palette::for_window(window, cx);
         window.handle_input(&focus, ElementInputHandler::new(bounds, self.0.clone()), cx);
         window.with_content_mask(Some(ContentMask { bounds }), |window| {
             for (row, line) in layout.lines.iter().enumerate() {
                 let active_row = row + layout.first;
+                if highlight_row && active_row == cursor_row {
+                    let area = Bounds::new(
+                        point(bounds.left(), layout.origin(row).y),
+                        size(bounds.size.width, layout.row_height),
+                    );
+                    window.paint_quad(fill(area, gpui::Hsla::from(colors.accent).opacity(0.09)));
+                }
                 if focused && selection.start <= line.bytes.end && selection.end > line.bytes.start
                 {
                     let quad = layout.highlight(line, selection.clone(), row);
@@ -735,6 +848,9 @@ impl Render for TextInput {
             .py_2()
             .line_height(px(22.))
             .text_size(px(14.))
+            .when(self.syntax.is_some(), |node| {
+                node.font_family(if cfg!(windows) { "Consolas" } else { "Menlo" })
+            })
             .on_action(cx.listener(|this, _: &Backspace, w, cx| this.delete(false, w, cx)))
             .on_action(cx.listener(|this, _: &Delete, w, cx| this.delete(true, w, cx)))
             .on_action(cx.listener(|this, _: &Left, _, cx| this.horizontal(false, false, cx)))
@@ -805,5 +921,41 @@ mod tests {
         assert_eq!(bytes_for_utf16(value, 1..3), 1..5);
         assert_eq!(utf16_for_bytes(value, 1..5), 1..3);
         assert_eq!(bytes_for_utf16(value, 3..8), 5..value.len());
+    }
+
+    #[test]
+    fn configuration_prefixes_cover_supported_formats() {
+        assert_eq!(
+            syntax_prefix("  [General]", ConfigSyntax::Ini),
+            Some((11, false))
+        );
+        assert_eq!(
+            syntax_prefix("; comment", ConfigSyntax::Ini),
+            Some((9, true))
+        );
+        assert_eq!(
+            syntax_prefix("  key: value", ConfigSyntax::Yaml),
+            Some((6, false))
+        );
+        assert_eq!(
+            syntax_prefix("  \"key\": 1", ConfigSyntax::Json),
+            Some((8, false))
+        );
+        assert_eq!(syntax_prefix("plain text", ConfigSyntax::Yaml), None);
+        assert_eq!(
+            syntax_prefix("  RULE-SET,JP,日本", ConfigSyntax::Ini),
+            Some((10, false))
+        );
+        assert_eq!(syntax_prefix("// note", ConfigSyntax::Ini), Some((7, true)));
+    }
+
+    #[test]
+    fn find_wraps_at_utf8_boundaries_and_ignores_empty_queries() {
+        let text = "文 one 文 two";
+        assert_eq!(find_from(text, "文", 0), Some(0));
+        assert_eq!(find_from(text, "文", 3), Some(8));
+        assert_eq!(find_from(text, "文", text.len()), Some(0));
+        assert_eq!(find_from(text, "", 0), None);
+        assert_eq!(find_from(text, "absent", 0), None);
     }
 }

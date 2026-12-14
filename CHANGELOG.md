@@ -4,7 +4,8 @@
 
 ## Unreleased
 
-- All four bundled templates add [18Bit](https://www.18bit.cn/help-docs/help-docs-chrome.html) as the fourth DoH provider. Update AdBlock Helper for Surge and Shadowrocket to resolve its hostname through dual-stack AliDNS. FlClash and sing-box include this bootstrap in the exported profile.
+- All four templates resolve 18Bit through dual-stack AliDNS without a separate module. The template editor adds syntax highlighting, search and line jumps.
+- Generated GitHub modules prefer raw resources. Paired CDN editions use jsDelivr where a file reference can be mapped safely.
 
 - Scheduled and local ruleset updates now recheck the final routing data before export. [PROMAX audit](rulesets/AdBlock/audit.json) separates reviewed blocks from new conflicts and records why each reviewed host stays blocked.
 

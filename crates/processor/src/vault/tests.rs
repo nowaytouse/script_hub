@@ -55,17 +55,22 @@ fn bundled_throughput_section_passes_native_parser() {
         .unwrap();
     let mut section = "";
     let mut profile = String::new();
-    for row in template.content.lines() {
+    let subscriptions = template::subscription_slots(template)
+        .into_iter()
+        .map(|name| (name.clone(), format!("https://example.invalid/{name}")))
+        .collect();
+    let rendered = template::render(template, &subscriptions).unwrap();
+    for row in rendered.lines() {
         if row.starts_with('[') && row.ends_with(']') {
             section = row;
         }
         let key = row.split_once('=').map(|(k, _)| k.trim());
         if row == "[General]"
-            || section == "[Testing]"
+            || matches!(section, "[Testing]" | "[Host]" | "[Proxy Group]")
             || (section == "[General]"
                 && matches!(
                     key,
-                    Some("ipv6" | "ipv6-vif" | "all-hybrid" | "geoip-maxmind-url")
+                    Some("ipv6" | "ipv6-vif" | "all-hybrid" | "geoip-maxmind-url" | "vif-lockdown")
                 ))
         {
             profile.push_str(row);
@@ -112,7 +117,7 @@ fn bundled_dns_passes_native_cores() {
             }
             _ => continue,
         };
-        let file = std::env::temp_dir().join(format!(
+        let file = std::env::temp_dir().canonicalize().unwrap().join(format!(
             "hub-dns-{bin}-{}-{}.json",
             std::process::id(),
             SystemTime::now()
@@ -193,6 +198,12 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
         assert!(!rendered.contains("/Microsoft_extra.list"));
         assert!(!rendered.contains("/GitHub.list"));
         assert!(!rendered.contains("/Microsoft.list"));
+        for domain in ["zijieapi.com", "bytednsdoc.com"] {
+            assert!(
+                rendered.contains(domain),
+                "missing inline exception: {domain}"
+            );
+        }
         if matches!(template.client, Client::Surge | Client::Shadowrocket) {
             for private_setting in [
                 "[MTProto]",
@@ -296,6 +307,14 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             assert!(!subscriptions.is_empty());
             assert!(template::is_flclash_config(&rendered));
             let config: serde_json::Value = serde_saphyr::from_str(&rendered).unwrap();
+            let providers = config["proxy-providers"].as_object().unwrap();
+            assert_eq!(providers.len(), 2);
+            assert!(providers.values().all(|p| p["interval"] == 43200));
+            assert!(config["proxy-groups"].as_array().unwrap().iter().any(|g| {
+                g["icon"]
+                    .as_str()
+                    .is_some_and(|url| url.ends_with("/assets/logo.png"))
+            }));
             assert_eq!(
                 config["dns"]["nameserver"],
                 serde_json::json!(DOH.split(", ").collect::<Vec<_>>())
@@ -417,12 +436,12 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                     }
                 }
             }
-            assert_eq!(
-                bootstrap_count,
-                usize::from(template.client == Client::Shadowrocket)
-            );
+            assert_eq!(bootstrap_count, 1);
+            assert_eq!(rendered.matches("doh.18bit.cn = ").count(), 1);
+            assert!(rendered.contains("doh.18bit.cn = server:https://dns.alidns.com/dns-query"));
             if template.client == Client::Surge {
-                assert!(rendered.contains("AdBlock Helper"));
+                assert_eq!(settings.get("vif-lockdown"), Some(&"true"));
+                assert!(rendered.contains("category=Regions"));
             }
             for (key, expected) in [
                 ("internet-test-url", DIRECT_PROBE),

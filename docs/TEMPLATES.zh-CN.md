@@ -18,7 +18,9 @@ FlClash 条目为 `FlClash-Surge.yaml`，解锁后从当前内置 Surge 源模�
 
 解锁后可选择 Surge、小火箭、FlClash 或 sing-box。其他模板的规则顺序由同一份内置 Surge 基准生成，只使用各客户端支持的规则格式。明确的日本规则优先于美国通用兜底。GitHub 归入 `Microsoft_proxy`；已导出的配置如果还用退役链接，请重新导出。已有文件不会被改写。
 
-内置模板的 DoH 使用阿里云、Cloudflare、AdGuard DNS 和 [18Bit](https://www.18bit.cn/help-docs/help-docs-chrome.html)。在 Surge 和 Shadowrocket 中更新并启用 AdBlock Helper，即可通过阿里云 IPv4 或 IPv6 解析 `doh.18bit.cn`。FlClash 和 sing-box 的导出配置已包含这一步。HTTPS 连接仍使用 18Bit 自己的域名。Helper 将四个 DoH 域名都排除在 HTTPS 解密之外。
+四套模板均包含阿里云、Cloudflare、AdGuard DNS 和 [18Bit](https://www.18bit.cn/help-docs/help-docs-chrome.html) 的 DoH。通过双栈 AliDNS 解析 `doh.18bit.cn`，TLS 仍使用 18Bit 的域名，无需额外模块。
+
+编辑时按 ⌘F 或 Ctrl+F 查找，输入 `:42` 可跳到第 42 行。选择「名称与格式」可修改模板信息。
 
 AdGuard 标准端点会过滤广告和跟踪器。连接能否协商后量子混合密钥交换，还取决于客户端的 TLS 实现。sing-box 对经本地代理发往 53 端口的 DNS 请求按上述顺序查询，失败时尝试下一家。直连出站使用阿里云解析目标域名。
 
@@ -26,7 +28,7 @@ Surge 和小火箭的直连测速使用 [微软 NCSI](https://learn.microsoft.co
 
 Surge 使用 `example.com@1.1.1.1` 测试 UDP 中继，独立于常用 DNS 和 HTTPS 测速设置。区域分组在 Surge 内联，在其他客户端展开。小火箭会展开 Surge 文档列出的 LAN 条目（含 `.local` 和特殊用途网段），并沿用外层的 `no-resolve`。Surge 专有的 SYSTEM、MTProto 匹配、扩展匹配和 FINAL 的 DNS 失败选项不会转换成小火箭规则。
 
-日本、美国和港澳台策略组按节点标签匹配旗帜、简繁地名、英文、地区码及常见机场码。短代码支持编号（例如 HK01、TPE-2），避免把 AUS 当作美国节点。Surge 的 [Host] 区建议使用 AdBlock Helper 提供 AliDNS 的双栈地址映射；要切换全局解析器时可单独启用 AliDNS DoH (Opt-In)。
+地区组识别旗帜、中英文地名、地区码和机场码，支持 HK01、TPE-2 等编号。Surge Mac 模板启用了 [VIF Lockdown](https://manual.nssurge.com/features/enhanced-mode.html)，增强模式下虚拟接口中断可能导致断网。如不需要，改为 `vif-lockdown = false`。
 
 重新导出配置即可使用新的[国家与 ASN 数据库](../rulesets/GeoData/README.md)。Surge 自动更新国家库，ASN 库随 App 更新；FlClash（Mihomo）每周检查两份 MMDB 和[项目自维护的 GeoSite 域名库](../rulesets/GeoData/GEOSITE.md)。小火箭需将模板注释中的两个地址分别填入 **设置 → GeoLite2 数据库 → 国家 / ASN** 并更新。sing-box 在原兜底位置使用同源国家 SRS。
 

@@ -26,8 +26,8 @@ static MOCK_REPLACEMENTS: Lazy<Vec<(Regex, &'static str)>> = Lazy::new(|| {
     ]
 });
 
-static REVERSE_CDN_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r#"(?i)(^|[^/])https://cdn\.jsdelivr\.net/gh/([^/]+)/([^/@]+)@([^/]+)/([^"'\s]+\.[a-zA-Z0-9]+)"#).unwrap()
+static RESOURCE_URL: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r#"(?i)(^|[^/a-z0-9])https://(?:cdn\.jsdelivr\.net/gh|raw\.githubusercontent\.com|github\.com)/[^\s"',]+"#).unwrap()
 });
 static GENERATED_DATE_SUFFIX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"\s*-\s*\[\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}:\d{2})?\]").unwrap());
@@ -369,10 +369,100 @@ fn is_github_source(path: &Path) -> bool {
 }
 
 pub(crate) fn github_variant(content: &str) -> std::borrow::Cow<'_, str> {
-    REVERSE_CDN_REGEX.replace_all(
-        content,
-        "${1}https://raw.githubusercontent.com/${2}/${3}/${4}/${5}",
-    )
+    module_variant(content, false).into()
+}
+
+pub(crate) fn module_variant(content: &str, cdn: bool) -> String {
+    rewrite_module(content, cdn, false)
+}
+
+fn github_file(url: &str) -> Option<(&str, &str, &str, &str)> {
+    let parts = if let Some(rest) = url.strip_prefix("https://cdn.jsdelivr.net/gh/") {
+        let (owner, rest) = rest.split_once('/')?;
+        let (project, path) = rest.split_once('/')?;
+        let (repo, reference) = project.split_once('@')?;
+        let (reference, path) = if reference == "refs" {
+            path.strip_prefix("heads/")
+                .or_else(|| path.strip_prefix("tags/"))?
+                .split_once('/')?
+        } else {
+            (reference, path)
+        };
+        (owner, repo, reference, path)
+    } else {
+        let rest = url
+            .strip_prefix("https://raw.githubusercontent.com/")
+            .or_else(|| url.strip_prefix("https://github.com/"))?;
+        let (owner, rest) = rest.split_once('/')?;
+        let (repo, rest) = rest.split_once('/')?;
+        let rest = if url.starts_with("https://github.com/") {
+            rest.strip_prefix("raw/")?
+        } else {
+            rest
+        };
+        let rest = rest
+            .strip_prefix("refs/heads/")
+            .or_else(|| rest.strip_prefix("refs/tags/"))
+            .unwrap_or(rest);
+        let (reference, path) = rest.split_once('/')?;
+        (owner, repo, reference, path)
+    };
+    let (owner, repo, reference, path) = parts;
+    // CDN version ranges and aliases are not necessarily Git refs.
+    if [owner, repo, reference]
+        .into_iter()
+        .chain(path.split('/'))
+        .any(|s| {
+            matches!(s, "" | "." | "..")
+                || !s
+                    .chars()
+                    .all(|c| c.is_alphanumeric() || matches!(c, '.' | '_' | '-' | '%' | '~'))
+        })
+        || reference == "latest"
+        || reference.contains(['%', '~'])
+        || reference
+            .trim_start_matches('v')
+            .as_bytes()
+            .first()
+            .is_some_and(u8::is_ascii_digit)
+            && reference.split('.').count() < 3
+            && !(reference.len() == 40 && reference.bytes().all(|byte| byte.is_ascii_hexdigit()))
+    {
+        return None;
+    }
+    Some(parts)
+}
+
+fn rewrite_module(content: &str, cdn: bool, normalize_mocks: bool) -> String {
+    let mut in_url_rewrite = false;
+    let mut output = String::with_capacity(content.len());
+    for line in content.split_inclusive('\n') {
+        let trimmed = line.trim();
+        if trimmed.starts_with('[') && trimmed.ends_with(']') {
+            in_url_rewrite = trimmed.eq_ignore_ascii_case("[URL Rewrite]");
+        }
+        if in_url_rewrite
+            || (trimmed.starts_with('#') && !trimmed.starts_with("#!"))
+            || trimmed.starts_with("//")
+            || trimmed.starts_with(';')
+            || !line.contains("https://")
+        {
+            output.push_str(line);
+            continue;
+        }
+        output.push_str(&RESOURCE_URL.replace_all(line, |caps: &regex::Captures<'_>| {
+            let prefix = &caps[1];
+            let original = &caps[0][prefix.len()..];
+            if original.contains(['?', '#', '\\', '[', ']', '{', '}', '(', ')', '$', '^', '*', '|']) {return caps[0].to_owned();}
+            let url = if normalize_mocks {
+                MOCK_REPLACEMENTS[..7].iter().find_map(|(re, target)| re.is_match(original).then_some(*target)).unwrap_or(original)
+            } else {original};
+            let Some((owner, repo, reference, path)) = github_file(url) else {return caps[0].to_owned();};
+            if cdn { format!("{prefix}https://cdn.jsdelivr.net/gh/{owner}/{repo}@{reference}/{path}") }
+            else { format!("{prefix}https://raw.githubusercontent.com/{owner}/{repo}/{reference}/{path}") }
+        }));
+    }
+    output
 }
 
 pub fn copy_github_variants(root_dir: &str) -> Result<(), String> {
@@ -464,13 +554,8 @@ pub fn copy_github_variants(root_dir: &str) -> Result<(), String> {
     Ok(())
 }
 
-pub(crate) fn normalize_cdn_urls(mut content: String) -> String {
-    for (pattern, replacement) in MOCK_REPLACEMENTS.iter() {
-        if let std::borrow::Cow::Owned(rewritten) = pattern.replace_all(&content, *replacement) {
-            content = rewritten;
-        }
-    }
-    content
+pub(crate) fn normalize_cdn_urls(content: String) -> String {
+    rewrite_module(&content, true, true)
 }
 
 pub fn run_url_rewrites(directory: &str) -> i32 {
@@ -534,12 +619,27 @@ pub fn run_url_rewrites(directory: &str) -> i32 {
             content
         };
 
-        if is_github_source(entry_path) {
+        if entry_path
+            .extension()
+            .is_some_and(|ext| ext == "sgmodule" || ext == "module")
+        {
+            let github = is_github_source(entry_path);
+            let paired = !github
+                && entry_path.parent().is_some_and(|parent| {
+                    parent
+                        .join("github")
+                        .join(entry_path.file_name().unwrap())
+                        .is_file()
+                });
+            new_content = rewrite_module(&new_content, paired, !github);
+        } else if is_github_source(entry_path) {
             new_content = EXPLICIT_CDN_REF_REGEX
                 .replace_all(&new_content, "https://cdn.jsdelivr.net/gh/${1}/${2}@${3}/")
                 .into_owned();
         } else {
-            new_content = normalize_cdn_urls(new_content);
+            for (pattern, replacement) in MOCK_REPLACEMENTS.iter() {
+                new_content = pattern.replace_all(&new_content, *replacement).into_owned();
+            }
         }
 
         if new_content != orig_content {
@@ -834,8 +934,35 @@ mod tests {
         assert_eq!(run_url_rewrites(root.to_str().unwrap()), 2);
         let content = fs::read_to_string(mirror).unwrap();
         assert!(content.contains(raw));
-        assert!(!content.contains("@refs/"));
+        assert!(content.contains("https://raw.githubusercontent.com/owner/repo/main/b.js"));
         assert!(!fs::read_to_string(canonical).unwrap().contains("@refs/"));
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn module_mirrors_preserve_sensitive_and_non_resource_urls() {
+        let input = "#!icon=https://cdn.jsdelivr.net/gh/owner/repo@main/icon.png\n[Script]\nx = script-path=https://raw.githubusercontent.com/owner/repo/refs/heads/main/a.js\ny = script-path=https://cdn.jsdelivr.net/gh/owner/repo@main/a.js?token=secret\nz = script-path=https://github.com/owner/repo/releases/download/v1/a.js\n[URL Rewrite]\n^https://cdn.jsdelivr.net/gh/owner/repo@main/a.js reject\n";
+        let raw = super::module_variant(input, false);
+        assert!(raw.contains("#!icon=https://raw.githubusercontent.com/owner/repo/main/icon.png"));
+        assert!(raw.contains("?token=secret"));
+        assert!(raw.contains("https://github.com/owner/repo/releases/download/v1/a.js"));
+        assert!(raw.contains("^https://cdn.jsdelivr.net/gh/owner/repo@main/a.js reject"));
+        let cdn = super::module_variant(&raw, true);
+        assert!(cdn.contains("script-path=https://cdn.jsdelivr.net/gh/owner/repo@main/a.js"));
+        assert_eq!(super::module_variant(&cdn, true), cdn);
+        let patterns =
+            "[URL Rewrite]\n^https://raw.githubusercontent.com/owner/repo/main/blank.txt reject\n";
+        assert_eq!(super::normalize_cdn_urls(patterns.into()), patterns);
+        let signed_raw = "https://raw.githubusercontent.com/owner/repo/main/a.js?token=secret";
+        assert_eq!(super::normalize_cdn_urls(signed_raw.into()), signed_raw);
+        let signed_mock =
+            "https://raw.githubusercontent.com/owner/repo/main/blank.txt?token=secret";
+        assert_eq!(super::normalize_cdn_urls(signed_mock.into()), signed_mock);
+        assert_eq!(
+            super::normalize_cdn_urls(
+                "https://raw.githubusercontent.com/owner/repo/main/blank.txt".into()
+            ),
+            "https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/mocks/blank.txt"
+        );
     }
 }

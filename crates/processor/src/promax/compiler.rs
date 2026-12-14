@@ -3004,24 +3004,7 @@ impl AdBlockManager {
             false,
         ));
 
-        if url_source == "github" {
-            let cdn_own = "https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/";
-            let gh_own = "https://raw.githubusercontent.com/nowaytouse/script_hub/master/";
-            let mut lines_out = Vec::new();
-            let mut in_url_rewrite = false;
-            for line in module_content.lines() {
-                let mut line = line.to_string();
-                let stripped = line.trim();
-                if stripped.starts_with('[') {
-                    in_url_rewrite = stripped.to_lowercase().starts_with("[url rewrite]");
-                }
-                if !in_url_rewrite && line.contains(cdn_own) {
-                    line = line.replace(cdn_own, gh_own);
-                }
-                lines_out.push(line);
-            }
-            module_content = lines_out.join("\n") + "\n";
-        }
+        module_content = crate::url_rewriter::module_variant(&module_content, url_source == "cdn");
 
         Ok(crate::promax::artifact::GeneratedArtifact {
             target: target_path,

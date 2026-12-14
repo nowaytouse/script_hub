@@ -18,7 +18,9 @@ The FlClash entry is `FlClash-Surge.yaml`, generated from the unlocked bundled S
 
 After unlocking, choose Surge, Shadowrocket, FlClash or sing-box. The companion rule orders are generated from the same bundled Surge baseline, using only the rule formats each client supports. Explicit Japan rules run before the broader US fallback. GitHub belongs to `Microsoft_proxy`; for exported profiles still using retired ruleset links, export a fresh copy. Existing files are not rewritten.
 
-The bundled profiles use AliDNS, Cloudflare, AdGuard DNS and [18Bit](https://www.18bit.cn/help-docs/help-docs-chrome.html) over HTTPS. Update AdBlock Helper in Surge and Shadowrocket to resolve `doh.18bit.cn` through AliDNS over IPv4 or IPv6. FlClash and sing-box include this lookup in the profile. The HTTPS connection uses 18Bit’s own hostname. Helper excludes all four DoH hosts from HTTPS interception.
+All four profiles include AliDNS, Cloudflare, AdGuard DNS and [18Bit](https://www.18bit.cn/help-docs/help-docs-chrome.html) over HTTPS. Dual-stack AliDNS resolves `doh.18bit.cn`; TLS still uses 18Bit’s hostname. No module is required for this lookup.
+
+In the editor, use ⌘F or Ctrl+F to find text. Enter `:42` to jump to line 42. **Name & format** shows the template details.
 
 The standard AdGuard endpoint filters ads and trackers. Hybrid post-quantum TLS also requires support in the connecting client. [AdGuard DNS transport details](https://adguard-dns.io/en/blog/adguard-dns-v2-19.html). sing-box handles DNS sent to port 53 through the local proxy in the listed order, trying the next resolver on failure. Its direct outbound resolves destination names using AliDNS.
 
@@ -34,7 +36,7 @@ Surge enables hybrid networking on iOS (cellular data may be used) and always en
 
 FlClash inherits the Surge source's declared routing rules. Install advertising modules separately from the shared Surge catalog on FlClash RS. See the [module guide](FLCLASH_RS.md). The template does not activate MITM or grant script permissions. sing-box retains its existing native AdBlock providers and does not execute these modules. Script Hub checks its own ruleset references against the bundled catalog, not third-party availability.
 
-Japan, US and Hong Kong/Macao/Taiwan groups match flags, Chinese and English place names, region codes and common airport codes. Numbered labels such as HK01 and TPE-2 are supported. Bounded codes keep AUS out of the US group. In Surge, enable AdBlock Helper for AliDNS host addresses. Enable AliDNS DoH (Opt-In) separately to select it as the global resolver.
+Regional groups match flags, Chinese and English names, region and airport codes, including HK01 and TPE-2. Surge Mac enables [VIF Lockdown](https://manual.nssurge.com/features/enhanced-mode.html). With Enhanced Mode active, loss of the virtual interface can block network access. Set `vif-lockdown = false` if this is not desired.
 
 1. Select a template for your client and enable **Show full template** to read its original text.
 2. Use **Edit template → Apply changes** to adjust policy groups or rule order, or edit a copy in your own text editor. To keep edits in the app, choose **Save encrypted library** with a project available. This writes a local copy, not the public sample. Save before switching apps: automatic locking discards unsaved changes.

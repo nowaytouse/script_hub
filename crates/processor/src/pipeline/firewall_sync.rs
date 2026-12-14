@@ -408,7 +408,8 @@ pub(crate) const SYSTEM_SET: &str = "rulesets/AdBlockHelper/LocalDNS.list";
 const SYSTEM_SET_KEY: &str = "RULE-SET:https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlockHelper/LocalDNS.list";
 const SYSTEM_SET_RAW_KEY: &str = "RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/LocalDNS.list";
 
-const APPLE_SET_KEY: &str = "RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/RULE-SET/Apple.list";
+const APPLE_SET_KEY: &str = "RULE-SET:https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/RULE-SET/Apple.list";
+const APPLE_SET_RAW_KEY: &str = "RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/RULE-SET/Apple.list";
 // Literal fallbacks for clients which only interpret individual Host keys.
 // https://support.apple.com/en-us/101555
 const APPLE_DNS_ZONES: &[&str] = &[
@@ -429,7 +430,8 @@ pub(crate) fn is_apple_alidns_binding(host: &str, resolver: &str) -> bool {
 pub(crate) fn is_helper_set_binding(key: &str, value: &str) -> bool {
     matches!(
         (key, value),
-        (SYSTEM_SET_KEY | SYSTEM_SET_RAW_KEY, "server:system") | (APPLE_SET_KEY, ALIDNS_RESOLVER)
+        (SYSTEM_SET_KEY | SYSTEM_SET_RAW_KEY, "server:system")
+            | (APPLE_SET_KEY | APPLE_SET_RAW_KEY, ALIDNS_RESOLVER)
     )
 }
 

@@ -56,6 +56,7 @@ struct Group<'a> {
     members: Vec<&'a str>,
     includes: Vec<&'a str>,
     slot: Option<&'a str>,
+    update_interval: Option<u64>,
     filter: Option<&'a str>,
     interval: Option<u64>,
     tolerance: Option<u64>,
@@ -165,6 +166,7 @@ fn group(line: &str) -> Result<(&str, Group<'_>), VaultError> {
                 group.filter = Some(value);
             }
             "interval" => group.interval = Some(integer(value)?),
+            "update-interval" if value != "-1" => group.update_interval = Some(integer(value)?),
             "tolerance" => group.tolerance = Some(integer(value)?),
             "test-timeout" => group.test_timeout = Some(integer(value)?),
             "hidden" => group.hidden = Some(boolean(value)?),
@@ -181,7 +183,7 @@ fn include_members<'a>(
     name: &'a str,
     groups: &BTreeMap<&'a str, Group<'a>>,
     visiting: &mut BTreeSet<&'a str>,
-    providers: &mut Vec<&'a str>,
+    providers: &mut Vec<(&'a str, u64)>,
     members: &mut Vec<&'a str>,
 ) -> Result<(), VaultError> {
     if !visiting.insert(name) {
@@ -203,10 +205,11 @@ fn include_members<'a>(
         }
         include_members(name, groups, visiting, providers, members)?;
     }
-    if let Some(slot) = group.slot
-        && !providers.contains(&slot)
-    {
-        providers.push(slot);
+    if let Some(slot) = group.slot {
+        let provider = (slot, group.update_interval.unwrap_or(86400));
+        if !providers.contains(&provider) {
+            providers.push(provider);
+        }
     }
     visiting.remove(name);
     Ok(())
@@ -637,7 +640,7 @@ pub(super) fn derive(surge: &Template) -> Result<Vec<Template>, VaultError> {
 
 pub(super) fn project(
     surge: &Template,
-    shadowrocket_enabled: bool,
+    bundled: bool,
 ) -> Result<(Vec<Template>, String), VaultError> {
     if surge.client != Client::Surge {
         return Err(VaultError::Format);
@@ -717,12 +720,14 @@ pub(super) fn project(
             proxies.clear();
         }
         let mut uses = Vec::new();
-        for slot in providers {
+        for (slot, interval) in providers {
             let key = slot.trim_matches(['{', '}']).to_ascii_lowercase();
-            slots.insert(
-                key.clone(),
-                json!({"type":"http", "url":slot, "interval":86400}),
-            );
+            let provider = slots
+                .entry(key.clone())
+                .or_insert_with(|| json!({"type":"http", "url":slot, "interval":interval}));
+            if provider["interval"] != interval {
+                return Err(VaultError::Format);
+            }
             uses.push(key);
         }
         graph.insert(
@@ -735,6 +740,11 @@ pub(super) fn project(
         );
         let mut yaml =
             json!({"name":name, "type":group.kind.yaml_type(), "empty-fallback":"REJECT"});
+        if bundled && name == "⬇️Final" {
+            yaml["icon"] = json!(
+                "https://raw.githubusercontent.com/nowaytouse/script_hub/master/crates/processor/assets/logo.png"
+            );
+        }
         if group.kind != GroupKind::Select {
             // Surge's legacy group url= is ignored in current releases.
             yaml["url"] = json!(probe);
@@ -835,11 +845,11 @@ pub(super) fn project(
                 .filter(|name| !matches!(*name, "LAN" | "SYSTEM") && inline.contains_key(name))
         {
             let policy = parts.next().ok_or(VaultError::Format)?;
-            let no_resolve = projection_options(parts, shadowrocket_enabled, "extended-matching")?;
+            let no_resolve = projection_options(parts, bundled, "extended-matching")?;
             expand_inline(
                 name,
                 policy,
-                (no_resolve, shadowrocket_enabled),
+                (no_resolve, bundled),
                 &inline,
                 &mut BTreeSet::new(),
                 &mut expanded,
@@ -850,7 +860,7 @@ pub(super) fn project(
     }
     let resolve_policy = |name| {
         let policy = yaml_policy(name, &groups)?;
-        (!shadowrocket_enabled || policy == name).then_some(policy)
+        (!bundled || policy == name).then_some(policy)
     };
     for line in &expanded {
         let mut fields = fields(line);
@@ -859,14 +869,13 @@ pub(super) fn project(
                 let url = fields.next().ok_or(VaultError::Format)?;
                 let policy = resolve_policy(fields.next().ok_or(VaultError::Format)?)
                     .ok_or(VaultError::Format)?;
-                let no_resolve =
-                    projection_options(fields, shadowrocket_enabled, "extended-matching")?;
+                let no_resolve = projection_options(fields, bundled, "extended-matching")?;
                 let Some(stem) = provider_stem(url) else {
                     let rules = match url {
                         "LAN" => LAN,
                         // Surge's internal OS-traffic classifier has no portable equivalent.
                         "SYSTEM" => {
-                            if shadowrocket_enabled {
+                            if bundled {
                                 shadowrocket.push_str(
                                     "# Surge SYSTEM classifier has no Shadowrocket equivalent.\n",
                                 );
@@ -880,7 +889,7 @@ pub(super) fn project(
                         if let (Some(kind), Some(value)) = (parts.next(), parts.next()) {
                             let projection_lan_no_resolve = no_resolve;
                             let no_resolve = no_resolve || parts.any(|field| field == "no-resolve");
-                            if shadowrocket_enabled {
+                            if bundled {
                                 // Surge LAN performs DNS unless the enclosing rule says otherwise.
                                 let options = if matches!(kind, "IP-CIDR" | "IP-CIDR6")
                                     && projection_lan_no_resolve
@@ -905,7 +914,7 @@ pub(super) fn project(
                     }
                     continue;
                 };
-                if shadowrocket_enabled {
+                if bundled {
                     let options = if no_resolve { ",no-resolve" } else { "" };
                     shadowrocket.push_str(&format!("RULE-SET,{url},{policy}{options}\n"));
                 }
@@ -941,7 +950,7 @@ pub(super) fn project(
                 if final_policy.replace(policy).is_some() {
                     return Err(VaultError::Format);
                 }
-                if shadowrocket_enabled {
+                if bundled {
                     if fields.any(|field| field != "dns-failed") {
                         return Err(VaultError::Format);
                     }
@@ -952,8 +961,7 @@ pub(super) fn project(
                 if let (Some(value), Some(policy)) =
                     (fields.next(), fields.next().and_then(resolve_policy))
                 {
-                    let no_resolve =
-                        projection_options(fields, shadowrocket_enabled, "extended-matching")?;
+                    let no_resolve = projection_options(fields, bundled, "extended-matching")?;
                     let start = yaml_rules.len();
                     inline_rule(
                         kind,
@@ -964,7 +972,7 @@ pub(super) fn project(
                         &mut sing_rules,
                         uses_bundled_country.then_some(&mut sing_providers),
                     )?;
-                    if shadowrocket_enabled {
+                    if bundled {
                         if (kind == "IP-CIDR" && value.parse::<ipnet::Ipv4Net>().is_err())
                             || (kind == "IP-CIDR6" && value.parse::<ipnet::Ipv6Net>().is_err())
                         {
@@ -983,7 +991,7 @@ pub(super) fn project(
                             _ => return Err(VaultError::Format),
                         }
                     }
-                } else if shadowrocket_enabled {
+                } else if bundled {
                     return Err(VaultError::Format);
                 }
             }

@@ -1957,7 +1957,14 @@ hostname = %APPEND% tiebac.baidu.com
     assert!(!output.contains("{{{per_filter_video}}}"));
     assert!(!output.contains("RULE-SET,https://raw.githubusercontent.com/app2smile/"));
     assert!(output.contains("tiebac.baidu.com"));
-    assert_eq!(output.matches("script-path=https://raw.githubusercontent.com/app2smile/rules/master/js/tieba-proto.js").count(), 1);
+    assert_eq!(
+        output
+            .matches(
+                "script-path=https://cdn.jsdelivr.net/gh/app2smile/rules@master/js/tieba-proto.js"
+            )
+            .count(),
+        1
+    );
     assert!(!output.contains("per_filter_video_thread=1"));
     assert!(!output.contains("legacy_ad"));
     assert!(!output.contains("legacy_mirror_ad"));
@@ -1973,12 +1980,11 @@ fn obsolete_embedded_scripts_follow_verified_maintained_resources() {
     let module = manager.generate_module(&[], "cdn").content;
     assert!(!module.contains("Yu9191/Rewrite"));
     assert!(!module.contains("klraw.pages.dev"));
-    assert!(module.contains(
-        "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/mlxx/mlxx.js"
-    ));
     assert!(
-        module.contains("https://raw.githubusercontent.com/ishowshu/qx/main/script/goofish.js")
+        module
+            .contains("https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/mlxx/mlxx.js")
     );
+    assert!(module.contains("https://cdn.jsdelivr.net/gh/ishowshu/qx@main/script/goofish.js"));
     assert!(module.contains("requires-body=true"));
     assert!(module.contains("appmain/app/home/launch|trialbox/shop/app/homePage"));
     assert!(!module.contains("usercenter/account/info"));

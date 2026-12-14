@@ -1,6 +1,6 @@
 use gpui::prelude::FluentBuilder;
 use gpui::{
-    App, AppContext, ClipboardItem, Context, Div, Entity, ExternalPaths, FontWeight,
+    App, AppContext, ClipboardItem, Context, Div, Entity, ExternalPaths, Focusable, FontWeight,
     InteractiveElement, IntoElement, ListHorizontalSizingBehavior, ParentElement,
     PathPromptOptions, Render, SharedString, Stateful, StatefulInteractiveElement, Styled,
     Subscription, Task, Window, div, px, rgb, uniform_list,
@@ -12,7 +12,13 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 use zeroize::{Zeroize, Zeroizing};
 
-use super::{Palette, button, chrome::choice, heading, input::TextInput, localized, panel};
+use super::{
+    Palette, button,
+    chrome::choice,
+    heading,
+    input::{ConfigSyntax, TextInput},
+    localized, panel,
+};
 use crate::desktop::i18n::{Text, text};
 use crate::desktop::template_paths::{
     configuration_export_path, inferred_client, safe_export_destination,
@@ -85,6 +91,9 @@ pub(super) struct Templates {
     slots: Vec<(String, Entity<TextInput>)>,
     edit_name: Entity<TextInput>,
     edit_content: Entity<TextInput>,
+    edit_find: Entity<TextInput>,
+    find_found: Option<bool>,
+    editor_expanded: bool,
     edit_client: Client,
     editing: bool,
     preview: bool,
@@ -137,6 +146,9 @@ impl Templates {
             slots: Vec::new(),
             edit_name: cx.new(|cx| TextInput::new("", false, cx)),
             edit_content: cx.new(|cx| TextInput::multiline("", 12, cx)),
+            edit_find: cx.new(|cx| TextInput::new("", false, cx)),
+            find_found: None,
+            editor_expanded: false,
             edit_client: Client::Other,
             editing: false,
             preview: false,
@@ -737,8 +749,13 @@ impl Templates {
         let content = template.content.clone();
         self.edit_name
             .update(cx, |field, cx| field.set_value(name, cx));
-        self.edit_content
-            .update(cx, |field, cx| field.set_value(content, cx));
+        self.edit_content.update(cx, |field, cx| {
+            field.set_value(content, cx);
+            field.set_syntax(config_syntax(client), cx);
+            field.go_to_line(1, cx);
+            field.set_rows(24, cx);
+        });
+        self.editor_expanded = true;
         self.edit_client = client;
         self.editing = true;
         self.preview = false;
@@ -778,6 +795,11 @@ impl Templates {
         self.preview = false;
         self.edit_name.update(cx, TextInput::clear);
         self.edit_content.update(cx, TextInput::clear);
+        self.edit_find.update(cx, TextInput::clear);
+        self.find_found = None;
+        self.editor_expanded = false;
+        self.edit_content
+            .update(cx, |field, cx| field.set_rows(12, cx));
         cx.notify();
     }
 
@@ -1017,6 +1039,15 @@ fn toggle_label(checked: bool, label: &str) -> String {
     format!("{}  {label}", if checked { "☑" } else { "☐" })
 }
 
+fn config_syntax(client: Client) -> Option<ConfigSyntax> {
+    match client {
+        Client::Surge | Client::Shadowrocket => Some(ConfigSyntax::Ini),
+        Client::FlClash => Some(ConfigSyntax::Yaml),
+        Client::SingBox => Some(ConfigSyntax::Json),
+        Client::Other => None,
+    }
+}
+
 impl Templates {
     fn clients(&self, editing: bool, p: Palette, cx: &Context<Self>) -> Div {
         let current = if editing {
@@ -1036,6 +1067,9 @@ impl Templates {
                     move |view, _, _, cx| {
                         if editing {
                             view.edit_client = client;
+                            view.edit_content.update(cx, |field, cx| {
+                                field.set_syntax(config_syntax(client), cx)
+                            });
                         } else {
                             view.client = client;
                         }
@@ -1233,6 +1267,14 @@ impl Templates {
 
     fn header(&self, p: Palette, cx: &Context<Self>) -> Div {
         card(p, self.t(Text::VaultUnlocked))
+            .when(matches!(self.source, Source::Bundled), |node| {
+                node.child(detail(p, localized(
+                    self.language,
+                    "This sample uses a public password. A saved copy retains that password; do not use it for private data.",
+                    "此示例使用公开密码。保存的副本仍使用该密码，请勿用于私人数据。",
+                    "このサンプルは公開パスワードを使用します。保存したコピーも同じパスワードを使用するため、個人データには使用しないでください。",
+                )))
+            })
             .when(self.dirty, |node| {
                 node.child(detail(p, self.t(Text::UnsavedChanges)))
             })
@@ -1315,14 +1357,35 @@ impl Templates {
             }))
     }
 
+    fn find_in_template(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let query = Zeroizing::new(self.edit_find.read(cx).value().to_owned());
+        self.find_found = Some(self.edit_content.update(cx, |field, cx| {
+            if let Some(line) = query
+                .strip_prefix(':')
+                .and_then(|s| s.parse::<usize>().ok())
+            {
+                if !field.go_to_line(line, cx) {
+                    return false;
+                }
+                field.focus_handle(cx).focus(window);
+                return true;
+            }
+            field.find_next(&query, window, cx)
+        }));
+        cx.notify();
+    }
+
     fn editor(&self, p: Palette, cx: &Context<Self>) -> Div {
-        card(p, self.t(Text::VaultEditTemplate))
-            .child(detail(p, self.t(Text::VaultEditHelp)))
-            .child(field(p, self.t(Text::VaultEditName), &self.edit_name))
-            .child(self.clients(true, p, cx))
-            .child(field(p, self.t(Text::VaultEditContent), &self.edit_content))
+        panel(p)
+            .p_4()
+            .gap_2()
             .child(
                 actions()
+                    .child(
+                        div()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(self.client_name(self.edit_client)),
+                    )
                     .child(
                         button("vault-apply-edit", self.t(Text::VaultApplyEdit), p, true)
                             .on_click(cx.listener(|view, _, _, cx| view.apply_edit(cx))),
@@ -1330,8 +1393,90 @@ impl Templates {
                     .child(
                         button("vault-cancel-edit", self.t(Text::Cancel), p, false)
                             .on_click(cx.listener(|view, _, _, cx| view.cancel_edit(cx))),
+                    )
+                    .child(
+                        button(
+                            "vault-expand-editor",
+                            if self.editor_expanded {
+                                localized(
+                                    self.language,
+                                    "Name & format",
+                                    "名称与格式",
+                                    "名前と形式",
+                                )
+                            } else {
+                                localized(self.language, "Focus mode", "专注编辑", "集中モード")
+                            },
+                            p,
+                            false,
+                        )
+                        .on_click(cx.listener(|view, _, _, cx| {
+                            view.editor_expanded = !view.editor_expanded;
+                            let rows = if view.editor_expanded { 24 } else { 12 };
+                            view.edit_content
+                                .update(cx, |field, cx| field.set_rows(rows, cx));
+                            cx.notify();
+                        })),
+                    )
+                    .child(
+                        button("vault-lock-editor", self.t(Text::VaultLock), p, false).on_click(
+                            cx.listener(|view, _, _, cx| {
+                                view.confirm_lock = true;
+                                cx.notify();
+                            }),
+                        ),
+                    )
+                    .child(detail(
+                        p,
+                        match self.edit_client {
+                            Client::Surge | Client::Shadowrocket => "INI",
+                            Client::FlClash => "YAML",
+                            Client::SingBox => "JSON",
+                            Client::Other => {
+                                localized(self.language, "Plain text", "纯文本", "プレーンテキスト")
+                            }
+                        },
+                    )),
+            )
+            .when(!self.editor_expanded, |node| {
+                node.child(field(p, self.t(Text::VaultEditName), &self.edit_name))
+                    .child(self.clients(true, p, cx))
+                    .child(detail(p, self.t(Text::VaultEditHelp)))
+            })
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(detail(
+                        p,
+                        localized(
+                            self.language,
+                            "Find or :line",
+                            "查找或 :行号",
+                            "検索 または :行番号",
+                        ),
+                    ))
+                    .child(div().min_w_0().flex_1().child(self.edit_find.clone()))
+                    .child(
+                        button(
+                            "vault-find-next",
+                            localized(self.language, "Find next", "查找下一个", "次を検索"),
+                            p,
+                            false,
+                        )
+                        .on_click(
+                            cx.listener(|view, _, window, cx| view.find_in_template(window, cx)),
+                        ),
                     ),
             )
+            .when(self.find_found == Some(false), |node| {
+                node.child(detail(
+                    p,
+                    localized(self.language, "No match", "未找到匹配项", "一致なし"),
+                ))
+            })
+            .child(field(p, self.t(Text::VaultEditContent), &self.edit_content))
     }
 
     fn use_template(&self, p: Palette, cx: &Context<Self>) -> Div {
@@ -1558,8 +1703,25 @@ impl Render for Templates {
             .gap_4()
             .min_w_0()
             .capture_any_mouse_down(cx.listener(|view, _, _, cx| view.activity(cx)))
-            .capture_key_down(cx.listener(|view, event: &gpui::KeyDownEvent, _, cx| {
+            .capture_key_down(cx.listener(|view, event: &gpui::KeyDownEvent, window, cx| {
                 view.activity(cx);
+                if view.editing && !view.confirm_lock && !event.is_held {
+                    let find = view.edit_find.read(cx).focus_handle(cx);
+                    let key = &event.keystroke;
+                    if key.key == "f"
+                        && if cfg!(target_os = "macos") {
+                            key.modifiers.platform
+                        } else {
+                            key.modifiers.control
+                        }
+                    {
+                        find.focus(window);
+                        cx.stop_propagation();
+                    } else if key.key == "enter" && find.is_focused(window) {
+                        view.find_in_template(window, cx);
+                        cx.stop_propagation();
+                    }
+                }
                 if view.vault.is_none()
                     && event.keystroke.key == "enter"
                     && !event.is_held
@@ -1573,11 +1735,13 @@ impl Render for Templates {
                 view.activity(cx);
                 view.drop_paths(paths.paths(), cx);
             }))
-            .child(heading(
-                self.t(Text::Templates),
-                self.t(Text::VaultIntro),
-                p,
-            ))
+            .when(!self.editing, |node| {
+                node.child(heading(
+                    self.t(Text::Templates),
+                    self.t(Text::VaultIntro),
+                    p,
+                ))
+            })
             .when_some(self.error.as_ref(), |node, error| {
                 node.child(
                     panel(p)
@@ -1595,7 +1759,9 @@ impl Render for Templates {
         if self.vault.is_none() {
             return body.child(self.locked(p, cx));
         }
-        body = body.child(self.header(p, cx));
+        if !self.editing {
+            body = body.child(self.header(p, cx));
+        }
         if self.confirm_lock {
             return body.child(
                 card(p, self.t(Text::UnsavedChanges))
