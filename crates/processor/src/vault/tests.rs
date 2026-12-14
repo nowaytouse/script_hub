@@ -70,7 +70,14 @@ fn bundled_throughput_section_passes_native_parser() {
             || (section == "[General]"
                 && matches!(
                     key,
-                    Some("ipv6" | "ipv6-vif" | "all-hybrid" | "geoip-maxmind-url" | "vif-lockdown")
+                    Some(
+                        "ipv6"
+                            | "ipv6-vif"
+                            | "all-hybrid"
+                            | "geoip-maxmind-url"
+                            | "vif-lockdown"
+                            | "encrypted-dns-server"
+                    )
                 ))
         {
             profile.push_str(row);
@@ -141,7 +148,7 @@ fn bundled_dns_passes_native_cores() {
 #[test]
 fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
     const GEOIP_URL: &str = crate::pipeline::geo_rulesets::MMDB_URL;
-    const DOH: &str = "https://dns.alidns.com/dns-query, https://cloudflare-dns.com/dns-query, https://dns.adguard-dns.com/dns-query, https://doh.18bit.cn/dns-query";
+    const DOH: &str = "https://dns.alidns.com/dns-query, https://doh.18bit.cn/dns-query, https://cloudflare-dns.com/dns-query, https://dns.adguard-dns.com/dns-query";
     const DIRECT_PROBE: &str = "http://www.msftconnecttest.com/connecttest.txt";
     const PROXY_PROBE: &str = "https://connectivitycheck.grapheneos.network/generate_204";
     let group_probe =
@@ -473,6 +480,13 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             assert!(rendered.contains("doh.18bit.cn = server:https://dns.alidns.com/dns-query"));
             if template.client == Client::Surge {
                 assert_eq!(settings.get("vif-lockdown"), Some(&"true"));
+                assert_eq!(
+                    rendered
+                        .lines()
+                        .filter(|line| line.trim_start().starts_with("vif-lockdown"))
+                        .count(),
+                    1
+                );
                 assert!(rendered.contains("category=Regions"));
             }
             for (key, expected) in [

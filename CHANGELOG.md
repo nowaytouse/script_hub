@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Order encrypted DNS endpoints consistently across the four bundled profiles: AliDNS, 18bit, Cloudflare, AdGuard.
+
 - PROMAX cross-checks HaGeZi TIF IPv4 with IPsum level 7. Exact IP blocks follow upstream reject/drop actions, defaulting to reject for address-only feeds.
 
 - PROMAX follows reviewed EasyList and AdGuard hosts and a narrow HaGeZi impersonation subset. Adobe cloud assets are protected.
