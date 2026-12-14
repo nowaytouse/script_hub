@@ -14,6 +14,18 @@
 
 # Preserve this explicitly categorized shared-service endpoint.
 DOMAIN,registry.api.cnn.io
+# Protect service hosts and their shared parent suffixes, not carrier reporting siblings.
+DOMAIN,189.vnet.cn
+DOMAIN,mail.wo.com.cn
+DOMAIN,cstat.apple.com.edgesuite.net
+# Steam Store, sign-in and page resources must survive future filter updates.
+DOMAIN,store.steampowered.com
+DOMAIN,login.steampowered.com
+DOMAIN,api.steampowered.com
+DOMAIN,store.steamstatic.com
+DOMAIN,shared.steamstatic.com
+DOMAIN,store.fastly.steamstatic.com
+DOMAIN,shared.fastly.steamstatic.com
 # Shared CDN ownership is explicit in v2fly/domain-list-community/data/vk.
 DOMAIN,vkcache.com
 

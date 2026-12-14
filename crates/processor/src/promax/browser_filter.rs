@@ -172,6 +172,56 @@ fn impersonation_apex(name: &str) -> bool {
     })
 }
 
+pub(super) const PHONE_A: &str = "https://bufanche.com/downloads/privacy-blocklist/domains-A.txt";
+
+// Only exact hosts. Apple aliases and shared parent domains stay out of this feed.
+fn phone_telemetry(text: &str) -> Result<Vec<(usize, String)>, String> {
+    let count = text
+        .lines()
+        .next()
+        .filter(|header| header.starts_with("# 不翻车 bufanche.com ") && header.contains(" A 级"))
+        .and_then(|header| header.split_once(" 条"))
+        .and_then(|(prefix, _)| prefix.rsplit_once('，').map(|(_, n)| n.trim()))
+        .and_then(|digits| digits.parse::<usize>().ok())
+        .ok_or("missing A-tier domain count")?;
+    let mut seen = HashSet::new();
+    let mut rules = Vec::new();
+    for (index, line) in text.lines().enumerate().skip(1) {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let name = host(line).ok_or("invalid phone telemetry host")?;
+        if !seen.insert(name.clone()) {
+            return Err("duplicate phone telemetry host".into());
+        }
+        if psl::domain_str(&name).is_some_and(|root| root != name)
+            && !crate::dns_name::ancestors(&name).any(|suffix| {
+                matches!(
+                    suffix,
+                    "apple-dns.cn"
+                        | "apple-dns.net"
+                        | "apple.com.cn"
+                        | "apple.com"
+                        | "icloud.com"
+                        | "icloud.com.cn"
+                        | "aaplimg.com"
+                        | "cdn-apple.com"
+                        | "mzstatic.com"
+                        | "shazam.com"
+                        | "cstat.apple.com.edgesuite.net"
+                )
+            })
+        {
+            rules.push((index + 1, format!("DOMAIN,{name}")));
+        }
+    }
+    if seen.len() != count || rules.is_empty() {
+        return Err("incomplete or unrecognized phone telemetry feed".into());
+    }
+    Ok(rules)
+}
+
 pub(super) fn category(source: &str) -> Option<&'static str> {
     match source {
         BRAVE_FIRST_PARTY
@@ -183,7 +233,7 @@ pub(super) fn category(source: &str) -> Option<&'static str> {
         | ADGUARD_BASE_ADSERVERS
         | ONE_HOSTS_LITE
         | AWAVENUE_ADS_ONLY => Some("Advertising"),
-        UBO_PRIVACY | ADGUARD_TRACKING_SERVERS | FIRST_PARTY_TRACKERS => Some("Privacy"),
+        PHONE_A | UBO_PRIVACY | ADGUARD_TRACKING_SERVERS | FIRST_PARTY_TRACKERS => Some("Privacy"),
         UBO_BADWARE | PHISHING_DATABASE | TIF_FULL => Some("ThreatIntel"),
         _ => None,
     }
@@ -245,6 +295,7 @@ fn exception_host(rule: &str) -> Result<Option<(String, bool)>, &'static str> {
 pub(super) fn project(source: &str, text: &str) -> Result<Vec<(usize, String)>, String> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let reviewed = match source {
+        PHONE_A => return phone_telemetry(text),
         EASYLIST_SERVERS => Some(EASYLIST_AD_HOSTS),
         FIRST_PARTY_TRACKERS => Some(FIRST_PARTY_HOSTS),
         TIF_FULL => {
@@ -359,6 +410,40 @@ pub(super) fn project(source: &str, text: &str) -> Result<Vec<(usize, String)>, 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[ignore = "fetches the public A-tier phone list"]
+    fn live_phone_feed() {
+        use crate::promax::source::{DownloadConfig, Downloader};
+        let text = Downloader::new(DownloadConfig::default())
+            .get(PHONE_A)
+            .unwrap();
+        let rules = project(PHONE_A, &text).unwrap();
+        println!(
+            "phone: {} lines, {} exact candidates",
+            text.lines().count(),
+            rules.len()
+        );
+    }
+
+    #[test]
+    fn phone_feed_is_exact_complete_and_tier_bound() {
+        let body = "# 不翻车 bufanche.com 手机隐私上传屏蔽清单 A 级（纯统计/遥测），4 条，2026-11-26。\ndm.wo.com.cn\nzzhc.vnet.cn\nmetrics.icloud.com\nwo.com.cn\n";
+        assert_eq!(
+            project(PHONE_A, body).unwrap(),
+            [
+                (2, "DOMAIN,dm.wo.com.cn".into()),
+                (3, "DOMAIN,zzhc.vnet.cn".into())
+            ]
+        );
+        for invalid in [
+            body.replace("4 条", "5 条"),
+            body.replace(" A 级", " AB 级"),
+            body.replace("metrics.icloud.com", "dm.wo.com.cn"),
+        ] {
+            assert!(project(PHONE_A, &invalid).is_err());
+        }
+    }
 
     #[test]
     fn supplement_requires_complete_feeds_and_restricts_shared_hosts() {

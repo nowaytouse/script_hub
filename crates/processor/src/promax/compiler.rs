@@ -1525,6 +1525,15 @@ impl AdBlockManager {
                         );
                         self.current_source = provenance;
                         for (line, rule) in rules {
+                            if entry.source == super::browser_filter::PHONE_A
+                                && let Some(host) = rule.strip_prefix("DOMAIN,")
+                                && crate::dns_name::ancestors(host).any(|suffix| {
+                                    self.seen_rules["REJECT"]
+                                        .contains(&format!("DOMAIN-SUFFIX,{suffix}"))
+                                })
+                            {
+                                continue;
+                            }
                             self.current_line = line;
                             self.add_rule_line(&rule, &entry.policy, &category);
                         }

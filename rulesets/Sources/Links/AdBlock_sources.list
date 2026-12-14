@@ -110,6 +110,10 @@ https://raw.githubusercontent.com/app2smile/rules/master/rule/tieba-ad.list|REJE
 /rulesets/Sources/IP_Drop_Reviewed.list|REJECT-DROP|auto|Local
 /rulesets/Sources/Local_Exact_Reject.list|REJECT|auto|Local
 
+# BuFanChe + HaGeZi native trackers (GPL-3.0), reviewed A-tier exact hosts only.
+# https://bufanche.com/downloads/privacy-blocklist/NOTICE.txt
+https://bufanche.com/downloads/privacy-blocklist/domains-A.txt|REJECT|browser-domains|Privacy
+
 # HaGeZi Multi ULTIMATE mixes ads, tracking and threats. The existing shard key
 # is kept for subscriptions. TIF Medium and phishing use separate threat shards.
 https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt|REJECT|auto|ThreatIntel_Ultimate

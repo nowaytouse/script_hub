@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Follow BuFanChe's A-tier phone telemetry list with exact host rules, preserve Apple services, narrow carrier blocks and protect Steam Store requests.
+
 - Game downloads now include reviewed patch hosts from UK LAN Techs. Regional streaming rules add broadcaster websites from IPTV-org and selected V2Fly playback hosts. GlobalProxy includes StreamKR for profiles without a separate Korean streaming rule. For a custom Korean policy, place StreamKR before GlobalProxy.
 
 - Add named subscriptions to Surge and FlClash templates. New source groups stay hidden and feed the same regional selectors without saving subscription URLs.

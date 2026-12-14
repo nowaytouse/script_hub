@@ -114,6 +114,10 @@ fn published_promax_covers_representative_ad_probes_without_blocking_services() 
             || keywords.iter().any(|keyword| host.contains(keyword))
     };
     for host in [
+        "dm.wo.com.cn",
+        "zzhc.vnet.cn",
+        "typdm.tydevice.com",
+        "a.fxltsbl.com",
         "ad.doubleclick.net",
         "aax.amazon-adsystem.com",
         "js.adsrvr.org",
@@ -128,6 +132,15 @@ fn published_promax_covers_representative_ad_probes_without_blocking_services() 
         assert!(blocked(host), "published ad coverage missing: {host}");
     }
     for host in [
+        "189.vnet.cn",
+        "mail.wo.com.cn",
+        "store.steampowered.com",
+        "api.steampowered.com",
+        "login.steampowered.com",
+        "store.steamstatic.com",
+        "shared.steamstatic.com",
+        "store.fastly.steamstatic.com",
+        "shared.fastly.steamstatic.com",
         "ipcheck.ing",
         "adblock-tester.com",
         "firebaselogging-pa.googleapis.com",
@@ -142,6 +155,54 @@ fn published_promax_covers_representative_ad_probes_without_blocking_services() 
     ] {
         assert!(!blocked(host), "protected service blocked: {host}");
     }
+}
+
+#[test]
+fn phone_a_uses_exact_rules_under_shared_parents() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut manager = AdBlockManager::new(root);
+    manager.load_whitelist().unwrap();
+    let source = crate::promax::browser_filter::PHONE_A;
+    let hosts = [
+        "zzhc.vnet.cn",
+        "dm.wo.com.cn",
+        "vhs.wwstat.com.ctdns.cn",
+        "logserver.nzxcloud.cn",
+        "metric.account-samsung.com",
+        "sentry.sec.miui.com",
+        "monitor-stsdk.vivoglobal.com",
+        "sentry.be.xiaomi.com",
+        "extranet.c3.miui-l7-feedback.1irknwwveg.elb.xiaomi.com",
+        "extranet.eu-east-1.miui-l7-feedback.c7qiwffdmn.elb.xiaomi.com",
+        "extranet.ap-southeast-1.miui-l7-feedback.d6ocem01vo.elb.xiaomi.com",
+        "intranet.c3.bigdata-l7-trackservice.eup4xvxeqr.elb.xiaomi.com",
+        "extranet.eu-east-1.miui-l7-feedback.fvlyh0lisv.elb.xiaomi.com",
+        "extranet.c4.miui-l7-feedback.izsagsovue.elb.xiaomi.com",
+        "extranet.c3.bigdata-l7-trackservice.nbnpzmfyom.elb.xiaomi.com",
+        "extranet.c4.miui-l7-feedback.q2fo3bs76f.elb.xiaomi.com",
+        "logs.n.xiaomi.com",
+        "report.n.xiaomi.com",
+        "bugreport.pt.xiaomi.com",
+        "log.pt.xiaomi.com",
+        "monitor.scf.pt.xiaomi.com",
+        "staging.stat.pt.xiaomi.com",
+        "mon.zijieapi.com",
+    ];
+    let input = format!(
+        "# 不翻车 bufanche.com 手机隐私上传屏蔽清单 A 级，{} 条\n{}",
+        hosts.len(),
+        hosts.join("\n")
+    );
+    let rules = crate::promax::browser_filter::project(source, &input).unwrap();
+    manager.current_source = source.into();
+    for (_, rule) in rules {
+        manager.add_rule_line(&rule, "REJECT", "Privacy");
+    }
+    let missing: Vec<_> = hosts
+        .into_iter()
+        .filter(|name| !manager.rules["REJECT"]["Privacy"].contains(&format!("DOMAIN,{name}")))
+        .collect();
+    assert!(missing.is_empty(), "{missing:?}");
 }
 
 #[test]
