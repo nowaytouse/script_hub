@@ -3,5 +3,5 @@
 target-dir = "target"
 
 [alias]
-app = "run --locked --package script_hub_dev --bin smart_build --"
+app = "run --locked --package script_hub_dev --bin package_app --"
 icons = "run --locked --package script_hub_dev --features icon-tools --bin icons --"

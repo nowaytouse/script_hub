@@ -10,6 +10,8 @@ on:
       - 'crates/grid/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
+      - 'SmartBuild.toml'
+      - 'SmartBuild.lock'
       - 'rust-toolchain.toml'
       - '.cargo/**'
       - '.gitattributes'
@@ -28,6 +30,8 @@ on:
       - 'crates/grid/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
+      - 'SmartBuild.toml'
+      - 'SmartBuild.lock'
       - 'rust-toolchain.toml'
       - '.cargo/**'
       - '.gitattributes'
@@ -96,6 +100,12 @@ jobs:
       - name: Verify generated system icons
         id: icons
         run: cargo icons --check
+      - name: Install pinned Smart Build
+        shell: bash
+        run: |
+          revision=$(tr -d '\r\n' < SmartBuild.lock)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          cargo install --locked --git https://github.com/nowaytouse/smart-build.git --rev "$revision" smart-build
       - name: Build and package root application
         id: package
         run: cargo app --archive

@@ -249,23 +249,9 @@ fn build_native_with(
     // Use an ordinary path for Windows SDK tools that concatenate paths with slashes.
     let cargo_root = dunce::simplified(root);
     invoke(
-        Command::new("cargo")
+        Command::new("smart-build")
             .current_dir(cargo_root)
-            .args([
-                "build",
-                "--locked",
-                "--release",
-                "--package",
-                "rust_processor",
-                "--features",
-                "gui",
-                "--bin",
-                "script-hub-gui",
-                "--jobs",
-                "1",
-                "--target",
-                host,
-            ])
+            .args(["--config", "SmartBuild.toml", "--target", host])
             .env("CARGO_BUILD_JOBS", "1")
             .env("CARGO_TARGET_DIR", cargo_root.join("target"))
             .env_remove("CARGO_BUILD_TARGET"),
@@ -639,7 +625,7 @@ pub fn run(mut arguments: impl Iterator<Item = String>) -> Result<(), String> {
             "--archive" if !archive => archive = true,
             "--help" | "-h" => {
                 println!(
-                    "cargo app [--root <repository>] [--archive]\nBuilds one native release GUI, verifies its resources and publishes it at the repository root. Existing verified applications are backed up under target/app-backups. No signing certificate or notarization is installed."
+                    "cargo app [--root <repository>] [--archive]\nUses smart-build to build one native release GUI, verifies its resources and publishes it at the repository root. Existing verified applications are backed up under target/app-backups. No signing certificate or notarization is installed."
                 );
                 return Ok(());
             }

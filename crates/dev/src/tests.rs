@@ -533,12 +533,11 @@ fn native_build_selects_explicit_host_and_not_stale_flat_output() {
             .get_args()
             .map(|argument| argument.to_string_lossy().into_owned())
             .collect();
-        assert!(
-            arguments
-                .windows(2)
-                .any(|pair| pair == ["--target", MAC_HOST])
+        assert_eq!(command.get_program(), "smart-build");
+        assert_eq!(
+            arguments,
+            ["--config", "SmartBuild.toml", "--target", MAC_HOST]
         );
-        assert!(arguments.contains(&"--locked".to_owned()));
         fixture.write(
             &format!("target/{MAC_HOST}/release/script-hub-gui"),
             b"fresh native executable",
