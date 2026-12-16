@@ -1,13 +1,13 @@
 # Spamhaus DROP · destination networks
 # Source-v4: https://www.spamhaus.org/drop/drop_v4.json
-# Upstream-v4: 1796984804 (2026-12-11T10:26:44Z)
+# Upstream-v4: 1797380804 (2026-12-16T00:26:44Z)
 # Copyright-v4: (c) 2026 The Spamhaus Project SLU
 # Terms-v4: https://www.spamhaus.org/drop/terms/
 # Source-v6: https://www.spamhaus.org/drop/drop_v6.json
-# Upstream-v6: 1796828204 (2026-12-09T14:56:44Z)
+# Upstream-v6: 1797379004 (2026-12-15T23:56:44Z)
 # Copyright-v6: (c) 2026 The Spamhaus Project SLU
 # Terms-v6: https://www.spamhaus.org/drop/terms/
-# Rules: 1846
+# Rules: 1841
 
 IP-CIDR,1.10.16.0/20,no-resolve
 IP-CIDR,1.19.0.0/16,no-resolve
@@ -76,7 +76,6 @@ IP-CIDR,27.126.160.0/20,no-resolve
 IP-CIDR,27.146.0.0/16,no-resolve
 IP-CIDR,31.40.204.0/24,no-resolve
 IP-CIDR,31.43.185.0/24,no-resolve
-IP-CIDR,31.56.19.0/24,no-resolve
 IP-CIDR,31.56.52.0/23,no-resolve
 IP-CIDR,31.57.184.0/24,no-resolve
 IP-CIDR,31.57.185.0/24,no-resolve
@@ -460,7 +459,6 @@ IP-CIDR,94.26.38.0/24,no-resolve
 IP-CIDR,94.26.88.0/24,no-resolve
 IP-CIDR,94.26.105.0/24,no-resolve
 IP-CIDR,94.26.106.0/24,no-resolve
-IP-CIDR,94.74.164.0/24,no-resolve
 IP-CIDR,94.154.40.0/24,no-resolve
 IP-CIDR,94.154.43.0/24,no-resolve
 IP-CIDR,94.154.46.0/24,no-resolve
@@ -573,7 +571,6 @@ IP-CIDR,103.148.42.0/24,no-resolve
 IP-CIDR,103.155.92.0/23,no-resolve
 IP-CIDR,103.155.236.0/24,no-resolve
 IP-CIDR,103.157.75.0/24,no-resolve
-IP-CIDR,103.163.50.0/23,no-resolve
 IP-CIDR,103.171.86.0/24,no-resolve
 IP-CIDR,103.171.236.0/23,no-resolve
 IP-CIDR,103.173.40.0/24,no-resolve
@@ -761,7 +758,6 @@ IP-CIDR,138.94.216.0/22,no-resolve
 IP-CIDR,138.97.156.0/22,no-resolve
 IP-CIDR,138.99.36.0/22,no-resolve
 IP-CIDR,138.125.0.0/16,no-resolve
-IP-CIDR,138.185.116.0/22,no-resolve
 IP-CIDR,138.219.172.0/22,no-resolve
 IP-CIDR,138.226.236.0/23,no-resolve
 IP-CIDR,138.241.0.0/16,no-resolve
@@ -915,7 +911,6 @@ IP-CIDR,168.151.128.0/20,no-resolve
 IP-CIDR,168.151.145.0/24,no-resolve
 IP-CIDR,168.151.146.0/23,no-resolve
 IP-CIDR,168.151.148.0/22,no-resolve
-IP-CIDR,168.151.152.0/22,no-resolve
 IP-CIDR,168.151.157.0/24,no-resolve
 IP-CIDR,168.151.158.0/23,no-resolve
 IP-CIDR,168.151.160.0/20,no-resolve

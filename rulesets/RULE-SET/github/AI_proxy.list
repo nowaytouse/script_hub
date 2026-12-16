@@ -1,7 +1,7 @@
 # Ruleset: AI_proxy
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 250
+# Rules: 251
 DOMAIN,ai.google.dev
 DOMAIN,aicode.clients.google.com
 DOMAIN,aicode.clients6.google.com
@@ -244,6 +244,7 @@ DOMAIN-SUFFIX,trae.ai
 DOMAIN-SUFFIX,tripo3d.ai
 DOMAIN-SUFFIX,turn.livekit.cloud
 DOMAIN-SUFFIX,typesafe.ai
+DOMAIN-SUFFIX,undetectable.ai
 DOMAIN-SUFFIX,v0.dev
 DOMAIN-SUFFIX,vibes.ai
 DOMAIN-SUFFIX,windsurf.build

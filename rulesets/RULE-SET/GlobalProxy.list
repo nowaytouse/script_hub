@@ -1,7 +1,7 @@
 # Ruleset: GlobalProxy
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 39906
+# Rules: 39914
 DOMAIN,083link.brsserver.com.br
 DOMAIN,10.speedtesttvzamora.com
 DOMAIN,1010.hkspeedtest.com
@@ -260,6 +260,7 @@ DOMAIN,assets.basehub.com
 DOMAIN,assets.bbhub.io
 DOMAIN,assets.bitstamp.net
 DOMAIN,assets.bitwarden.com
+DOMAIN,assets.bravenet.com
 DOMAIN,assets.brevo.com
 DOMAIN,assets.buttondown.email
 DOMAIN,assets.bwbx.io
@@ -1619,7 +1620,6 @@ DOMAIN,davenport.speedtest.centurylink.net
 DOMAIN,db.basavrajwifi.in
 DOMAIN,db.onlinewebfonts.com
 DOMAIN,dbbs.mk2.ookla.databyte-network.com
-DOMAIN,dc-cdn.cdw.com
 DOMAIN,dc02-web08.tring.al
 DOMAIN,dc1-speed1.alpha-tech.us
 DOMAIN,dcb0z5ovq92mz.cloudfront.net
@@ -5021,6 +5021,7 @@ DOMAIN,search.liuzj.net
 DOMAIN,search.lumy.live
 DOMAIN,search.marginalia.nu
 DOMAIN,search.minus27315.dev
+DOMAIN,search.misttechnologies.net
 DOMAIN,search.mizuki.st
 DOMAIN,search.pereira.is
 DOMAIN,search.pi.vps.pw
@@ -20586,6 +20587,7 @@ DOMAIN-SUFFIX,alexanderstreet.com
 DOMAIN-SUFFIX,alexdav.id
 DOMAIN-SUFFIX,alfa.me
 DOMAIN-SUFFIX,alfabank.ru
+DOMAIN-SUFFIX,alfabank.sale
 DOMAIN-SUFFIX,alfabank.st
 DOMAIN-SUFFIX,alfadirect.ru
 DOMAIN-SUFFIX,alfera.com.hk
@@ -35843,6 +35845,7 @@ DOMAIN-SUFFIX,t-j.ru
 DOMAIN-SUFFIX,t-ofp.ru
 DOMAIN-SUFFIX,t-pulse.ru
 DOMAIN-SUFFIX,t-splines.com
+DOMAIN-SUFFIX,t-static-wv.ru
 DOMAIN-SUFFIX,t-static.ru
 DOMAIN-SUFFIX,t-stekovka.ru
 DOMAIN-SUFFIX,t-tech.dev
@@ -35941,6 +35944,7 @@ DOMAIN-SUFFIX,taylorandfrancis.com
 DOMAIN-SUFFIX,taylorfrancis.com
 DOMAIN-SUFFIX,tb-esim.ru
 DOMAIN-SUFFIX,tb.pro
+DOMAIN-SUFFIX,tb.ru
 DOMAIN-SUFFIX,tbank-online.com
 DOMAIN-SUFFIX,tbank.ru
 DOMAIN-SUFFIX,tbcollege.org
@@ -36333,6 +36337,7 @@ DOMAIN-SUFFIX,timesofindia.indiatimes.com
 DOMAIN-SUFFIX,timestalks.com
 DOMAIN-SUFFIX,timeweb.cloud
 DOMAIN-SUFFIX,timeweb.com
+DOMAIN-SUFFIX,timeweb.org
 DOMAIN-SUFFIX,timeweb.tech
 DOMAIN-SUFFIX,timewebcloud.kz
 DOMAIN-SUFFIX,timtales.com
@@ -36686,9 +36691,11 @@ DOMAIN-SUFFIX,tvunetworks.com
 DOMAIN-SUFFIX,tw-blog.com
 DOMAIN-SUFFIX,tw.jiepang.com
 DOMAIN-SUFFIX,tw01.org
+DOMAIN-SUFFIX,tw1.su
 DOMAIN-SUFFIX,twapperkeeper.com
 DOMAIN-SUFFIX,twaud.io
 DOMAIN-SUFFIX,twblogger.com
+DOMAIN-SUFFIX,twc1.net
 DOMAIN-SUFFIX,twca.com.tw
 DOMAIN-SUFFIX,twcstorage.ru
 DOMAIN-SUFFIX,tweakadmin.com
@@ -38086,6 +38093,7 @@ DOMAIN-SUFFIX,webshare.io
 DOMAIN-SUFFIX,website-files.com
 DOMAIN-SUFFIX,website.new
 DOMAIN-SUFFIX,websocket-test.com
+DOMAIN-SUFFIX,webtm.ru
 DOMAIN-SUFFIX,webtoons.com
 DOMAIN-SUFFIX,webtoonscorp.com
 DOMAIN-SUFFIX,webtype.com

@@ -1,7 +1,7 @@
 # Ruleset: Google
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 914
+# Rules: 915
 
 DOMAIN-SUFFIX,gle
 DOMAIN-SUFFIX,goog
@@ -625,6 +625,7 @@ DOMAIN-SUFFIX,googletagservices.com
 DOMAIN-SUFFIX,googleusercontent.com
 DOMAIN-SUFFIX,kaggleusercontent.com
 DOMAIN-SUFFIX,opensourceinsight.dev
+DOMAIN-SUFFIX,youtube-3rd-party.com
 DOMAIN-SUFFIX,cloudburstresearch.com
 DOMAIN-SUFFIX,financeleadsonline.com
 DOMAIN-SUFFIX,google-syndication.com
