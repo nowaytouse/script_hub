@@ -1,7 +1,7 @@
 # Ruleset: AI_proxy
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 251
+# Rules: 253
 DOMAIN,ai.google.dev
 DOMAIN,aicode.clients.google.com
 DOMAIN,aicode.clients6.google.com
@@ -208,6 +208,7 @@ DOMAIN-SUFFIX,openai.com.cdn.cloudflare.net
 DOMAIN-SUFFIX,openai.org
 DOMAIN-SUFFIX,openaiapi-site.azureedge.net
 DOMAIN-SUFFIX,openaicom.imgix.net
+DOMAIN-SUFFIX,openaifoundation.org
 DOMAIN-SUFFIX,openaimerge.com
 DOMAIN-SUFFIX,openart.ai
 DOMAIN-SUFFIX,openclaw.ai
@@ -237,6 +238,7 @@ DOMAIN-SUFFIX,stitch.withgoogle.com
 DOMAIN-SUFFIX,suno.ai
 DOMAIN-SUFFIX,suno.com
 DOMAIN-SUFFIX,syntx.ai
+DOMAIN-SUFFIX,tabbit.ai
 DOMAIN-SUFFIX,talkai.info
 DOMAIN-SUFFIX,tapnow.ai
 DOMAIN-SUFFIX,together.ai
