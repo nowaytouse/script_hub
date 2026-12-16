@@ -11,7 +11,7 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'SmartBuild.toml'
-      - 'SmartBuild.lock'
+      - '.github/smart-build-revision'
       - 'rust-toolchain.toml'
       - '.cargo/**'
       - '.gitattributes'
@@ -31,7 +31,7 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'SmartBuild.toml'
-      - 'SmartBuild.lock'
+      - '.github/smart-build-revision'
       - 'rust-toolchain.toml'
       - '.cargo/**'
       - '.gitattributes'
@@ -103,9 +103,10 @@ jobs:
       - name: Install pinned Smart Build
         shell: bash
         run: |
-          revision=$(tr -d '\r\n' < SmartBuild.lock)
+          revision=$(tr -d '\r\n' < .github/smart-build-revision)
           [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
           cargo install --locked --git https://github.com/nowaytouse/smart-build.git --rev "$revision" smart-build
+          [[ "$(smart-build --version)" == *"($revision)" ]]
       - name: Build and package root application
         id: package
         run: cargo app --archive

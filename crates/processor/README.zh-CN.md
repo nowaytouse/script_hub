@@ -4,10 +4,10 @@
 
 Windows / macOS。Linux：仅命令行。
 
-首次使用或锁定版本变化时安装 [Smart Build](https://github.com/nowaytouse/smart-build)。在仓库根目录用 Bash 或 Git Bash 运行。
+本地安装 [Smart Build](https://github.com/nowaytouse/smart-build) 0.6.0 或更高版本。发布任务单独使用 `.github/smart-build-revision` 中的提交。在仓库根目录用 Bash 或 Git Bash 运行。
 
 ```sh
-cargo install --locked --git https://github.com/nowaytouse/smart-build.git --rev "$(cat SmartBuild.lock)" smart-build
+cargo install --git https://github.com/nowaytouse/smart-build.git smart-build
 cargo app
 ```
 

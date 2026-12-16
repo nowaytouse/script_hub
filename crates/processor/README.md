@@ -4,10 +4,10 @@
 
 Windows / macOS. Linux: CLI only.
 
-Install [Smart Build](https://github.com/nowaytouse/smart-build) once per lock revision. Run in Bash or Git Bash.
+Install [Smart Build](https://github.com/nowaytouse/smart-build) 0.6.0 or newer for local builds. Packaging CI uses the tested revision in `.github/smart-build-revision`. Run in Bash or Git Bash.
 
 ```sh
-cargo install --locked --git https://github.com/nowaytouse/smart-build.git --rev "$(cat SmartBuild.lock)" smart-build
+cargo install --git https://github.com/nowaytouse/smart-build.git smart-build
 cargo app
 ```
 
