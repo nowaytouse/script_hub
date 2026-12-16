@@ -96,7 +96,7 @@ async function retainRuns({ github, repo, currentRunId, dryRun = true, maxDeleti
     }
   }
 
-  async function pages(path, field) {
+  async function pages(path, field, attempt = 0) {
     const values = new Map();
     let expected;
     let repositoryId;
@@ -107,7 +107,10 @@ async function retainRuns({ github, repo, currentRunId, dryRun = true, maxDeleti
       visited.add(next);
       const response = await request('GET', next);
       if (!Array.isArray(response.data[field])) throw new Error(`Missing GitHub ${field} page`);
-      expected ??= response.data.total_count;
+      const total = response.data.total_count;
+      if (!Number.isSafeInteger(total) || total < 0) throw new Error(`Invalid GitHub ${field} count`);
+      expected ??= total;
+      if (expected !== total) break;
       const repository = response.data[field][0]?.repository;
       if (repository) {
         if (repository.full_name?.toLowerCase() !== `${repo.owner}/${repo.repo}`.toLowerCase() ||
@@ -131,8 +134,15 @@ async function retainRuns({ github, repo, currentRunId, dryRun = true, maxDeleti
         next = url.pathname + url.search;
       }
     }
-    if (!Number.isSafeInteger(expected) || expected < 0 || values.size < expected) {
-      throw new Error(`Incomplete GitHub ${field} snapshot`);
+    if (values.size !== expected || next) {
+      // A deletion or a new run can move page boundaries. Discard the whole
+      // inventory and retry only the reads, never a completed deletion.
+      const wait = 2000 * 2 ** attempt;
+      const message = `Incomplete GitHub ${field} snapshot (${values.size} unique, expected ${expected})`;
+      if (attempt >= 2 || remainingRequests <= 50 || now() + wait >= deadline) throw new Error(message);
+      log(`${message}. Reading again from page one in ${wait}ms`);
+      await sleep(wait);
+      return pages(path, field, attempt + 1);
     }
     return [...values.values()];
   }

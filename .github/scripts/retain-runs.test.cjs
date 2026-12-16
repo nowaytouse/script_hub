@@ -129,6 +129,41 @@ test('an acknowledged deletion is still counted if the direct API finds the run'
   assert.equal(f.calls.filter((call) => call.method === 'GET' && call.path.endsWith('/runs/1')).length, 2);
 });
 
+test('stale totals after deletion retry the inventory without deleting twice', async () => {
+  let reads = 0;
+  const f = fixture([{ runs: Array.from({ length: 11 }, (_, i) => run(i + 1)) }], ({ path, live }) => {
+    if (path.includes('?') && ++reads === 2) {
+      return { data: { total_count: 11, workflow_runs: [...live.values()] }, headers: {} };
+    }
+  });
+  const result = await retainRuns({ ...f.options, dryRun: false });
+  assert.equal(reads, 3);
+  assert.equal(result.refreshed, true);
+  assert.equal(result.remaining, 0);
+  assert.deepEqual(f.calls.filter(c => c.method === 'DELETE').map(c => c.path), ['/repos/owner/repo/actions/runs/1']);
+});
+
+test('changed totals on later pages restart from page one', async () => {
+  const f = fixture([{ runs: Array.from({ length: 101 }, (_, i) => run(i + 1)) }], ({ path, calls }) => {
+    if (calls.length === 2 && path.endsWith('page=2')) return {
+      data: { total_count: 102, workflow_runs: [run(1)] }, headers: {},
+    };
+  });
+  const result = await retainRuns(f.options);
+  assert.equal(result.candidates, 91);
+  assert.equal(f.calls.length, 4);
+  assert.equal(f.calls[0].path, f.calls[2].path);
+});
+
+test('persistent count drift stops after three reads and never authorizes deletion', async () => {
+  const f = fixture([], () => ({
+    data: { total_count: 10, workflow_runs: Array.from({ length: 11 }, (_, i) => run(i + 1)) }, headers: {},
+  }));
+  await assert.rejects(retainRuns({ ...f.options, dryRun: false }), /Incomplete GitHub/);
+  assert.equal(f.calls.length, 3);
+  assert.ok(f.calls.every(c => c.method === 'GET'));
+});
+
 test('a failed final inventory exposes unverified partial cleanup instead of snapshot success', async () => {
   let inventories = 0;
   const f = fixture([{ id: 1, runs: Array.from({ length: 11 }, (_, i) => run(i + 1)) }], ({ path }) => {
