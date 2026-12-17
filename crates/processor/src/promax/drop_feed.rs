@@ -21,7 +21,9 @@ pub struct DropFeed {
 #[serde(deny_unknown_fields)]
 struct Record<'a> {
     cidr: &'a str,
-    rir: &'a str,
+    // Spamhaus sometimes publishes an explicit null. A missing key is still schema drift.
+    #[serde(borrow, deserialize_with = "Deserialize::deserialize")]
+    rir: Option<&'a str>,
     sblid: &'a str,
 }
 
@@ -99,21 +101,32 @@ pub fn parse(source: &str, text: &str, now: DateTime<Utc>) -> Result<DropFeed, S
     let mut networks = BTreeSet::new();
     let mut addresses = 0u128;
     for (index, line) in data.lines().enumerate() {
-        let error = || format!("invalid or unsafe DROP record at line {}", index + 1);
-        let row: Record = serde_json::from_str(line).map_err(|_| error())?;
-        if !["arin", "ripencc", "apnic", "lacnic", "afrinic"]
-            .iter()
-            .any(|r| r.eq_ignore_ascii_case(row.rir))
-            || !row.sblid.strip_prefix("SBL").is_some_and(|n| {
-                !n.is_empty() && n.len() <= 12 && n.bytes().all(|b| b.is_ascii_digit())
-            })
+        let error = |reason: &str| {
+            format!(
+                "invalid or unsafe DROP record at line {}: {reason}",
+                index + 1
+            )
+        };
+        let row: Record = serde_json::from_str(line).map_err(|_| error("schema"))?;
+        if let Some(rir) = row.rir
+            && !["arin", "ripencc", "apnic", "lacnic", "afrinic"]
+                .iter()
+                .any(|r| r.eq_ignore_ascii_case(rir))
         {
-            return Err(error());
+            return Err(error("unknown RIR"));
         }
-        let network = row.cidr.parse::<IpNet>().map_err(|_| error())?;
+        if !row.sblid.strip_prefix("SBL").is_some_and(|n| {
+            !n.is_empty() && n.len() <= 12 && n.bytes().all(|b| b.is_ascii_digit())
+        }) {
+            return Err(error("SBL identifier"));
+        }
+        let network = row
+            .cidr
+            .parse::<IpNet>()
+            .map_err(|_| error("CIDR syntax"))?;
         // Reject broader future allocations for review rather than widening current DROP scope.
         if !allowed_network(&network, v4) {
-            return Err(error());
+            return Err(error("network policy"));
         }
         if networks.insert(network) {
             addresses += 1u128 << (if v4 { 32 } else { 128 } - network.prefix_len());
@@ -172,6 +185,25 @@ mod tests {
             parse(DROP_V6, &v6, now()).unwrap().networks[0].to_string(),
             "2606:4700::/48"
         );
+    }
+
+    #[test]
+    fn explicit_null_rir_does_not_bypass_drop_record_checks() {
+        let valid = r#"{"cidr":"45.125.65.0/24","sblid":"SBL701760","rir":null}"#;
+        let parse_row = |s: &str| parse(DROP_V4, &fixture(&[s.into()], NOW), now());
+        assert_eq!(
+            parse_row(valid).unwrap().networks[0].to_string(),
+            "45.125.65.0/24"
+        );
+        for bad in [
+            valid.replace(r#","rir":null"#, ""),
+            valid.replace("null", "123"),
+            valid.replace("null", r#""unknown""#),
+            valid.replace("SBL701760", "bad"),
+            valid.replace("45.125.65.0/24", "127.0.0.0/24"),
+        ] {
+            assert!(parse_row(&bad).is_err());
+        }
     }
 
     #[test]

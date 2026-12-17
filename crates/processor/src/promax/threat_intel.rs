@@ -30,8 +30,8 @@ struct Snapshot {
 
 fn parse_pair(snapshot: &Snapshot, now: DateTime<Utc>) -> Result<[DropFeed; 2], String> {
     Ok([
-        drop_feed::parse(DROP_V4, &snapshot.bodies[0], now)?,
-        drop_feed::parse(DROP_V6, &snapshot.bodies[1], now)?,
+        drop_feed::parse(DROP_V4, &snapshot.bodies[0], now).map_err(|e| format!("IPv4: {e}"))?,
+        drop_feed::parse(DROP_V6, &snapshot.bodies[1], now).map_err(|e| format!("IPv6: {e}"))?,
     ])
 }
 
