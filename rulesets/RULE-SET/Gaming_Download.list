@@ -1,7 +1,7 @@
 # Ruleset: Gaming_Download
 # Policy: USER-DEFINED
 # Description: Game packages and patches
-# Rules: 104
+# Rules: 102
 DOMAIN,alibaba.cdn.steampipe.steamcontent.com
 DOMAIN,assetcdn.101.arenanetworks.com
 DOMAIN,assetcdn.102.arenanetworks.com
@@ -26,7 +26,6 @@ DOMAIN,cdn1-epicgames-1251447533.file.myqcloud.com
 DOMAIN,cloudflare.epicgamescdn.com
 DOMAIN,cod-assets.cdn.callofduty.com
 DOMAIN,content-origin.steampowered.com
-DOMAIN,content.cdp.bethesda.net
 DOMAIN,content.openttd.org
 DOMAIN,content.warframe.com
 DOMAIN,dist.blizzard.com
@@ -34,7 +33,6 @@ DOMAIN,dl-wot-gc.wargaming.net
 DOMAIN,dl-wowp-gc.wargaming.net
 DOMAIN,dl-wows-gc.wargaming.net
 DOMAIN,dlgarenanow-a.akamaihd.net
-DOMAIN,download.cdp.bethesda.net
 DOMAIN,download.epicgames.com
 DOMAIN,download.hikarifield.co.jp
 DOMAIN,download.xbox.com
