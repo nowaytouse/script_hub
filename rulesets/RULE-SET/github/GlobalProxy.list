@@ -1,7 +1,7 @@
 # Ruleset: GlobalProxy
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 39916
+# Rules: 39926
 DOMAIN,083link.brsserver.com.br
 DOMAIN,10.speedtesttvzamora.com
 DOMAIN,1010.hkspeedtest.com
@@ -76,6 +76,8 @@ DOMAIN,adn1speedtest.turktelekom.com.tr
 DOMAIN,adobe-dns-1.adobe.com
 DOMAIN,adobe-dns-4.adobe.com
 DOMAIN,adobeereg.com
+DOMAIN,ads-img.mozilla.org
+DOMAIN,ads.mozilla.org
 DOMAIN,afa7f374f51cc8991.awsglobalaccelerator.com
 DOMAIN,aff.equalweb.com
 DOMAIN,afyonspeedtest.fixnet.com.tr
@@ -2082,6 +2084,7 @@ DOMAIN,gohugo.io
 DOMAIN,goi.i-systems.com
 DOMAIN,gomez.speedtest.totalplay.com.mx
 DOMAIN,gonzales.bmt.btireland.net
+DOMAIN,google-analytics-suite.ozon.ru
 DOMAIN,gorontalo-speedtest.trisuladata.net.id
 DOMAIN,goura.binodan.net
 DOMAIN,gravatar.cat.net
@@ -3703,6 +3706,7 @@ DOMAIN,nycmetro-speedtest.reliablesite.net
 DOMAIN,nycny-speedtest-ookla-01.st.charter.com
 DOMAIN,nyhza-speedtest.zt.hu
 DOMAIN,o.n1mp.org
+DOMAIN,o4504926511693824.ingest.sentry.io
 DOMAIN,oak-speedtest.otelco.com
 DOMAIN,oaos-resources.allstate.com
 DOMAIN,obhur-speedtest.saudi.net.sa
@@ -20559,6 +20563,7 @@ DOMAIN-SUFFIX,akami.net
 DOMAIN-SUFFIX,akamii.com
 DOMAIN-SUFFIX,akamqi.com
 DOMAIN-SUFFIX,akasha.world
+DOMAIN-SUFFIX,akashop1.akamai.com
 DOMAIN-SUFFIX,akastream.com
 DOMAIN-SUFFIX,akastream.net
 DOMAIN-SUFFIX,akatns.net
@@ -22794,6 +22799,7 @@ DOMAIN-SUFFIX,bytedapm.com
 DOMAIN-SUFFIX,bytegeckoext.com
 DOMAIN-SUFFIX,bytenewst.com
 DOMAIN-SUFFIX,byteplus-api-test.com
+DOMAIN-SUFFIX,byteplusapi-test.com
 DOMAIN-SUFFIX,bytepluses-test.com
 DOMAIN-SUFFIX,bytepluspcs-test.com
 DOMAIN-SUFFIX,bytick.com
@@ -31269,6 +31275,7 @@ DOMAIN-SUFFIX,mobileid.ru
 DOMAIN-SUFFIX,mobileinternational.com
 DOMAIN-SUFFIX,mobilemarketo.com
 DOMAIN-SUFFIX,mobileways.de
+DOMAIN-SUFFIX,mobilism.org
 DOMAIN-SUFFIX,mobilius.top
 DOMAIN-SUFFIX,mobmyanmar.com
 DOMAIN-SUFFIX,moby.to
@@ -33081,6 +33088,7 @@ DOMAIN-SUFFIX,pinestoneasset.com
 DOMAIN-SUFFIX,ping.fm
 DOMAIN-SUFFIX,ping.pe
 DOMAIN-SUFFIX,ping.sx
+DOMAIN-SUFFIX,ping.ubnt.com
 DOMAIN-SUFFIX,ping0.cc
 DOMAIN-SUFFIX,pingfanxt.com
 DOMAIN-SUFFIX,pinggy.io
@@ -34625,6 +34633,7 @@ DOMAIN-SUFFIX,sharefile.com
 DOMAIN-SUFFIX,sharif.edu
 DOMAIN-SUFFIX,sharif.ir
 DOMAIN-SUFFIX,sharpdaily.tw
+DOMAIN-SUFFIX,shcmnet.com
 DOMAIN-SUFFIX,shcxbyjt.com
 DOMAIN-SUFFIX,shdcjt.com
 DOMAIN-SUFFIX,shdjnet.com
@@ -37675,6 +37684,7 @@ DOMAIN-SUFFIX,vokevr.com
 DOMAIN-SUFFIX,vol.moe
 DOMAIN-SUFFIX,volcdns-test.com
 DOMAIN-SUFFIX,volcengine-api-test.com
+DOMAIN-SUFFIX,volcengineapi-test.com
 DOMAIN-SUFFIX,volces-test.com
 DOMAIN-SUFFIX,volcgslb-mlt.com
 DOMAIN-SUFFIX,volcimagextest.com
