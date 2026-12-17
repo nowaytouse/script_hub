@@ -1,10 +1,10 @@
-#!name=🚫 Universal Ad-Blocking Rules (PROMAX) - [2026-12-17]
+#!name=🚫 Universal Ad-Blocking Rules (PROMAX) - [2026-12-18]
 #!desc=按用途分片(24片) + 应用内去广告(Port Reject=77, IP Rewrite=1522, URL Rewrite=543, Map Local=1245, Script=268, Body Rewrite=90, MITM=765); 索引 rulesets/AdBlock/catalog.json
 #!author=ScriptHub-Automated
 #!icon=https://raw.githubusercontent.com/luestr/IconResource/main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Firewall, Dependency, HTTPDNS, Script
-#!date=2026-12-17 19:06:01
+#!date=2026-12-18 02:03:46
 #!requirement=CORE_VERSION>=6010000
 # app2smile/rules + AdGuard CNAME + Steven Black original hosts: MIT; notices: rulesets/Sources/licenses/README.md
 
@@ -5364,8 +5364,8 @@ IP-CIDR,96.47.230.67/32,no-resolve
 IP-CIDR,96.47.230.68/31,no-resolve
 IP-CIDR,96.47.230.70/32,no-resolve
 IP-CIDR,99.83.230.223/32,no-resolve
-IP-CIDR6,2001:240:bb46:8267:0:1:dae1:f840/128,no-resolve
-IP-CIDR6,2001:240:bb5f:1980:0:1:80b:ad00/128,no-resolve
+IP-CIDR6,2001:240:bb46:8267::1:dae1:f840/128,no-resolve
+IP-CIDR6,2001:240:bb5f:1980::1:80b:ad00/128,no-resolve
 IP-CIDR6,2402:4e00:1900:1700:0:9554:1ad9:c3a/128,no-resolve
 IP-CIDR6,240e:928:1400:10::25/128,no-resolve
 
