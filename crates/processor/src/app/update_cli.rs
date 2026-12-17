@@ -584,6 +584,7 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
         Ok(())
     } else if gaming_only {
         rust_processor::general_update::split_gaming_rules(&root).and_then(|()| {
+            rust_processor::general_update::enforce_category_boundaries(&root)?;
             rust_processor::general_update::split_published_rulesets(&root)?;
             finish_rulesets(&root, singbox.as_deref(), true)
         })

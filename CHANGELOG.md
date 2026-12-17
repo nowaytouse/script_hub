@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Route game integrity services through Gaming_Play, separate mainland publishers from Gaming_Web and track additional game patch servers.
+
 - Keep GitHub Raw and jsDelivr module resources separate on refresh and export. Reject mixed publications instead of silently switching channels.
 
 - Follow BuFanChe's A-tier phone telemetry list with exact host rules, preserve Apple services, narrow carrier blocks and protect Steam Store requests.

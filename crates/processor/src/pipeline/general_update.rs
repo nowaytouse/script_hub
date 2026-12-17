@@ -97,9 +97,14 @@ const INTERNAL_RULESETS: &[&str] = &[
     "Binance",
 ];
 
+// Regional ownership must survive deduplication against the combined Gaming input.
+fn compiled_input(name: &str) -> bool {
+    name == "MainlandGaming" || INTERNAL_RULESETS.contains(&name)
+}
+
 fn input_path(root: &Path, name: &str, suffix: &str) -> PathBuf {
     let public = root.join(format!("rulesets/RULE-SET/{name}{suffix}.list"));
-    if public.is_file() || !INTERNAL_RULESETS.contains(&name) {
+    if public.is_file() || !compiled_input(name) {
         public
     } else {
         root.join(format!("rulesets/Sources/compiled/{name}{suffix}.list"))
@@ -783,7 +788,7 @@ fn process_manifest(
         ));
     }
 
-    let target = root.join(if INTERNAL_RULESETS.contains(&manifest.name.as_str()) {
+    let target = root.join(if compiled_input(&manifest.name) {
         "rulesets/Sources/compiled"
     } else {
         "rulesets/RULE-SET"
@@ -1006,6 +1011,7 @@ pub fn template_contributors(
         .find(|(target, _)| *target == base)
         .map(|(_, inputs)| inputs.to_vec())
         .unwrap_or_else(|| match base {
+            "Direct" if final_name == "Direct" => vec!["Direct", "MainlandGaming"],
             "Gaming_Download" => vec!["Gaming", "Gaming_Download"],
             "Gaming_Play" | "Gaming_Web" => vec!["Gaming"],
             _ => vec![base],
@@ -1418,6 +1424,27 @@ fn write_rules(path: &Path, name: &str, rules: &BTreeSet<String>) -> Result<(), 
 
 const MAINLAND_GAMES: &str = "rulesets/Sources/custom/MainlandGaming_manual.list";
 
+fn mainland_games(root: &Path) -> Result<BTreeSet<String>, String> {
+    let mut games = read_optional_rules(&root.join(MAINLAND_GAMES))?;
+    let snapshot = input_path(root, "MainlandGaming", "");
+    if snapshot.is_file()
+        || root
+            .join("rulesets/Sources/Links/MainlandGaming_sources.list")
+            .is_file()
+    {
+        let upstream = read_rules(&snapshot)?;
+        if upstream.is_empty()
+            || upstream
+                .iter()
+                .any(|r| !r.starts_with("DOMAIN,") && !r.starts_with("DOMAIN-SUFFIX,"))
+        {
+            return Err("invalid mainland gaming domain snapshot".into());
+        }
+        games.extend(upstream);
+    }
+    Ok(games)
+}
+
 /// Split the compatibility union using explicit endpoints, retaining ambiguous
 /// publisher domains only in the last, shared-platform fallback group.
 pub fn split_gaming_rules(root: &Path) -> Result<(), String> {
@@ -1444,7 +1471,7 @@ pub fn split_gaming_rules(root: &Path) -> Result<(), String> {
         BTreeSet::new()
     };
     download.extend(load("Gaming_Download")?);
-    let mut play = load("Gaming_Play")?;
+    let play = load("Gaming_Play")?;
     let download_boundary = RuleBoundary::from_rules(&download);
     let play_boundary = RuleBoundary::from_rules(&play);
     if play.iter().any(|rule| download_boundary.intersects(rule)) {
@@ -1454,14 +1481,14 @@ pub fn split_gaming_rules(root: &Path) -> Result<(), String> {
     let direct_path = directory.join("Direct.list");
     let mut direct = read_optional_rules(&direct_path)?;
     let original_direct_count = direct.len();
-    direct.extend(read_optional_rules(&root.join(MAINLAND_GAMES))?);
+    direct.extend(mainland_games(root)?);
     let direct_boundary = RuleBoundary::from_rules(&direct);
     for rule in legacy {
         if download_boundary.covers(&rule) {
             download.insert(rule);
-        } else if play_boundary.covers(&rule) {
-            play.insert(rule);
-        } else if rule.starts_with("DOMAIN,") || rule.starts_with("DOMAIN-SUFFIX,") {
+        } else if !play_boundary.covers(&rule)
+            && (rule.starts_with("DOMAIN,") || rule.starts_with("DOMAIN-SUFFIX,"))
+        {
             // Shared Microsoft sign-in also serves non-game apps; keep its normal routing.
             if !direct_boundary.covers(&rule)
                 && !matches!(
@@ -1978,7 +2005,8 @@ pub fn validate_category_boundaries(root: &Path) -> Result<Vec<String>, String> 
     let (adblock, apple_adblock) = read_adblock_boundary(root, apple.as_ref())?;
     let mut errors = validate_consolidated_rulesets(root)?;
     errors.extend(blocked_whitelist_hosts(root, &adblock)?);
-    let mainland = read_optional_rules(&root.join(MAINLAND_GAMES))?;
+    let mut mainland = mainland_games(root)?;
+    remove_covered(&mut mainland, &adblock);
     if !mainland.is_subset(&direct) {
         errors.push("Direct is missing reviewed mainland game routes".into());
     }
@@ -2170,7 +2198,7 @@ pub fn enforce_category_boundaries(root: &Path) -> Result<(usize, usize, usize, 
 
     // Generic cleanup ranks the unsplit Gaming input ahead of Direct. Restore
     // reviewed mainland owners before the web fallback and proxy are compared.
-    let mainland = read_optional_rules(&root.join(MAINLAND_GAMES))?;
+    let mainland = mainland_games(root)?;
     if !mainland.is_empty() {
         let web_path = directory.join("Gaming_Web.list");
         let mut web = read_optional_rules(&web_path)?;
@@ -3240,11 +3268,29 @@ mod tests {
             let rules = read_rules(&root.join(format!("{name}.list"))).unwrap();
             (name, super::RuleBoundary::from_rules(&rules))
         });
+        let fallback =
+            super::RuleBoundary::from_rules(&read_rules(&root.join("GlobalProxy.list")).unwrap());
+        for host in ["anticheatexpert.com", "battleye.com", "easyanticheat.net"] {
+            let query = format!("DOMAIN,{host}");
+            assert!(!fallback.covers(&query), "{host} routed by GlobalProxy");
+            assert!(!owners[3].1.covers(&query), "{host} routed by Gaming_Web");
+        }
         for (host, expected) in [
             ("account.battlenet.com.cn", "Direct"),
             ("wow.blizzard.cn", "Direct"),
             ("ff.web.sdo.com", "Direct"),
             ("www.wegame.com.cn", "Direct"),
+            ("endfield.hypergryph.com", "Direct"),
+            ("csgo.com.cn", "Direct"),
+            ("www.4399.com", "Direct"),
+            ("www.xoyo.com", "Direct"),
+            ("www.papegames.com", "Direct"),
+            ("www.wanmei.com", "Direct"),
+            ("anticheatexpert.com", "Gaming_Play"),
+            ("service.anticheatexpert.com", "Gaming_Play"),
+            ("pubg1.battleye.com", "Gaming_Play"),
+            ("easyanticheat.net", "Gaming_Play"),
+            ("patchcdn.pathofexile.com", "Gaming_Download"),
             ("account.battle.net", "Gaming_Web"),
             ("store.steampowered.com", "Gaming_Web"),
             ("api.steampowered.com", "Gaming_Web"),
@@ -3374,6 +3420,34 @@ mod tests {
         assert_eq!(reverse_domain_labels("www.example.com"), "com.example.www");
         assert_eq!(reverse_domain_labels("bücher.example"), "example.bücher");
         assert_eq!(reverse_domain_labels("example."), ".example");
+    }
+
+    #[test]
+    fn regional_games_refresh_privately_and_survive_a_bad_download() {
+        let root = consolidation_fixture();
+        let links = root.join("rulesets/Sources/Links");
+        fs::create_dir_all(&links).unwrap();
+        let url = format!("{}category-games-cn.list", super::CLASSICAL_GEOSITE);
+        fs::write(links.join("MainlandGaming_sources.list"), &url).unwrap();
+        let manifest = discover_manifests(&root).unwrap().pop().unwrap();
+        let refresh = |body: &str| {
+            process_manifest(
+                &root,
+                &manifest,
+                &HashMap::from([(url.clone(), body.to_string())]),
+            )
+        };
+        assert!(super::mainland_games(&root).is_err());
+        refresh("DOMAIN-SUFFIX,old.example").unwrap();
+        refresh("DOMAIN,play.example\nDOMAIN-REGEX,^ignored$").unwrap();
+        assert!(refresh("! unavailable").is_err());
+        let games = super::mainland_games(&root).unwrap();
+        assert_eq!(
+            games,
+            std::collections::BTreeSet::from(["DOMAIN,play.example".into()])
+        );
+        assert!(!root.join("rulesets/RULE-SET/MainlandGaming.list").exists());
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

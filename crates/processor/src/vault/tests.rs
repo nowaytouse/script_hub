@@ -539,6 +539,24 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                     .any(|group| group["name"] == "港澳台")
             );
             let rules = config["rules"].as_array().unwrap();
+            let game_order = [
+                "Gaming_Download,DIRECT",
+                "Gaming_Play,DIRECT",
+                "Direct,DIRECT",
+                "Gaming_Web,美国",
+                "GlobalProxy,美国",
+            ]
+            .map(|route| {
+                let expected = format!("RULE-SET,{route}");
+                rules
+                    .iter()
+                    .position(|rule| {
+                        rule.as_str()
+                            .is_some_and(|s| s.trim_end_matches(",no-resolve") == expected)
+                    })
+                    .unwrap_or_else(|| panic!("Missing FlClash route: {route}"))
+            });
+            assert!(game_order.is_sorted());
             for tag in [
                 "Apple",
                 "Apple_extra",
