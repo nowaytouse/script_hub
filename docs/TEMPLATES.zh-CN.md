@@ -18,7 +18,7 @@ FlClash 条目为 `FlClash-Surge.yaml`，解锁后从当前内置 Surge 源模�
 
 解锁后可选择 Surge、小火箭、FlClash 或 sing-box。其他模板的规则顺序由同一份内置 Surge 基准生成，只使用各客户端支持的规则格式。明确的日本规则优先于美国通用兜底。GitHub 归入 `Microsoft_proxy`；已导出的配置如果还用退役链接，请重新导出。已有文件不会被改写。
 
-四套模板均包含阿里云、Cloudflare、AdGuard DNS 和 [18Bit](https://www.18bit.cn/help-docs/help-docs-chrome.html) 的 DoH。通过双栈 AliDNS 解析 `doh.18bit.cn`，TLS 仍使用 18Bit 的域名，无需额外模块。
+四套模板均包含阿里云、[18Bit](https://www.18bit.cn/help-docs/help-docs-chrome.html)、Cloudflare 和 AdGuard DNS 的 DoH。通过双栈 AliDNS 解析 `doh.18bit.cn`，TLS 仍使用 18Bit 的域名，无需额外模块。
 
 编辑时按 ⌘F 或 Ctrl+F 查找，输入 `:42` 可跳到第 42 行。选择「名称与格式」可修改模板信息。
 

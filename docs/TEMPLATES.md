@@ -18,7 +18,7 @@ The FlClash entry is `FlClash-Surge.yaml`, generated from the unlocked bundled S
 
 After unlocking, choose Surge, Shadowrocket, FlClash or sing-box. The companion rule orders are generated from the same bundled Surge baseline, using only the rule formats each client supports. Explicit Japan rules run before the broader US fallback. GitHub belongs to `Microsoft_proxy`; for exported profiles still using retired ruleset links, export a fresh copy. Existing files are not rewritten.
 
-All four profiles include AliDNS, Cloudflare, AdGuard DNS and [18Bit](https://www.18bit.cn/help-docs/help-docs-chrome.html) over HTTPS. Dual-stack AliDNS resolves `doh.18bit.cn`; TLS still uses 18Bit’s hostname. No module is required for this lookup.
+All four profiles include AliDNS, [18Bit](https://www.18bit.cn/help-docs/help-docs-chrome.html), Cloudflare and AdGuard DNS over HTTPS. Dual-stack AliDNS resolves `doh.18bit.cn`; TLS still uses 18Bit’s hostname. No module is required for this lookup.
 
 In the editor, use ⌘F or Ctrl+F to find text. Enter `:42` to jump to line 42. **Name & format** shows the template details.
 
