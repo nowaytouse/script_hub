@@ -275,12 +275,14 @@ fn is_proxyish_domain(rule: &str) -> bool {
     if !valid_types.contains(&rtype.as_str()) {
         return false;
     }
-    for kw in MANDATORY_PROXY_KEYWORDS {
-        if payload.contains(kw) {
-            return true;
+    MANDATORY_PROXY_KEYWORDS.iter().any(|&kw| {
+        // A domain such as t.co is not a substring hint (e.g. 800best.com.cn).
+        if kw.contains('.') {
+            payload == kw || payload.strip_suffix(kw).is_some_and(|p| p.ends_with('.'))
+        } else {
+            payload.contains(kw)
         }
-    }
-    false
+    })
 }
 
 fn is_cn_tld(rule: &str) -> bool {
@@ -1798,6 +1800,18 @@ mod ruleset_cleanup_tests {
         fs::create_dir_all(root.join("rulesets").join("AdBlock")).unwrap();
         fs::create_dir_all(root.join("rulesets").join("RULE-SET")).unwrap();
         root
+    }
+
+    #[test]
+    fn proxy_domain_hints_require_dns_boundaries() {
+        use super::is_proxyish_domain;
+
+        for name in ["800best.com.cn", "drcnet.com.cn", "lark.com.cn", "not.co"] {
+            assert!(!is_proxyish_domain(&format!("DOMAIN-SUFFIX,{name}")));
+        }
+        for name in ["t.co", "www.t.co", "api.lark.com", "google.com"] {
+            assert!(is_proxyish_domain(&format!("DOMAIN,{name}")));
+        }
     }
 
     #[test]

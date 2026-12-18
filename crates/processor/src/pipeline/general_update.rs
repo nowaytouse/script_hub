@@ -533,8 +533,12 @@ fn is_geosite_supplement(source: &str) -> bool {
     source.starts_with(CLASSICAL_GEOSITE) || reviewed_v2fly_rules(source).is_some()
 }
 
-fn portable_geosite(source: &str, content: &str) -> Result<String, String> {
+fn portable_geosite(category: &str, source: &str, content: &str) -> Result<String, String> {
     use std::fmt::Write as _;
+    let mainland_service = category == "Direct"
+        && source
+            .strip_prefix(CLASSICAL_GEOSITE)
+            .is_some_and(|name| name.starts_with("category-") && name.ends_with("-cn.list"));
     let mut output = String::new();
     let mut excluded = 0;
     let rules = if let Some(approved) = reviewed_v2fly_rules(source) {
@@ -545,6 +549,13 @@ fn portable_geosite(source: &str, content: &str) -> Result<String, String> {
         parse_geosite(content).map_err(|error| format!("{}: {error}", crate::redact_url(source)))?
     };
     for rule in rules {
+        // Country lists mix domestic brands, overseas editions and shared service endpoints.
+        if mainland_service
+            && (!rule.value.ends_with(".cn") || psl::domain_str(rule.value).is_none())
+        {
+            excluded += 1;
+            continue;
+        }
         if matches!(rule.kind, Kind::Domain | Kind::DomainSuffix) {
             let row = format!("{},{}", rule.kind.as_str(), rule.value);
             if let Some(rule) = crate::normalize_rule(&row) {
@@ -577,32 +588,45 @@ fn portable_geosite(source: &str, content: &str) -> Result<String, String> {
 #[test]
 fn geosite_supplements_keep_exact_and_suffix_semantics() {
     let input = "DOMAIN,one.example.test\nDOMAIN-SUFFIX,example.test\nDOMAIN-SUFFIX,com\nDOMAIN-KEYWORD,example\nDOMAIN-REGEX,^host[0-9]{1,3}\\.example\\.test$\n";
-    let output = portable_geosite("fixture", input).unwrap();
+    let output = portable_geosite("GlobalProxy", "fixture", input).unwrap();
     assert_eq!(
         output,
         "DOMAIN,one.example.test\nDOMAIN-SUFFIX,example.test\n"
     );
-    assert!(portable_geosite("fixture", "DOMAIN,host.test,unexpected-policy").is_err());
+    assert!(
+        portable_geosite(
+            "GlobalProxy",
+            "fixture",
+            "DOMAIN,host.test,unexpected-policy"
+        )
+        .is_err()
+    );
 
+    let banks = format!("{CLASSICAL_GEOSITE}category-bank-cn.list");
+    let mixed = "DOMAIN-SUFFIX,com.cn\nDOMAIN,login.bank.cn\nDOMAIN-SUFFIX,bank.com.cn\nDOMAIN-SUFFIX,global.com\nDOMAIN-SUFFIX,bank.cn.example.org\n";
+    assert_eq!(
+        portable_geosite("Direct", &banks, mixed).unwrap(),
+        "DOMAIN,login.bank.cn\nDOMAIN-SUFFIX,bank.com.cn\n"
+    );
     let games = format!("{V2FLY_GEOSITE}category-game-platforms-download");
     let mixed = "full:download.cdp.bethesda.net\nfull:recommendations-api.gog.com\nfull:dl.delivery.mp.microsoft.com @cn\ndomain:us.cdn.blizzard.com\ninclude:steam\n";
     assert_eq!(
-        portable_geosite(&games, mixed).unwrap(),
+        portable_geosite("Gaming_Download", &games, mixed).unwrap(),
         "DOMAIN,download.cdp.bethesda.net\n"
     );
     let hulu = format!("{V2FLY_GEOSITE}hulu");
     let input = "domain:hulu.com # US service\nhulu.jp\nhulu.playback.edge.bamgrid.com\nfull:hulu.playback.edge.bamgrid.com\ninclude:disney\n";
     assert_eq!(
-        portable_geosite(&hulu, input).unwrap(),
+        portable_geosite("StreamUS", &hulu, input).unwrap(),
         "DOMAIN-SUFFIX,hulu.com\n"
     );
     assert!(v2fly_host_rules(input).any(|rule| {
         rule.kind == Kind::Domain && rule.value == "hulu.playback.edge.bamgrid.com"
     }));
-    assert!(portable_geosite(&hulu, "hulu.com @ads\nregexp:hulu.com\n").is_err());
+    assert!(portable_geosite("StreamUS", &hulu, "hulu.com @ads\nregexp:hulu.com\n").is_err());
     let bbc = format!("{V2FLY_GEOSITE}bbc");
     assert_eq!(
-        portable_geosite(&bbc, "full:ve-dash-uk-live.akamaized.net\nve-dash-uk-live.akamaized.net\nakamaized.net\nbbc-reporting-api.app\n").unwrap(),
+        portable_geosite("StreamEU", &bbc, "full:ve-dash-uk-live.akamaized.net\nve-dash-uk-live.akamaized.net\nakamaized.net\nbbc-reporting-api.app\n").unwrap(),
         "DOMAIN,ve-dash-uk-live.akamaized.net\n"
     );
 }
@@ -693,7 +717,7 @@ fn remote_content(
             } else if url == SEARXNG_INSTANCES {
                 output.push_str(&searxng_hosts(content)?);
             } else if is_geosite_supplement(url) {
-                output.push_str(&portable_geosite(url, content)?);
+                output.push_str(&portable_geosite(category, url, content)?);
             } else {
                 output.push_str(content);
             }
@@ -1226,15 +1250,10 @@ pub fn add_template_source(
     validate_public_rule_url(url)?;
     let path = editable_manifest(root, final_name, category)?;
     let original = fs::read_to_string(&path).map_err(|e| e.to_string())?;
-    if original.lines().any(|line| {
-        crate::strip_inline_comment(line)
-            .split('|')
-            .next()
-            .unwrap_or("")
-            .trim()
-            == url
-    }) {
-        return Err("source already exists".into());
+    if let Some(line) = super::source_registry::registered_line(&original, url) {
+        return Err(format!(
+            "Upstream already registered at {category}_sources.list:{line}"
+        ));
     }
     fetch_public_rule_body(url)?;
     if fs::read_to_string(&path).map_err(|e| e.to_string())? != original {
@@ -3133,6 +3152,10 @@ mod tests {
             .map(|url| (url.clone(), String::new()))
             .collect();
         for (url, body) in [
+            (
+                "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/category-ai-ru.list",
+                "DOMAIN-SUFFIX,giga.chat",
+            ),
             (CURSOR, "+.cursorapi.com\n+.cursorvm.com\n+.cursor-cdn.com"),
             (
                 PERPLEXITY,
@@ -3171,6 +3194,7 @@ mod tests {
         let ai_rules = fs::read_to_string(output.join("AI_proxy.list")).unwrap();
         let social_rules = fs::read_to_string(output.join("SocialMedia.list")).unwrap();
         for rule in [
+            "DOMAIN-SUFFIX,giga.chat",
             "DOMAIN-SUFFIX,cursorapi.com",
             "DOMAIN-SUFFIX,cursorvm.com",
             "DOMAIN-SUFFIX,cursor-cdn.com",

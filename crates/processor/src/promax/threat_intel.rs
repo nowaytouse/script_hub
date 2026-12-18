@@ -50,7 +50,7 @@ fn version_floor(previous: Option<&str>) -> Result<[i64; 2], String> {
 
 enum Refresh {
     Current(Box<[DropFeed; 2]>),
-    Older(String),
+    Retain(String),
 }
 
 fn regression(pair: &[DropFeed; 2], floor: [i64; 2]) -> Option<String> {
@@ -99,7 +99,8 @@ fn daily_pair(root: &Path, now: DateTime<Utc>, mut floor: [i64; 2]) -> Result<Re
     lock.try_lock()
         .map_err(|_| "another DROP refresh holds the cache lock")?;
     let cache = dir.join("snapshot.json");
-    if cache.try_exists().map_err(|e| e.to_string())? {
+    let has_cache = cache.try_exists().map_err(|e| e.to_string())?;
+    if has_cache {
         let raw = read_public_bounded(root, &cache, 12 * 1024 * 1024)?;
         if let Ok(snapshot) = serde_json::from_str::<Snapshot>(&raw)
             && let Some(retrieved) = DateTime::from_timestamp(snapshot.retrieved, 0)
@@ -110,7 +111,7 @@ fn daily_pair(root: &Path, now: DateTime<Utc>, mut floor: [i64; 2]) -> Result<Re
                     let cooldown = (now - retrieved).num_seconds() < 3600;
                     if let Some(reason) = regression(&pair, floor) {
                         if cooldown {
-                            return Ok(Refresh::Older(reason));
+                            return Ok(Refresh::Retain(reason));
                         }
                         eprintln!("[WARN] DROP cache: {reason}. Checking the publisher.");
                     } else if retrieved.date_naive() == now.date_naive() || cooldown {
@@ -134,6 +135,18 @@ fn daily_pair(root: &Path, now: DateTime<Utc>, mut floor: [i64; 2]) -> Result<Re
             .parse()
             .map_err(|_| "invalid DROP refresh receipt")?;
         if now.timestamp().saturating_sub(last) < 3600 {
+            // A rejected lagging replica leaves a receipt but no cached pair.
+            // Never hide a corrupt cache or extend retention using a future receipt.
+            if !has_cache
+                && last <= now.timestamp()
+                && floor
+                    .iter()
+                    .all(|stamp| (now.timestamp() - 86400..=now.timestamp()).contains(stamp))
+            {
+                return Ok(Refresh::Retain(
+                    "DROP origin cooldown; no origin requests".into(),
+                ));
+            }
             return Err(
                 "DROP origin cooldown: wait at least one hour after the last attempt".into(),
             );
@@ -162,7 +175,7 @@ fn cache_download(
 ) -> Result<Refresh, String> {
     let feeds = parse_pair(snapshot, now)?;
     if let Some(reason) = regression(&feeds, floor) {
-        return Ok(Refresh::Older(reason));
+        return Ok(Refresh::Retain(reason));
     }
     replace_file(
         cache,
@@ -227,7 +240,7 @@ fn stage(
         Refresh::Current(pair) => render(*pair, safety)?,
         // A lagging replica must not roll back either family or block unrelated updates.
         // Keep explicit refresh strict. Invalid or incomplete inputs still fail the build.
-        Refresh::Older(reason) if allow_retention => {
+        Refresh::Retain(reason) if allow_retention => {
             let existing = previous.ok_or_else(|| reason.clone())?;
             validate_listing(&existing, safety)?;
             let warning = format!("{reason}. Retained the verified published IPv4/IPv6 pair.");
@@ -235,7 +248,7 @@ fn stage(
             crate::runtime::progress::report_incomplete_refresh(&warning);
             existing
         }
-        Refresh::Older(reason) => return Err(reason),
+        Refresh::Retain(reason) => return Err(reason),
     };
     Ok(GeneratedArtifact {
         target,
@@ -436,7 +449,7 @@ mod tests {
         assert!(matches!(download(t, t), Refresh::Current(_)));
         let good = fs::read(&cache).unwrap();
         for (v4, v6) in [(t - 1, t + 1), (t + 1, t - 1)] {
-            assert!(matches!(download(v4, v6), Refresh::Older(_)));
+            assert!(matches!(download(v4, v6), Refresh::Retain(_)));
             assert_eq!(fs::read(&cache).unwrap(), good);
         }
         assert!(matches!(download(t + 1, t), Refresh::Current(_)));
@@ -511,6 +524,11 @@ mod tests {
         .unwrap();
         assert!(stage_for_build(&root, &safety).is_err());
         fs::write(root.join(DROP_PATH), &latest).unwrap();
+        fs::remove_file(cache.join("snapshot.json")).unwrap();
+        assert!(publish().unwrap_err().contains("cooldown"));
+        assert_eq!(stage_for_build(&root, &safety).unwrap().content, latest);
+        assert!(stage_for_build(&root, &stricter).is_err());
+        assert!(daily_pair(&root, now, [t, t - 86400]).is_err());
         store(&["9.9.9.9/32"], String::from("{"), t + 3);
         assert!(publish().unwrap_err().contains("cooldown"));
         assert!(stage_for_build(&root, &safety).is_err());

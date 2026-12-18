@@ -1580,7 +1580,9 @@ fn supplemental_hagezi_sources_keep_categories_and_diagnostic_exemptions() {
     ] {
         let url =
             format!("https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/{name}");
-        let entry = entries.iter().find(|entry| entry.source == url).unwrap();
+        let mut matches = entries.iter().filter(|entry| entry.source == url);
+        let entry = matches.next().unwrap();
+        assert!(matches.next().is_none(), "duplicate source {url}");
         assert_eq!(entry.category.as_deref(), Some(category));
         let body = format!(
             "[Adblock Plus]\n||{host}^\n||weather-analytics-events.apple.com^\n||o4506746191020032.ingest.sentry.io^\n"

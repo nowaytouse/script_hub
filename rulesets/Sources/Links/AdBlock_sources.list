@@ -1,4 +1,6 @@
 # Canonical AdBlock source manifest
+# Check before adding: cargo run --bin validate -- --sources . hagezi
+# One registration per feed, including known mirrors. Keep the original policy and order.
 # Format: SOURCE|POLICY|KIND(optional)|CATEGORY(optional)
 # POLICY: REJECT, REJECT-DROP, REJECT-NO-DROP, DIRECT
 # KIND: auto (default), domainset, browser-domains, spamhaus-drop, ip-consensus
@@ -95,6 +97,14 @@ https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.txt|REJ
 https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.adblock|REJECT|browser-domains|ThreatIntel
 # Internal exact-host privacy rules; not a public subscriber list.
 ../Privacy_Reviewed.list|REJECT|auto|Privacy
+
+# HaGeZi (GPL-3.0): vendor lists limited to reviewed ad delivery hosts.
+https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.amazon.txt|REJECT|browser-domains|Advertising
+https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.oppo-realme.txt|REJECT|browser-domains|Advertising
+
+# AdGuard (GPL-3.0): exact creative buckets, never shared storage suffixes.
+https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/BaseFilter/sections/adservers_firstparty.txt|REJECT|browser-domains|Advertising
+https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/JapaneseFilter/sections/adservers.txt|REJECT|browser-domains|Advertising
 https://cdn.jsdelivr.net/gh/AdguardTeam/cname-trackers@master/data/combined_disguised_ads_justdomains.txt|REJECT|domainset|Advertising
 
 # AdGuard CNAME privacy categories (MIT; see ../licenses/README.md).
@@ -126,7 +136,7 @@ https://raw.githubusercontent.com/stamparm/ipsum/master/levels/7.txt|REJECT|ip-c
 # Keep DROP attribution and both address families together in a separate RULE-SET.
 https://www.spamhaus.org/drop/drop_v4.json|REJECT|spamhaus-drop|ThreatIntel
 https://www.spamhaus.org/drop/drop_v6.json|REJECT|spamhaus-drop|ThreatIntel
-# Same publisher, GPL-3.0: pop-up ads and fake/scam sites stay in distinct categories.
+# HaGeZi (GPL-3.0): pop-up ads and fake/scam sites stay in distinct categories.
 https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/popupads.txt|REJECT|auto|Advertising
 https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/fake.txt|REJECT|auto|ThreatIntel
 https://ruleset.skk.moe/List/domainset/reject_phishing.conf|REJECT|domainset|ThreatIntel

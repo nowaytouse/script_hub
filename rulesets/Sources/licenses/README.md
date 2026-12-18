@@ -4,6 +4,7 @@
 
 | Source | License |
 | --- | --- |
+| AdGuard [first-party](https://github.com/AdguardTeam/AdguardFilters/blob/master/BaseFilter/sections/adservers_firstparty.txt) and [Japanese](https://github.com/AdguardTeam/AdguardFilters/blob/master/JapaneseFilter/sections/adservers.txt) ad servers, exact storage hosts only | [GPL-3.0](https://github.com/AdguardTeam/AdguardFilters/blob/master/LICENSE) |
 | [UK LAN Techs game download hosts](https://github.com/uklans/cache-domains) | [MIT](UKLAN-MIT.txt) |
 | [IPTV-org](https://github.com/iptv-org/api) | [Unlicense](https://github.com/iptv-org/database/blob/master/LICENSE) |
 | [Sub-Store Beta module](https://github.com/sub-store-org/Sub-Store/blob/master/config/Surge-Beta.sgmodule) (upstream snapshot; the tools bundle selects its handlers and overrides local defaults) | [AGPL-3.0](Sub-Store-AGPL-3.0.txt) |

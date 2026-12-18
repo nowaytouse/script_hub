@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- Find registered feeds offline with `validate --sources . hagezi`. Catch duplicate mirrors before refresh and keep mainland names ending in `t.com.cn` out of the `t.co` proxy match.
+
+- Refresh mainland services and international AI domains, add exact advertising hosts and extend phishing checks. Keep verified threat and GeoSite data during upstream publication gaps.
+
 - Keep template drafts across brief window switches. Configure auto-lock in Settings and copy template text, drafts or filled profiles with clipboard verification.
 
 - Route game integrity services through Gaming_Play, separate mainland publishers from Gaming_Web and track additional game patch servers.

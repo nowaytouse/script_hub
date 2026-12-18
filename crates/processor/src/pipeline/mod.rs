@@ -13,5 +13,6 @@ pub mod mihomo_generator;
 pub mod module_catalog;
 pub mod rewrite_normalize;
 pub mod routing_template;
+pub mod source_registry;
 pub mod srs_generator;
 pub mod template_refresh;

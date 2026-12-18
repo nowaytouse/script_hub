@@ -4,7 +4,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 mod script_health;
-const USAGE: &str = "Usage: validate --root <repository> | --file <module-or-ruleset> | --script-resources <repository> [--rotation <run-number>]";
+const USAGE: &str = "Usage: validate --root <repository> | --sources <repository> [filter] | --file <module-or-ruleset> | --script-resources <repository> [--rotation <run-number>]";
 
 fn validate_file(
     path: &Path,
@@ -141,6 +141,7 @@ fn validate_retired_outputs(root: &Path) -> Result<(), String> {
 fn validate_tree(root: &Path) -> Result<(usize, usize), String> {
     emit_stage(Stage::Validate);
     validate_retired_outputs(root)?;
+    rust_processor::pipeline::source_registry::check(root, None)?;
     rust_processor::firewall_sync::validate_published_helpers(root)?;
     rust_processor::promax::threat_intel::validate_publication(root)?;
     rust_processor::promax::reconcile_audit(root, false)?;
@@ -304,6 +305,20 @@ fn validate_tree(root: &Path) -> Result<(usize, usize), String> {
 
 pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
     match args.next().as_deref() {
+        Some("--sources") => {
+            let Some(root) = args.next() else {
+                eprintln!("{USAGE}");
+                return ExitCode::from(2);
+            };
+            let query = args.next().unwrap_or_default();
+            match rust_processor::pipeline::source_registry::check(Path::new(&root), Some(&query)) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(error) => {
+                    eprintln!("[ERROR] {error}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
         Some("--file") => match args.next() {
             Some(file) => {
                 let path = Path::new(&file);

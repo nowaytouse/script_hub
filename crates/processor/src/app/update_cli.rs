@@ -504,6 +504,19 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
         return ExitCode::from(2);
     }
 
+    if execute
+        && !(scripts_only
+            || tools_only
+            || ipgeo_only
+            || rewrites_only
+            || exports_only
+            || gaming_only
+            || classify_only)
+        && let Err(error) = rust_processor::pipeline::source_registry::check(&root, None)
+    {
+        eprintln!("[ERROR] {error}");
+        return ExitCode::FAILURE;
+    }
     let (mode, stage) = [
         (scripts_only, "response scripts", Stage::Scripts),
         (tools_only, "tools", Stage::Tools),

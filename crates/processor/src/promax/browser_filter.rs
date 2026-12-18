@@ -5,6 +5,51 @@ const EASYLIST_SERVERS: &str =
 const FIRST_PARTY_TRACKERS: &str = "https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/SpywareFilter/sections/tracking_servers_firstparty.txt";
 const TIF_FULL: &str =
     "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.txt";
+const AMAZON: &str =
+    "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.amazon.txt";
+const HEYTAP: &str =
+    "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.oppo-realme.txt";
+const BASE_FIRST: &str = "https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/BaseFilter/sections/adservers_firstparty.txt";
+const JAPAN: &str = "https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/JapaneseFilter/sections/adservers.txt";
+pub(super) const BASE_BUCKETS: &[&str] = &[
+    "instaread-ads.s3.amazonaws.com",
+    "ads-banner.s3.ap-south-1.amazonaws.com",
+];
+pub(super) const JAPAN_BUCKETS: &[&str] = &[
+    "cdj-dap.s3-ap-northeast-1.amazonaws.com",
+    "seedapp-creative.s3.amazonaws.com",
+];
+pub(super) const AMAZON_ADS: &[&str] = &[
+    "aax-audio.amazon-adsystem.amazon.com",
+    "aax-cpm.amazon-adsystem.amazon.com",
+    "aax-dtb-cf.amazon-adsystem.amazon.com",
+    "aax-dtb-legacy.amazon-adsystem.amazon.com",
+    "aax-dtb-mobile-bids-geo.amazon-adsystem.amazon.com",
+    "aax-dtb-mobile-events.amazon-adsystem.amazon.com",
+    "aax-dtb-mobile-geo.amazon-adsystem.amazon.com",
+    "aax-dtb-mobile.amazon-adsystem.amazon.com",
+    "aax-dtb-web-bids-geo.amazon-adsystem.amazon.com",
+    "aax-dtb-web-geo-aax.amazon-adsystem.amazon.com",
+    "aax-dtb-web-geo.amazon-adsystem.amazon.com",
+    "aax-dtb-web.amazon-adsystem.amazon.com",
+    "aax-ott-sdk.amazon-adsystem.amazon.com",
+    "aax-ott.amazon-adsystem.amazon.com",
+    "aax-us-east-1-ott.amazon-adsystem.amazon.com",
+    "aax-us-ott.amazon-adsystem.amazon.com",
+    "aax-us.amazon-adsystem.amazon.com",
+    "ads-setu-proxy-eu.amazon.com",
+    "ads-setu-proxy-fe.amazon.com",
+    "ads-setu-proxy.amazon.com",
+    "vaes.amazon-adsystem.amazon.com",
+];
+const HEYTAP_ADS: &[&str] = &[
+    "bdapi-ads-in.heytapmobile.com",
+    "bdapi-ads-sg.heytapmobile.com",
+    "ads-bdapi-my.heytapmobile.com",
+    "ads-bdapi-ph.heytapmobile.com",
+    "ads-bdapi-th.heytapmobile.com",
+    "ads-bdapi-vn.heytapmobile.com",
+];
 pub(super) const EASYLIST_AD_HOSTS: &[&str] = &[
     "adtago.s3.amazonaws.com",
     "advice-ads.s3.amazonaws.com",
@@ -154,7 +199,18 @@ fn impersonation_apex(name: &str) -> bool {
     words.clone().any(|w| {
         matches!(
             w,
-            "coinbase" | "docusign" | "ledger" | "metamask" | "microsoft" | "paypal"
+            "coinbase"
+                | "docusign"
+                | "ledger"
+                | "metamask"
+                | "microsoft"
+                | "paypal"
+                | "binance"
+                | "github"
+                | "icloud"
+                | "netflix"
+                | "steamcommunity"
+                | "telegram"
         )
     }) && words.any(|w| {
         matches!(
@@ -222,6 +278,10 @@ fn phone_telemetry(text: &str) -> Result<Vec<(usize, String)>, String> {
     Ok(rules)
 }
 
+pub(super) fn skip_covered_hosts(source: &str) -> bool {
+    matches!(source, PHONE_A | AMAZON | HEYTAP | BASE_FIRST | JAPAN)
+}
+
 pub(super) fn category(source: &str) -> Option<&'static str> {
     match source {
         BRAVE_FIRST_PARTY
@@ -232,6 +292,10 @@ pub(super) fn category(source: &str) -> Option<&'static str> {
         | ADGUARD_MOBILE_ADSERVERS
         | ADGUARD_BASE_ADSERVERS
         | ONE_HOSTS_LITE
+        | AMAZON
+        | BASE_FIRST
+        | JAPAN
+        | HEYTAP
         | AWAVENUE_ADS_ONLY => Some("Advertising"),
         PHONE_A | UBO_PRIVACY | ADGUARD_TRACKING_SERVERS | FIRST_PARTY_TRACKERS => Some("Privacy"),
         UBO_BADWARE | PHISHING_DATABASE | TIF_FULL => Some("ThreatIntel"),
@@ -296,6 +360,25 @@ pub(super) fn project(source: &str, text: &str) -> Result<Vec<(usize, String)>, 
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let reviewed = match source {
         PHONE_A => return phone_telemetry(text),
+        BASE_FIRST => Some(BASE_BUCKETS),
+        JAPAN => Some(JAPAN_BUCKETS),
+        AMAZON | HEYTAP => {
+            let (title, hosts) = if source == AMAZON {
+                ("Amazon Tracker", AMAZON_ADS)
+            } else {
+                ("OPPO & Realme Tracker", HEYTAP_ADS)
+            };
+            let expected = format!("! Title: HaGeZi's {title} - ");
+            if !text
+                .lines()
+                .take(12)
+                .any(|line| line.starts_with(&expected))
+            {
+                return Err("unexpected HaGeZi feed title".into());
+            }
+            super::feed::parse_tif(source, text)?;
+            Some(hosts)
+        }
         EASYLIST_SERVERS => Some(EASYLIST_AD_HOSTS),
         FIRST_PARTY_TRACKERS => Some(FIRST_PARTY_HOSTS),
         TIF_FULL => {
@@ -424,6 +507,39 @@ mod tests {
             text.lines().count(),
             rules.len()
         );
+    }
+
+    #[test]
+    fn new_ad_buckets_and_phishing_are_not_parent_domain_blocks() {
+        let body = "||seedapp-creative.s3.amazonaws.com^\n||s3.amazonaws.com^\n||instaread-ads.s3.amazonaws.com^\n";
+        assert_eq!(
+            project(JAPAN, body).unwrap(),
+            [(1, "DOMAIN,seedapp-creative.s3.amazonaws.com".into())]
+        );
+        assert_eq!(
+            project(BASE_FIRST, body).unwrap(),
+            [(3, "DOMAIN,instaread-ads.s3.amazonaws.com".into())]
+        );
+        assert!(impersonation_apex("steamcommunity-verify.com"));
+        for host in [
+            "github.com",
+            "login.github.com",
+            "github-pages.org",
+            "notgithub-login.com",
+        ] {
+            assert!(!impersonation_apex(host));
+        }
+    }
+
+    #[test]
+    fn vendor_feeds_are_scoped_and_reject_swaps_or_truncation() {
+        let feed = "[Adblock Plus]\n! Title: HaGeZi's Amazon Tracker - fixture\n! Version: 1\n! Last modified: today\n! Number of entries: 3\n||aax-us.amazon-adsystem.amazon.com^\n||www.amazon.com^\n||example.org^\n";
+        assert_eq!(
+            project(AMAZON, feed).unwrap(),
+            [(6, "DOMAIN,aax-us.amazon-adsystem.amazon.com".into())]
+        );
+        assert!(project(HEYTAP, feed).is_err());
+        assert!(project(AMAZON, &feed.replace("entries: 3", "entries: 4")).is_err());
     }
 
     #[test]
@@ -669,6 +785,10 @@ mod tests {
             PHISHING_DATABASE,
             EASYLIST_SERVERS,
             FIRST_PARTY_TRACKERS,
+            AMAZON,
+            HEYTAP,
+            BASE_FIRST,
+            JAPAN,
             TIF_FULL,
             UBO_PRIVACY,
             UBO_BADWARE,

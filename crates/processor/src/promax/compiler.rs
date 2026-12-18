@@ -1525,7 +1525,7 @@ impl AdBlockManager {
                         );
                         self.current_source = provenance;
                         for (line, rule) in rules {
-                            if entry.source == super::browser_filter::PHONE_A
+                            if super::browser_filter::skip_covered_hosts(&entry.source)
                                 && let Some(host) = rule.strip_prefix("DOMAIN,")
                                 && crate::dns_name::ancestors(host).any(|suffix| {
                                     self.seen_rules["REJECT"]

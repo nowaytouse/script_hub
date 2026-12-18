@@ -339,6 +339,9 @@ pub(crate) fn is_reviewed_exact_privacy_domain(rule: &SurgeRule) -> bool {
     rule.kind == RuleKind::Domain
         && (rule.payload == "mon.zijieapi.com"
             || super::browser_filter::EASYLIST_AD_HOSTS.contains(&rule.payload.as_str())
+            || super::browser_filter::AMAZON_ADS.contains(&rule.payload.as_str())
+            || super::browser_filter::BASE_BUCKETS.contains(&rule.payload.as_str())
+            || super::browser_filter::JAPAN_BUCKETS.contains(&rule.payload.as_str())
             || super::browser_filter::FIRST_PARTY_HOSTS.contains(&rule.payload.as_str())
             || REVIEWED_EXACT_PRIVACY_HOSTS
                 .iter()

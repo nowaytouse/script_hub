@@ -609,7 +609,7 @@ fn proxy_from_values(
     builder.build().ok().or(Some(proxy))
 }
 
-fn download_candidates(url: &str) -> Vec<String> {
+pub(crate) fn download_candidates(url: &str) -> Vec<String> {
     let mut candidates = vec![url.to_string()];
     // Authenticated/signed URLs must never be forwarded to a different mirror.
     if url.contains(['?', '#'])

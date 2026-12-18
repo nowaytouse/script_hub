@@ -4,6 +4,7 @@
 
 | 来源 | 许可 |
 | --- | --- |
+| AdGuard [第一方](https://github.com/AdguardTeam/AdguardFilters/blob/master/BaseFilter/sections/adservers_firstparty.txt)及[日语](https://github.com/AdguardTeam/AdguardFilters/blob/master/JapaneseFilter/sections/adservers.txt)广告服务器，仅精确广告存储主机 | [GPL-3.0](https://github.com/AdguardTeam/AdguardFilters/blob/master/LICENSE) |
 | [UK LAN Techs 游戏下载主机](https://github.com/uklans/cache-domains) | [MIT](UKLAN-MIT.txt) |
 | [IPTV-org](https://github.com/iptv-org/api) | [Unlicense](https://github.com/iptv-org/database/blob/master/LICENSE) |
 | [Sub-Store Beta 模块](https://github.com/sub-store-org/Sub-Store/blob/master/config/Surge-Beta.sgmodule)（保留上游快照；工具合集选取处理脚本并应用本地默认偏好） | [AGPL-3.0](Sub-Store-AGPL-3.0.txt) |
