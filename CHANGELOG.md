@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Keep template drafts across brief window switches. Configure auto-lock in Settings and copy template text, drafts or filled profiles with clipboard verification.
+
 - Route game integrity services through Gaming_Play, separate mainland publishers from Gaming_Web and track additional game patch servers.
 
 - Keep GitHub Raw and jsDelivr module resources separate on refresh and export. Reject mixed publications instead of silently switching channels.

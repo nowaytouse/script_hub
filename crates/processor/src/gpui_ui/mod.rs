@@ -452,7 +452,10 @@ impl Hub {
             },
         )
         .detach();
-        templates.update(cx, |state, cx| state.set_language(language, cx));
+        templates.update(cx, |state, cx| {
+            state.set_language(language, cx);
+            state.set_lock_policy(preferences.template_lock, cx);
+        });
         subscriptions.update(cx, |state, cx| state.set_language(language, cx));
         Self {
             page: Page::Modules,

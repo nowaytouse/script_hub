@@ -24,14 +24,35 @@ use crate::desktop::template_paths::{
     configuration_export_path, inferred_client, safe_export_destination,
     writable_template_destination,
 };
-use crate::runtime::settings::Language;
+use crate::runtime::settings::{Language, TemplateLock};
 use crate::vault::{
     self, Client, Library, Template, UnlockedVault, VaultError, managed::ManagedStore,
 };
 
 const BUNDLED: &[u8] = include_bytes!("../../assets/templates.vault");
-const IDLE_LIMIT: Duration = Duration::from_secs(5 * 60);
-const DIALOG_FOCUS_SETTLE: Duration = Duration::from_millis(80);
+fn expired(policy: TemplateLock, idle: Duration, background: Option<Duration>) -> bool {
+    let minutes = match policy {
+        TemplateLock::Adaptive => {
+            if background.is_some_and(|elapsed| elapsed >= Duration::from_secs(300)) {
+                return true;
+            }
+            15
+        }
+        TemplateLock::Sensitive => 1,
+        TemplateLock::Relaxed => 60,
+        TemplateLock::Custom(minutes) => minutes,
+        TemplateLock::Off => return false,
+    };
+    idle >= Duration::from_secs(u64::from(minutes) * 60)
+}
+
+fn clipboard_matches(expected: &str, actual: Option<&str>) -> bool {
+    actual.is_some_and(|text| {
+        text == expected
+            || text.ends_with('\n') == expected.ends_with('\n') && text.lines().eq(expected.lines())
+    })
+}
+
 const CLIENTS: [Client; 5] = [
     Client::Surge,
     Client::Shadowrocket,
@@ -110,11 +131,14 @@ pub(super) struct Templates {
     strict_dns: bool,
     error: Option<String>,
     copy_feedback: super::CopyFeedback,
+    copy_error: Option<Text>,
     notice: Option<Text>,
     busy: bool,
     picking: bool,
     generation: Arc<AtomicU64>,
     last_active: Instant,
+    policy: TemplateLock,
+    background_since: Option<Instant>,
     activation: Option<Subscription>,
     _clock: Task<()>,
 }
@@ -169,11 +193,14 @@ impl Templates {
             strict_dns: false,
             error: None,
             copy_feedback: Default::default(),
+            copy_error: None,
             notice: None,
             busy: false,
             picking: false,
             generation: Arc::new(AtomicU64::new(0)),
             last_active: Instant::now(),
+            policy: TemplateLock::default(),
+            background_since: None,
             activation: None,
             _clock: clock,
         }
@@ -347,8 +374,21 @@ impl Templates {
             || !self.confirmation.read(cx).value().is_empty()
     }
 
+    pub(super) fn set_lock_policy(&mut self, policy: TemplateLock, cx: &mut Context<Self>) {
+        if self.policy != policy {
+            self.activity(cx);
+            self.policy = policy;
+            cx.notify();
+        }
+    }
+
     fn lock_if_idle(&mut self, cx: &mut Context<Self>) {
-        if self.last_active.elapsed() >= IDLE_LIMIT && self.has_session_data(cx) {
+        if expired(
+            self.policy,
+            self.last_active.elapsed(),
+            self.background_since.map(|at| at.elapsed()),
+        ) && self.has_session_data(cx)
+        {
             self.lock(true, cx);
         }
     }
@@ -382,13 +422,11 @@ impl Templates {
         {
             keys.push(String::new());
         }
-        self.copy_feedback = Default::default();
         self.slots = keys
             .into_iter()
             .map(|key| (key, cx.new(|cx| TextInput::new("", true, cx))))
             .collect();
         self.confirm_remove = false;
-        self.plaintext = false;
         self.replace_export = false;
         self.strict_dns = false;
         cx.notify();
@@ -405,7 +443,13 @@ impl Templates {
                 .into();
         }
         let mut lines = vec![self.t(Text::VaultClipboardWarning)];
-        if self.notice == Some(Text::Copied) {
+        if let Some(error) = self.copy_error {
+            lines.push(self.t(error));
+        } else if self
+            .copy_feedback
+            .last
+            .is_some_and(|(_, until)| Instant::now() < until)
+        {
             lines.push(self.t(Text::Copied));
         }
         lines.join("\n")
@@ -434,6 +478,7 @@ impl Templates {
         cx.spawn(async move |view, cx| {
             let result = work.await;
             let _ = view.update(cx, |view, cx| {
+                view.lock_if_idle(cx);
                 view.busy = false;
                 if view.generation.load(Ordering::Acquire) == expected {
                     match result {
@@ -621,12 +666,10 @@ impl Templates {
         });
         cx.spawn_in(window, async move |view, cx| {
             let response = response.await;
-            cx.background_executor().timer(DIALOG_FOCUS_SETTLE).await;
-            let _ = view.update_in(cx, |view, window, cx| {
+            let _ = view.update_in(cx, |view, _, cx| {
                 view.picking = false;
-                if !window.is_window_active() && view.has_session_data(cx) {
-                    view.lock(true, cx);
-                } else if view.generation.load(Ordering::Acquire) == expected {
+                view.lock_if_idle(cx);
+                if view.generation.load(Ordering::Acquire) == expected {
                     match response {
                         Ok(Ok(Some(paths))) => view.receive_paths(paths, cx),
                         Ok(Ok(None)) => {}
@@ -774,6 +817,7 @@ impl Templates {
         self.editor_expanded = true;
         self.edit_client = client;
         self.editing = true;
+        self.reset_copy();
         self.preview = false;
         self.confirm_remove = false;
         self.plaintext = false;
@@ -858,6 +902,8 @@ impl Templates {
     }
 
     fn cancel_edit(&mut self, cx: &mut Context<Self>) {
+        self.reset_copy();
+        self.plaintext = false;
         self.editing = false;
         self.preview = false;
         self.edit_name.update(cx, TextInput::clear);
@@ -898,10 +944,49 @@ impl Templates {
         result
     }
 
+    fn reset_copy(&mut self) {
+        self.copy_feedback = Default::default();
+        self.copy_error = None;
+    }
+
+    fn write_copy(&mut self, key: &'static str, output: &str, cx: &mut Context<Self>) {
+        self.reset_copy();
+        self.notice = None;
+        self.error = None;
+        if !output.is_empty() {
+            cx.write_to_clipboard(ClipboardItem::new_string(output.to_owned()));
+            let actual = cx
+                .read_from_clipboard()
+                .and_then(|item| item.text())
+                .map(Zeroizing::new);
+            if clipboard_matches(output, actual.as_deref().map(String::as_str)) {
+                self.copy_feedback.mark((key, 0), cx);
+                return;
+            }
+        }
+        self.copy_error = Some(Text::VaultClipboardFailed);
+        cx.notify();
+    }
+
+    fn copy_original(&mut self, cx: &mut Context<Self>) {
+        if !self.plaintext {
+            return;
+        }
+        let content = if self.editing {
+            self.edit_content.read(cx).value().to_owned()
+        } else if let Some(template) = self.selected() {
+            template.content.clone()
+        } else {
+            return;
+        };
+        self.write_copy("vault-copy-original", &Zeroizing::new(content), cx);
+    }
+
     fn copy(&mut self, subscription: bool, cx: &mut Context<Self>) {
         if !self.plaintext {
             return;
         }
+        self.reset_copy();
         let output = if subscription {
             self.slots
                 .iter()
@@ -916,21 +1001,24 @@ impl Templates {
             self.rendered(cx)
         };
         match output {
-            Ok(output) => {
-                cx.write_to_clipboard(ClipboardItem::new_string(output.to_string()));
-                self.notice = Some(Text::Copied);
-                self.error = None;
-                self.copy_feedback.mark(
-                    (
-                        if subscription {
-                            "vault-copy-sub"
-                        } else {
-                            "vault-copy-config"
-                        },
-                        0,
-                    ),
-                    cx,
-                );
+            Ok(output) => self.write_copy(
+                if subscription {
+                    "vault-copy-sub"
+                } else {
+                    "vault-copy-config"
+                },
+                &output,
+                cx,
+            ),
+            Err(VaultError::Format)
+                if self.slots.iter().any(|(key, field)| {
+                    key.is_empty() == subscription
+                        && vault::template::validate_subscription_url(field.read(cx).value())
+                            .is_err()
+                }) =>
+            {
+                self.copy_error = Some(Text::VaultCheckSubscription);
+                cx.notify();
             }
             Err(error) => self.display_error(error, cx),
         }
@@ -961,12 +1049,10 @@ impl Templates {
         let response = cx.prompt_for_new_path(&directory, Some(&name));
         cx.spawn_in(window, async move |view, cx| {
             let response = response.await;
-            cx.background_executor().timer(DIALOG_FOCUS_SETTLE).await;
-            let _ = view.update_in(cx, |view, window, cx| {
+            let _ = view.update_in(cx, |view, _, cx| {
                 view.picking = false;
-                if !window.is_window_active() && view.has_session_data(cx) {
-                    view.lock(true, cx);
-                } else if view.generation.load(Ordering::Acquire) == expected {
+                view.lock_if_idle(cx);
+                if view.generation.load(Ordering::Acquire) == expected {
                     match response {
                         Ok(Ok(Some(path))) => view.export(&path, client, cx),
                         Ok(Ok(None)) => {}
@@ -1442,6 +1528,43 @@ impl Templates {
         cx.notify();
     }
 
+    fn copy_controls(&self, p: Palette, cx: &Context<Self>) -> Div {
+        let label = if self.editing {
+            Text::VaultCopyDraft
+        } else {
+            Text::VaultCopyOriginal
+        };
+        actions()
+            .child(
+                button(
+                    "vault-accept-plaintext",
+                    toggle_label(self.plaintext, self.t(Text::VaultPlaintextConsent)),
+                    p,
+                    false,
+                )
+                .on_click(cx.listener(|view, _, _, cx| {
+                    view.plaintext = !view.plaintext;
+                    view.reset_copy();
+                    cx.notify();
+                })),
+            )
+            .child(action(
+                self.copy_feedback.button(
+                    ("vault-copy-original", 0),
+                    self.language,
+                    self.t(label),
+                    p,
+                    false,
+                ),
+                self.plaintext,
+                cx,
+                |view, _, cx| view.copy_original(cx),
+            ))
+            .when_some(self.copy_error, |row, error| {
+                row.child(detail(p, self.t(error)).text_color(p.accent))
+            })
+    }
+
     fn editor(&self, p: Palette, cx: &Context<Self>) -> Div {
         panel(p)
             .p_4()
@@ -1543,6 +1666,7 @@ impl Templates {
                     localized(self.language, "No match", "未找到匹配项", "一致なし"),
                 ))
             })
+            .child(self.copy_controls(p, cx))
             .child(field(p, self.t(Text::VaultEditContent), &self.edit_content))
     }
 
@@ -1570,6 +1694,12 @@ impl Templates {
                     })),
                 ),
         );
+        config = config
+            .child(detail(p, self.t(Text::VaultClipboardWarning)))
+            .child(self.copy_controls(p, cx))
+            .when(self.slots.iter().any(|(key, _)| !key.is_empty()), |node| {
+                node.child(detail(p, self.t(Text::VaultOriginalHint)))
+            });
         if self.preview {
             let view = cx.entity().downgrade();
             let widest = template
@@ -1726,7 +1856,6 @@ impl Templates {
                     node.child(detail(p, self.t(Text::VaultWindowsStrictDnsHelp)))
                 })
             })
-            .child(detail(p, self.t(Text::VaultClipboardWarning)))
             .when(self.plaintext, |node| {
                 node.child(detail(p, self.t(export_destination_hint(client))))
                     .when(client == Client::FlClash, |node| {
@@ -1748,20 +1877,6 @@ impl Templates {
                     )
             })
             .child(
-                actions().child(
-                    button(
-                        "vault-accept-plaintext",
-                        toggle_label(self.plaintext, self.t(Text::VaultPlaintextConsent)),
-                        p,
-                        false,
-                    )
-                    .on_click(cx.listener(|view, _, _, cx| {
-                        view.plaintext = !view.plaintext;
-                        cx.notify();
-                    })),
-                ),
-            )
-            .child(
                 actions()
                     .child(action(
                         self.copy_feedback.button(
@@ -1769,14 +1884,14 @@ impl Templates {
                             self.language,
                             self.t(Text::VaultCopyConfiguration),
                             p,
-                            false,
+                            true,
                         ),
                         self.plaintext,
                         cx,
                         |view, _, cx| view.copy(false, cx),
                     ))
                     .child(action(
-                        button("vault-export-config", self.t(Text::VaultExport), p, true),
+                        button("vault-export-config", self.t(Text::VaultExport), p, false),
                         self.plaintext,
                         cx,
                         |view, window, cx| view.choose_export(window, cx),
@@ -1796,6 +1911,9 @@ impl Templates {
                         ))
                     }),
             )
+            .when_some(self.copy_error, |row, error| {
+                row.child(detail(p, self.t(error)).text_color(p.accent))
+            })
             .when(!self.confirm_remove, |node| {
                 node.child(actions().child(
                     button("vault-remove", self.t(Text::VaultRemove), p, false).on_click(
@@ -1830,8 +1948,11 @@ impl Render for Templates {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if self.activation.is_none() {
             self.activation = Some(cx.observe_window_activation(window, |view, window, cx| {
-                if !window.is_window_active() && !view.picking && view.has_session_data(cx) {
-                    view.lock(true, cx);
+                view.lock_if_idle(cx);
+                if window.is_window_active() {
+                    view.background_since = None;
+                } else {
+                    view.background_since.get_or_insert_with(Instant::now);
                 }
             }));
         }
@@ -1843,6 +1964,7 @@ impl Render for Templates {
             .gap_4()
             .min_w_0()
             .capture_any_mouse_down(cx.listener(|view, _, _, cx| view.activity(cx)))
+            .on_scroll_wheel(cx.listener(|view, _, _, cx| view.activity(cx)))
             .capture_key_down(cx.listener(|view, event: &gpui::KeyDownEvent, window, cx| {
                 view.activity(cx);
                 if view.editing && !view.confirm_lock && !event.is_held {
@@ -1973,6 +2095,51 @@ mod tests {
     use super::*;
 
     struct WorkspaceFixture(PathBuf);
+
+    #[test]
+    fn template_idle_ignores_brief_window_switches_but_checks_before_resume() {
+        let min = |n: u64| Duration::from_secs(60 * n);
+        let policy = TemplateLock::Adaptive;
+        assert!(!expired(policy, min(12), Some(min(1))));
+        assert!(expired(policy, min(6), Some(min(5))));
+        assert!(expired(policy, min(15), None));
+        assert!(expired(TemplateLock::Sensitive, min(1), None));
+        assert!(!expired(TemplateLock::Relaxed, min(59), Some(min(35))));
+        assert!(expired(TemplateLock::Custom(7), min(7), None));
+        assert!(!expired(TemplateLock::Off, min(600), Some(min(300))));
+    }
+
+    #[test]
+    fn template_original_can_be_copied_repeatedly_without_binding_urls() {
+        let template = Template {
+            name: "Example".into(),
+            client: Client::Surge,
+            content: "[Proxy Group]\n测试 = smart, policy-path={{SUBSCRIPTION_1}}\n".into(),
+        };
+        assert!(vault::template::render(&template, &BTreeMap::new()).is_err());
+        let slots = BTreeMap::from([("SUBSCRIPTION_1".into(), "https://example.org/nodes".into())]);
+        let rendered = vault::template::render(&template, &slots).unwrap();
+        assert!(rendered.contains("https://example.org/nodes"));
+        for text in [
+            template.content.as_str(),
+            rendered.as_str(),
+            template.content.as_str(),
+        ] {
+            let item = ClipboardItem::new_string(text.to_owned());
+            assert!(clipboard_matches(text, item.text().as_deref()));
+        }
+    }
+
+    #[test]
+    fn template_copy_requires_full_clipboard_readback() {
+        let draft = "[Rule]\nFINAL,DIRECT\n";
+        assert!(clipboard_matches(draft, Some(draft)));
+        assert!(clipboard_matches(draft, Some("[Rule]\r\nFINAL,DIRECT\r\n")));
+        assert!(!clipboard_matches(draft, Some("[Rule]\n")));
+        assert!(!clipboard_matches(draft, Some(draft.trim_end())));
+        assert!(!clipboard_matches(draft, None));
+        assert!(!clipboard_matches(draft, Some("previous")));
+    }
 
     impl WorkspaceFixture {
         fn new() -> Self {

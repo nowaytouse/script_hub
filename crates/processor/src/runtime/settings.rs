@@ -155,6 +155,17 @@ impl LogLevel {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum TemplateLock {
+    #[default]
+    Adaptive,
+    Sensitive,
+    Relaxed,
+    Custom(u8),
+    Off,
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(default)]
 pub struct Preferences {
@@ -168,6 +179,7 @@ pub struct Preferences {
     pub window: WindowSize,
     pub density: Density,
     pub enable_transitions: bool,
+    pub template_lock: TemplateLock,
     pub record_history: bool,
     pub developer_mode: bool,
     pub diagnostic_logs: bool,
@@ -189,6 +201,7 @@ impl Default for Preferences {
             window: WindowSize::default(),
             density: Density::default(),
             enable_transitions: true,
+            template_lock: TemplateLock::default(),
             record_history: true,
             developer_mode: false,
             diagnostic_logs: false,
@@ -215,6 +228,11 @@ impl Preferences {
     }
 
     pub fn validate(&self) -> Result<(), String> {
+        if let TemplateLock::Custom(minutes) = self.template_lock
+            && !(1..=120).contains(&minutes)
+        {
+            return Err("template_lock must be between 1 and 120 minutes".into());
+        }
         if self.version != 1 {
             return Err(format!(
                 "unsupported preferences version {}; this application supports version 1",
@@ -453,6 +471,19 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     static TEST_SEQUENCE: AtomicUsize = AtomicUsize::new(0);
+
+    #[test]
+    fn template_lock_round_trip_and_bounds() {
+        let mut prefs: Preferences = serde_json::from_str("{}").unwrap();
+        assert_eq!(prefs.template_lock, TemplateLock::Adaptive);
+        for minutes in [0, 1, 23, 120, 121] {
+            prefs.template_lock = TemplateLock::Custom(minutes);
+            assert_eq!(prefs.validate().is_ok(), (1..=120).contains(&minutes));
+            let stored: Preferences =
+                serde_json::from_str(&serde_json::to_string(&prefs).unwrap()).unwrap();
+            assert_eq!(stored.template_lock, prefs.template_lock);
+        }
+    }
 
     #[test]
     fn log_levels_round_trip_and_keep_the_legacy_opt_in() {

@@ -2,7 +2,9 @@ use super::{Hub, Page, Palette, UiStyle, button, chrome::choice, heading, panel}
 use crate::desktop::i18n::Text;
 use crate::desktop::template_paths::resolve_project_root;
 use crate::runtime::catalog::{Catalog, ModulePlatform};
-use crate::runtime::settings::{self, Accent, Density, Language, LogLevel, Theme, WindowSize};
+use crate::runtime::settings::{
+    self, Accent, Density, Language, LogLevel, TemplateLock, Theme, WindowSize,
+};
 use gpui::{Context, Div, FontWeight, Window, div, prelude::*};
 use std::path::PathBuf;
 
@@ -106,6 +108,9 @@ impl Hub {
             Ok(()) => {
                 self.preferences = preferences;
                 self.saved_preferences = self.preferences.clone();
+                self.templates.update(cx, |view, cx| {
+                    view.set_lock_policy(self.saved_preferences.template_lock, cx);
+                });
                 self.preferences_ready = true;
                 self.history.update(cx, |view, cx| {
                     view.set_log_level(self.saved_preferences.gui_log_level, cx);
@@ -452,6 +457,7 @@ impl Hub {
                         ),
                     ),
             )
+            .child(self.template_lock_settings(palette, cx))
             .child(
                 panel(palette)
                     .p_5()
@@ -593,6 +599,74 @@ impl Hub {
                     .child(self.history.clone())
             })
             .child(self.settings_tools(palette, cx))
+    }
+
+    fn template_lock_settings(&self, p: Palette, cx: &Context<Self>) -> Div {
+        let selected = self.preferences.template_lock;
+        let custom = match selected {
+            TemplateLock::Custom(value) => value,
+            _ => 10,
+        };
+        let options = [
+            (TemplateLock::Adaptive, Text::VaultAdaptive),
+            (TemplateLock::Sensitive, Text::VaultSensitive),
+            (TemplateLock::Relaxed, Text::VaultRelaxed),
+            (TemplateLock::Custom(custom), Text::VaultCustom),
+            (TemplateLock::Off, Text::SupportStatusOff),
+        ];
+        panel(p)
+            .p_5()
+            .gap_3()
+            .child(heading(
+                self.tr(Text::VaultTimeout),
+                self.tr(Text::VaultTimeoutHelp),
+                p,
+            ))
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap_2()
+                    .children(
+                        options
+                            .into_iter()
+                            .enumerate()
+                            .map(|(index, (policy, label))| {
+                                choice(
+                                    ("template-lock", index),
+                                    self.tr(label),
+                                    p,
+                                    selected == policy,
+                                )
+                                .on_click(cx.listener(
+                                    move |hub, _, _, cx| {
+                                        hub.preferences.template_lock = policy;
+                                        cx.notify();
+                                    },
+                                ))
+                            }),
+                    ),
+            )
+            .when(matches!(selected, TemplateLock::Custom(_)), |card| {
+                card.child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .items_center()
+                        .gap_2()
+                        .child(format!("{custom} {}", self.tr(Text::VaultMinutes)))
+                        .children([-5i8, -1, 1, 5].into_iter().enumerate().map(|(i, step)| {
+                            button(("lock-minutes", i), format!("{step:+}"), p, false).on_click(
+                                cx.listener(move |hub, _, _, cx| {
+                                    hub.preferences.template_lock = TemplateLock::Custom(
+                                        custom.saturating_add_signed(step).clamp(1, 120),
+                                    );
+                                    cx.notify();
+                                }),
+                            )
+                        })),
+                )
+            })
     }
 
     fn log_settings(&self, palette: Palette, cx: &mut Context<Self>) -> Div {
