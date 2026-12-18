@@ -1,7 +1,7 @@
 # Ruleset: Gaming_Web
 # Policy: USER-DEFINED
 # Description: Stores, accounts, communities and shared-platform fallback; not a gameplay-only list
-# Rules: 871
+# Rules: 873
 DOMAIN,a.ppy.sh
 DOMAIN,a4e8s8k3.map2.ssl.hwcdn.net
 DOMAIN,arknights.global
@@ -90,6 +90,7 @@ DOMAIN-SUFFIX,api-priconne-redive.cygames.jp
 DOMAIN-SUFFIX,arcraiders.com
 DOMAIN-SUFFIX,arma3.com
 DOMAIN-SUFFIX,armaplatform.com
+DOMAIN-SUFFIX,artstation.com
 DOMAIN-SUFFIX,artstationmedia.com
 DOMAIN-SUFFIX,artstorm.com
 DOMAIN-SUFFIX,avatargarenanow-a.akamaihd.net
@@ -336,6 +337,7 @@ DOMAIN-SUFFIX,hyprsense.com
 DOMAIN-SUFFIX,industrialtoys.com
 DOMAIN-SUFFIX,infinityward.com
 DOMAIN-SUFFIX,instituteofwar.org
+DOMAIN-SUFFIX,itch.io
 DOMAIN-SUFFIX,itch.zone
 DOMAIN-SUFFIX,joinsquad.com
 DOMAIN-SUFFIX,joyjoy.net

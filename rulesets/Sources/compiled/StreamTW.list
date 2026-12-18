@@ -1,31 +1,29 @@
 # Ruleset: StreamTW
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 26
-
-DOMAIN-SUFFIX,4gtv.tv
-DOMAIN-SUFFIX,kktv.me
-DOMAIN-SUFFIX,litv.tv
-DOMAIN-SUFFIX,gvt1.com
-DOMAIN-SUFFIX,friday.tw
-DOMAIN-SUFFIX,hinet.net
-DOMAIN-SUFFIX,ofiii.com
-DOMAIN-SUFFIX,fetnet.net
-DOMAIN-SUFFIX,viblast.com
-DOMAIN-SUFFIX,digicert.com
-DOMAIN-SUFFIX,cts.com.tw
-DOMAIN-SUFFIX,ftv.com.tw
-DOMAIN-SUFFIX,pts.org.tw
-DOMAIN-SUFFIX,ttv.com.tw
-DOMAIN-SUFFIX,kktv.com.tw
-DOMAIN-SUFFIX,tvbs.com.tw
-DOMAIN-SUFFIX,gamer.com.tw
-DOMAIN-SUFFIX,bahamut.com.tw
-DOMAIN-SUFFIX,chocotv.com.tw
-DOMAIN-SUFFIX,hamivideo.hinet.net
+# Rules: 25
 DOMAIN,bahamut.akamaized.net
-DOMAIN,kktv-theater.kk.stream
 DOMAIN,d17lx9ucc6k9fc.cloudfront.net
 DOMAIN,d3pgb93pk7bvxj.cloudfront.net
 DOMAIN,d3vm9lcxb6xcm4.cloudfront.net
+DOMAIN,kktv-theater.kk.stream
+DOMAIN-SUFFIX,4gtv.tv
+DOMAIN-SUFFIX,bahamut.com.tw
+DOMAIN-SUFFIX,chocotv.com.tw
+DOMAIN-SUFFIX,cts.com.tw
 DOMAIN-SUFFIX,d3c7rimkq79yfu.cloudfront.net
+DOMAIN-SUFFIX,digicert.com
+DOMAIN-SUFFIX,fetnet.net
+DOMAIN-SUFFIX,friday.tw
+DOMAIN-SUFFIX,ftv.com.tw
+DOMAIN-SUFFIX,gamer.com.tw
+DOMAIN-SUFFIX,gvt1.com
+DOMAIN-SUFFIX,hinet.net
+DOMAIN-SUFFIX,kktv.com.tw
+DOMAIN-SUFFIX,kktv.me
+DOMAIN-SUFFIX,litv.tv
+DOMAIN-SUFFIX,ofiii.com
+DOMAIN-SUFFIX,pts.org.tw
+DOMAIN-SUFFIX,ttv.com.tw
+DOMAIN-SUFFIX,tvbs.com.tw
+DOMAIN-SUFFIX,viblast.com

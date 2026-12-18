@@ -1,7 +1,7 @@
 # Ruleset: Gaming
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 1129
+# Rules: 1131
 
 DOMAIN-SUFFIX,xbox
 DOMAIN-SUFFIX,playstation
@@ -28,6 +28,7 @@ DOMAIN-SUFFIX,dkr.com
 DOMAIN-SUFFIX,easy.ac
 DOMAIN-SUFFIX,fab.com
 DOMAIN-SUFFIX,gog.com
+DOMAIN-SUFFIX,itch.io
 DOMAIN-SUFFIX,kiwi.jp
 DOMAIN-SUFFIX,pvp.net
 DOMAIN-SUFFIX,rblx.co
@@ -516,6 +517,7 @@ DOMAIN-SUFFIX,4399youpai.com
 DOMAIN-SUFFIX,activision.com
 DOMAIN-SUFFIX,anthemgame.com
 DOMAIN-SUFFIX,arcraiders.com
+DOMAIN-SUFFIX,artstation.com
 DOMAIN-SUFFIX,bluearchive.jp
 DOMAIN-SUFFIX,brawlstars.com
 DOMAIN-SUFFIX,callofduty.com

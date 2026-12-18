@@ -1,7 +1,7 @@
 # Ruleset: StreamUS
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 320
+# Rules: 323
 
 DOMAIN-SUFFIX,go.com
 DOMAIN-SUFFIX,abc.com
@@ -12,6 +12,7 @@ DOMAIN-SUFFIX,hulu.us
 DOMAIN-SUFFIX,max.com
 DOMAIN-SUFFIX,now.com
 DOMAIN-SUFFIX,nowe.hk
+DOMAIN-SUFFIX,tubi.tv
 DOMAIN-SUFFIX,cbsi.com
 DOMAIN-SUFFIX,espn.com
 DOMAIN-SUFFIX,espn.net
@@ -20,6 +21,7 @@ DOMAIN-SUFFIX,hoolu.tv
 DOMAIN-SUFFIX,hu1u.com
 DOMAIN-SUFFIX,huloo.cc
 DOMAIN-SUFFIX,huloo.tv
+DOMAIN-SUFFIX,hulu.com
 DOMAIN-SUFFIX,ngeo.com
 DOMAIN-SUFFIX,nowe.com
 DOMAIN-SUFFIX,pluto.tv
@@ -65,6 +67,7 @@ DOMAIN-SUFFIX,disney.com
 DOMAIN-SUFFIX,dssott.com
 DOMAIN-SUFFIX,espnqa.com
 DOMAIN-SUFFIX,happyon.jp
+DOMAIN-SUFFIX,hbomax.com
 DOMAIN-SUFFIX,hbonow.com
 DOMAIN-SUFFIX,huluad.com
 DOMAIN-SUFFIX,hulugo.com

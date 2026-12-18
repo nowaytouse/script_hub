@@ -1,12 +1,14 @@
 # Ruleset: StreamJP
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 64
+# Rules: 75
 
 DOMAIN-SUFFIX,ktv.jp
 DOMAIN-SUFFIX,mbs.jp
 DOMAIN-SUFFIX,nhk.jp
 DOMAIN-SUFFIX,bs11.jp
+DOMAIN-SUFFIX,dlaf.jp
+DOMAIN-SUFFIX,dmm.com
 DOMAIN-SUFFIX,hulu.jp
 DOMAIN-SUFFIX,nico.ms
 DOMAIN-SUFFIX,nimg.jp
@@ -15,11 +17,16 @@ DOMAIN-SUFFIX,tver.jp
 DOMAIN-SUFFIX,abema.io
 DOMAIN-SUFFIX,abema.tv
 DOMAIN-SUFFIX,ameba.jp
+DOMAIN-SUFFIX,ci-en.jp
 DOMAIN-SUFFIX,dazn.com
 DOMAIN-SUFFIX,dmc.nico
 DOMAIN-SUFFIX,gorin.jp
 DOMAIN-SUFFIX,ameblo.jp
+DOMAIN-SUFFIX,chobit.cc
+DOMAIN-SUFFIX,ci-en.net
+DOMAIN-SUFFIX,dlsite.jp
 DOMAIN-SUFFIX,dazndn.com
+DOMAIN-SUFFIX,dlsite.com
 DOMAIN-SUFFIX,dogatch.jp
 DOMAIN-SUFFIX,indazn.com
 DOMAIN-SUFFIX,nicodic.jp
@@ -27,6 +34,7 @@ DOMAIN-SUFFIX,rakuten.tv
 DOMAIN-SUFFIX,amebame.com
 DOMAIN-SUFFIX,hayabusa.io
 DOMAIN-SUFFIX,nhkworld.jp
+DOMAIN-SUFFIX,nijiyome.jp
 DOMAIN-SUFFIX,abema-tv.com
 DOMAIN-SUFFIX,bucketeer.jp
 DOMAIN-SUFFIX,dazn-api.com
@@ -35,6 +43,7 @@ DOMAIN-SUFFIX,nicomanga.jp
 DOMAIN-SUFFIX,niconico.com
 DOMAIN-SUFFIX,nicoseiga.jp
 DOMAIN-SUFFIX,nicovideo.jp
+DOMAIN-SUFFIX,triokini.com
 DOMAIN-SUFFIX,winticket.jp
 DOMAIN-SUFFIX,amebaownd.com
 DOMAIN-SUFFIX,indaznlab.com
@@ -42,6 +51,7 @@ DOMAIN-SUFFIX,hayabusa.media
 DOMAIN-SUFFIX,nicochannel.jp
 DOMAIN-SUFFIX,screens-lab.jp
 DOMAIN-SUFFIX,amebaowndme.com
+DOMAIN-SUFFIX,dlsitestudio.com
 DOMAIN-SUFFIX,dokusho-ojikan.jp
 DOMAIN-SUFFIX,nhk.or.jp
 DOMAIN-SUFFIX,ntv.co.jp
@@ -49,6 +59,7 @@ DOMAIN-SUFFIX,s.yimg.jp
 DOMAIN-SUFFIX,tbs.co.jp
 DOMAIN-SUFFIX,tver.co.jp
 DOMAIN-SUFFIX,fujitv.co.jp
+DOMAIN-SUFFIX,dlsite.com.tw
 DOMAIN-SUFFIX,tv-asahi.co.jp
 DOMAIN-SUFFIX,tv-tokyo.co.jp
 DOMAIN-SUFFIX,control.kochava.com
