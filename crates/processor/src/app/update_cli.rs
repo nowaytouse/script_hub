@@ -742,7 +742,7 @@ mod tests {
         }
         for (path, host) in [
             ("rulesets/Sources/custom/JP_manual.list", "misskey.io"),
-            ("rulesets/Sources/compiled/Pixiv.list", "pixiv.net"),
+            ("rulesets/RULE-SET/Pixiv.list", "pixiv.net"),
         ] {
             std::fs::write(root.join(path), format!("DOMAIN-SUFFIX,{host}\n")).unwrap();
         }

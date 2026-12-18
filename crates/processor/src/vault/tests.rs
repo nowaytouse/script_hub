@@ -332,17 +332,30 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
         assert!(!rendered.contains("/GitHub.list"));
         assert!(!rendered.contains("/Microsoft.list"));
         assert!(rendered.contains("AI_direct") && rendered.contains("AI_proxy"));
+        let split_routes = [
+            ("StreamJP", "日本"),
+            ("NSFW", "日本"),
+            ("Pixiv", "日本"),
+            ("StreamUS", "美国"),
+            ("StreamEU", "美国"),
+            ("StreamKR", "美国"),
+            ("Spotify", "美国"),
+            ("Crypto", "美国"),
+        ];
         for retired in [
+            "/us.list",
+            "/us.yaml",
+            "/us_Singbox.srs",
+            "/us_extra",
+            "/us_ip",
+            "/JP_extra.",
             "/AI.list",
             "/AI.yaml",
             "/AI_Singbox.srs",
             "/AI_extra.",
             "/AI_ip.",
         ] {
-            assert!(
-                !rendered.contains(retired),
-                "retired AI provider: {retired}"
-            );
+            assert!(!rendered.contains(retired), "retired provider: {retired}");
         }
         for domain in ["zijieapi.com", "bytednsdoc.com"] {
             assert!(
@@ -437,6 +450,22 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                     && !rendered.contains("/GitHub.list,"),
                 "The public sample must export the new Microsoft routing split"
             );
+            for (name, policy) in split_routes {
+                let path = format!("/{name}.list");
+                if template.client == Client::Surge {
+                    let group = if policy == "日本" { "JP" } else { "US" };
+                    let section = rendered
+                        .split_once(&format!("[Ruleset {group}]"))
+                        .unwrap()
+                        .1;
+                    assert!(
+                        section.split("\n[").next().unwrap().contains(&path),
+                        "{name}"
+                    );
+                } else {
+                    assert!(rendered.contains(&format!("{path},{policy}")), "{name}");
+                }
+            }
             let before_us = if template.client == Client::Surge {
                 assert!(
                     rendered
@@ -611,7 +640,10 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 let expected = format!("{route},港澳台");
                 assert!(rules.iter().any(|rule| rule == &expected), "{route}");
             }
-            for (tag, policy) in [("AI_direct", "DIRECT"), ("AI_proxy", "美国")] {
+            for (tag, policy) in [("AI_direct", "DIRECT"), ("AI_proxy", "美国")]
+                .into_iter()
+                .chain(split_routes)
+            {
                 let route = format!("RULE-SET,{tag},{policy}");
                 assert!(rules.iter().any(|rule| {
                     rule.as_str()
@@ -826,7 +858,10 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 ("GeoIP_HK", "港澳台"),
                 ("GeoIP_MO", "港澳台"),
                 ("GeoIP_TW", "港澳台"),
-            ] {
+            ]
+            .into_iter()
+            .chain(split_routes)
+            {
                 assert!(
                     rules
                         .iter()

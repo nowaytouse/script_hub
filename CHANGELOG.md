@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Re-export profiles to use separate streaming, Spotify, Pixiv, NSFW and crypto subscriptions. The templates retain the previous policy groups. Retired: us, us_extra, us_ip and JP_extra.
+
 - Split HK, MO and TW streaming feeds while keeping a shared policy group in all four profiles. Re-export existing profiles to retain Hong Kong coverage.
 
 - Search and copy bundled feeds without folder access. On macOS, select a repository explicitly for edits instead of scanning Downloads. Surge and FlClash share new gradient group icons.

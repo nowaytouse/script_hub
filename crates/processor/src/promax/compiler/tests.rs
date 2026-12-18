@@ -389,7 +389,7 @@ fn content_service_roots_are_quarantined_without_whitelisting_subdomains_or_thre
         fs::create_dir_all(target.parent().unwrap()).unwrap();
         fs::copy(repository.join(file), target).unwrap();
     }
-    let path = root.join("rulesets/Sources/compiled/NSFW.list");
+    let path = root.join("rulesets/RULE-SET/NSFW.list");
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     fs::write(&path, "DOMAIN-SUFFIX,www.service.fixture.test\nIP-CIDR,192.0.2.0/24\nDOMAIN,invalid..test\nDOMAIN,invalid_name.test\n").unwrap();
     let manual = root.join("rulesets/Sources/custom/NSFW_manual.list");

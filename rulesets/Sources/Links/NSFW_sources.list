@@ -5,7 +5,7 @@
 # Manual rules (local) - 812 domains
 ../custom/NSFW_manual.list
 
-# Rolling domain feed; the classifier removes shared services before building JP.
+# Rolling domain feed; the classifier removes shared services before publication.
 https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-porn.list
 
 # Reviewed local snapshots

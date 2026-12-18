@@ -1,0 +1,8 @@
+# Ruleset: StreamEU_extra
+# Policy: USER-DEFINED
+# Description: Rust-merged canonical ruleset
+# Rules: 4
+USER-AGENT,All4*
+USER-AGENT,BBCiPlayer*
+USER-AGENT,ITV_Player*
+USER-AGENT,My5*

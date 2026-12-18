@@ -463,7 +463,7 @@ impl AdBlockManager {
         }
         let mut content_service_roots = HashSet::new();
         for source in [
-            "rulesets/Sources/compiled/NSFW.list",
+            "rulesets/RULE-SET/NSFW.list",
             "rulesets/Sources/custom/NSFW_manual.list",
         ] {
             let path = self.root_dir.join(source);

@@ -38,7 +38,7 @@ const NSFW_PROTECTED_CATEGORY_FILES: &[&str] = &[
     "StreamKR.list",
     "StreamTW.list",
     "StreamUS.list",
-    "us.list",
+    "Pixiv.list",
 ];
 
 const NSFW_PROTECTED_DOMAINS: &[&str] = &[
@@ -82,8 +82,6 @@ struct Manifest {
 }
 
 const INTERNAL_RULESETS: &[&str] = &[
-    "NSFW",
-    "StreamJP",
     "StreamHK",
     "StreamMO",
     "StreamTW",
@@ -92,10 +90,6 @@ const INTERNAL_RULESETS: &[&str] = &[
     "Cloudflare",
     "substore",
     "Gaming",
-    "Pixiv",
-    "Spotify",
-    "StreamEU",
-    "StreamUS",
     "Binance",
 ];
 
@@ -337,7 +331,7 @@ pub fn validate_published_layout(root: &Path) -> Result<Vec<String>, String> {
             .strip_suffix("_ip")
             .or_else(|| name.strip_suffix("_extra"))
             .unwrap_or(name);
-        if INTERNAL_RULESETS.contains(&base) || matches!(base, "AdBlock" | "AI") {
+        if INTERNAL_RULESETS.contains(&base) || matches!(base, "AdBlock" | "AI" | "us") {
             errors.push(format!("retired subscription remains published: {file}"));
         }
         let rules = read_rules(&entry.path())?;
@@ -385,9 +379,6 @@ fn jp_covers(boundary: &RuleBoundary, rule: &str) -> bool {
 pub fn enforce_jp_ownership(root: &Path) -> Result<usize, String> {
     let owned = read_jp_ownership(root)?;
     let boundary = RuleBoundary::from_rules(&owned);
-    let mut jp = read_rules(&root.join("rulesets/RULE-SET/JP.list"))?;
-    jp.extend(owned);
-    write_rules(&root.join("rulesets/RULE-SET/JP.list"), "JP", &jp)?;
     let directory = root.join("rulesets/RULE-SET");
     let mut removed = 0;
     for entry in fs::read_dir(&directory).map_err(|e| e.to_string())? {
@@ -979,26 +970,16 @@ fn read_optional_rules(path: &Path) -> Result<BTreeSet<String>, String> {
     }
 }
 
-// StreamKR is a standalone subscription, but the bundled profiles subscribe
-// to GlobalProxy without a Korea selector. Keep their fallback populated too.
-const OPTIONAL_KOREA: &str = "StreamKR";
 const CONSOLIDATED_RULESETS: &[(&str, &[&str])] = &[
-    ("us", &["StreamUS", "StreamEU", "Spotify"]),
-    ("JP", &["NSFW", "StreamJP", "Pixiv"]),
+    ("JP", &[]),
+    ("Crypto", &["Binance"]),
     ("HK", &["StreamHK"]),
     ("MO", &["StreamMO"]),
     ("TW", &["StreamTW"]),
     ("Apple", &["Apple", "AppleNews"]),
     (
         "GlobalProxy",
-        &[
-            "GlobalProxy",
-            "CDN",
-            "Cloudflare",
-            "substore",
-            "Binance",
-            OPTIONAL_KOREA,
-        ],
+        &["GlobalProxy", "CDN", "Cloudflare", "substore"],
     ),
 ];
 
@@ -1435,9 +1416,7 @@ fn write_rules(path: &Path, name: &str, rules: &BTreeSet<String>) -> Result<(), 
         };
     }
     let description = match name {
-        "JP" => {
-            "Japan-oriented subscription: NSFW, Japanese streaming and explicit services; not a location assertion"
-        }
+        "JP" => "Explicit Japan-oriented destinations; streaming, Pixiv and NSFW are separate",
         "HK" => "Hong Kong streaming services",
         "MO" => "Macao streaming services",
         "TW" => "Taiwan streaming services",
@@ -1988,10 +1967,8 @@ fn proxy_specialized_boundary(directory: &Path) -> Result<RuleBoundary, String> 
         let Some(name) = path.file_stem().and_then(|value| value.to_str()) else {
             continue;
         };
-        if matches!(
-            name,
-            "Direct" | "GlobalProxy" | "Apple" | "AdBlock" | OPTIONAL_KOREA
-        ) || INTERNAL_RULESETS.contains(&name)
+        if matches!(name, "Direct" | "GlobalProxy" | "Apple" | "AdBlock")
+            || INTERNAL_RULESETS.contains(&name)
             || name.ends_with("_ip")
             || name.ends_with("_extra")
         {
@@ -2125,7 +2102,7 @@ pub fn validate_category_boundaries(root: &Path) -> Result<Vec<String>, String> 
         ));
     }
     let mut requested_proxy_additions = BTreeSet::new();
-    for name in ["CDN", "Cloudflare", "substore", "Binance"] {
+    for name in ["CDN", "Cloudflare", "substore"] {
         requested_proxy_additions.extend(read_optional_rules(&input_path(root, name, ""))?);
     }
     let direct_proxy = direct
@@ -2393,14 +2370,15 @@ mod tests {
         let manifest = links.join("StreamUS_sources.list");
         fs::write(&manifest, format!("# keep\r\n{url}\r\n# end\r\n")).unwrap();
         fs::write(links.join("AdBlock_sources.list"), format!("{url}\n")).unwrap();
-        let result = super::template_contributors(&root, "us_ip").unwrap();
+        let result = super::template_contributors(&root, "StreamUS_ip").unwrap();
         assert!(
             result
                 .contributors
                 .iter()
                 .any(|item| item.category == "StreamUS" && item.remote_sources == [url])
         );
-        assert!(result.warnings.iter().any(|w| w.contains("StreamEU")));
+        assert_eq!(result.contributors.len(), 1);
+        assert!(super::remove_template_source(&root, "StreamEU", "StreamUS", url).is_err());
         let microsoft = super::template_contributors(&root, "Microsoft_direct").unwrap();
         assert!(
             microsoft
@@ -2417,7 +2395,7 @@ mod tests {
                 .iter()
                 .any(|w| w.contains("Gaming_Play_manual.list"))
         );
-        assert!(super::remove_template_source(&root, "us", "AdBlock", url).is_err());
+        assert!(super::remove_template_source(&root, "StreamUS", "AdBlock", url).is_err());
         assert!(super::remove_template_source(&root, "../us", "StreamUS", url).is_err());
         assert!(
             super::validate_public_rule_url(
@@ -2429,7 +2407,7 @@ mod tests {
         assert!(super::validate_public_rule_body("# empty\n").is_err());
         assert!(super::validate_public_rule_body("DOMAIN,example.com\ninvalid,@@\n").is_err());
         assert!(super::validate_public_rule_body("DOMAIN,example.com\n").is_ok());
-        super::remove_template_source(&root, "us", "StreamUS", url).unwrap();
+        super::remove_template_source(&root, "StreamUS", "StreamUS", url).unwrap();
         assert_eq!(fs::read_to_string(manifest).unwrap(), "# keep\r\n# end\r\n");
         fs::remove_dir_all(root).unwrap();
     }
@@ -2462,11 +2440,11 @@ mod tests {
             format!("{source}\n{source}|kind\n"),
         ] {
             fs::write(&path, &content).unwrap();
-            assert!(super::remove_template_source(&root, "us", "StreamUS", source).is_err());
+            assert!(super::remove_template_source(&root, "StreamUS", "StreamUS", source).is_err());
             assert_eq!(fs::read_to_string(&path).unwrap(), content);
         }
         fs::write(&path, format!("# preserved\n{source}\n")).unwrap();
-        super::remove_template_source(&root, "us", "StreamUS", source).unwrap();
+        super::remove_template_source(&root, "StreamUS", "StreamUS", source).unwrap();
         assert_eq!(fs::read_to_string(path).unwrap(), "# preserved\n");
         fs::remove_dir_all(root).unwrap();
     }
@@ -2683,7 +2661,7 @@ mod tests {
             )]),
         )
         .unwrap();
-        let us = read_rules(&root.join("rulesets/Sources/compiled/StreamUS.list")).unwrap();
+        let us = read_rules(&root.join("rulesets/RULE-SET/StreamUS.list")).unwrap();
         assert_eq!(
             us,
             std::collections::BTreeSet::from(["DOMAIN-SUFFIX,hulu.com".into()])
@@ -2705,7 +2683,7 @@ mod tests {
         fs::write(rules.join("CDN_extra.list"), "USER-AGENT,Example*\n").unwrap();
         super::consolidate_rulesets(&root).unwrap();
         let jp = read_rules(&rules.join("JP.list")).unwrap();
-        assert_eq!(jp.len(), 4);
+        assert_eq!(jp.len(), 1);
         assert!(jp.contains("DOMAIN-SUFFIX,misskey.io"));
         for region in ["HK", "MO", "TW"] {
             let source = format!("Stream{region}");
@@ -2720,12 +2698,11 @@ mod tests {
         }
         assert_eq!(read_rules(&rules.join("Apple.list")).unwrap().len(), 2);
         let proxy = read_rules(&rules.join("GlobalProxy.list")).unwrap();
-        assert_eq!(proxy.len(), 6);
-        assert!(proxy.contains("DOMAIN-SUFFIX,streamkr.example.test"));
+        assert_eq!(proxy.len(), 4);
         assert!(
             read_rules(&rules.join("StreamKR.list"))
                 .unwrap()
-                .is_subset(&proxy)
+                .is_disjoint(&proxy)
         );
         assert_eq!(
             read_rules(&rules.join("GlobalProxy_ip.list")).unwrap(),
@@ -2752,7 +2729,7 @@ mod tests {
     }
 
     #[test]
-    fn us_and_binance_unions_preserve_types_refreshes_and_retire_old_public_names() {
+    fn separate_media_and_crypto_preserve_types_on_refresh() {
         let root = consolidation_fixture();
         let directory = root.join("rulesets/RULE-SET");
         fs::write(
@@ -2783,35 +2760,48 @@ mod tests {
         super::prepare_ruleset_inputs(&root).unwrap();
         super::consolidate_rulesets(&root).unwrap();
         super::retire_ruleset_inputs(&root).unwrap();
-        assert_eq!(read_rules(&directory.join("us.list")).unwrap().len(), 3);
-        assert_eq!(read_rules(&directory.join("us_ip.list")).unwrap().len(), 1);
+        assert!(!directory.join("us.list").exists());
         assert_eq!(
-            read_rules(&directory.join("us_extra.list")).unwrap().len(),
-            3
+            read_rules(&directory.join("Spotify_ip.list"))
+                .unwrap()
+                .len(),
+            1
         );
+        for name in ["StreamUS", "StreamEU", "Spotify"] {
+            assert_eq!(
+                read_rules(&directory.join(format!("{name}.list")))
+                    .unwrap()
+                    .len(),
+                1
+            );
+            assert_eq!(
+                read_rules(&directory.join(format!("{name}_extra.list")))
+                    .unwrap()
+                    .len(),
+                1
+            );
+        }
         assert!(
-            read_rules(&directory.join("GlobalProxy.list"))
+            read_rules(&directory.join("Crypto.list"))
                 .unwrap()
                 .contains("DOMAIN-SUFFIX,binance.example.test")
         );
         assert!(
-            read_rules(&directory.join("GlobalProxy_ip.list"))
+            read_rules(&directory.join("Crypto_ip.list"))
                 .unwrap()
                 .contains("IP-CIDR,198.51.100.0/24,no-resolve")
         );
-        for old in ["Spotify", "StreamEU", "StreamUS", "Binance"] {
-            assert!(!directory.join(format!("{old}.list")).exists());
-            assert!(
-                root.join(format!("rulesets/Sources/compiled/{old}.list"))
-                    .is_file()
-            );
-        }
-        let source = root.join("rulesets/Sources/compiled/Spotify.list");
+        assert!(!directory.join("Binance.list").exists());
+        assert!(
+            root.join("rulesets/Sources/compiled/Binance.list")
+                .is_file()
+        );
+        let source = directory.join("Spotify.list");
         fs::write(source, "DOMAIN-SUFFIX,new-spotify.example.test\n").unwrap();
         super::prepare_ruleset_inputs(&root).unwrap();
         super::consolidate_rulesets(&root).unwrap();
         super::retire_ruleset_inputs(&root).unwrap();
-        let current = read_rules(&directory.join("us.list")).unwrap();
+        let current = read_rules(&directory.join("Spotify.list")).unwrap();
         assert!(current.contains("DOMAIN-SUFFIX,new-spotify.example.test"));
         assert!(!current.contains("DOMAIN-SUFFIX,spotify.example.test"));
         assert!(
@@ -2828,7 +2818,7 @@ mod tests {
         let root = consolidation_fixture();
         let rules = root.join("rulesets/RULE-SET");
         super::consolidate_rulesets(&root).unwrap();
-        for name in ["NSFW", "CDN", "AppleNews"] {
+        for name in ["Binance", "CDN", "AppleNews"] {
             fs::write(
                 rules.join(format!("{name}.list")),
                 format!(
@@ -2851,7 +2841,7 @@ mod tests {
         .unwrap();
         super::consolidate_rulesets(&root).unwrap();
         for (target, removed) in [
-            ("JP", "nsfw"),
+            ("Crypto", "binance"),
             ("Apple", "applenews"),
             ("GlobalProxy", "cdn"),
         ] {
@@ -2911,7 +2901,7 @@ mod tests {
         super::consolidate_rulesets(&root).unwrap();
         fs::write(
             root.join("rulesets/RULE-SET/JP.list"),
-            "DOMAIN-SUFFIX,misskey.io\n",
+            "DOMAIN-SUFFIX,unrelated.example\n",
         )
         .unwrap();
         assert!(
@@ -2958,9 +2948,9 @@ mod tests {
         assert!(!adblock.join("AdBlock_Old_01.list").exists());
         assert!(!adblock.join("github/AdBlock_Old_02.list").exists());
         assert!(adblock.join("AdBlock_User.list").exists());
-        assert!(!directory.join("NSFW.list").exists());
+        assert!(directory.join("NSFW.list").is_file());
         assert!(!directory.join("Gaming.list").exists());
-        assert!(root.join("rulesets/Sources/compiled/NSFW.list").is_file());
+        assert!(!root.join("rulesets/Sources/compiled/NSFW.list").exists());
         assert!(!directory.join("JP_ip.list").exists());
         assert!(super::validate_published_layout(&root).unwrap().is_empty());
         let before = fs::read(directory.join("JP.list")).unwrap();
@@ -3385,11 +3375,11 @@ mod tests {
         let fallback = read_rules(&directory.join("GlobalProxy.list")).unwrap();
         let global = super::RuleBoundary::from_rules(&fallback);
         for (name, hosts) in [
-            ("JP", ["www.fujitv.co.jp", "www.ntv.co.jp"]),
+            ("StreamJP", ["www.fujitv.co.jp", "www.ntv.co.jp"]),
             ("HK", ["hoy.tv", "www.rthk.hk"]),
             ("MO", ["www.tdm.com.mo", "www.macaucabletv.com"]),
             ("TW", ["www.ftv.com.tw", "www.pts.org.tw"]),
-            ("us", ["pluto.tv", "tubitv.com"]),
+            ("StreamUS", ["pluto.tv", "tubitv.com"]),
         ] {
             let service = boundary(name);
             for host in hosts {
@@ -3406,18 +3396,18 @@ mod tests {
         ] {
             let rule = format!("DOMAIN,{host}");
             assert!(boundary("StreamKR").covers(&rule));
-            assert!(global.covers(&rule), "bundled profiles would miss {host}");
+            assert!(!global.covers(&rule), "fallback still owns {host}");
         }
         // An exact BBC exception must not reclassify the shared Akamai parent.
         let playback = "DOMAIN,ve-dash-uk-live.akamaized.net";
         assert!(
-            read_rules(&directory.join("us.list"))
+            read_rules(&directory.join("StreamEU.list"))
                 .unwrap()
                 .contains(playback)
         );
         assert!(!fallback.contains(playback));
         assert!(global.covers("DOMAIN,unrelated.akamaized.net"));
-        assert!(!boundary("us").covers("DOMAIN,unrelated.akamaized.net"));
+        assert!(!boundary("StreamEU").covers("DOMAIN,unrelated.akamaized.net"));
     }
 
     #[test]

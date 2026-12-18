@@ -119,6 +119,17 @@ mod tests {
         assert!(refs.names.iter().any(|name| name == "GlobalProxy"));
         assert!(refs.names.iter().any(|name| name == "Microsoft_direct"));
         for name in [
+            "JP",
+            "StreamJP",
+            "NSFW",
+            "Pixiv",
+            "StreamKR",
+            "StreamUS",
+            "StreamEU",
+            "Spotify",
+            "Spotify_ip",
+            "StreamUS_ip",
+            "Crypto",
             "AI_direct",
             "AI_proxy",
             "AI_proxy_ip",
