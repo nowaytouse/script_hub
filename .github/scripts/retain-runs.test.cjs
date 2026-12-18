@@ -292,7 +292,7 @@ test('malformed identities and limits are rejected before live requests', async 
 
 async function workflowRetention(f, maxDeletions = 100, dryRun = false) {
   const workflow = readFileSync(require('node:path').join(__dirname, '../workflows/actions_retention.yml'), 'utf8');
-  const script = workflow.match(/script: \|\n([\s\S]*)/)[1].replace(/^ {12}/gm, '');
+  const script = workflow.match(/script: \|\n((?: {12}.*\n?)+)/)[1].replace(/^ {12}/gm, '');
   const failures = [];
   const summary = { addHeading() { return this; }, addRaw() { return this; }, async write() {} };
   const core = { info() {}, setFailed: (message) => failures.push(message), summary };

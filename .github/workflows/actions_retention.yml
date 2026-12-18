@@ -31,6 +31,7 @@ jobs:
     permissions:
       contents: read
       actions: write
+      checks: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,8 +40,8 @@ jobs:
           sparse-checkout: |
             .github/scripts
             .github/workflows
-      - name: Test retention policy
-        run: node --test .github/scripts/retain-runs.test.cjs
+      - name: Test retention and recovery policies
+        run: node --test .github/scripts/retain-runs.test.cjs .github/scripts/retry-infrastructure.test.cjs
       - name: Retain newest ten runs per workflow
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
@@ -63,3 +64,11 @@ jobs:
             if (!result.dryRun && (!result.refreshed || result.remaining > 0 || protectedExcess > 0)) {
               core.setFailed(`Retention incomplete: ${result.remaining} completed candidates and ${protectedExcess} older active/current runs remain. Safe budgets are unchanged; active runs are never cancelled and the next CI completion rechecks temporary exceptions.`);
             }
+      - name: Retry a confirmed infrastructure failure once
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          retries: 0
+          script: |
+            const retry = require('./.github/scripts/retry-infrastructure.cjs');
+            await retry(github, context.repo, context.payload.workflow_run, core.info);
