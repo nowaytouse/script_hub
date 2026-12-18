@@ -9,3 +9,7 @@ version = "0.14.9"
 [profile.release]
 strip = true
 lto = true
+
+[patch.crates-io]
+# Remove when age's build macros resolve a published i18n-config without basic-toml (RUSTSEC-2026-0374).
+i18n-config = { git = "https://github.com/kellpossible/cargo-i18n", rev = "2ce7b1dfe9a8cc224288bf50cbc2a67a6de863c4" }
