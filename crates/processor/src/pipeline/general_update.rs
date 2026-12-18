@@ -296,6 +296,21 @@ pub fn split_published_rulesets(root: &Path) -> Result<(), String> {
             })?;
         }
     }
+    // A game client process is not a store URL. Keep an explicit Direct
+    // process match instead of publishing it again as a web-only route.
+    let direct = read_optional_rules(&directory.join("Direct_extra.list"))?;
+    for (name, owners) in [
+        ("Gaming_Web_extra", direct),
+        ("GlobalProxy_extra", published_extra_owners(&directory)?),
+    ] {
+        let path = directory.join(format!("{name}.list"));
+        let mut rules = read_optional_rules(&path)?;
+        let before = rules.len();
+        rules.retain(|rule| !owners.contains(rule));
+        if before != rules.len() {
+            write_rules(&path, name, &rules)?;
+        }
+    }
     let adblock = root.join("rulesets/AdBlock");
     let httpdns: Vec<PathBuf> = ["HTTPDNS_Hijack.list", "HTTPDNS_Hijack_ip.list"]
         .iter()
@@ -314,6 +329,26 @@ pub fn split_published_rulesets(root: &Path) -> Result<(), String> {
         })?;
     }
     Ok(())
+}
+
+// Only final subscriptions can satisfy a fallback. Compiled inputs may
+// still be present in RULE-SET until the end of a full update.
+fn published_extra_owners(directory: &Path) -> Result<BTreeSet<String>, String> {
+    let mut owners = BTreeSet::new();
+    for entry in fs::read_dir(directory).map_err(|e| e.to_string())? {
+        let entry = entry.map_err(|e| e.to_string())?;
+        let file = entry.file_name();
+        let Some(name) = file.to_str().and_then(|s| s.strip_suffix("_extra.list")) else {
+            continue;
+        };
+        if name != "GlobalProxy"
+            && !compiled_input(name)
+            && entry.file_type().map_err(|e| e.to_string())?.is_file()
+        {
+            owners.extend(read_rules(&entry.path())?);
+        }
+    }
+    Ok(owners)
 }
 
 pub fn validate_published_layout(root: &Path) -> Result<Vec<String>, String> {
@@ -1371,6 +1406,13 @@ fn validate_consolidated_rulesets(root: &Path) -> Result<Vec<String>, String> {
     // GlobalProxy is a fallback: a domain removed because a published owner or
     // AdBlock fully covers it still satisfies the consolidated input contract.
     let proxy_specialized = proxy_specialized_boundary(&directory)?;
+    let extra_owners = published_extra_owners(&directory)?;
+    let direct_extra = read_optional_rules(&directory.join("Direct_extra.list"))?;
+    if !direct_extra.is_disjoint(&read_optional_rules(
+        &directory.join("Gaming_Web_extra.list"),
+    )?) {
+        errors.push("Gaming_Web_extra duplicates Direct_extra".into());
+    }
     let proxy_apple = RuleBoundary::from_rules(&read_apple_ownership_rules(root)?);
     let jp = RuleBoundary::from_rules(&read_jp_ownership(root)?);
     let proxy_adblock = if root.join("rulesets/AdBlock").is_dir() {
@@ -1382,19 +1424,26 @@ fn validate_consolidated_rulesets(root: &Path) -> Result<Vec<String>, String> {
         let output = read_rules(&directory.join(format!("{target}.list")))?;
         let output_ip = read_optional_rules(&directory.join(format!("{target}_ip.list")))?;
         let output_extra = read_optional_rules(&directory.join(format!("{target}_extra.list")))?;
+        let proxy = (*target == "GlobalProxy").then(|| RuleBoundary::from_rules(&output));
+        if proxy.is_some() && !output_extra.is_disjoint(&extra_owners) {
+            errors.push("GlobalProxy_extra duplicates published service matchers".into());
+        }
         for input in *inputs {
             let domains = read_rules(&input_path(root, input, ""))?;
             let missing_domains = domains.difference(&output).any(|rule| {
-                *target != "GlobalProxy"
-                    || !(proxy_specialized.covers(rule)
+                proxy.as_ref().is_none_or(|published| {
+                    !(published.covers(rule)
+                        || proxy_specialized.covers(rule)
                         || proxy_apple.covers(rule)
                         || proxy_adblock.covers(rule)
                         || jp_covers(&jp, rule))
+                })
             });
             if missing_domains
                 || !read_optional_rules(&input_path(root, input, "_ip"))?.is_subset(&output_ip)
-                || !read_optional_rules(&input_path(root, input, "_extra"))?
-                    .is_subset(&output_extra)
+                || read_optional_rules(&input_path(root, input, "_extra"))?
+                    .difference(&output_extra)
+                    .any(|rule| proxy.is_none() || !extra_owners.contains(rule))
             {
                 errors.push(format!("{target} is missing consolidated {input} rules"));
             }
@@ -1535,13 +1584,11 @@ pub fn split_gaming_rules(root: &Path) -> Result<(), String> {
         write_rules(&mirror.join(format!("{name}.list")), name, rules)?;
     }
     let extra = read_optional_rules(&input_path(root, "Gaming", "_extra"))?;
-    if !extra.is_empty() {
-        write_rules(
-            &directory.join("Gaming_Web_extra.list"),
-            "Gaming_Web_extra",
-            &extra,
-        )?;
-    }
+    write_rules(
+        &directory.join("Gaming_Web_extra.list"),
+        "Gaming_Web_extra",
+        &extra,
+    )?;
     let ips = read_optional_rules(&input_path(root, "Gaming", "_ip"))?;
     write_rules(&directory.join("Gaming_Web_ip.list"), "Gaming_Web_ip", &ips)?;
     Ok(())
@@ -1959,6 +2006,28 @@ fn international_speedtest_count(
         .count()
 }
 
+// Only fold literal children within the same fallback. An exact host never
+// covers its descendants, and an overlapping rule in another group may win.
+fn compact_fallback(rules: &mut BTreeSet<String>) {
+    let suffixes: HashSet<_> = rules
+        .iter()
+        .filter_map(|rule| rule.strip_prefix("DOMAIN-SUFFIX,").map(str::to_owned))
+        .collect();
+    rules.retain(|rule| {
+        let host = if let Some(host) = rule.strip_prefix("DOMAIN,") {
+            host
+        } else if let Some((_, parent)) = rule
+            .strip_prefix("DOMAIN-SUFFIX,")
+            .and_then(|host| host.split_once('.'))
+        {
+            parent
+        } else {
+            return true;
+        };
+        !crate::dns_name::ancestors(host).any(|name| suffixes.contains(name))
+    });
+}
+
 // Only published domain categories own proxy traffic here. Retired internal
 // inputs, IP/extra companions and broad fallback categories are not owners.
 fn proxy_specialized_boundary(directory: &Path) -> Result<RuleBoundary, String> {
@@ -2026,7 +2095,12 @@ pub fn validate_category_boundaries(root: &Path) -> Result<Vec<String>, String> 
     errors.extend(blocked_whitelist_hosts(root, &adblock)?);
     let mut mainland = mainland_games(root)?;
     remove_covered(&mut mainland, &adblock);
-    if !mainland.is_subset(&direct) {
+    if !mainland.is_subset(&direct) && {
+        let published = RuleBoundary::from_rules(&direct);
+        mainland
+            .difference(&direct)
+            .any(|rule| !published.covers(rule))
+    } {
         errors.push("Direct is missing reviewed mainland game routes".into());
     }
     let gaming_web = read_optional_rules(&directory.join("Gaming_Web.list"))?;
@@ -2306,6 +2380,8 @@ pub fn enforce_category_boundaries(root: &Path) -> Result<(usize, usize, usize, 
         0
     };
 
+    compact_fallback(&mut direct);
+    compact_fallback(&mut proxy);
     write_rules(&direct_path, "Direct", &direct)?;
     write_rules(&proxy_path, "GlobalProxy", &proxy)?;
     if removed_apple_from_cdn > 0
@@ -2669,6 +2745,66 @@ mod tests {
         assert_eq!(
             us,
             std::collections::BTreeSet::from(["DOMAIN-SUFFIX,hulu.com".into()])
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn fallback_compaction_only_folds_literal_children_of_suffixes() {
+        let mut rules = super::BTreeSet::from([
+            "DOMAIN-SUFFIX,example.org".to_string(),
+            "DOMAIN-SUFFIX,cdn.example.org".to_string(),
+            "DOMAIN,images.cdn.example.org".to_string(),
+            "DOMAIN,notexample.org".to_string(),
+            "DOMAIN,child.notexample.org".to_string(),
+            "DOMAIN-KEYWORD,example.org".to_string(),
+        ]);
+        super::compact_fallback(&mut rules);
+        assert_eq!(rules.len(), 4);
+        assert!(rules.contains("DOMAIN-SUFFIX,example.org"));
+        assert!(rules.contains("DOMAIN,notexample.org"));
+        assert!(rules.contains("DOMAIN,child.notexample.org"));
+        assert!(rules.contains("DOMAIN-KEYWORD,example.org"));
+    }
+
+    #[test]
+    fn published_extras_displace_fallbacks_without_masking_missing_sources() {
+        let root = consolidation_fixture();
+        let dir = root.join("rulesets/RULE-SET");
+        fs::write(
+            dir.join("CDN_extra.list"),
+            "USER-AGENT,Viu*\nUSER-AGENT,Other*\n",
+        )
+        .unwrap();
+        fs::write(dir.join("StreamHK_extra.list"), "USER-AGENT,Viu*\n").unwrap();
+        for name in ["Direct_extra", "Gaming_Web_extra"] {
+            fs::write(dir.join(format!("{name}.list")), "PROCESS-NAME,Game\n").unwrap();
+        }
+        for _ in 0..2 {
+            super::consolidate_rulesets(&root).unwrap();
+            assert!(
+                !super::validate_consolidated_rulesets(&root)
+                    .unwrap()
+                    .is_empty()
+            );
+            super::split_published_rulesets(&root).unwrap();
+            assert!(!dir.join("Gaming_Web_extra.list").exists());
+            assert_eq!(
+                read_rules(&dir.join("GlobalProxy_extra.list")).unwrap(),
+                super::BTreeSet::from(["USER-AGENT,Other*".to_string()])
+            );
+            assert!(
+                super::validate_consolidated_rulesets(&root)
+                    .unwrap()
+                    .is_empty()
+            );
+        }
+        fs::remove_file(dir.join("HK_extra.list")).unwrap();
+        assert!(
+            super::validate_consolidated_rulesets(&root)
+                .unwrap()
+                .iter()
+                .any(|msg| msg.contains("GlobalProxy is missing consolidated CDN"))
         );
         fs::remove_dir_all(root).unwrap();
     }

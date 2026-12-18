@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Re-export profiles to use Japan for Korean streaming and match regional services before the general proxy fallback. Removed duplicate fallback matchers and the redundant Gaming_Web_extra feed.
+
 - Netflix owns its domain, app and IP matches. Use Netflix_ip instead of the duplicate StreamUS_ip.
 
 - Re-export profiles to use separate streaming, Spotify, Pixiv, NSFW and crypto subscriptions. The templates retain the previous policy groups. Retired: us, us_extra, us_ip and JP_extra.

@@ -1,7 +1,6 @@
 # Ruleset: Profile_Exceptions
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 3
+# Rules: 2
 DOMAIN-SUFFIX,amazonaws.com
 DOMAIN-SUFFIX,microsoftonline.com
-DOMAIN-SUFFIX,myhuaweicloud.com

@@ -339,7 +339,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             ("StreamUS", "美国"),
             ("Netflix_ip", "美国"),
             ("StreamEU", "美国"),
-            ("StreamKR", "美国"),
+            ("StreamKR", "日本"),
             ("Spotify", "美国"),
             ("Crypto", "美国"),
         ];
@@ -473,6 +473,18 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 }
             }
             let before_us = if template.client == Client::Surge {
+                assert!(rendered.contains("RULE-SET,HK-MO-TW,港澳台,extended-matching\nRULE-SET,Proxy-Fallback,美国,extended-matching"));
+                let fallback = rendered
+                    .split_once("[Ruleset Proxy-Fallback]")
+                    .unwrap()
+                    .1
+                    .split("\n[")
+                    .next()
+                    .unwrap();
+                assert!(
+                    fallback.contains("/GlobalProxy.list")
+                        && fallback.contains("/GlobalProxy_extra.list")
+                );
                 assert!(
                     rendered
                         .split("[Ruleset US]")
@@ -489,6 +501,10 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 )
             } else {
                 assert!(rendered.contains("/AI_proxy.list,美国"));
+                assert!(
+                    rendered.find("/TW.list,港澳台").unwrap()
+                        < rendered.find("/GlobalProxy.list,美国").unwrap()
+                );
                 (
                     rendered.find("/JP.list,日本"),
                     rendered.find("/GlobalProxy.list,美国"),
@@ -657,6 +673,16 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 }));
             }
             let jp = rules.iter().position(|rule| rule == "RULE-SET,JP,日本");
+            let tw = rules
+                .iter()
+                .position(|rule| rule == "RULE-SET,TW,港澳台")
+                .unwrap();
+            assert!(
+                tw < rules
+                    .iter()
+                    .position(|rule| rule == "RULE-SET,GlobalProxy,美国")
+                    .unwrap()
+            );
             let global = rules
                 .iter()
                 .position(|rule| rule == "RULE-SET,GlobalProxy,美国");
@@ -881,6 +907,11 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             let global = rules
                 .iter()
                 .position(|rule| rule["rule_set"] == serde_json::json!(["GlobalProxy"]));
+            let tw = rules
+                .iter()
+                .position(|rule| rule["rule_set"] == serde_json::json!(["TW"]))
+                .unwrap();
+            assert!(tw < global.unwrap());
             assert!(matches!((jp, global), (Some(jp), Some(global)) if jp < global));
             assert!(config["outbounds"].is_array());
             for tag in [
