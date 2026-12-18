@@ -64,7 +64,7 @@ impl Subscriptions {
             return;
         };
         let recipient = Zeroizing::new(recipient.read(cx).value().trim().to_owned());
-        if recipient.parse::<age::x25519::Recipient>().is_err() {
+        if archive::parse_recipient(&recipient).is_err() {
             self.feedback(false, text(self.language, Text::ArchiveKeyInvalid), cx);
             return;
         }
@@ -203,7 +203,7 @@ mod tests {
 
     #[test]
     fn exported_age_backup_retains_the_reviewed_source_for_import() {
-        let identity = age::x25519::Identity::generate();
+        let identity = crate::relay::archive::test_identity();
         let key = Encoding::Encrypted(Zeroizing::new(identity.to_public().to_string()));
         let original = "Sample = socks5, sample.example.invalid, 1080\n";
         let config = RelayConfig {

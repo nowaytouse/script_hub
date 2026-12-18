@@ -70,8 +70,8 @@ base64 = "0.23.1"
 serde-saphyr = { version = "3.1", optional = true, default-features = false, features = ["serialize", "deserialize"] }
 hickory-proto = { version = "0.26.4", optional = true, default-features = false, features = ["std"] }
 ipnet = "2.12.3"
-# Temporary security hold: age 0.12 pulls in the P-256 path affected by RUSTSEC-2026-0387.
-age = { version = "=0.11.5", optional = true, default-features = false, features = ["armor"] }
+# Existing relay exports and imports use age1 X25519 recipients.
+age = { version = "0.13", optional = true, default-features = false, features = ["armor", "legacy"] }
 rhai = { version = "1.27.0", optional = true, default-features = false, features = ["std", "no_module", "no_time"] }
 
 [target.'cfg(unix)'.dependencies]

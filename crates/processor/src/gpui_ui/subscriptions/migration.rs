@@ -540,9 +540,9 @@ mod tests {
             plain.summary
         );
 
-        let identity = age::x25519::Identity::generate();
+        let identity = crate::relay::archive::test_identity();
         let encrypted = archive::encrypt(fixture, &identity.to_public().to_string()).unwrap();
-        let wrong = age::x25519::Identity::generate().to_string();
+        let wrong = crate::relay::archive::test_identity().to_string();
         assert!(matches!(
             decrypt_backup(&encrypted, wrong.expose_secret(), &original),
             Err(Text::ArchiveInvalid)
@@ -579,7 +579,7 @@ mod tests {
         let first = prepare_review(&serialized, &Workspace::default()).unwrap();
         let (workspace, _) = merge_backup(&Workspace::default(), &first.backup).unwrap();
 
-        let identity = age::x25519::Identity::generate();
+        let identity = crate::relay::archive::test_identity();
         let ciphertext = archive::encrypt(&serialized, &identity.to_public().to_string()).unwrap();
         let prepared = decrypt_backup(
             &ciphertext,

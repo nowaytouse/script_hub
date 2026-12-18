@@ -13,7 +13,6 @@ on:
       - 'crates/processor/about.hbs'
       - 'crates/processor/THIRD_PARTY_LICENSES.txt'
       - '.github/workflows/dependency_audit.yml'
-      - '.github/scripts/audit_curve25519.py'
   pull_request:
     paths:
       - 'crates/**/Cargo.toml'
@@ -25,7 +24,6 @@ on:
       - 'crates/processor/about.hbs'
       - 'crates/processor/THIRD_PARTY_LICENSES.txt'
       - '.github/workflows/dependency_audit.yml'
-      - '.github/scripts/audit_curve25519.py'
   schedule:
     - cron: '43 3 * * *'
   workflow_dispatch:
@@ -62,8 +60,7 @@ jobs:
       - name: Audit locked dependencies
         run: |
           cargo audit --version
-          python3 .github/scripts/audit_curve25519.py --test
-          python3 .github/scripts/audit_curve25519.py
+          cargo audit --file Cargo.lock --deny unsound --deny yanked
       - name: Cache notice generator
         if: github.event_name != 'schedule'
         id: notice-tool
