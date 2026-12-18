@@ -144,14 +144,17 @@ impl LogLevel {
     pub const OPTIONS: [Self; 5] = [Self::Off, Self::Error, Self::Warning, Self::Info, Self::All];
 
     pub fn includes(self, line: &str) -> bool {
+        self >= Self::for_line(line)
+    }
+
+    pub(crate) fn for_line(line: &str) -> Self {
         let marker = line.trim_start().split_once(']').map(|(marker, _)| marker);
-        let level = match marker {
+        match marker {
             Some("[ERROR" | "[GUI ERROR" | "[FATAL") => Self::Error,
             Some("[WARN" | "[WARNING") => Self::Warning,
             Some("[DEBUG" | "[TRACE") => Self::All,
             _ => Self::Info,
-        };
-        self >= level
+        }
     }
 }
 

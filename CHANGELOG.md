@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Re-export the bundled English profiles and update the video bundle together. Its Bilibili defaults now target HK-MO-TW. Surge and FlClash share a set of gradient icons; localized node names still match.
+- Developer mode now summarizes filtered task outcomes, completed durations and visible log severity. Copy diagnostics without copying the search or log content.
+
 - Re-export once for regional services. The nine optional selectors now pair a country list (e.g. FR) with its media list (StreamFR). Transport, public services, shopping and post can update without changing the template. Defaults and selector names are unchanged.
 
 - Re-export profiles for nine optional streaming selectors. KR, IN, MY and SG default to Japan; DE, FR, GB, LT and NL default to the US. Switch to a local pool manually. StreamGB replaces the UK-only StreamEU feed. Regional matches precede the general proxy fallback. Removed duplicate fallback matchers and the redundant Gaming_Web_extra feed.

@@ -188,9 +188,9 @@ pub(crate) const BILIBILI_GLOBAL_DEFAULTS: &[(&str, &str)] = &[
     ("Storage", r#""Argument""#),
     ("Locales", r#""CHN,HKG,MAC,TWN""#),
     ("Proxies.CHN", r#""DIRECT""#),
-    ("Proxies.HKG", r#""港澳台""#),
-    ("Proxies.MAC", r#""港澳台""#),
-    ("Proxies.TWN", r#""港澳台""#),
+    ("Proxies.HKG", r#""HK-MO-TW""#),
+    ("Proxies.MAC", r#""HK-MO-TW""#),
+    ("Proxies.TWN", r#""HK-MO-TW""#),
 ];
 
 pub(crate) const ENHANCED_DEFAULTS: &[(&str, &str)] = &[("Enhanced.Storage", r#""Argument""#)];

@@ -42,6 +42,8 @@ pub(super) fn documented_sample_password(document: &str) -> &str {
 #[test]
 #[ignore = "set SCRIPT_HUB_SURGE_BIN to Contents/Applications/surge-cli, not the GUI binary"]
 fn bundled_throughput_section_passes_native_parser() {
+    let cli =
+        std::env::var_os("SCRIPT_HUB_SURGE_BIN").expect("Set SCRIPT_HUB_SURGE_BIN to surge-cli");
     let vault = unlock(
         include_bytes!("../../assets/templates.vault"),
         documented_sample_password(include_str!("../../../../docs/TEMPLATES.md")),
@@ -95,7 +97,7 @@ fn bundled_throughput_section_passes_native_parser() {
             .as_nanos()
     ));
     write_private(&file, profile.as_bytes(), false).unwrap();
-    let result = std::process::Command::new(std::env::var_os("SCRIPT_HUB_SURGE_BIN").unwrap())
+    let result = std::process::Command::new(cli)
         .arg("--check")
         .arg(&file)
         .output();
@@ -312,7 +314,12 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
         validate_library(vault.library()).is_ok(),
         "The public encrypted sample is invalid"
     );
+    let han = regex::Regex::new(r"\p{Han}").unwrap();
     for template in &vault.library().templates {
+        assert!(
+            !han.is_match(&template.content),
+            "Bundled profile should use English labels and escaped node aliases"
+        );
         // Derived sing-box content comes from the sanitized Surge source, not
         // arbitrary JSON admitted through public provisioning.
         if matches!(template.client, Client::Surge | Client::Shadowrocket) {
@@ -336,15 +343,15 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
         assert!(!rendered.contains("/Microsoft.list"));
         assert!(rendered.contains("AI_direct") && rendered.contains("AI_proxy"));
         let optional = [
-            ("StreamKR", "韩国", "日本"),
-            ("StreamSG", "新加坡", "日本"),
-            ("StreamMY", "马来西亚", "日本"),
-            ("StreamIN", "印度", "日本"),
-            ("StreamDE", "德国", "美国"),
-            ("StreamFR", "法国", "美国"),
-            ("StreamGB", "英国", "美国"),
-            ("StreamNL", "荷兰", "美国"),
-            ("StreamLT", "立陶宛", "美国"),
+            ("StreamKR", "South Korea", "Japan"),
+            ("StreamSG", "Singapore", "Japan"),
+            ("StreamMY", "Malaysia", "Japan"),
+            ("StreamIN", "India", "Japan"),
+            ("StreamDE", "Germany", "United States"),
+            ("StreamFR", "France", "United States"),
+            ("StreamGB", "United Kingdom", "United States"),
+            ("StreamNL", "Netherlands", "United States"),
+            ("StreamLT", "Lithuania", "United States"),
         ];
         let region_codes = optional.map(|(stream, _, _)| stream.strip_prefix("Stream").unwrap());
         assert!(
@@ -354,13 +361,13 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 .eq(region_codes)
         );
         let split_routes = [
-            ("StreamJP", "日本"),
-            ("NSFW", "日本"),
-            ("Pixiv", "日本"),
-            ("StreamUS", "美国"),
-            ("Netflix_ip", "美国"),
-            ("Spotify", "美国"),
-            ("Crypto", "美国"),
+            ("StreamJP", "Japan"),
+            ("NSFW", "Japan"),
+            ("Pixiv", "Japan"),
+            ("StreamUS", "United States"),
+            ("Netflix_ip", "United States"),
+            ("Spotify", "United States"),
+            ("Crypto", "United States"),
         ]
         .into_iter()
         .chain(
@@ -411,26 +418,35 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                     .lines()
                     .find(|l| l.starts_with(&format!("{name} = ")))
                     .unwrap();
-                assert!(line.starts_with(&format!("{name} = select, {default}, {name}自动,")));
+                assert!(line.starts_with(&format!("{name} = select, {default}, {name} Auto,")));
                 assert!(!line.contains("DIRECT"));
             }
             for (group, examples) in [
-                ("法国自动", &["FR01", "法国", "🇫🇷", "Paris"][..]),
-                ("英国自动", &["GB01", "英国", "🇬🇧", "London"][..]),
-                ("荷兰自动", &["NL01", "荷兰", "🇳🇱", "Amsterdam"][..]),
-                ("立陶宛自动", &["LT01", "立陶宛", "🇱🇹", "Vilnius"][..]),
-                ("印度自动", &["IN01", "印度", "🇮🇳", "Mumbai"][..]),
-                ("新加坡自动", &["SG01", "新加坡", "🇸🇬", "Singapore"][..]),
+                ("France Auto", &["FR01", "法国", "🇫🇷", "Paris"][..]),
+                ("United Kingdom Auto", &["GB01", "英国", "🇬🇧", "London"][..]),
+                ("Netherlands Auto", &["NL01", "荷兰", "🇳🇱", "Amsterdam"][..]),
+                ("Lithuania Auto", &["LT01", "立陶宛", "🇱🇹", "Vilnius"][..]),
+                ("India Auto", &["IN01", "印度", "🇮🇳", "Mumbai"][..]),
+                ("Singapore Auto", &["SG01", "新加坡", "🇸🇬", "Singapore"][..]),
                 (
-                    "马来西亚自动",
+                    "Malaysia Auto",
                     &["MY01", "马来西亚", "🇲🇾", "Kuala Lumpur"][..],
                 ),
-                ("韩国自动", &["KR01", "韓國", "🇰🇷", "[ICN]", "Seoul"][..]),
-                ("德国自动", &["DE01", "德國", "🇩🇪", "Frankfurt", "Berlin"]),
-                ("日本", &["JP01", "東京", "🇯🇵", "[KIX]", "Osaka"][..]),
-                ("美国", &["US02", "美國", "🇺🇸", "Los-Angeles", "JFK"]),
                 (
-                    "港澳台",
+                    "South Korea Auto",
+                    &["KR01", "韓國", "🇰🇷", "[ICN]", "Seoul"][..],
+                ),
+                (
+                    "Germany Auto",
+                    &["DE01", "德國", "🇩🇪", "Frankfurt", "Berlin"],
+                ),
+                ("Japan", &["JP01", "東京", "🇯🇵", "[KIX]", "Osaka"][..]),
+                (
+                    "United States",
+                    &["US02", "美國", "🇺🇸", "Los-Angeles", "JFK"],
+                ),
+                (
+                    "HK-MO-TW",
                     &[
                         "HK01",
                         "Hong Kong",
@@ -461,8 +477,8 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 ] {
                     assert!(!regex.is_match(label), "{group} matched {label}");
                 }
-                assert_eq!(regex.is_match("Denver"), group == "美国");
-                if group == "印度自动" {
+                assert_eq!(regex.is_match("Denver"), group == "United States");
+                if group == "India Auto" {
                     assert!(!regex.is_match("印度尼西亚"));
                     assert!(!regex.is_match("Indonesia"));
                 }
@@ -511,9 +527,9 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 let path = format!("/{name}.list");
                 if template.client == Client::Surge {
                     let group = match (policy, name.ends_with("_ip")) {
-                        ("日本", _) => "JP",
+                        ("Japan", _) => "JP",
                         (_, true) => "US-Final",
-                        ("美国", _) => "US",
+                        ("United States", _) => "US",
                         _ => name.strip_prefix("Stream").unwrap_or(name),
                     };
                     assert!(rendered.contains(&format!("RULE-SET,{group},{policy},")));
@@ -547,7 +563,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                         .map(|code| rendered.find(&format!("[Ruleset {code}]")).unwrap())
                         .is_sorted()
                 );
-                assert!(rendered.contains("RULE-SET,HK-MO-TW,港澳台,extended-matching\nRULE-SET,Proxy-Fallback,美国,extended-matching"));
+                assert!(rendered.contains("RULE-SET,HK-MO-TW,HK-MO-TW,extended-matching\nRULE-SET,Proxy-Fallback,United States,extended-matching"));
                 let fallback = rendered
                     .split_once("[Ruleset Proxy-Fallback]")
                     .unwrap()
@@ -570,18 +586,18 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                         .contains("/AI_proxy.list")
                 );
                 (
-                    rendered.find("RULE-SET,JP,日本"),
-                    rendered.find("RULE-SET,US,美国"),
+                    rendered.find("RULE-SET,JP,Japan"),
+                    rendered.find("RULE-SET,US,United States"),
                 )
             } else {
-                assert!(rendered.contains("/AI_proxy.list,美国"));
+                assert!(rendered.contains("/AI_proxy.list,United States"));
                 assert!(
-                    rendered.find("/TW.list,港澳台").unwrap()
-                        < rendered.find("/GlobalProxy.list,美国").unwrap()
+                    rendered.find("/TW.list,HK-MO-TW").unwrap()
+                        < rendered.find("/GlobalProxy.list,United States").unwrap()
                 );
                 (
-                    rendered.find("/JP.list,日本"),
-                    rendered.find("/GlobalProxy.list,美国"),
+                    rendered.find("/JP.list,Japan"),
+                    rendered.find("/GlobalProxy.list,United States"),
                 )
             };
             assert!(matches!(before_us, (Some(jp), Some(us)) if jp < us));
@@ -597,7 +613,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 let selector = groups.iter().find(|g| g["name"] == name).unwrap();
                 assert_eq!(selector["type"], "select");
                 assert_eq!(selector["proxies"][0], default);
-                assert_eq!(selector["proxies"][1], format!("{name}自动"));
+                assert_eq!(selector["proxies"][1], format!("{name} Auto"));
                 assert!(
                     !selector["proxies"]
                         .as_array()
@@ -605,7 +621,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                         .iter()
                         .any(|p| p == "DIRECT")
                 );
-                for member in [default.to_string(), format!("{name}自动")] {
+                for member in [default.to_string(), format!("{name} Auto")] {
                     let pool = groups.iter().find(|g| g["name"] == member).unwrap();
                     assert_eq!(pool["type"], "url-test");
                     assert_eq!(pool["empty-fallback"], "REJECT");
@@ -614,11 +630,21 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             }
             assert!(providers.values().all(|p| p["interval"] == 43200));
             for (name, key) in [
-                ("日本", "jp"),
-                ("美国", "us"),
-                ("港澳台", "hmt"),
-                ("⬇️Final", "final"),
-            ] {
+                ("Japan", "jp"),
+                ("United States", "us"),
+                ("HK-MO-TW", "hmt"),
+                ("Default Route", "final"),
+                ("MIX", "mix"),
+                ("MIX(NOT SAFE)", "alternate"),
+            ]
+            .into_iter()
+            .map(|(name, key)| (name, key.to_owned()))
+            .chain(
+                optional
+                    .iter()
+                    .zip(region_codes)
+                    .map(|((_, name, _), code)| (*name, code.to_ascii_lowercase())),
+            ) {
                 let file = format!("group-{key}.png");
                 let url = format!(
                     "https://raw.githubusercontent.com/nowaytouse/script_hub/master/crates/processor/assets/{file}"
@@ -707,15 +733,15 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                     .as_array()
                     .unwrap()
                     .iter()
-                    .any(|group| group["name"] == "港澳台")
+                    .any(|group| group["name"] == "HK-MO-TW")
             );
             let rules = config["rules"].as_array().unwrap();
             let game_order = [
                 "Gaming_Download,DIRECT",
                 "Gaming_Play,DIRECT",
                 "Direct,DIRECT",
-                "Gaming_Web,美国",
-                "GlobalProxy,美国",
+                "Gaming_Web,United States",
+                "GlobalProxy,United States",
             ]
             .map(|route| {
                 let expected = format!("RULE-SET,{route}");
@@ -753,10 +779,10 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 "GEOIP,MO",
                 "GEOIP,TW",
             ] {
-                let expected = format!("{route},港澳台");
+                let expected = format!("{route},HK-MO-TW");
                 assert!(rules.iter().any(|rule| rule == &expected), "{route}");
             }
-            for (tag, policy) in [("AI_direct", "DIRECT"), ("AI_proxy", "美国")]
+            for (tag, policy) in [("AI_direct", "DIRECT"), ("AI_proxy", "United States")]
                 .into_iter()
                 .chain(split_routes.iter().copied())
             {
@@ -772,25 +798,25 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                     assert!(
                         pos < rules
                             .iter()
-                            .position(|r| r == "RULE-SET,GlobalProxy,美国")
+                            .position(|r| r == "RULE-SET,GlobalProxy,United States")
                             .unwrap()
                     );
                 }
             }
-            let jp = rules.iter().position(|rule| rule == "RULE-SET,JP,日本");
+            let jp = rules.iter().position(|rule| rule == "RULE-SET,JP,Japan");
             let tw = rules
                 .iter()
-                .position(|rule| rule == "RULE-SET,TW,港澳台")
+                .position(|rule| rule == "RULE-SET,TW,HK-MO-TW")
                 .unwrap();
             assert!(
                 tw < rules
                     .iter()
-                    .position(|rule| rule == "RULE-SET,GlobalProxy,美国")
+                    .position(|rule| rule == "RULE-SET,GlobalProxy,United States")
                     .unwrap()
             );
             let global = rules
                 .iter()
-                .position(|rule| rule == "RULE-SET,GlobalProxy,美国");
+                .position(|rule| rule == "RULE-SET,GlobalProxy,United States");
             assert!(matches!((jp, global), (Some(jp), Some(global)) if jp < global));
         }
         if matches!(template.client, Client::Surge | Client::Shadowrocket) {
@@ -837,9 +863,9 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                         .count(),
                     1
                 );
-                assert!(rendered.contains("category=常用地区"));
-                assert_eq!(rendered.matches("category=补充地区·亚洲").count(), 8);
-                assert_eq!(rendered.matches("category=补充地区·欧洲").count(), 10);
+                assert!(rendered.contains("category=Core"));
+                assert_eq!(rendered.matches("category=Asia").count(), 8);
+                assert_eq!(rendered.matches("category=Europe").count(), 10);
             }
             for (key, expected) in [
                 ("internet-test-url", DIRECT_PROBE),
@@ -902,7 +928,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 }
                 for name in ["HK-MO-TW", "HK-MO-TW-Final"] {
                     assert!(
-                        rendered.contains(&format!("RULE-SET,{name},港澳台,extended-matching"))
+                        rendered.contains(&format!("RULE-SET,{name},HK-MO-TW,extended-matching"))
                     );
                 }
                 assert!(
@@ -911,11 +937,11 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             } else {
                 for code in ["HK", "MO", "TW"] {
                     assert!(rendered.lines().any(|line| line.starts_with("RULE-SET,")
-                        && line.contains(&format!("/{code}.list,港澳台"))));
+                        && line.contains(&format!("/{code}.list,HK-MO-TW"))));
                     assert!(
                         rendered
                             .lines()
-                            .any(|line| line == format!("GEOIP,{code},港澳台"))
+                            .any(|line| line == format!("GEOIP,{code},HK-MO-TW"))
                     );
                 }
                 assert!(
@@ -990,13 +1016,13 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             let rules = config["route"]["rules"].as_array().unwrap();
             for (tag, policy) in [
                 ("AI_direct", "direct"),
-                ("AI_proxy", "美国"),
-                ("HK", "港澳台"),
-                ("MO", "港澳台"),
-                ("TW", "港澳台"),
-                ("GeoIP_HK", "港澳台"),
-                ("GeoIP_MO", "港澳台"),
-                ("GeoIP_TW", "港澳台"),
+                ("AI_proxy", "United States"),
+                ("HK", "HK-MO-TW"),
+                ("MO", "HK-MO-TW"),
+                ("TW", "HK-MO-TW"),
+                ("GeoIP_HK", "HK-MO-TW"),
+                ("GeoIP_MO", "HK-MO-TW"),
+                ("GeoIP_TW", "HK-MO-TW"),
             ]
             .into_iter()
             .chain(split_routes)
@@ -1033,7 +1059,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 let selector = outbounds.iter().find(|g| g["tag"] == name).unwrap();
                 assert_eq!(selector["default"], default);
                 assert_eq!(selector["outbounds"][0], default);
-                assert_eq!(selector["outbounds"][1], format!("{name}自动"));
+                assert_eq!(selector["outbounds"][1], format!("{name} Auto"));
                 assert!(
                     !selector["outbounds"]
                         .as_array()

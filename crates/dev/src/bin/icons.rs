@@ -21,7 +21,7 @@ const ICNS: [(&[u8; 4], u32); 11] = [
     (b"ic14", 512),
 ];
 const ICO: [u32; 7] = [16, 24, 32, 48, 64, 128, 256];
-const OUTPUTS: [&str; 7] = [
+const OUTPUTS: [&str; 18] = [
     "system-icon.png",
     "ScriptHub.icns",
     "ScriptHub.ico",
@@ -29,6 +29,17 @@ const OUTPUTS: [&str; 7] = [
     "group-us.png",
     "group-hmt.png",
     "group-final.png",
+    "group-kr.png",
+    "group-sg.png",
+    "group-my.png",
+    "group-in.png",
+    "group-de.png",
+    "group-fr.png",
+    "group-gb.png",
+    "group-nl.png",
+    "group-lt.png",
+    "group-mix.png",
+    "group-alternate.png",
 ];
 
 fn group_icon(start: &str, end: &str, mark: &str) -> Result<Vec<u8>> {
@@ -176,6 +187,72 @@ fn run() -> Result<()> {
             "bc97ff",
             "4c30b7",
             "M77 19L58 58L19 77L38 38ZM48 40A8 8 0 1 0 48 56A8 8 0 1 0 48 40",
+        )?,
+        // South Korea: Taegeuk.
+        group_icon(
+            "ff6480",
+            "3742a6",
+            "M18 47A30 30 0 0 1 78 47C73 32 55 33 48 46S23 62 18 47ZM78 53A30 30 0 0 1 18 53C23 68 41 67 48 54S73 38 78 53Z",
+        )?,
+        // Singapore: Crescent.
+        group_icon(
+            "ff845f",
+            "c62752",
+            "M52 17A31 31 0 1 0 65 72A29 29 0 0 1 52 17ZM63 25L68 37L81 38L71 47L74 60L63 53L52 60L55 47L45 38L58 37Z",
+        )?,
+        // Malaysia: Twin towers.
+        group_icon(
+            "5b8aef",
+            "4330a4",
+            "M19 76V37H24V28H29L33 13L37 28H42V37H46V76H37V55H28V76ZM50 76V37H54V28H59L63 13L67 28H72V37H77V76H68V55H59V76ZM46 45H50V51H46Z",
+        )?,
+        // India: Lotus.
+        group_icon(
+            "ffae41",
+            "be4a14",
+            "M48 14Q70 38 48 62Q26 38 48 14ZM17 33Q33 36 42 63Q22 60 17 33ZM79 33Q63 36 54 63Q74 60 79 33ZM12 57Q29 67 48 69Q67 67 84 57Q73 80 48 77Q23 80 12 57Z",
+        )?,
+        // Germany: Brandenburg Gate.
+        group_icon(
+            "e8a549",
+            "85422c",
+            "M14 32L48 18L82 32V38H14ZM20 43H29V66H20ZM36 43H44V66H36ZM52 43H60V66H52ZM67 43H76V66H67ZM14 70H82V77H14Z",
+        )?,
+        // France: Eiffel Tower.
+        group_icon(
+            "62afff",
+            "2746b1",
+            "M45 12H51L55 38H60V44H36V38H41ZM39 48H57L62 59H34ZM31 63H65L77 78H64Q48 58 32 78H19Z",
+        )?,
+        // United Kingdom: Crown.
+        group_icon(
+            "b087fa",
+            "623298",
+            "M14 28L34 43L48 19L62 43L82 28L73 61H23ZM24 66H72V75H24Z",
+        )?,
+        // Netherlands: Windmill.
+        group_icon(
+            "ff9760",
+            "ce4022",
+            "M44 45L18 29L26 16L45 33ZM51 44L67 18L80 26L63 45ZM52 51L78 67L70 80L51 63ZM45 52L29 78L16 70L33 51ZM43 48A5 5 0 1 0 53 48A5 5 0 1 0 43 48Z",
+        )?,
+        // Lithuania: Gediminas Columns.
+        group_icon(
+            "45c697",
+            "006b65",
+            "M15 76V22H25V66H31V41H43V20H53V41H65V66H71V22H81V76H55V51H41V76Z",
+        )?,
+        // MIX: Layers.
+        group_icon(
+            "a391ff",
+            "5147ba",
+            "M12 32L48 14L84 32L48 50ZM16 44L48 60L80 44V54L48 70L16 54ZM16 61L48 77L80 61V70L48 86L16 70Z",
+        )?,
+        // MIX(NOT SAFE): Alert.
+        group_icon(
+            "ff9967",
+            "b33358",
+            "M48 12L85 76H11ZM44 33V55H52V33ZM44 61V69H52V61Z",
         )?,
     ];
     for name in OUTPUTS {

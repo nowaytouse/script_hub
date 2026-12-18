@@ -287,6 +287,51 @@ fn outcome_label(outcome: &str) -> Text {
     }
 }
 
+// Show and copy the same aggregates; never interpolate a query, task name or log body.
+fn diagnostics(records: &[&HistoryRecord], language: Language, level: LogLevel) -> String {
+    let tr = |key| text(language, key);
+    let (mut success, mut warnings, mut failed) = (0usize, 0usize, 0usize);
+    let (mut lines, mut errors, mut warns) = (0, 0, 0);
+    let mut ms = 0u128;
+    for record in records {
+        if level != LogLevel::Off {
+            for line in &record.logs {
+                let severity = LogLevel::for_line(line);
+                if severity <= level {
+                    lines += 1;
+                    errors += i32::from(severity == LogLevel::Error);
+                    warns += i32::from(severity == LogLevel::Warning);
+                }
+            }
+        }
+        match record.outcome.as_str() {
+            "success" => success += 1,
+            "warnings" => warnings += 1,
+            "failed" => failed += 1,
+            _ => continue,
+        }
+        ms += u128::from(record.elapsed_ms);
+    }
+    let finished = success + warnings + failed;
+    let mean = if finished == 0 {
+        "N/A".to_owned()
+    } else {
+        format!("{:.2}s", ms as f64 / finished as f64 / 1000.)
+    };
+    format!(
+        "{} {}   ·   {} {success}   ·   {} {warnings}   ·   {} {failed}   ·   {} {}\n{} {mean}   ·   {} {lines}   ·   WARN {warns}   ·   ERROR {errors}",
+        tr(Text::HistoryRecent),
+        records.len(),
+        tr(Text::Succeeded),
+        tr(Text::Warnings),
+        tr(Text::Failed),
+        tr(Text::Unfinished),
+        records.len() - finished,
+        tr(Text::HistoryMean),
+        tr(Text::HistoryLines)
+    )
+}
+
 impl Render for TaskHistory {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = Palette::for_window(window, cx);
@@ -416,6 +461,43 @@ impl Render for TaskHistory {
         };
         let mut page = page
             .child(self.search.clone())
+            .when(
+                !filtered.is_empty() && self.busy.is_none() && self.error.is_none(),
+                |page| {
+                    let summary = diagnostics(&filtered, self.language, self.log_level);
+                    let report = format!(
+                        "Script Hub {} · {} / {}\n{summary}",
+                        env!("CARGO_PKG_VERSION"),
+                        std::env::consts::OS,
+                        std::env::consts::ARCH
+                    );
+                    page.child(
+                        panel(p)
+                            .p_4()
+                            .gap_2()
+                            .child(div().text_sm().child(summary))
+                            .child(
+                                div().flex().child(
+                                    button(
+                                        "copy-history-diagnostics",
+                                        self.tr(Text::HistoryCopyDiagnostics),
+                                        p,
+                                        false,
+                                    )
+                                    .on_click(cx.listener(
+                                        move |view, _, _, cx| {
+                                            cx.write_to_clipboard(ClipboardItem::new_string(
+                                                report.clone(),
+                                            ));
+                                            view.notice = Some(Text::Copied);
+                                            cx.notify();
+                                        },
+                                    )),
+                                ),
+                            ),
+                    )
+                },
+            )
             .child(controls)
             .when(self.busy.is_some(), |page| {
                 page.child(self.tr(Text::HistoryLoading))
@@ -591,6 +673,35 @@ impl Render for TaskHistory {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn diagnostics_count_only_selected_records_and_visible_lines() {
+        let mut record = HistoryRecord {
+            id: 1,
+            kind: "private-task".into(),
+            started_at: 0,
+            exit_code: None,
+            outcome: "running".into(),
+            elapsed_ms: 9999,
+            logs: vec![
+                "[WARN] private".into(),
+                "[FATAL] private".into(),
+                "private".into(),
+            ],
+        };
+        let running = diagnostics(&[&record], Language::En, LogLevel::Error);
+        assert!(
+            running.contains("N/A") && running.contains("ERROR 1") && running.contains("WARN 0")
+        );
+        assert!(!running.contains("private"));
+        let unfinished = record.clone();
+        record.outcome = "success".into();
+        record.elapsed_ms = 120;
+        let mixed = diagnostics(&[&record, &unfinished], Language::En, LogLevel::Warning);
+        assert!(mixed.contains("0.12s") && mixed.contains("WARN 2") && mixed.contains("ERROR 2"));
+        assert!(!mixed.contains("private"));
+        assert!(diagnostics(&[&record], Language::En, LogLevel::Off).contains("ERROR 0"));
+    }
 
     #[test]
     fn displayed_and_copied_logs_share_the_filtered_redacted_data() {
