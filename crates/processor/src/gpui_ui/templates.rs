@@ -1489,6 +1489,13 @@ impl Templates {
             })
             .children(templates.iter().enumerate().map(|(index, template)| {
                 let selected = index == self.selected;
+                let (badge, color) = match template.client {
+                    Client::Surge => ("SU", 0x5143a8),
+                    Client::Shadowrocket => ("SR", 0x9b3958),
+                    Client::FlClash => ("FC", 0x215c9e),
+                    Client::SingBox => ("SB", 0x10685f),
+                    Client::Other => ("··", 0x505663),
+                };
                 let control = div()
                     .id(("choose-template", index))
                     .flex()
@@ -1502,7 +1509,28 @@ impl Templates {
                     .border_color(if selected { p.accent } else { p.border })
                     .cursor_pointer()
                     .hover(move |style| style.border_color(p.accent))
-                    .child(div().truncate().child(template.name.clone()))
+                    .child(
+                        div()
+                            .flex_none()
+                            .flex()
+                            .items_center()
+                            .justify_center()
+                            .w(px(32.))
+                            .h(px(30.))
+                            .rounded_md()
+                            .bg(rgb(color))
+                            .text_color(rgb(0xffffff))
+                            .text_sm()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(badge),
+                    )
+                    .child(
+                        div()
+                            .min_w_0()
+                            .flex_1()
+                            .truncate()
+                            .child(template.name.clone()),
+                    )
                     .child(detail(p, self.client_name(template.client)).flex_shrink_0());
                 action(control, !self.editing, cx, move |view, _, cx| {
                     view.select(index, cx)

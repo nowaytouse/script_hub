@@ -40,7 +40,7 @@ pub(super) fn documented_sample_password(document: &str) -> &str {
 }
 
 #[test]
-#[ignore = "requires SCRIPT_HUB_SURGE_BIN, the native Surge Mac parser"]
+#[ignore = "set SCRIPT_HUB_SURGE_BIN to Contents/Applications/surge-cli, not the GUI binary"]
 fn bundled_throughput_section_passes_native_parser() {
     let vault = unlock(
         include_bytes!("../../assets/templates.vault"),
@@ -468,11 +468,30 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             let providers = config["proxy-providers"].as_object().unwrap();
             assert_eq!(providers.len(), 2);
             assert!(providers.values().all(|p| p["interval"] == 43200));
-            assert!(config["proxy-groups"].as_array().unwrap().iter().any(|g| {
-                g["icon"]
-                    .as_str()
-                    .is_some_and(|url| url.ends_with("/assets/logo.png"))
-            }));
+            for (name, key) in [
+                ("日本", "jp"),
+                ("美国", "us"),
+                ("港澳台", "hmt"),
+                ("⬇️Final", "final"),
+            ] {
+                let file = format!("group-{key}.png");
+                let url = format!(
+                    "https://raw.githubusercontent.com/nowaytouse/script_hub/master/crates/processor/assets/{file}"
+                );
+                assert!(
+                    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                        .join("assets")
+                        .join(file)
+                        .is_file()
+                );
+                assert!(
+                    config["proxy-groups"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|g| g["name"] == name && g["icon"] == url)
+                );
+            }
             assert_eq!(
                 config["dns"]["nameserver"],
                 serde_json::json!(DOH.split(", ").collect::<Vec<_>>())

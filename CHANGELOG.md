@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Search registered feeds in the rule library, then unlock to inspect and edit eligible template sources. Surge and FlClash share new gradient group icons.
+
 - Find registered feeds offline with `validate --sources . hagezi`. Catch duplicate mirrors before refresh and keep mainland names ending in `t.com.cn` out of the `t.co` proxy match.
 
 - Refresh mainland services and international AI domains, add exact advertising hosts and extend phishing checks. Keep verified threat and GeoSite data during upstream publication gaps.

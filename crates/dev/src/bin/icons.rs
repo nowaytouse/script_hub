@@ -21,7 +21,35 @@ const ICNS: [(&[u8; 4], u32); 11] = [
     (b"ic14", 512),
 ];
 const ICO: [u32; 7] = [16, 24, 32, 48, 64, 128, 256];
-const OUTPUTS: [&str; 3] = ["system-icon.png", "ScriptHub.icns", "ScriptHub.ico"];
+const OUTPUTS: [&str; 7] = [
+    "system-icon.png",
+    "ScriptHub.icns",
+    "ScriptHub.ico",
+    "group-jp.png",
+    "group-us.png",
+    "group-hmt.png",
+    "group-final.png",
+];
+
+fn group_icon(start: &str, end: &str, mark: &str) -> Result<Vec<u8>> {
+    let svg = format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+      <defs><linearGradient id="sky" x2="0.8" y2="1">
+        <stop stop-color="#{start}"/><stop offset="1" stop-color="#{end}"/>
+      </linearGradient></defs>
+      <rect width="96" height="96" rx="25" fill="url(#sky)"/>
+      <path fill="#fff" d="{mark}"/>
+    </svg>"##
+    );
+    let tree = usvg::Tree::from_data(
+        svg.as_bytes(),
+        &usvg::Options::default(),
+        &usvg::Resolvers::default(),
+    )?;
+    let mut image = tiny_skia::Pixmap::new(96, 96).ok_or("Cannot allocate group icon")?;
+    resvg::render(&tree, tiny_skia::Transform::identity(), &mut image.as_mut());
+    Ok(image.encode_png()?)
+}
 
 fn render(tree: &usvg::Tree, size: u32) -> Result<tiny_skia::Pixmap> {
     let mut image = tiny_skia::Pixmap::new(size, size).ok_or("Cannot allocate icon")?;
@@ -128,6 +156,27 @@ fn run() -> Result<()> {
         images.get(&256).ok_or("Missing 256px image")?.clone(),
         icns(&images)?,
         ico(&images)?,
+        // Sunrise above Fuji, a star, a sail and a compass.
+        group_icon(
+            "ff8264",
+            "ac195c",
+            "M33 43a16 16 0 1 1 30 0L56 33H40ZM13 71L40 40H56L83 71H70L55 54L49 59L42 54L26 71Z",
+        )?,
+        group_icon(
+            "46b9fe",
+            "3434a5",
+            "M48 13L58 36L83 39L64 55L69 80L48 67L27 80L32 55L13 39L38 36Z",
+        )?,
+        group_icon(
+            "2ed1b8",
+            "00547c",
+            "M46 13V58H18ZM52 23L78 58H52ZM14 64H82L69 76H27Z",
+        )?,
+        group_icon(
+            "bc97ff",
+            "4c30b7",
+            "M77 19L58 58L19 77L38 38ZM48 40A8 8 0 1 0 48 56A8 8 0 1 0 48 40",
+        )?,
     ];
     for name in OUTPUTS {
         regular_or_missing(&dir.join(name))?;

@@ -1,5 +1,6 @@
-use super::{Palette, button, input::TextInput, panel};
+use super::{CopyFeedback, Palette, button, input::TextInput, panel};
 use crate::desktop::i18n::{Text, text};
+use crate::pipeline::source_registry::{self, Registration};
 use crate::runtime::settings::Language;
 use crate::{general_update, vault};
 use gpui::{Context, Entity, Render, Window, div, prelude::*, px};
@@ -68,6 +69,12 @@ pub(super) struct RuleSources {
     url: Entity<TextInput>,
     singbox: Entity<TextInput>,
     filter: Entity<TextInput>,
+    lookup: Entity<TextInput>,
+    registry: Vec<Registration>,
+    registry_error: Option<String>,
+    registry_generation: u64,
+    page: usize,
+    copy_feedback: CopyFeedback,
     open: bool,
     names: Vec<String>,
     selected: Option<String>,
@@ -96,7 +103,19 @@ impl RuleSources {
         let filter =
             cx.new(|cx| TextInput::new(text(language, Text::RuleSourcesSearch), false, cx));
         cx.observe(&filter, |_, _, cx| cx.notify()).detach();
+        let lookup = cx.new(|cx| TextInput::new(text(language, Text::RegistrySearch), false, cx));
+        cx.observe(&lookup, |view, _, cx| {
+            view.page = 0;
+            cx.notify();
+        })
+        .detach();
         Self {
+            lookup,
+            registry: Vec::new(),
+            registry_error: None,
+            registry_generation: 0,
+            page: 0,
+            copy_feedback: CopyFeedback::default(),
             root: None,
             language,
             password: cx
@@ -128,6 +147,12 @@ impl RuleSources {
     pub(super) fn set_root(&mut self, root: Option<PathBuf>, cx: &mut Context<Self>) {
         if self.root != root {
             self.root = root;
+            self.registry_generation += 1;
+            self.registry.clear();
+            self.registry_error = None;
+            if self.open {
+                self.reload_registry(cx);
+            }
             self.names.clear();
             self.selected = None;
             self.inspection = None;
@@ -147,6 +172,9 @@ impl RuleSources {
     }
     pub(super) fn set_language(&mut self, language: Language, cx: &mut Context<Self>) {
         self.language = language;
+        self.lookup.update(cx, |input, cx| {
+            input.set_placeholder(text(language, Text::RegistrySearch), cx)
+        });
         let placeholder = text(language, Text::RuleSourcesPassword);
         self.password
             .update(cx, |input, cx| input.set_placeholder(placeholder, cx));
@@ -155,6 +183,181 @@ impl RuleSources {
         });
         cx.notify();
     }
+    fn reload_registry(&mut self, cx: &mut Context<Self>) {
+        let Some(root) = self.root.clone() else {
+            return;
+        };
+        self.registry_generation += 1;
+        let generation = self.registry_generation;
+        let task = cx
+            .background_executor()
+            .spawn(async move { source_registry::load(&root) });
+        cx.spawn(async move |this, cx| {
+            let result = task.await;
+            let _ = this.update(cx, |view, cx| {
+                if generation != view.registry_generation {
+                    return;
+                }
+                view.copy_feedback = CopyFeedback::default();
+                view.registry.clear();
+                view.page = 0;
+                view.registry_error = None;
+                match result {
+                    Ok(rows) => view.registry = rows,
+                    Err(error) => view.registry_error = Some(error),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
+    fn registry_panel(&self, p: Palette, cx: &mut Context<Self>) -> gpui::Div {
+        const PAGE_SIZE: usize = 5;
+        let tr = |key| text(self.language, key);
+        let key = source_registry::search_key(self.lookup.read(cx).value());
+        let hits: Vec<_> = self
+            .registry
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row.matches(&key))
+            .collect();
+        let pages = hits.len().div_ceil(PAGE_SIZE).max(1);
+        let page = self.page.min(pages - 1);
+        let header = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap_2()
+            .child(format!(
+                "{}   {} / {}",
+                tr(Text::RegistryTitle),
+                hits.len(),
+                self.registry.len()
+            ))
+            .child(div().flex_1())
+            .when(page > 0, |row| {
+                row.child(
+                    button("registry-prev", tr(Text::RegistryPrev), p, false).on_click(
+                        cx.listener(move |view, _, _, cx| {
+                            view.page = page.saturating_sub(1);
+                            cx.notify();
+                        }),
+                    ),
+                )
+            })
+            .when(pages > 1, |row| {
+                row.child(format!("{} / {pages}", page + 1))
+            })
+            .when(page + 1 < pages, |row| {
+                row.child(
+                    button("registry-next", tr(Text::RegistryNext), p, false).on_click(
+                        cx.listener(move |view, _, _, cx| {
+                            view.page = page + 1;
+                            cx.notify();
+                        }),
+                    ),
+                )
+            })
+            .child(
+                button("registry-reload", tr(Text::RegistryReload), p, false)
+                    .on_click(cx.listener(|view, _, _, cx| view.reload_registry(cx))),
+            );
+        let mut body = div()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .min_w_0()
+            .child(header)
+            .child(self.lookup.clone());
+        if let Some(error) = &self.registry_error {
+            return body.child(error.clone());
+        }
+        if hits.is_empty() {
+            return body.child(
+                div()
+                    .text_sm()
+                    .text_color(p.muted)
+                    .child(tr(Text::RegistryEmpty)),
+            );
+        }
+        for (index, entry) in hits.into_iter().skip(page * PAGE_SIZE).take(PAGE_SIZE) {
+            let url = entry.url.clone();
+            let file = url.rsplit('/').next().unwrap_or_default();
+            let mut row = div()
+                .flex()
+                .items_center()
+                .gap_2()
+                .border_b_1()
+                .border_color(p.border)
+                .py_1()
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .flex_col()
+                        .text_sm()
+                        .child(
+                            div()
+                                .truncate()
+                                .child(format!("{}:{}    {file}", entry.category, entry.line)),
+                        )
+                        .child(div().truncate().text_color(p.muted).child(url.clone())),
+                );
+            if let Some(name) = self.names.iter().find(|name| {
+                general_update::template_categories(name)
+                    .1
+                    .contains(&entry.category.as_str())
+            }) {
+                let name = name.clone();
+                row = row.child(
+                    button(
+                        ("registry-open", index),
+                        format!("{} ›", name),
+                        p,
+                        self.selected.as_ref() == Some(&name),
+                    )
+                    .on_click(cx.listener(move |view, _, _, cx| {
+                        if !view.busy {
+                            view.filter
+                                .update(cx, |input, cx| input.set_value(name.clone(), cx));
+                            view.inspect(name.clone(), cx);
+                        }
+                    })),
+                );
+            }
+            if entry.redacted {
+                body = body.child(row);
+                continue;
+            }
+            let copy = ("registry-copy", index);
+            body = body.child(
+                row.child(
+                    self.copy_feedback
+                        .button(copy, self.language, tr(Text::RegistryCopy), p, false)
+                        .on_click(cx.listener(move |view, _, _, cx| {
+                            cx.write_to_clipboard(gpui::ClipboardItem::new_string(url.clone()));
+                            if cx
+                                .read_from_clipboard()
+                                .and_then(|item| item.text())
+                                .as_deref()
+                                == Some(url.as_str())
+                            {
+                                view.copy_feedback.mark(copy, cx);
+                            } else {
+                                view.copy_feedback = CopyFeedback::default();
+                                view.message =
+                                    Some(text(view.language, Text::VaultClipboardFailed).into());
+                                cx.notify();
+                            }
+                        })),
+                ),
+            );
+        }
+        body
+    }
+
     fn unlock(&mut self, cx: &mut Context<Self>) {
         if self.busy || self.root.is_none() {
             return;
@@ -316,6 +519,7 @@ impl RuleSources {
                 if view.generation == generation {
                     match result {
                         Ok(hash) => {
+                            view.reload_registry(cx);
                             view.edited_paths.insert(changed_path.clone());
                             view.edited_hashes.insert(changed_path, hash);
                             view.message = Some(text(view.language, Text::RuleSourcesUi01).into());
@@ -460,6 +664,7 @@ impl RuleSources {
                 if view.generation == generation {
                     match result {
                         Ok((tree, diff)) => {
+                            view.reload_registry(cx);
                             view.reviewed_tree = Some(tree);
                             view.review = Some(diff);
                         }
@@ -534,6 +739,9 @@ impl Render for RuleSources {
         )
         .on_click(cx.listener(|view, _, _, cx| {
             view.open = !view.open;
+            if view.open {
+                view.reload_registry(cx);
+            }
             cx.notify();
         }));
         if !self.open {
@@ -543,12 +751,13 @@ impl Render for RuleSources {
             .p_4()
             .gap_2()
             .child(div().flex().child(toggle));
-        body = body
-            .child(text(self.language, Text::RuleSourcesTitle))
-            .child(text(self.language, Text::RuleSourcesIntro));
         if self.root.is_none() {
             return body.child(text(self.language, Text::RuleSourcesUi03));
         }
+        body = body
+            .child(self.registry_panel(palette, cx))
+            .child(text(self.language, Text::RuleSourcesTitle))
+            .child(text(self.language, Text::RuleSourcesIntro));
         if self.names.is_empty() {
             body = body.child(self.password.clone()).child(
                 button(

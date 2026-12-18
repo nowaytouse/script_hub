@@ -76,6 +76,13 @@ class GenerationFeedbackTest(unittest.TestCase):
         self.assertEqual(tree, self.latest("%T"))
         self.assertIn("failure | update/geo", self.latest("%s"))
 
+    def test_abandoned_runner_is_not_a_publication(self):
+        tree = self.latest("%T")
+        self.report("receipt", SCOPE="desktop", RESULT="abandoned")
+        self.assertIn("Desktop packages | abandoned", self.latest("%s"))
+        self.assertEqual(self.latest("%T"), tree)
+        self.report("receipt", SCOPE="desktop", RESULT="unrecognized", ok=False)
+
     def test_no_change_report_preserves_concurrently_published_content(self):
         other = self.root / "other"
         self.git("clone", self.remote, other, cwd=self.root)

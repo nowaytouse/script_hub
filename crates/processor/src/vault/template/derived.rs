@@ -62,6 +62,7 @@ struct Group<'a> {
     tolerance: Option<u64>,
     test_timeout: Option<u64>,
     hidden: Option<bool>,
+    icon: Option<&'a str>,
     persistent: Option<bool>,
     source_only: Vec<&'a str>,
 }
@@ -170,6 +171,8 @@ fn group(line: &str) -> Result<(&str, Group<'_>), VaultError> {
             "tolerance" => group.tolerance = Some(integer(value)?),
             "test-timeout" => group.test_timeout = Some(integer(value)?),
             "hidden" => group.hidden = Some(boolean(value)?),
+            "icon-url" if value.starts_with("https://raw.githubusercontent.com/nowaytouse/script_hub/master/crates/processor/assets/group-")
+                && value.ends_with(".png") => group.icon = Some(value),
             "persistent" => group.persistent = Some(boolean(value)?),
             // Current Surge ignores group url=. Its timeout is a score threshold,
             // not Mihomo's health-check timeout. Do not silently substitute either.
@@ -740,10 +743,8 @@ pub(super) fn project(
         );
         let mut yaml =
             json!({"name":name, "type":group.kind.yaml_type(), "empty-fallback":"REJECT"});
-        if bundled && name == "⬇️Final" {
-            yaml["icon"] = json!(
-                "https://raw.githubusercontent.com/nowaytouse/script_hub/master/crates/processor/assets/logo.png"
-            );
+        if let Some(icon) = group.icon {
+            yaml["icon"] = json!(icon);
         }
         if group.kind != GroupKind::Select {
             // Surge's legacy group url= is ignored in current releases.

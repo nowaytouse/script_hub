@@ -1026,6 +1026,11 @@ pub fn template_contributors(
     {
         return Err("invalid final ruleset name".into());
     }
+    let (base, categories) = template_categories(final_name);
+    template_contributors_for(root, base, categories)
+}
+
+pub(crate) fn template_categories(final_name: &str) -> (&str, Vec<&str>) {
     let base = final_name
         .strip_suffix("_extra")
         .or_else(|| final_name.strip_suffix("_ip"))
@@ -1042,6 +1047,14 @@ pub fn template_contributors(
         });
     categories.sort_unstable();
     categories.dedup();
+    (base, categories)
+}
+
+fn template_contributors_for(
+    root: &Path,
+    base: &str,
+    categories: Vec<&str>,
+) -> Result<TemplateContributors, String> {
     let manifests = discover_manifests(root)?;
     let mut result = TemplateContributors {
         contributors: Vec::new(),

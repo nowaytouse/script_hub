@@ -158,7 +158,7 @@ def stages():
 
 def receipt():
     scope, outcome = SCOPES[ENV["SCOPE"]], ENV["RESULT"]
-    if outcome not in {"changed", "unchanged", "published", "failure", "cancelled", "skipped"}:
+    if outcome not in {"changed", "unchanged", "published", "failure", "cancelled", "skipped", "abandoned"}:
         raise SystemExit("invalid generation result")
     phase = ENV.get("PHASE", "")
     if phase and not re.fullmatch(r"[a-zA-Z0-9_/-]{1,90}", phase):
