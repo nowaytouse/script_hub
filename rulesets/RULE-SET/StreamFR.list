@@ -1,0 +1,8 @@
+# Ruleset: StreamFR
+# Policy: USER-DEFINED
+# Description: Rust-merged canonical ruleset
+# Rules: 4
+DOMAIN-SUFFIX,france.tv
+DOMAIN-SUFFIX,france24.com
+DOMAIN-SUFFIX,m6.fr
+DOMAIN-SUFFIX,tf1.fr

@@ -235,13 +235,16 @@ fn bundled_subscription_groups_extend_region_pools_without_storing_urls() {
                     .count(),
                 4
             );
-            assert_eq!(output.matches("MIX,MIX(NOT SAFE),备用 A,备用 B").count(), 3);
+            assert_eq!(
+                output.matches("MIX,MIX(NOT SAFE),备用 A,备用 B").count(),
+                12
+            );
             assert!(output.contains("vif-lockdown = true"));
             template::project_surge_profiles(t).unwrap();
         } else {
             let doc: serde_json::Value = serde_saphyr::from_str(&output).unwrap();
             let groups = doc["proxy-groups"].as_array().unwrap();
-            assert_eq!(groups.iter().filter(|g| g["hidden"] == true).count(), 4);
+            assert_eq!(groups.iter().filter(|g| g["hidden"] == true).count(), 13);
             assert!(
                 groups
                     .iter()
@@ -252,7 +255,7 @@ fn bundled_subscription_groups_extend_region_pools_without_storing_urls() {
                     .iter()
                     .filter(|g| g["use"].as_array().is_some_and(|v| v.len() == 4))
                     .count(),
-                3
+                12
             );
             assert!(groups.iter().any(
                 |g| g["name"] == "备用 B" && g["use"] == serde_json::json!(["subscription_4"])
@@ -338,12 +341,31 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             ("Pixiv", "日本"),
             ("StreamUS", "美国"),
             ("Netflix_ip", "美国"),
-            ("StreamEU", "美国"),
-            ("StreamKR", "日本"),
+            ("StreamFR", "法国"),
+            ("StreamGB", "英国"),
+            ("StreamNL", "荷兰"),
+            ("StreamLT", "立陶宛"),
+            ("StreamIN", "印度"),
+            ("StreamSG", "新加坡"),
+            ("StreamMY", "马来西亚"),
+            ("StreamKR", "韩国"),
+            ("StreamDE", "德国"),
             ("Spotify", "美国"),
             ("Crypto", "美国"),
         ];
+        let optional = [
+            ("韩国", "日本"),
+            ("德国", "美国"),
+            ("法国", "美国"),
+            ("英国", "美国"),
+            ("荷兰", "美国"),
+            ("立陶宛", "美国"),
+            ("印度", "日本"),
+            ("新加坡", "日本"),
+            ("马来西亚", "日本"),
+        ];
         for retired in [
+            "/StreamEU",
             "/us.list",
             "/us.yaml",
             "/us_Singbox.srs",
@@ -378,7 +400,27 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                     "Private {private_setting} leaked into bundled template"
                 );
             }
+            for (name, default) in optional {
+                let line = rendered
+                    .lines()
+                    .find(|l| l.starts_with(&format!("{name} = ")))
+                    .unwrap();
+                assert!(line.starts_with(&format!("{name} = select, {default}, {name}自动,")));
+                assert!(!line.contains("DIRECT"));
+            }
             for (group, examples) in [
+                ("法国自动", &["FR01", "法国", "🇫🇷", "Paris"][..]),
+                ("英国自动", &["GB01", "英国", "🇬🇧", "London"][..]),
+                ("荷兰自动", &["NL01", "荷兰", "🇳🇱", "Amsterdam"][..]),
+                ("立陶宛自动", &["LT01", "立陶宛", "🇱🇹", "Vilnius"][..]),
+                ("印度自动", &["IN01", "印度", "🇮🇳", "Mumbai"][..]),
+                ("新加坡自动", &["SG01", "新加坡", "🇸🇬", "Singapore"][..]),
+                (
+                    "马来西亚自动",
+                    &["MY01", "马来西亚", "🇲🇾", "Kuala Lumpur"][..],
+                ),
+                ("韩国自动", &["KR01", "韓國", "🇰🇷", "[ICN]", "Seoul"][..]),
+                ("德国自动", &["DE01", "德國", "🇩🇪", "Frankfurt", "Berlin"]),
                 ("日本", &["JP01", "東京", "🇯🇵", "[KIX]", "Osaka"][..]),
                 ("美国", &["US02", "美國", "🇺🇸", "Los-Angeles", "JFK"]),
                 (
@@ -408,8 +450,15 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 for label in examples {
                     assert!(regex.is_match(label), "{group} missed {label}");
                 }
-                for label in ["AUS-01", "RUS-02", "Network", "JPG", "2Hop", "macOS"] {
+                for label in [
+                    "AUS-01", "RUS-02", "Network", "JPG", "2Hop", "macOS", "NODE", "UKRAINE",
+                ] {
                     assert!(!regex.is_match(label), "{group} matched {label}");
+                }
+                assert_eq!(regex.is_match("Denver"), group == "美国");
+                if group == "印度自动" {
+                    assert!(!regex.is_match("印度尼西亚"));
+                    assert!(!regex.is_match("Indonesia"));
                 }
             }
             assert!(!rendered.lines().any(|line| line.starts_with("台湾 =")
@@ -457,6 +506,15 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 if template.client == Client::Surge {
                     let group = match (policy, name.ends_with("_ip")) {
                         ("日本", _) => "JP",
+                        ("韩国", _) => "KR",
+                        ("德国", _) => "DE",
+                        ("法国", _) => "FR",
+                        ("英国", _) => "GB",
+                        ("荷兰", _) => "NL",
+                        ("立陶宛", _) => "LT",
+                        ("印度", _) => "IN",
+                        ("新加坡", _) => "SG",
+                        ("马来西亚", _) => "MY",
                         (_, true) => "US-Final",
                         _ => "US",
                     };
@@ -518,6 +576,26 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             let config: serde_json::Value = serde_saphyr::from_str(&rendered).unwrap();
             let providers = config["proxy-providers"].as_object().unwrap();
             assert_eq!(providers.len(), 2);
+            let groups = config["proxy-groups"].as_array().unwrap();
+            for (name, default) in optional {
+                let selector = groups.iter().find(|g| g["name"] == name).unwrap();
+                assert_eq!(selector["type"], "select");
+                assert_eq!(selector["proxies"][0], default);
+                assert_eq!(selector["proxies"][1], format!("{name}自动"));
+                assert!(
+                    !selector["proxies"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|p| p == "DIRECT")
+                );
+                for member in [default.to_string(), format!("{name}自动")] {
+                    let pool = groups.iter().find(|g| g["name"] == member).unwrap();
+                    assert_eq!(pool["type"], "url-test");
+                    assert_eq!(pool["empty-fallback"], "REJECT");
+                    assert!(pool["filter"].is_string());
+                }
+            }
             assert!(providers.values().all(|p| p["interval"] == 43200));
             for (name, key) in [
                 ("日本", "jp"),
@@ -732,7 +810,8 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                         .count(),
                     1
                 );
-                assert!(rendered.contains("category=Regions"));
+                assert!(rendered.contains("category=常用地区"));
+                assert!(rendered.contains("category=补充地区"));
             }
             for (key, expected) in [
                 ("internet-test-url", DIRECT_PROBE),
@@ -822,7 +901,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                         .lines()
                         .any(|line| line == template::ASN_MANUAL_NOTE)
                 );
-                assert_eq!(group_count, 3);
+                assert_eq!(group_count, 12);
                 assert!(!rendered.contains("[Ruleset "));
                 for (key, value) in [
                     ("ipv6", "true"),
@@ -913,7 +992,20 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 .unwrap();
             assert!(tw < global.unwrap());
             assert!(matches!((jp, global), (Some(jp), Some(global)) if jp < global));
-            assert!(config["outbounds"].is_array());
+            let outbounds = config["outbounds"].as_array().unwrap();
+            for (name, default) in optional {
+                let selector = outbounds.iter().find(|g| g["tag"] == name).unwrap();
+                assert_eq!(selector["default"], default);
+                assert_eq!(selector["outbounds"][0], default);
+                assert_eq!(selector["outbounds"][1], format!("{name}自动"));
+                assert!(
+                    !selector["outbounds"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|p| p == "direct")
+                );
+            }
             for tag in [
                 "JP",
                 "HK",

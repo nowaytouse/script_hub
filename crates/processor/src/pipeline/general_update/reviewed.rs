@@ -76,6 +76,48 @@ pub(super) fn stations(category: &str, content: &str) -> Result<String, String> 
     // must agree with the reviewed zone. No playlists or stream URLs are read.
     let country = category.strip_prefix("Stream").unwrap_or_default();
     let sites: &[(&str, &str, &str)] = match country {
+        "DE" => &[
+            ("ARDEvent1.de", "www.ard.de", "ard.de"),
+            ("DasErste.de", "www.daserste.de", "daserste.de"),
+            ("KiKA.de", "www.kika.de", "kika.de"),
+            ("MDRFernsehen.de", "www.mdr.de", "mdr.de"),
+            ("NDRFernsehen.de", "www.ndr.de", "ndr.de"),
+            ("One.de", "www.ardmediathek.de", "ardmediathek.de"),
+            ("phoenix.de", "www.phoenix.de", "phoenix.de"),
+            ("tagesschau24.de", "www.tagesschau.de", "tagesschau.de"),
+            ("ZDF.de", "www.zdf.de", "zdf.de"),
+            ("ZDFinfo.de", "www.zdfinfo.de", "zdfinfo.de"),
+        ],
+        "FR" => &[
+            ("France2.fr", "www.france.tv", "france.tv"),
+            ("France24.fr", "www.france24.com", "france24.com"),
+            ("TF1.fr", "www.tf1.fr", "tf1.fr"),
+            ("SerieClub.fr", "pro.m6.fr", "m6.fr"),
+        ],
+        "NL" => &[
+            ("NPOPolitiekenNieuws.nl", "npo.nl", "npo.nl"),
+            ("RTL4.nl", "www.rtl.nl", "rtl.nl"),
+        ],
+        "LT" => &[
+            ("LRTTV.lt", "www.lrt.lt", "lrt.lt"),
+            ("TV3.lt", "www.tv3.lt", "tv3.lt"),
+            ("2TV.lt", "lnk.lt", "lnk.lt"),
+        ],
+        "IN" => &[
+            ("AajTak.in", "www.aajtak.in", "aajtak.in"),
+            ("IndiaToday.in", "www.indiatoday.in", "indiatoday.in"),
+            ("NDTVMarathi.in", "marathi.ndtv.com", "ndtv.com"),
+            ("StarSports2Hindi.in", "jiohotstar.com", "jiohotstar.com"),
+        ],
+        "SG" => &[
+            ("CNA.sg", "www.channelnewsasia.com", "channelnewsasia.com"),
+            ("meWATCHLIVE1.sg", "www.mewatch.sg", "mewatch.sg"),
+        ],
+        "MY" => &[
+            ("AstroAEC.my", "www.astro.com.my", "astro.com.my"),
+            ("TV1.my", "tv1.rtm.gov.my", "rtm.gov.my"),
+            ("BernamaTV.my", "www.bernama.com", "bernama.com"),
+        ],
         "KR" => &[
             ("KBSWorld.kr", "kbsworld.kbs.co.kr", "kbs.co.kr"),
             ("EBS.kr", "www.ebs.co.kr", "ebs.co.kr"),

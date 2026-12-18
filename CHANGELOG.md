@@ -4,7 +4,7 @@
 
 ## Unreleased
 
-- Re-export profiles to use Japan for Korean streaming and match regional services before the general proxy fallback. Removed duplicate fallback matchers and the redundant Gaming_Web_extra feed.
+- Re-export profiles for nine optional streaming selectors. KR, IN, MY and SG default to Japan; DE, FR, GB, LT and NL default to the US. Switch to a local pool manually. StreamGB replaces the UK-only StreamEU feed. Regional matches precede the general proxy fallback. Removed duplicate fallback matchers and the redundant Gaming_Web_extra feed.
 
 - Netflix owns its domain, app and IP matches. Use Netflix_ip instead of the duplicate StreamUS_ip.
 

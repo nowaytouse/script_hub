@@ -31,7 +31,14 @@ const NSFW_PROTECTED_CATEGORY_FILES: &[&str] = &[
     "PayPal.list",
     "SocialMedia.list",
     "Spotify.list",
-    "StreamEU.list",
+    "StreamDE.list",
+    "StreamFR.list",
+    "StreamGB.list",
+    "StreamNL.list",
+    "StreamLT.list",
+    "StreamIN.list",
+    "StreamSG.list",
+    "StreamMY.list",
     "StreamHK.list",
     "StreamMO.list",
     "StreamJP.list",
@@ -655,7 +662,7 @@ fn geosite_supplements_keep_exact_and_suffix_semantics() {
     assert!(portable_geosite("StreamUS", &hulu, "hulu.com @ads\nregexp:hulu.com\n").is_err());
     let bbc = format!("{V2FLY_GEOSITE}bbc");
     assert_eq!(
-        portable_geosite("StreamEU", &bbc, "full:ve-dash-uk-live.akamaized.net\nve-dash-uk-live.akamaized.net\nakamaized.net\nbbc-reporting-api.app\n").unwrap(),
+        portable_geosite("StreamGB", &bbc, "full:ve-dash-uk-live.akamaized.net\nve-dash-uk-live.akamaized.net\nakamaized.net\nbbc-reporting-api.app\n").unwrap(),
         "DOMAIN,ve-dash-uk-live.akamaized.net\n"
     );
 }
@@ -908,6 +915,11 @@ fn process_manifest(
     } else if manifest.name == "Netflix" {
         // Shared AWS region, not a Netflix service boundary.
         vec!["us-west-2.amazonaws.com".to_string()]
+    } else if manifest.name == "StreamGB" {
+        // Keep reviewed BBC playback hosts instead of matching unrelated UK traffic.
+        ["uk-live", "uk", "co.uk", "dotmetrics.net"]
+            .map(String::from)
+            .into()
     } else if manifest.name == "StreamUS" {
         // The shared Hulu feed carries the official Japan domain as well.
         vec!["hulu.jp".to_string()]
@@ -2006,9 +2018,9 @@ fn international_speedtest_count(
         .count()
 }
 
-// Only fold literal children within the same fallback. An exact host never
+// Only fold literal children within the same ruleset. An exact host never
 // covers its descendants, and an overlapping rule in another group may win.
-fn compact_fallback(rules: &mut BTreeSet<String>) {
+fn compact_domains(rules: &mut BTreeSet<String>) {
     let suffixes: HashSet<_> = rules
         .iter()
         .filter_map(|rule| rule.strip_prefix("DOMAIN-SUFFIX,").map(str::to_owned))
@@ -2380,8 +2392,8 @@ pub fn enforce_category_boundaries(root: &Path) -> Result<(usize, usize, usize, 
         0
     };
 
-    compact_fallback(&mut direct);
-    compact_fallback(&mut proxy);
+    compact_domains(&mut direct);
+    compact_domains(&mut proxy);
     write_rules(&direct_path, "Direct", &direct)?;
     write_rules(&proxy_path, "GlobalProxy", &proxy)?;
     if removed_apple_from_cdn > 0
@@ -2408,9 +2420,15 @@ pub fn enforce_category_boundaries(root: &Path) -> Result<(usize, usize, usize, 
             continue;
         }
         let mut rules = read_rules(&path)?;
+        let original_len = rules.len();
         let removed = remove_covered(&mut rules, &apple);
-        if removed > 0 {
+        if name.starts_with("Stream") && !name.contains('_') {
+            compact_domains(&mut rules);
+        }
+        if rules.len() != original_len {
             write_rules(&path, &name, &rules)?;
+        }
+        if removed > 0 {
             removed_apple_by_category.insert(name, removed);
         }
     }
@@ -2458,7 +2476,7 @@ mod tests {
                 .any(|item| item.category == "StreamUS" && item.remote_sources == [url])
         );
         assert_eq!(result.contributors.len(), 1);
-        assert!(super::remove_template_source(&root, "StreamEU", "StreamUS", url).is_err());
+        assert!(super::remove_template_source(&root, "StreamGB", "StreamUS", url).is_err());
         let microsoft = super::template_contributors(&root, "Microsoft_direct").unwrap();
         assert!(
             microsoft
@@ -2591,7 +2609,7 @@ mod tests {
             "Cloudflare",
             "substore",
             "Spotify",
-            "StreamEU",
+            "StreamGB",
             "StreamUS",
             "Binance",
             "Gaming",
@@ -2759,7 +2777,7 @@ mod tests {
             "DOMAIN,child.notexample.org".to_string(),
             "DOMAIN-KEYWORD,example.org".to_string(),
         ]);
-        super::compact_fallback(&mut rules);
+        super::compact_domains(&mut rules);
         assert_eq!(rules.len(), 4);
         assert!(rules.contains("DOMAIN-SUFFIX,example.org"));
         assert!(rules.contains("DOMAIN,notexample.org"));
@@ -2883,7 +2901,7 @@ mod tests {
         )
         .unwrap();
         fs::write(
-            directory.join("StreamEU_extra.list"),
+            directory.join("StreamGB_extra.list"),
             "USER-AGENT,Europe*\n",
         )
         .unwrap();
@@ -2907,7 +2925,7 @@ mod tests {
                 .len(),
             1
         );
-        for name in ["StreamUS", "StreamEU", "Spotify"] {
+        for name in ["StreamUS", "StreamGB", "Spotify"] {
             assert_eq!(
                 read_rules(&directory.join(format!("{name}.list")))
                     .unwrap()
@@ -3516,6 +3534,14 @@ mod tests {
         let global = super::RuleBoundary::from_rules(&fallback);
         for (name, hosts) in [
             ("StreamJP", ["www.fujitv.co.jp", "www.ntv.co.jp"]),
+            ("StreamDE", ["www.zdf.de", "www.ardmediathek.de"]),
+            ("StreamFR", ["www.france.tv", "www.tf1.fr"]),
+            ("StreamGB", ["www.bbc.co.uk", "www.itv.com"]),
+            ("StreamIN", ["www.indiatoday.in", "www.ndtv.com"]),
+            ("StreamLT", ["www.lrt.lt", "www.tv3.lt"]),
+            ("StreamMY", ["www.astro.com.my", "tv1.rtm.gov.my"]),
+            ("StreamNL", ["npo.nl", "www.rtl.nl"]),
+            ("StreamSG", ["www.channelnewsasia.com", "www.mewatch.sg"]),
             ("HK", ["hoy.tv", "www.rthk.hk"]),
             ("MO", ["www.tdm.com.mo", "www.macaucabletv.com"]),
             ("TW", ["www.ftv.com.tw", "www.pts.org.tw"]),
@@ -3541,13 +3567,16 @@ mod tests {
         // An exact BBC exception must not reclassify the shared Akamai parent.
         let playback = "DOMAIN,ve-dash-uk-live.akamaized.net";
         assert!(
-            read_rules(&directory.join("StreamEU.list"))
+            read_rules(&directory.join("StreamGB.list"))
                 .unwrap()
                 .contains(playback)
         );
         assert!(!fallback.contains(playback));
         assert!(global.covers("DOMAIN,unrelated.akamaized.net"));
-        assert!(!boundary("StreamEU").covers("DOMAIN,unrelated.akamaized.net"));
+        assert!(!boundary("StreamGB").covers("DOMAIN,unrelated.akamaized.net"));
+        let gb = read_rules(&directory.join("StreamGB.list")).unwrap();
+        assert!(!gb.contains("DOMAIN-KEYWORD,uk-live"));
+        assert!(!boundary("StreamGB").covers("DOMAIN,unrelated.co.uk"));
     }
 
     #[test]
