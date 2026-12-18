@@ -109,6 +109,12 @@
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||52av.be^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     "candidate": "||595image.com^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -766,6 +772,18 @@
     "candidate": "||adtube.media^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||adult3dcomics.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||adultblogtoplist.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
@@ -1519,6 +1537,12 @@
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||area51.to^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     "candidate": "||armi.media^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -1539,6 +1563,12 @@
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     "candidate": "||ascpqnj-oam.global.ssl.fastly.net^",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||asextube.net^",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -1831,6 +1861,12 @@
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||bimbim.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     "candidate": "||biographygridetelegram.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -1906,6 +1942,12 @@
     "candidate": "||blueparrot.media^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||bluffyporn.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
@@ -2077,6 +2119,18 @@
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||cambaddies.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||camonster.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     "candidate": "||campagnes.hollandmediacombinatie.nl^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -2098,6 +2152,12 @@
     "candidate": "||campaigns.messagemedia.com.au^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||camsoda1.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
@@ -2572,6 +2632,12 @@
     "candidate": "||collector.mediator.media^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||collector.xhamster.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
@@ -3283,9 +3349,21 @@
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||digitaldesire.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     "candidate": "||digitalmediapp.com^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||dirty.games^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
@@ -3351,6 +3429,12 @@
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     "candidate": "||dns-tunnel-check.googlezip.net.iberostar.com^",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||dobbyporn.com^",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -3682,6 +3766,12 @@
     "candidate": "||eppmedia.si^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||erogazopple.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
@@ -4519,6 +4609,12 @@
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||girls.xyz^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     "candidate": "||github-8-0.net.mydays.de^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -4546,6 +4642,12 @@
     "candidate": "||globaladmedia.net^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||gloporn.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
@@ -9013,6 +9115,18 @@
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||liveprivates.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||livexxx.me^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     "candidate": "||ln.go.giftandgadgetguide.net^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -9565,6 +9679,12 @@
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||lsawards.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     "candidate": "||lsbeim.mediamart.vn^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -9753,6 +9873,12 @@
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     "candidate": "||master-shopify-tracker.s3.amazonaws.com^",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||masterwanker.com^",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -10652,8 +10778,8 @@
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     "candidate": "||mediasama.com^",
-    "reason": "broad-media-domain",
-    "risk": "broad-media"
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
@@ -11019,6 +11145,12 @@
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     "candidate": "||mjca-yijws.global.ssl.fastly.net^",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||mmaaxx.com^",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -11803,6 +11935,12 @@
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||pctlwm.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     "candidate": "||pdgifgpbfasrb.online^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -12097,6 +12235,12 @@
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||pornodanke.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     "candidate": "||pornogoogle.info^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -12104,6 +12248,18 @@
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     "candidate": "||pornogrund.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||pornojux.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||pornomasse.com^",
     "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
@@ -12211,9 +12367,21 @@
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||prpops.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     "candidate": "||pt.crossmediaservices.com^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||ptapjmp.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
@@ -12255,6 +12423,12 @@
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     "candidate": "||pushtoast-a.akamaihd.net^",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||pussy-pics.net^",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -12423,6 +12597,12 @@
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     "candidate": "||redirectvirusgoogle.net.mydays.de^",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||redlightcenter.com^",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -16351,6 +16531,12 @@
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||watchmygf.to^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     "candidate": "||wbamedia.com^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -16540,6 +16726,12 @@
     "candidate": "||wootmedia.net^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||wowpornlist.xyz^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
@@ -17254,6 +17446,12 @@
     "candidate": "||zngkzslgifgon.space^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
+    "candidate": "||zononi.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
@@ -20935,6 +21133,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Johnshall/Shadowrocket-ADBlock-Rules-Forever@release/sr_ad_only.conf",
+    "candidate": "DOMAIN-SUFFIX,dirty.games,Reject",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Johnshall/Shadowrocket-ADBlock-Rules-Forever@release/sr_ad_only.conf",
     "candidate": "DOMAIN-SUFFIX,djpgftebohnay.space,Reject",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -20944,6 +21148,12 @@
     "candidate": "DOMAIN-SUFFIX,djpgwdcspfixy.online,Reject",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Johnshall/Shadowrocket-ADBlock-Rules-Forever@release/sr_ad_only.conf",
+    "candidate": "DOMAIN-SUFFIX,dobbyporn.com,Reject",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Johnshall/Shadowrocket-ADBlock-Rules-Forever@release/sr_ad_only.conf",
@@ -21226,6 +21436,12 @@
     "candidate": "DOMAIN-SUFFIX,globalismedia.com,Reject",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Johnshall/Shadowrocket-ADBlock-Rules-Forever@release/sr_ad_only.conf",
+    "candidate": "DOMAIN-SUFFIX,gloporn.com,Reject",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Johnshall/Shadowrocket-ADBlock-Rules-Forever@release/sr_ad_only.conf",
@@ -21944,8 +22160,8 @@
   {
     "source": "https://cdn.jsdelivr.net/gh/Johnshall/Shadowrocket-ADBlock-Rules-Forever@release/sr_ad_only.conf",
     "candidate": "DOMAIN-SUFFIX,mediasama.com,Reject",
-    "reason": "broad-media-domain",
-    "risk": "broad-media"
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Johnshall/Shadowrocket-ADBlock-Rules-Forever@release/sr_ad_only.conf",
@@ -22297,6 +22513,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Johnshall/Shadowrocket-ADBlock-Rules-Forever@release/sr_ad_only.conf",
+    "candidate": "DOMAIN-SUFFIX,pctlwm.com,Reject",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Johnshall/Shadowrocket-ADBlock-Rules-Forever@release/sr_ad_only.conf",
     "candidate": "DOMAIN-SUFFIX,pdgifgpbfasrb.online,Reject",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -22306,6 +22528,12 @@
     "candidate": "DOMAIN-SUFFIX,pgmediaserve.com,Reject",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Johnshall/Shadowrocket-ADBlock-Rules-Forever@release/sr_ad_only.conf",
+    "candidate": "DOMAIN-SUFFIX,pimproll.com,Reject",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Johnshall/Shadowrocket-ADBlock-Rules-Forever@release/sr_ad_only.conf",
@@ -22383,6 +22611,18 @@
     "source": "https://cdn.jsdelivr.net/gh/Johnshall/Shadowrocket-ADBlock-Rules-Forever@release/sr_ad_only.conf",
     "candidate": "DOMAIN-SUFFIX,promote.biz.weibo.cn,Reject",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Johnshall/Shadowrocket-ADBlock-Rules-Forever@release/sr_ad_only.conf",
+    "candidate": "DOMAIN-SUFFIX,prpops.com,Reject",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Johnshall/Shadowrocket-ADBlock-Rules-Forever@release/sr_ad_only.conf",
+    "candidate": "DOMAIN-SUFFIX,ptapjmp.com,Reject",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -23284,6 +23524,12 @@
     "candidate": ".4strokemedia.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".52av.be",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
@@ -24193,6 +24439,18 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".adult3dcomics.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".adultblogtoplist.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".adultfriendfinder.com",
     "reason": "protected-content-service-root",
     "risk": "protected-service"
@@ -24979,6 +25237,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".area51.to",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".armi.media",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -25017,6 +25281,12 @@
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".ascpqnj-oam.global.ssl.fastly.net",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".asextube.net",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -25369,6 +25639,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".bimbim.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".biographygridetelegram.com",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -25450,6 +25726,12 @@
     "candidate": ".blueparrot.media",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".bluffyporn.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
@@ -25663,6 +25945,18 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".cambaddies.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".camonster.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".campagnes.hollandmediacombinatie.nl",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -25684,6 +25978,12 @@
     "candidate": ".campaigns.messagemedia.com.au",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".camsoda1.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
@@ -26227,6 +26527,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".collector.xhamster.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".comediandesired.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -26440,6 +26746,12 @@
     "candidate": ".ctr-media.info",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".cuntwars.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
@@ -26965,6 +27277,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".digitaldesire.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".digitalmediapp.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -26974,6 +27292,12 @@
     "candidate": ".diomedia.fr",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".dirty.games",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
@@ -27033,6 +27357,12 @@
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".dns-tunnel-check.googlezip.net.iberostar.com",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".dobbyporn.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -27388,6 +27718,12 @@
     "candidate": ".eppmedia.si",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".erogazopple.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
@@ -28309,6 +28645,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".girls.xyz",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".github-8-0.net.mydays.de",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -28342,6 +28684,12 @@
     "candidate": ".globalismedia.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".gloporn.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
@@ -33085,6 +33433,18 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".liveprivates.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".livexxx.me",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".ln.go.giftandgadgetguide.net",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -33637,6 +33997,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".lsawards.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".lsbeim.mediamart.vn",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -33855,6 +34221,12 @@
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".master-shopify-tracker.s3.amazonaws.com",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".masterwanker.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -35072,8 +35444,8 @@
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".mediasama.com",
-    "reason": "broad-media-domain",
-    "risk": "broad-media"
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
@@ -35505,6 +35877,12 @@
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".mjca-yijws.global.ssl.fastly.net",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".mmaaxx.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -36427,6 +36805,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".pctlwm.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".pdgifgpbfasrb.online",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -36477,6 +36861,12 @@
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".pig.notion.chat",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".pimproll.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -36745,6 +37135,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".pornodanke.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".pornogoogle.info",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -36752,6 +37148,18 @@
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".pornogrund.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".pornojux.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".pornomasse.com",
     "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
@@ -36877,9 +37285,21 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".prpops.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".pt.crossmediaservices.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".ptapjmp.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
@@ -36927,6 +37347,12 @@
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".pushtoast-a.akamaihd.net",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".pussy-pics.net",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -37155,6 +37581,12 @@
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".redirectvirusgoogle.net.mydays.de",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".redlightcenter.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -38176,6 +38608,12 @@
     "candidate": ".sms.qamarketing.giftcards.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".smutstone.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
@@ -41521,6 +41959,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".watchmygf.to",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".wbamedia.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -41773,6 +42217,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".wowpornlist.xyz",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".wphlvzycf5.execute-api.eu-west-2.amazonaws.com",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -41893,6 +42343,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".www.peachy18.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".www.perfectgirls.net",
     "reason": "protected-content-service-root",
     "risk": "protected-service"
@@ -41974,6 +42430,12 @@
     "candidate": ".www.xvideoslive.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".www.ypmate.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
@@ -42700,6 +43162,12 @@
     "candidate": ".zngkzslgifgon.space",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".zononi.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
@@ -45091,6 +45559,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN,mafia-linkz.to",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN,mail.advantagebusinessmedia.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -46303,6 +46777,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-KEYWORD,adsdk",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-KEYWORD,adservice",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -46581,6 +47061,12 @@
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,4hfvbao1ea.execute-api.ap-northeast-2.amazonaws.com",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,52av.be",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -47491,6 +47977,18 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,adult3dcomics.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,adultblogtoplist.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,adultfriendfinder.com",
     "reason": "protected-content-service-root",
     "risk": "protected-service"
@@ -48163,6 +48661,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,area51.to",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,armi.media",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -48183,6 +48687,12 @@
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,ascpqnj-oam.global.ssl.fastly.net",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,asextube.net",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -48619,6 +49129,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,bimbim.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,binmedia.su",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -48718,6 +49234,12 @@
     "candidate": "DOMAIN-SUFFIX,blueparrot.media",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,bluffyporn.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
@@ -48943,6 +49465,18 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,cambaddies.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,camonster.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,campagnes.hollandmediacombinatie.nl",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -48958,6 +49492,12 @@
     "candidate": "DOMAIN-SUFFIX,campaigns.messagemedia.com.au",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,camsoda1.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
@@ -49609,6 +50149,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,collector.xhamster.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,comediandesired.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -49918,6 +50464,12 @@
     "candidate": "DOMAIN-SUFFIX,ctr-media.net",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,cuntwars.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
@@ -50563,6 +51115,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,digitaldesire.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,digitalmediapp.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -50572,6 +51130,12 @@
     "candidate": "DOMAIN-SUFFIX,diomedia.fr",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,dirty.games",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
@@ -50643,6 +51207,12 @@
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,dns-tunnel-check.googlezip.net.iberostar.com",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,dobbyporn.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -51088,6 +51658,12 @@
     "candidate": "DOMAIN-SUFFIX,eprpngzmxxgsq.website",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,erogazopple.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
@@ -52225,6 +52801,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,girls.xyz",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,github-scanner.com",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -52252,6 +52834,12 @@
     "candidate": "DOMAIN-SUFFIX,globalismedia.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,gloporn.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
@@ -57607,6 +58195,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,jasmin.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,javhd.com",
     "reason": "protected-content-service-root",
     "risk": "protected-service"
@@ -58129,6 +58723,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,liveprivates.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,lives.l.ott.video.qq.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -58136,6 +58736,12 @@
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,livesexasian.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,livexxx.me",
     "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
@@ -58651,6 +59257,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,lsawards.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,lsbeim.mediamart.vn",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -58917,6 +59529,12 @@
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,master-shopify-tracker.s3.amazonaws.com",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,masterwanker.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -60068,8 +60686,8 @@
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,mediasama.com",
-    "reason": "broad-media-domain",
-    "risk": "broad-media"
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
@@ -60580,6 +61198,12 @@
     "candidate": "DOMAIN-SUFFIX,mklygiferedme.site",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,mmaaxx.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
@@ -61681,6 +62305,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,pctlwm.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,pcvideoaliyun.titan.mgtv.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -61762,6 +62392,12 @@
     "candidate": "DOMAIN-SUFFIX,pigvideo.cn",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,pimproll.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
@@ -62059,6 +62695,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,pornodanke.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,pornogoogle.info",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -62066,6 +62708,18 @@
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,pornogrund.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,pornojux.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,pornomasse.com",
     "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
@@ -62245,9 +62899,21 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,prpops.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,pt.crossmediaservices.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,ptapjmp.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
@@ -62301,6 +62967,12 @@
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,pushtoast-a.akamaihd.net",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,pussy-pics.net",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -62571,6 +63243,12 @@
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,redditstream.arborapps.io",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,redlightcenter.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -63325,6 +64003,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,sexy-more.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,sgali-mcs.byteoversea.com",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -63574,6 +64258,12 @@
     "candidate": "DOMAIN-SUFFIX,sms.qamarketing.giftcards.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,smutstone.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
@@ -65857,6 +66547,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,trustedpeach.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,trustmedia.co.il",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -67195,6 +67891,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,watchmygf.to",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,watson.live.com",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -67549,6 +68251,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,wowpornlist.xyz",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,wowshortvideos.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -67651,6 +68359,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,www.peachy18.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,www.perfectgirls.net",
     "reason": "protected-content-service-root",
     "risk": "protected-service"
@@ -67732,6 +68446,12 @@
     "candidate": "DOMAIN-SUFFIX,www.xvideoslive.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,www.ypmate.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
@@ -68491,6 +69211,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
+    "candidate": "DOMAIN-SUFFIX,zononi.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Advertising/Advertising_All.list",
     "candidate": "DOMAIN-SUFFIX,zoom.zshu.net",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -69189,6 +69915,12 @@
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Privacy/Privacy_All.list",
     "candidate": "DOMAIN-SUFFIX,collector.githubapp.com",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Privacy/Privacy_All.list",
+    "candidate": "DOMAIN-SUFFIX,collector.xhamster.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -74323,6 +75055,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Privacy/Privacy_All.list",
+    "candidate": "DOMAIN-SUFFIX,zononi.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Privacy/Privacy_All.list",
     "candidate": "DOMAIN-SUFFIX,zoomanalytics.co",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -74415,6 +75153,12 @@
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
     "candidate": "DOMAIN-SUFFIX,4hfvbao1ea.execute-api.ap-northeast-2.amazonaws.com",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,52av.be",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -75058,6 +75802,18 @@
     "candidate": "DOMAIN-SUFFIX,adtube.media",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,adult3dcomics.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,adultblogtoplist.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
@@ -75751,6 +76507,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,area51.to",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
     "candidate": "DOMAIN-SUFFIX,armi.media",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -75765,6 +76527,12 @@
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
     "candidate": "DOMAIN-SUFFIX,ascpqnj-oam.global.ssl.fastly.net",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,asextube.net",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -76039,6 +76807,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,bimbim.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
     "candidate": "DOMAIN-SUFFIX,biographygridetelegram.com",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -76102,6 +76876,12 @@
     "candidate": "DOMAIN-SUFFIX,blueparrot.media",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,bluffyporn.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
@@ -76267,6 +77047,18 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,cambaddies.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,camonster.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
     "candidate": "DOMAIN-SUFFIX,campagnes.hollandmediacombinatie.nl",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -76282,6 +77074,12 @@
     "candidate": "DOMAIN-SUFFIX,campaigns.messagemedia.com.au",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,camsoda1.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
@@ -76756,6 +77554,12 @@
     "candidate": "DOMAIN-SUFFIX,collector.mediator.media",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,collector.xhamster.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
@@ -77461,9 +78265,21 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,digitaldesire.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
     "candidate": "DOMAIN-SUFFIX,digitalmediapp.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,dirty.games",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
@@ -77529,6 +78345,12 @@
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
     "candidate": "DOMAIN-SUFFIX,dns-tunnel-check.googlezip.net.iberostar.com",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,dobbyporn.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -77848,6 +78670,12 @@
     "candidate": "DOMAIN-SUFFIX,eppmedia.si",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,erogazopple.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
@@ -78637,6 +79465,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,girls.xyz",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
     "candidate": "DOMAIN-SUFFIX,github-8-0.net.mydays.de",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -78664,6 +79498,12 @@
     "candidate": "DOMAIN-SUFFIX,globaladmedia.net",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,gloporn.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
@@ -83113,6 +83953,18 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,liveprivates.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,livexxx.me",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
     "candidate": "DOMAIN-SUFFIX,lng.xiaohongshu.com",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -83587,6 +84439,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,lsawards.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
     "candidate": "DOMAIN-SUFFIX,lsbeim.mediamart.vn",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -83775,6 +84633,12 @@
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
     "candidate": "DOMAIN-SUFFIX,master-shopify-tracker.s3.amazonaws.com",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,masterwanker.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -84482,8 +85346,8 @@
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
     "candidate": "DOMAIN-SUFFIX,mediasama.com",
-    "reason": "broad-media-domain",
-    "risk": "broad-media"
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
@@ -84844,6 +85708,12 @@
     "candidate": "DOMAIN-SUFFIX,mklygiferedme.site",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,mmaaxx.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
@@ -85615,6 +86485,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,pctlwm.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
     "candidate": "DOMAIN-SUFFIX,peach-analytics.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -85903,6 +86779,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,pornodanke.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
     "candidate": "DOMAIN-SUFFIX,pornogoogle.info",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -85910,6 +86792,18 @@
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
     "candidate": "DOMAIN-SUFFIX,pornogrund.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,pornojux.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,pornomasse.com",
     "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
@@ -86029,9 +86923,21 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,prpops.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
     "candidate": "DOMAIN-SUFFIX,pt.crossmediaservices.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,ptapjmp.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
@@ -86073,6 +86979,12 @@
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
     "candidate": "DOMAIN-SUFFIX,pushtoast-a.akamaihd.net",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,pussy-pics.net",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -86218,6 +87130,12 @@
     "candidate": "DOMAIN-SUFFIX,recruitbox.media.iid.jp",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,redlightcenter.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
@@ -89557,6 +90475,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,watchmygf.to",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
     "candidate": "DOMAIN-SUFFIX,wbamedia.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -89734,6 +90658,12 @@
     "candidate": "DOMAIN-SUFFIX,wootmedia.net",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,wowpornlist.xyz",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
@@ -90400,6 +91330,12 @@
     "candidate": "DOMAIN-SUFFIX,zngkzslgifgon.space",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
+    "candidate": "DOMAIN-SUFFIX,zononi.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/chenyk1219/surge@release/adg.list",
@@ -91351,6 +92287,18 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".adult3dcomics.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".adultblogtoplist.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
     "candidate": ".adultfriendfinder.com",
     "reason": "protected-content-service-root",
     "risk": "protected-service"
@@ -91831,6 +92779,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".area51.to",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
     "candidate": ".as.weixin.qq.com",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -92101,6 +93055,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".bimbim.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
     "candidate": ".biographygridetelegram.com",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -92311,6 +93271,18 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".cambaddies.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".camonster.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
     "candidate": ".campaign-tapad.s3.amazonaws.com",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -92320,6 +93292,12 @@
     "candidate": ".campaigns.messagemedia.com.au",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".camsoda1.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
@@ -92583,6 +93561,12 @@
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
     "candidate": ".collector.githubapp.com",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".collector.xhamster.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -92977,6 +93961,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".digitaldesire.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
     "candidate": ".digitalmediapp.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -93045,6 +94035,12 @@
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
     "candidate": ".dns.weibo.cn",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".dobbyporn.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -93841,6 +94837,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".girls.xyz",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
     "candidate": ".globaladmedia.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -93850,6 +94852,12 @@
     "candidate": ".globaladmedia.net",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".gloporn.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
@@ -94186,6 +95194,12 @@
     "candidate": ".heidoumedia.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".hentaibaka.one",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
@@ -97819,6 +98833,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".jasmin.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
     "candidate": ".jdgtgb.twitterperlen.de",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -98065,9 +99085,21 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".liveprivates.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
     "candidate": ".lives.l.ott.video.qq.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".livexxx.me",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
@@ -98116,6 +99148,12 @@
     "candidate": ".logs.viavideo.digital",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".lsawards.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
@@ -98259,6 +99297,12 @@
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
     "candidate": ".marketingplatform.google.com",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".masterwanker.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -98678,8 +99722,8 @@
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
     "candidate": ".mediasama.com",
-    "reason": "broad-media-domain",
-    "risk": "broad-media"
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
@@ -98896,6 +99940,12 @@
     "candidate": ".mjs.csyymp4.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".mmaaxx.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
@@ -99469,6 +100519,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".pctlwm.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
     "candidate": ".pdgifgpbfasrb.online",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -99715,9 +100771,21 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".prpops.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
     "candidate": ".pt.crossmediaservices.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".ptapjmp.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
@@ -99747,6 +100815,12 @@
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
     "candidate": ".pushtoast-a.akamaihd.net",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".pussy-pics.net",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -99867,6 +100941,12 @@
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
     "candidate": ".redditstream.arborapps.io",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".redlightcenter.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -100161,6 +101241,12 @@
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
     "candidate": ".sentry.io",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".sexy-more.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -101845,6 +102931,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".watchmygf.to",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
     "candidate": ".watson.live.com",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -102208,6 +103300,12 @@
     "candidate": ".zngkzslgifgon.space",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".zononi.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
@@ -255565,6 +256663,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-ads-all.list",
+    "candidate": "+.collector.xhamster.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/category-ads-all.list",
     "candidate": "+.contextual.media.net",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -256562,8 +257666,8 @@
   {
     "source": "https://raw.githubusercontent.com/StevenBlack/hosts/master/data/StevenBlack/hosts",
     "candidate": "DOMAIN,mediasama.com",
-    "reason": "broad-media-domain",
-    "risk": "broad-media"
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://raw.githubusercontent.com/StevenBlack/hosts/master/data/StevenBlack/hosts",
@@ -256690,6 +257794,12 @@
     "candidate": "DOMAIN,sionicmedia.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://raw.githubusercontent.com/StevenBlack/hosts/master/data/StevenBlack/hosts",
+    "candidate": "DOMAIN,skinstrip.net",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://raw.githubusercontent.com/StevenBlack/hosts/master/data/StevenBlack/hosts",
@@ -256912,6 +258022,12 @@
     "candidate": "DOMAIN,www.service.videoplaza.tv",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://raw.githubusercontent.com/StevenBlack/hosts/master/data/StevenBlack/hosts",
+    "candidate": "DOMAIN,www.skinstrip.net",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://raw.githubusercontent.com/StevenBlack/hosts/master/data/StevenBlack/hosts",
@@ -258886,6 +260002,12 @@
     "candidate": ".click.admedia.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/geekdada/surge-list@master/domain-set/adaway.txt",
+    "candidate": ".collector.xhamster.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/geekdada/surge-list@master/domain-set/adaway.txt",
@@ -261061,6 +262183,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/geekdada/surge-list@master/domain-set/tracking-protection-filter.txt",
+    "candidate": ".adultblogtoplist.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/geekdada/surge-list@master/domain-set/tracking-protection-filter.txt",
     "candidate": ".aet.spotify.com",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -261910,6 +263038,12 @@
     "candidate": ".collector.mediator.media",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/geekdada/surge-list@master/domain-set/tracking-protection-filter.txt",
+    "candidate": ".collector.xhamster.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/geekdada/surge-list@master/domain-set/tracking-protection-filter.txt",
@@ -271375,6 +272509,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||02weqj32.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||04media.com^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -271933,6 +273073,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||adult3dcomics.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||advice-ads.s3.amazonaws.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -272479,6 +273625,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||asextube.net^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||async-whatsapp.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -272632,6 +273784,12 @@
     "candidate": "||biemedia.com^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||bimbim.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
@@ -272824,6 +273982,12 @@
     "candidate": "||blueparrot.media^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||bluffyporn.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
@@ -273571,6 +274735,18 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||cambaddies.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||camsoda1.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||caprizecaprizeimagejesus.com^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -274231,9 +275407,21 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||digitaldesire.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||digitalmediapp.com^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||dirty.games^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
@@ -274287,6 +275475,12 @@
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||dnsnode-whatsapp.com^",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||dobbyporn.com^",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -274435,6 +275629,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||erogazopple.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||errorordufhwe.s3.ap-south-1.amazonaws.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -274568,6 +275768,12 @@
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||flirt4free.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||flirtmoms.com^",
     "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
@@ -274795,6 +276001,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||girls.xyz^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||gitnode-whatsapp.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -274822,6 +276034,12 @@
     "candidate": "||globaladmedia.net^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||gloporn.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
@@ -274915,6 +276133,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||grandfuckauto.xxx^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||gregalemedials.qpon^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -274936,6 +276160,12 @@
     "candidate": "||guide-ledegr.framer.media^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||gyakusimei.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
@@ -275008,6 +276238,12 @@
     "candidate": "||hooliganmedia.com^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||hooligapps.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
@@ -275152,6 +276388,12 @@
     "candidate": "||idvlixheiccfd.space^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||igetnaughty.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
@@ -275391,6 +276633,12 @@
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||iwq.pages.dev^",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||jasmin.com^",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -275707,6 +276955,18 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||liveprivates.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||livexxx.me^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||localedgemedia.com^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -275752,6 +277012,12 @@
     "candidate": "||lpmediastorage.com^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||lsawards.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
@@ -275860,6 +277126,12 @@
     "candidate": "||marimedia.com^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||masterwanker.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
@@ -276020,8 +277292,8 @@
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||mediasama.com^",
-    "reason": "broad-media-domain",
-    "risk": "broad-media"
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
@@ -276076,6 +277348,12 @@
     "candidate": "||mediaxchange.co^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||meendo.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
@@ -276135,6 +277413,12 @@
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||mkwweb-whatsapp.com^",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||mmaaxx.com^",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -276595,6 +277879,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||pctlwm.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||pdgifgpbfasrb.online^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -276757,6 +278047,24 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||pornodanke.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||pornojux.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||pornomasse.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||postmedia-ai.wehaacdn.com^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -276847,6 +278155,18 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||prpops.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||ptapjmp.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||pubimageboard.com^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -276861,6 +278181,12 @@
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||puncturebulgingtelegram.com^",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||pussy-pics.net^",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -276928,6 +278254,12 @@
     "candidate": "||realbig.media^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||redlightcenter.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
@@ -277981,6 +279313,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||trustedpeach.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||ttzmedia.com^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -278391,6 +279729,18 @@
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||wafnode-whatsapp.com^",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||watchmygf.net^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||watchmygf.to^",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -278962,6 +280312,12 @@
     "candidate": "||zngkzslgifgon.space^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||zononi.com^",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
@@ -280843,6 +282199,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject.conf",
+    "candidate": ".collector.xhamster.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject.conf",
     "candidate": ".communication.teakmedia.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -281407,6 +282769,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject.conf",
+    "candidate": ".dirty.games",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject.conf",
     "candidate": ".discover.conversantmedia.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -281440,6 +282808,12 @@
     "candidate": ".dns-clientinfo.cbsivideo.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject.conf",
+    "candidate": ".dobbyporn.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject.conf",
@@ -282087,6 +283461,12 @@
     "source": "https://ruleset.skk.moe/List/domainset/reject.conf",
     "candidate": ".githubhelp.com",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject.conf",
+    "candidate": ".gloporn.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -287858,8 +289238,8 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject.conf",
     "candidate": ".mediasama.com",
-    "reason": "broad-media-domain",
-    "risk": "broad-media"
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject.conf",
@@ -288607,6 +289987,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject.conf",
+    "candidate": ".pctlwm.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject.conf",
     "candidate": ".peach-analytics.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -288874,6 +290260,12 @@
     "candidate": ".proxy.webpage.sk",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject.conf",
+    "candidate": ".prpops.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject.conf",
@@ -292243,6 +293635,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject.conf",
+    "candidate": ".zononi.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject.conf",
     "candidate": ".zoom.zshu.net",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -293341,6 +294739,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".1xbet.cm",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".22media.world",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -293422,6 +294826,12 @@
     "candidate": ".50statesoflie.media",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".52av.be",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
@@ -294315,6 +295725,18 @@
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".adtrafficquality.google",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".adult3dcomics.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".adultblogtoplist.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -295591,6 +297013,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".area51.to",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".argentibitflow-shop.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -295659,6 +297087,12 @@
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".asdfsmute-star-176b.tisema1051.workers.dev",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".asextube.net",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -296545,6 +297979,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".bimbim.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".bindexgainspire-platform-com.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -296955,6 +298395,12 @@
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".bluffcapitalwick-shop.pages.dev",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".bluffyporn.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -298279,8 +299725,26 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".cambaddies.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".camonster.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".campoborsante-sbs.pages.dev",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".camsoda1.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -298617,6 +300081,12 @@
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".ceyloninvest-pro.pages.dev",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".cfake.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -299785,6 +301255,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".cuntwars.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".curemedia.se",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -300459,6 +301935,12 @@
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".digital-initiative-tech-com.pages.dev",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".digitaldesire.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -301471,6 +302953,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".erogazopple.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".erothots.co",
     "reason": "protected-content-service-root",
     "risk": "protected-service"
@@ -302138,6 +303626,12 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".flirt4free.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".flirtmoms.com",
     "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
@@ -303337,6 +304831,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".girls.xyz",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".girlsvideo.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -304177,6 +305677,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".gyakusimei.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".gynavotradeapp-digital.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -304834,6 +306340,12 @@
     "candidate": ".idvlixheiccfd.space",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".igetnaughty.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
@@ -309379,6 +310891,18 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".liveprivates.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".livexxx.me",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".lixk07umo-h20.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -309652,6 +311176,12 @@
     "candidate": ".lrockvgmamjjpgthd.org",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".lsawards.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
@@ -310011,6 +311541,12 @@
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".marymitchelle554.github.io",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".masterwanker.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -311338,6 +312874,12 @@
     "candidate": ".mlyynyjpghgtpt.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".mmaaxx.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
@@ -313525,6 +315067,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".peachy18.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".pebblemedia.be",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -313683,6 +315231,12 @@
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".pilnamajetencja-pro.pages.dev",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".pimproll.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -314107,6 +315661,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".pornodanke.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".pornogoogle.info",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -314114,6 +315674,18 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".pornogrund.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".pornojux.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".pornomasse.com",
     "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
@@ -314575,6 +316147,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".ptapjmp.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".pub.realmedia.fr",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -314721,6 +316299,12 @@
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".purple-wood-0e38.arvillabrooklynlct468mac1.workers.dev",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".pussy-pics.net",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -315531,6 +317115,12 @@
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".redditsoccerstreams.name",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".redlightcenter.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -317385,6 +318975,12 @@
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".smbweb-whatsapp.com",
     "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".smutstone.com",
+    "reason": "protected-content-service-root",
     "risk": "protected-service"
   },
   {
@@ -322651,6 +324247,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".watchmygf.to",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".wbc-telegram.org",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -323629,6 +325231,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".wowpornlist.xyz",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
     "candidate": ".wp-logowanie.netlify.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -324274,6 +325882,12 @@
     "candidate": ".ypebfwebpbhbmpbxm.org",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
+    "candidate": ".ypmate.com",
+    "reason": "protected-content-service-root",
+    "risk": "protected-service"
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_extra.conf",
@@ -349099,6 +350713,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/non_ip/reject.conf",
+    "candidate": "DOMAIN-KEYWORD,adsdk",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/non_ip/reject.conf",
     "candidate": "DOMAIN-KEYWORD,mon.zijieapi.com",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -356365,7 +357985,7 @@
   },
   {
     "source": "modules/source/local/Wool.ADBlock.sgmodule",
-    "candidate": "hostname = %APPEND% gab.122.gov.cn, ad.12306.cn, api.21jingji.com, tianqi.2345.com, ad.life.360.cn, gateway.36kr.com, evs.500.com, api.u51.com, vip7.fzwdyy.cn, *.qyfxgd.cn, *.weilai555.com, *.ecoliving168.com, *.58cdn.com.cn, app.58.com, aes.acfun.cn, api-new.app.acfun.cn, gw.aihuishou.com, api.bjxkhc.com, b2baifanfan.baidu.com, manager.aiqiangua.com, list-app-m.i4.cn, mapi.txcmapp.com, icc.one, acs.m.taobao.com, heic.alicdn.com, guide-acs.m.taobao.com, poplayer.template.alibaba.com, api.alipan.com, member.alipan.com, api-cslp-emt.amazon.cn, www.ahzs10000.com, interface.aomiapp.com, sso.ifanr.com, www.onstar.com.cn, api.shanghaionstar.com, -i.vip.iqiyi.com, *.iqiyi.com, cache.bydauto.com.cn, aimg.babytreeimg.com, plough.babytree.com, mapiweb.babytree.com, go.babytree.com, www.baidu.com, fcvbjbcebos.baidu.com, cover.baidu.com, baichuan.baidu.com, api*.tuisong.baidu.com, afd.baidu.com, mobads.baidu.com, issuecdn.baidupcs.com, update.pan.baidu.com, sa*.tuisong.baidu.com, m.baidu.com, sofire.baidu.com, r6.mo.baidu.com, res.mi.baidu.com, mime.baidu.com, mbd.baidu.com, dss0.bdstatic.com, tb1.bdstatic.com, tb2.bdstatic.com, ss0.bdstatic.com, gss0.bdstatic.com, newclient.map.baidu.com, pan.baidu.com, ndstatic.cdn.bcebos.com, staticsns.cdn.bcebos.com, fc-video.cdn.bcebos.com, rp.hpplay.cn, tiebac.baidu.com, appwk.baidu.com, mres.aibank.com, www.banyuetanapp.com, cdnmobibank.bankofbeijing.com.cn, apps.api.ke.com, gateway.shouqiev.com, img0*.benlailife.com, channel.beitaichufang.com, iapi.bishijie.com, pan-api.bitqiu.com, manga.bilibili.com, i*.hdslb.com, www.binance.info, www.yingwangtech.net, www.binance.com, social.blued.cn, bd-api.kuwo.cn, h5app.kuwo.cn, bodianimgcdn.kuwo.cn, api.boohee.com, bohe.sfo-tx-shanghai-01.saas.sensorsdata.cn, lego.boohee.com, status.boohee.com, api.sfacg.com, res.pizzahut.com.cn, grpc.biliapi.net, app.bilibili.com, api.bilibili.com, api.live.bilibili.com, line3-h5-mobile-api.biligame.com, api.caijingmobile.com, api3.cls.cn, cn-acs.m.cainiao.com, amdc.m.taobao.com, gg.caixin.com, wrapper.cyapi.cn, api.caiyunapp.com, starplucker.cyapi.cn, ptmpcap.caocaokeji.cn, cap.caocaokeji.cn, fintechappdr.cgws.com, 182.92.244.70, ad.myfriday.cn, ios-api.lucklyworld.com, learn.chaoxing.com, pic1.chelaile.net.cn, api.chelaile.net.cn, atrace.chelaile.net.cn, web.chelaile.net.cn, cdn.*.chelaileapp.cn, gw.chuangkit.com, app.hbooker.com, beta-api.crunchyroll.com, js-ad.ayximgs.com, app-gw.csdn.net, gw.csdn.net, ap.dongdianqiu.com, se-api.djiits.com, dudian-oss.oss-cn-shenzhen.aliyuncs.com, imagepc.ctaiot.com, delivery-api.imdada.cn, sdk.alibaba.com.ailbaba.me, adservice.sigmob.cn, ssp.dzh.com.cn, e.dangdang.com, api.dangdang.com, mapi.dangdang.com, appdmkj.5idream.net, app.dewu.com, cdn.poizon.com, capis*.didapinche.com, adx-cn.anythinktech.com, www.didapinche.com, pt-starimg.didistatic.com, omgup*.xiaojukeji.com, res.xiaojukeji.com, common.diditaxi.com.cn, hd.xiaojukeji.com, freight.xiaojukeji.com, daijia.kuaidadi.com, ct.xiaojukeji.com, conf.diditaxi.com.cn, as.xiaojukeji.com, img.ddrk.me, ddrk.me, app.95598pay.com, 103.37.155.60, *.dianping.com, img.meituan.net, p.meituan.com, rms.meituan.com, www.dpfile.com, awp-assets.meituan.net, s3plus.meituan.net, p*.meituan.net, ddplus.meituan.net, api.gaoqingdianshi.com, cdn.dianshihome.com, app-v1.ecoliving168.com, img.admobile.top, webcdn.m.qq.com, *.pglstatp-toutiao.com, api.htp.ad-scope.com.cn, appgw.ddpai.com, init.sms.mob.com, apphw.ddpai.com, maicai.api.ddxq.mobi, gw.api.ddxq.mobi, user.api.ddxq.mobi, gw.alicdn.com, img.alicdn.com, dxy.com, dq.dxy.cn, app.ceair.com, api.gamer.com.tw, ump.sz.creditcard.ecitic.com, m.creditcard.ecitic.com, api.douban.com, daoyu.sdo.com, rtbapi.douyucdn.cn, staticlive.douyucdn.cn, capi.douyucdn.cn, douyucdn.cn, elemecdn.com, fuss10.elemecdn.com, cube.elemecdn.com, www1.elecfans.com, nr-op.elemecdn.com, cdn-evone-ceph.echargenet.com, pic.edaijia.cn, static.95508.com, gateway-api.dushu365.com, l*.51fanli.net, *.pangolin-sdk-toutiao.com, *.pangolin-sdk-toutiao.*, *.pstatp.com, *.pstatp.com.*, *.pglstatp-toutiao.com.*, gurd.snssdk.com, gurd.snssdk.com.*, i-lq.snssdk.com, i-lq.snssdk.com.*, *default.ixigua.com, api.flydigi.com, app.flymodem.com.cn, tiku.fenbi.com, fm.fenqile.com, external.fcbox.com, dsp.fcbox.com, consumer.fcbox.com, rtm.fcbox.com, dsa-mfp.fengshows.cn, api.fengshows.com, ecloud.tppension.cntaiping.com, apis.folidaymall.com, api*.futunn.com, app.variflight.com, m*.amap.com, optimus-ads.amap.com, amap-aos-info-nogw.amap.com, mobile.cebbank.com, yghsh.cebbank.com, mps.95508.com, gha.ghac.cn, gsp.gacmotor.com, zone.guiderank-app.com, qiye.gaoding.com, cdn.133.cn, jt.rsscc.com, jp.rsscc.com, prom.mobile.gome.com.cn, api.gongkaoleida.com, yun.tuitiger.com, mi.gdt.qq.com, open.e.kuaishou.com, pagead2.googlesyndication.com, kano.guahao.cn, app.wy.guahao.com, awg.enmonster.com, aag.enmonster.com, guanyu.longfor.com, mbank.grcbank.com, dl.app.gtja.com, dl*.app.gtja.com, v.icbc.com.cn, pv.elife.icbc.com.cn, elife.icbc.com.cn, fuwu.nhsa.gov.cn, gugongmini.dpm.org.cn, m.prod.app.hsbcfts.com.cn, emisdatacenteraws.hafoo.com, hmbaby.simshine.cn, *.townmalls.cn, www.haixue.com, service.haiersmarthomes.com, gfp.veta.naver.com, api.hanju.koudaibaobao.com, home.umetrip.com, discardrp.umetrip.com, startup.umetrip.com, oss.umetrip.com, m.ibuscloud.com, ads.iconntech.com, smkmp.96225.com, api.haohaozhu.cn, notch.qdaily.com, app3.qdaily.com, open.fitdays.cn, hfapp-service.qweather.net, promote-trx.helipay.com, acs-m.freshippo.com, api.hengdianfilm.com, fbchina.flipchina.cn, api.touker.com, static.creditcard.hxb.com.cn, cmsapi.wifi8.com, cmsfile.wifi8.com, interface.hstong.com, res.hongyibo.com.cn, api4.bybutter.com, appapi.huazhu.com, hweb-hotel.huazhu.com, hweb-manager.huazhu.com, mcsp.cloudpnr.com, saas-ad.cloudpnr.com, api.huomao.com, games.mobileapi.hupu.com, du.hupucdn.com, i*.hoopchina.com.cn, goblin.hupu.com, api-ad-product.huxiu.com, cdn.wup.huya.com, business.msstatic.com, cdnfile1.msstatic.com, live-ads.huya.com, api-one-wscn.awtmt.com, api.wallstreetcn.com, napi.ithome.com, www.i3zh.com, mbank5.jsbchina.cn, cdn.jlbank.com.cn, yunbusiness.ccb.com, g.alicdn.com, waimai-guide.ele.me, api.m.jd.com, dns.jd.com, router-app-api.jdcloud.com, m.360buyimg.com, bdsp-x.jd.com, dsp-x.jd.com, ms.jr.jd.com, appconf.mail.163.com, support.you.163.com, jdread-api.jd.com, www.gcores.com, explorer.tratao.com, *.kakamobi.cn, smart.789.image.mucang.cn, richmanrules.ksedt.com, api.jxedt.com, richmanapi.jxedt.com, img.gdoil.cn, api.tipsoon.com, s.jiediankeji.com, img.jiemian.com, api.sogaha.cn, p*.pstatp.com, jad-api.jin10.com, jiucaigongshe.oss-cn-beijing.aliyuncs.com, dict-mobile.iciba.com, mobile-pic.cache.iciba.com, service.iciba.com, *.kingsoft-office-service.com, api-access.pangolin-sdk-toutiao.com, api.coolapk.com, www.coolapk.com, res.kfc.com.cn, bp-api.bestv.com.cn, bp-api.bestv.cn, api.vistopia.com.cn, open3.vistastory.com, api.gotokeep.com, kad.gotokeep.com, static1.keepcdn.com, pocketuni.net, p.kuaidi100.com, video-dsp.pddpic.com, t-dsp.pinduoduo.com, images.pinduoduo.com, api.kkmh.com, az4-api.ksapisrv.com, az4-api-idc.ksapisrv.com, az2-api.ksapisrv.com, az2-api-idc.ksapisrv.com, apissl.gifshow.com, apissl.ksapisrv.com, az2-api-js.gifshow.com, az2-live.ksapisrv.com, audiobookpay.kuwo.cn, mgxhtj.kuwo.cn, nmobi.kuwo.cn, searchrecterm.kuwo.cn, musicpay.kuwo.cn, vip1.kuwo.cn, www.oschina.net, open-cms-api.uc.cn, open-cms-api.quark.cn, cdn-oss.00bang.cn, api.00bang.cn, mobile.laichon.com, shop.laichon.com, mobile-api.imlaidian.com, api.laifeng.com, gmp.lakala.com, wallet.lakala.com, tk.lanjiyin.com.cn, tagit.hyhuo.com, 118.178.214.118, dapis.mting.info, display.wting.info, ios.lantouzi.com, tbgapplet.carlsberg.asia, dl-cu-hz.lechange.cn, lens.leoao.com, api.club.lenovo.cn, abcapi.lenovoimage.com, lzmh.lz-qs.com:6025, yuudnn.lz-qs.com:9220, yuudnn.lz-qs.com, api-ac.liepin.com, api-wanda.liepin.com, a.line.me, ad.line-scdn.net, w.line.me, gw.line.naver.jp, lan.line.me, buy.line.me, crs-event.line.me, obs.line-scdn.net, d.line-scdn.net, scdn.line-apps.com, sch.line.me, static.line-scdn.net, nelo2-col.linecorp.com, uts-front.line-apps.com, cix.line-apps.com, legy.line-apps.com, ec-bot-obs.line-scdn.net, app.aa-ab.com, ad.lofter.com, lofter.lf127.net, order-app-api.lbdj.com, plt.yorentown.com, lawsonapi.yorentown.com, www.iyingdi.cn, www.1314zhilv.com, api.internetofcity.cn, www.cmbc.com.cn, rs.creditcard.cmbc.com.cn, dispatcher.camera360.com, mada-travel.17u.cn, ebk.17u.cn, app.api.versa-ai.com, static01.versa-ai.com, qimg.cdnmama.com, mapi.mafengwo.cn, creditcardapp.bankcomm.cn, creditcardapp.bankcomm.com, creditcard.bankcomm.cn, creditcard.bankcomm.com, sfo.mddcloud.com.cn, mob.mddcloud.com.cn, toblog.ctobsnssdk.com, mobads-pre-config.cdn.bcebos.com, sdk1xyajs.data.kuiniuca.com, conf-darwin.xycdn.com, *.ubixioe.com, open.taou.com, h3.open.taou.com, mangaapi.manhuaren.com, *mangaapi.manhuaren.*, *.mgtv.com, app.missevan.com, p0.pipi.cn, api.mcd.cn, api.bevol.com, j-image.missfresh.cn, capi.mwee.cn, mea.meitudata.com, adui.tg.meitu.com, flowplus.meituan.net, cdb.meituan.com, peisongapi.meituan.com, x.seeyouyima.com, axxd.xmseeyouyima.com, config-service.seeyouyima.com, apiwz.midukanshu.com, upload-bbs.mihoyo.com, b-api.ins.miaopai.com, ggc.miguvideo.com, public-deliver9.miguvideo.com, display*-sc.miguvideo.com, recommend-dy.miguvideo.com, app-sc.miguvideo.com, common-sc.miguvideo.com, ggx*.miguvideo.com, ggic*.miguvideo.com, home.mi.com, api.mgzf.com, midc.cdn-static.abchina.com.cn, enjoy.cdn-static.abchina.com, 3g.csair.com, blog.nilbt.com, www.nfmovies.com, api.nj.nbtv.cn, gateway.benewtech.cn, ntt-app.benewtech.cn, oxadmin.cp.com.cn, v3.wufazhuce.com, app.api.d3yuiw4.com, api.21ec74.com, slapi.oray.net, supportda.ofo.com, ma.ofo.com, activity2.api.ofo.com, 103.91.210.141, adapi.izuiyou.com, pss.txffp.com, appapi.caiyicloud.com, api.pinduoduo.com, api.yangkeduo.com, mobile.yangkeduo.com, iobs.pingan.com.cn, hcz-member.pingan.com.cn, cdn.sdb.com.cn, pacdn.m.stock.pingan.com, mobile.1qianbao.com, image.spdbccc.com.cn, j1.pupuapi.com, image.pushplus.plus, www.pushplus.plus, lban.spdb.com.cn, wap.spdb.com.cn, adpai.thepaper.cn, access.mypikpak.com, appapi.51job*.com, cupid.51job*.comhostname, adproxy.autohome.com.cn, app2.autoimg.cn, mobile-consumer-sapp.chery.cn, fmapp.chinafamilymart.com.cn, facade-api.black-unique.com, us.l.qq.com, y.gtimg.cn, music.y.qq.com, m.qianbao.qq.com, qidian.qpic.cn, mage.if.qidian.com, magev6.if.qidian.com, webapi.qmai.cn, miniapp.qmai.cn, open.e.kuaishou.cn, api-access.pangolin-sdk-toutiao-b.com, api-access.pangolin-sdk-toutiao1.com, api-cfg.wtzw.com, p1-lm.adukwai.com, lf-cdn-tos.bytescm.com, webcast-open.douyin.com, beta-luna.douyin.com, ether-pack.pangolin-sdk-toutiao.com, api-access.pangolin-sdk-toutiao?.com, sf*-fe-tos.pglstatp-toutiao.com, api.qbb6.com, open.qyer.com, media.qyer.com, a.qiumibao.com, iqushangwang.8quan.com, qde.qunar.com, homefront.qunar.com, client.qunar.com, capi.lkcoffee.com, ecapi.lkcoffee.com, m.lkcoffee.com, img0*.luckincoffeecdn.com, oneapph5.dongfeng-nissan.com.cn, app.peopleapp.com, stat.peopleapp.com, adstatic.peopleapp.com, dyncdn.me, gql.reddit.com, gql-fed.reddit.com, api.rr.tv, cms.daydaycook.com.cn, api.daydaycook.com.cn, app.meruki.cn, app.homeinns.com, api.mos.csvw.com, mapi.sfbest.com, ccsp-egmas.sf-express.com, ucmp.sf-express.com, mcs-mimp-web.sf-express.com, homepage-api.smzdm.com, haojia-api.smzdm.com, app-api.smzdm.com, user-api.smzdm.com, article-api.smzdm.com, qianbao.smzdm.com, s-api.smzdm.com, haojia.m.smzdm.com, api-sams.walmartmobile.cn, apis.lifeweek.com.cn, api.huachenjie.com, ad.shunchangzhixing.com, zlsdk.1rtb.net, api.gameplus.qq.com, ios.sspai.com, editor.sm.cn, img01.10101111cdn.com, www.ymm56.com, ecard.shenzhentong.com, sh-gateway.shihuo.cn, static.shihuocdn.cn, gw-passenger.01zhuanche.com, img.yun.01zhuanche, ut2.shuqistat.com, dsp.toutiao.com, sf3-be-pack.pglstatp-toutiao.com, sq.sljkj.com, ocean.shuqireader.com, img-tailor.11222.cn, message.shuqireader.com, feedback.uc.cn, *.shuqireader.com, 101.91.69.26, service.4gtv.tv, mapi.sichuanair.com, business-cdn.shouji.sogou.com, ios.sogou.com, android.sogou.com, h5api.sginput.qq.com, *.souhu.com, wxs-weixin.sd.zhumanggroup.com, 47.110.187.87, ssp.soulapp.cn, chat-live.soulapp.cn, api-chat.soulapp.cn, api-account.soulapp.cn, api-global.soulapp.me, api-a.soulapp.cn, api-pay.soulapp.cn, gateway-mobile-gray.soulapp.cn, post.soulapp.cn, api-user.soulapp.cn, *-spclient.spotify.com, spclient.wg.spotify.com, api.sodalife.xyz, api.bwton.com, szdmobile.suzhou.gov.cn, mpcs.suning.com, image.suning.com, luckman.suning.com, mrobot.pconline.com.cn, mrobot.pcauto.com.cn, agent-count.pconline.com.cn, ga-album-cdnqn.52tt.com, www.tailgdd.com, alt-r.my.com, imgx.jampp.com, bid.adview.cn, api.taptapdada.com, btrace.qq.com, api2.helper.qq.com, *.beacon.qq.com, lives.l.qq.com, imgcache.qq.com, mtteve.beacon.qq.com, vv.video.qq.com, qt.qq.com, 3gimg.qq.com, splashqqlive.gtimg.com, qzonestyle.gtimg.cn, discuz.gtimg.cn, bla.gtimg.com, mmgr.gtimg.com, bk.bingo.qq.com, static.gameplus.qq.com, 4gimg.map.qq.com, otheve.beacon.qq.com, r.inews.qq.com, news.ssp.qq.com, ccmsupport-sz.tenpay.com, sports3.gtimg.com, chl.tf.cn, wechat.tf.cn, cgbank.oss-cn-shenzhen.aliyuncs.com, tfsmy.chengdu.gov.cn, tft-app.cdtft.cn, ams-cdn.cdtft.cn, www.tsytv.com.cn, j5.dfcfw.com, appactive.1234567.com.cn, t1.market.xiaomi.com, api.cloud.189.cn, api.ncarzone.com, ossgw.alicdn.com, zconfig.alibabausercontent.com, *.ly.com, *.17usoft.com, *.17u.cn, mobilehotelapi.elong.com, quic-tcmapi.elong.com, truthsocial.com, *.i18n-pglstatp.com, mkt-gateway.tuhu.cn, cl-gateway.tuhu.cn, gateway.tuhu.cn, m.pvp.xoyo.com, client.tujia.com, m.tuniu.com, adm.10jqka.com.cn, iphone.ac.qq.com, stat.10jqka.com.cn, top-widgets-api.xiaozujian.com, api-marketing.zhinengxiyifang.cn, adsoss.zhinengxiyifang.cn, ads.zhinengxiyifang.cn, pubads.g.doubleclick.net, pagead2.googleadservices.com, app02.vgtime.com, ipv4.music.163.com, interface.music.163.com, interface3.music.163.com, interface9.music.163.com, god.gameyw.netease.com, app-conf.ds.163.com, kaola-haitao.oss.kaolacdn.com, sp.kaola.com, gw.kaola.com, *.music.126.net, img1.126.net, www.icourse163.org, nex.163.com, g1.163.com, client.mail.163.com, c.m.163.com, interface*.music.163.com, easyreadfs.nosdn.127.net, p.du.163.com, m.you.163.com, yanxuan.nosdn.127.net, dict.youdao.com, api-overmind.youdao.com, cdke.youdao.com, dictvip-business.youdao.com, dsp-impr2.youdao.com, impservice.dictapp.youdao.com, oral.youdao.com, oimage*.ydstatic.com, api.wmpvp.com, snailsleep.net, b.appsimg.com, mapi.appvipshop.com, ios.wps.cn, wanciwangdata.oss-cn-beijing.aliyuncs.com, recite.perfectlingo.com, misc-api-prd-mx.wandafilm.com, osg-static.sgcc.com.cn, osg-service.sgcc.com.cn, mp.weixin.qq.com, weixin110.qq.com, security.wechat.com, *.weibo.cn, *.weibo.com, weibo.com, api.wfdata.club, overseas.weico.cc, thor.weidian.com, cds.wifi188.com, vue3-api.zhixiny.cn, api.51credit.com, img.wukongtv.com, api-release.wuta-cam.com, res-release.wuta-cam.com, *.pipiapps.com, *.fuliapps.com, *.xiangjiaoapps.com, *.xiangxiangapps.com, m.ctrip.com, ma-adx.ctrip.com, wcprd.hilton.com.cn, file.cibfintech.com, cstore-en-public-tx.seewo.com, edit.sinaapp.com, app.chinahxzq.com.cn, client-api-v2.oray.com, images.client.vip.xunlei.com, api-shoulei-ssl.xunlei.com, x.com, lchttpapi.xczim.com, pzoap.moedot.net, vapp.tmuyun.com, res1.hubcloud.com.cnhostname, mobileapi.xiamenair.com, acs.m.goofish.com, g-acs.m.goofish.com, info.mina.xiaoaisound.com, marketing-aibox.v.mitvos.com, api.xbxxhz.com, shcss.suning.com, web2.realtech-inc.com, sdk.1rtb.net, gw.xiaocantech.com, smarket.dian.so, file.dian.so, xhtz.oss-cn-guangzhou.aliyuncs.com, mpos-pic.helipay.com, mgesq.api.mgtv.com, *.hitv.com, app-api.niu.com, api.petkit.cn, myusmile.online, wemallh5.usmile.com, www.myusmile.online, api.psy-1.com, lcen.xiaote.net, ad.xiaotucc.com, mapi.xiaotucc.com, portal-portm.meituan.com, mall.meituan.com, xxyx-client-api.xiaoxiaoyouxuan.com, statistic.live.126.net, www.xiaoxiongmeishu.com, spamblocker-api.zeekstudio.com, api.xiaoyi.com, api.xiaoyuzhoufm.com, edith.xiaohongshu.com, www.xiaohongshu.com, ci.xiaohongshu.com, rec.xiaohongshu.com, so.xiaohongshu.com, edith.rnote.com, www.rnote.com, ci.rnote.com, so.rnote.com, rec.rnote.com, api.jr.mi.com, api.m.mi.com, api-miprint.hannto.com, api.indeedpower.com, api-mifit*.huami.com, shopapi.io.mi.com, gslbali.ximalaya.com, search.ximalaya.com, searchwsa.ximalaya.com, mobile.ximalaya.com, mobilehera.ximalaya.com, mobwsa.ximalaya.com, m.ximalaya.com, mwsa.ximalaya.com, app.xinpianchang.com, bgw.xinyue.qq.com, operationapi.fosunhanig.com, api*.sparke.cn, static.xyzq.cn, static.api.m.panda.tv, api.xueqiu.com, open.xueqiu.com, stock.xueqiu.com, 39.103.79.14, 39.106.97.84, 47.95.49.75, 101.201.62.20, 101.201.62.26, 101.201.175.228, 124.250.48.3, 182.92.145.50, 182.92.251.113, portal-xunyou.qingcdn.com, imeclient.openspeech.cn, e-static.aia.com.cn, api2.yaduo.com, www.cntv.cn, cdn.cmgadx.com, mobile-api2011.elong.com, webboot.zhangyue.com, saad.ms.zhangyue.net, app.yinxiang.com, i.ys7.com, oneapp-api.faw-vw.com, www.vgtime.com, *.gamersky.com, service.busi.inke.cn, static.psbc.com, mcc.psbc.com, static.mobile-bank.psbc.com, d.psbc.com, pipi.4kya.com, m.yap.yahoo.com, patient-api.suh.cn, userpms-api.suh.cn, venus.yhd.com, a.sinopecsales.com, ocrifs.ejoy.sinopec.com, api.yikaobang.com.cn, api.17kjs.com, compus.xiaofubao.com, mapi-app.bestpay.com.cn, api.ycapp.yiche.com, cheyouapi.ycapp.yiche.com, ad.ysepay.com, ads.ysepay.com, api.winbull8.com, hz.yxzq.com, api5.youonbike.com, api.yonghuivip.com, new-app-api.ylyk.com, gongdu.youshu.cc, img.dailmo.com, img.allahall.com, app.zhoudamozi.com, *.googlevideo.com, youtubei.googleapis.com, api.ulife.group, acs.youku.com, push.m.youku.com, un-acs.youku.com, *.yuxueyuan.cn, xyst.yuanfudao.com, nnapp.cloudbae.cn, gw3.ykccn.com, restapi.iyunmai.com, m.airchina.com.cn, mlife.jf365.boc.cn, openapi.boc.cn, amemv.com, musical.com, snssdk.com, tiktokv.com, xyz.cnki.net, app.10099.com.cn, wap.bank.ecitic.com, imcs.citicbank.com, ecssmobile.e-chinalife.com, webappcfg.paas.cmbchina.com, mbmodule-openapi.paas.cmbchina.com, marketing.cmschina.com, client.app.coc.10086.cn, app.10086.cn, mcmm.caiyun.feixin.10086.cn, mrp.mcloud.139.com, ad.mcloud.139.com, middle.yun.139.com, cloud.189.cn, zt-app.go189.cn, m.client.10010.com, m1.ad.10010.com, res.mall.10010.cn, e.weather.com.cn, zgrb.epicc.com.cn, apicloud.zol.com.cn, c.zhangle.com, live.inst-service.htsc.com, geetest.htsc.com, 119.29.29.*, djcapp.game.qq.com, quanguo.mygolbs.com, wx.mygolbs.com, cdn-xyk-app.bankofbeijing.com.cn, ossweb-img.qq.com, mlol.qt.qq.com, mbasecc.bas.cmbchina.com, mbasecc.bcs.cmbchina.com, intellicc.bas.cmbchina.com, intellicc.bcs.cmbchina.com, beehiveapi.58.com, portal.zjzwfw.gov.cn, app-izz.zhengzhou.gov.cn, apio.zhengqi100.com, zua.zhidiantianxia.cn, preprod.cdzghome.com, api.zhihu.com, www.zhihu.com, appcloud2.zhihu.com, m-cloud.zhihu.com, zhuanlan.zhihu.com, link.zhihu.com, direct.z-bank.com, hdgateway.zto.com, minipro.95504.net, sichuan.95504.net, app.badmintoncn.com, fastbuyer.zbj.com, z.onewo.com, app.zhuanzhuan.com, zjdr666.com, ztoread.ziroom.com, api.izuiyou.com, syh.zybang.com, www.zybang.com, ih2.ireader.com, book.img.ireader.com",
+    "candidate": "hostname = %APPEND% gab.122.gov.cn, ad.12306.cn, api.21jingji.com, tianqi.2345.com, ad.life.360.cn, gateway.36kr.com, evs.500.com, api.u51.com, vip7.fzwdyy.cn, *.qyfxgd.cn, *.weilai555.com, *.ecoliving168.com, *.58cdn.com.cn, app.58.com, aes.acfun.cn, api-new.app.acfun.cn, gw.aihuishou.com, api.bjxkhc.com, manager.aiqiangua.com, b2baifanfan.baidu.com, list-app-m.i4.cn, mapi.txcmapp.com, icc.one, acs.m.taobao.com, heic.alicdn.com, guide-acs.m.taobao.com, poplayer.template.alibaba.com, api.alipan.com, member.alipan.com, api-cslp-emt.amazon.cn, www.ahzs10000.com, interface.aomiapp.com, sso.ifanr.com, -i.vip.iqiyi.com, *.iqiyi.com, www.onstar.com.cn, api.shanghaionstar.com, aimg.babytreeimg.com, plough.babytree.com, mapiweb.babytree.com, go.babytree.com, www.baidu.com, fcvbjbcebos.baidu.com, cover.baidu.com, baichuan.baidu.com, api*.tuisong.baidu.com, afd.baidu.com, mobads.baidu.com, issuecdn.baidupcs.com, update.pan.baidu.com, sa*.tuisong.baidu.com, m.baidu.com, sofire.baidu.com, r6.mo.baidu.com, res.mi.baidu.com, mime.baidu.com, mbd.baidu.com, dss0.bdstatic.com, tb1.bdstatic.com, tb2.bdstatic.com, ss0.bdstatic.com, gss0.bdstatic.com, newclient.map.baidu.com, pan.baidu.com, ndstatic.cdn.bcebos.com, staticsns.cdn.bcebos.com, fc-video.cdn.bcebos.com, rp.hpplay.cn, tiebac.baidu.com, appwk.baidu.com, mres.aibank.com, cdnmobibank.bankofbeijing.com.cn, www.banyuetanapp.com, gateway.shouqiev.com, apps.api.ke.com, img0*.benlailife.com, channel.beitaichufang.com, grpc.biliapi.net, app.bilibili.com, api.bilibili.com, api.live.bilibili.com, line3-h5-mobile-api.biligame.com, manga.bilibili.com, i*.hdslb.com, www.binance.info, www.yingwangtech.net, www.binance.com, iapi.bishijie.com, pan-api.bitqiu.com, social.blued.cn, bd-api.kuwo.cn, h5app.kuwo.cn, bodianimgcdn.kuwo.cn, api.boohee.com, bohe.sfo-tx-shanghai-01.saas.sensorsdata.cn, lego.boohee.com, status.boohee.com, api.sfacg.com, cache.bydauto.com.cn, res.pizzahut.com.cn, api.caijingmobile.com, api3.cls.cn, cn-acs.m.cainiao.com, amdc.m.taobao.com, gg.caixin.com, wrapper.cyapi.cn, api.caiyunapp.com, starplucker.cyapi.cn, ptmpcap.caocaokeji.cn, cap.caocaokeji.cn, fintechappdr.cgws.com, 182.92.244.70, ad.myfriday.cn, ios-api.lucklyworld.com, learn.chaoxing.com, pic1.chelaile.net.cn, api.chelaile.net.cn, atrace.chelaile.net.cn, web.chelaile.net.cn, cdn.*.chelaileapp.cn, gw.chuangkit.com, app.hbooker.com, js-ad.ayximgs.com, beta-api.crunchyroll.com, app-gw.csdn.net, gw.csdn.net, ap.dongdianqiu.com, delivery-api.imdada.cn, e.dangdang.com, api.dangdang.com, mapi.dangdang.com, appdmkj.5idream.net, sdk.alibaba.com.ailbaba.me, adservice.sigmob.cn, ssp.dzh.com.cn, app.dewu.com, cdn.poizon.com, app.95598pay.com, 103.37.155.60, *.dianping.com, img.meituan.net, p.meituan.com, rms.meituan.com, www.dpfile.com, awp-assets.meituan.net, s3plus.meituan.net, p*.meituan.net, ddplus.meituan.net, api.gaoqingdianshi.com, cdn.dianshihome.com, app-v1.ecoliving168.com, img.admobile.top, webcdn.m.qq.com, capis*.didapinche.com, adx-cn.anythinktech.com, www.didapinche.com, pt-starimg.didistatic.com, omgup*.xiaojukeji.com, res.xiaojukeji.com, common.diditaxi.com.cn, hd.xiaojukeji.com, freight.xiaojukeji.com, daijia.kuaidadi.com, ct.xiaojukeji.com, conf.diditaxi.com.cn, as.xiaojukeji.com, img.ddrk.me, ddrk.me, *.pglstatp-toutiao.com, api.htp.ad-scope.com.cn, appgw.ddpai.com, init.sms.mob.com, apphw.ddpai.com, maicai.api.ddxq.mobi, gw.api.ddxq.mobi, user.api.ddxq.mobi, gw.alicdn.com, img.alicdn.com, dxy.com, dq.dxy.cn, se-api.djiits.com, dudian-oss.oss-cn-shenzhen.aliyuncs.com, imagepc.ctaiot.com, app.ceair.com, api.gamer.com.tw, ump.sz.creditcard.ecitic.com, m.creditcard.ecitic.com, api.douban.com, daoyu.sdo.com, rtbapi.douyucdn.cn, staticlive.douyucdn.cn, capi.douyucdn.cn, douyucdn.cn, cdn-evone-ceph.echargenet.com, pic.edaijia.cn, elemecdn.com, fuss10.elemecdn.com, cube.elemecdn.com, www1.elecfans.com, nr-op.elemecdn.com, gateway-api.dushu365.com, l*.51fanli.net, *.pangolin-sdk-toutiao.com, *.pangolin-sdk-toutiao.*, *.pstatp.com, *.pstatp.com.*, *.pglstatp-toutiao.com.*, gurd.snssdk.com, gurd.snssdk.com.*, i-lq.snssdk.com, i-lq.snssdk.com.*, *default.ixigua.com, static.95508.com, api.flydigi.com, app.flymodem.com.cn, tiku.fenbi.com, external.fcbox.com, dsp.fcbox.com, consumer.fcbox.com, rtm.fcbox.com, dsa-mfp.fengshows.cn, api.fengshows.com, fm.fenqile.com, api*.futunn.com, ecloud.tppension.cntaiping.com, apis.folidaymall.com, app.variflight.com, m*.amap.com, optimus-ads.amap.com, amap-aos-info-nogw.amap.com, mobile.cebbank.com, yghsh.cebbank.com, mps.95508.com, gha.ghac.cn, gsp.gacmotor.com, zone.guiderank-app.com, qiye.gaoding.com, cdn.133.cn, jt.rsscc.com, jp.rsscc.com, prom.mobile.gome.com.cn, api.gongkaoleida.com, yun.tuitiger.com, mi.gdt.qq.com, open.e.kuaishou.com, pagead2.googlesyndication.com, kano.guahao.cn, app.wy.guahao.com, awg.enmonster.com, aag.enmonster.com, mbank.grcbank.com, guanyu.longfor.com, dl.app.gtja.com, dl*.app.gtja.com, v.icbc.com.cn, pv.elife.icbc.com.cn, elife.icbc.com.cn, fuwu.nhsa.gov.cn, gugongmini.dpm.org.cn, emisdatacenteraws.hafoo.com, service.haiersmarthomes.com, hmbaby.simshine.cn, *.townmalls.cn, www.haixue.com, home.umetrip.com, discardrp.umetrip.com, startup.umetrip.com, oss.umetrip.com, m.ibuscloud.com, ads.iconntech.com, smkmp.96225.com, gfp.veta.naver.com, api.hanju.koudaibaobao.com, api.haohaozhu.cn, notch.qdaily.com, app3.qdaily.com, open.fitdays.cn, hfapp-service.qweather.net, promote-trx.helipay.com, acs-m.freshippo.com, api.hengdianfilm.com, fbchina.flipchina.cn, m.prod.app.hsbcfts.com.cn, api.touker.com, static.creditcard.hxb.com.cn, api4.bybutter.com, cmsapi.wifi8.com, cmsfile.wifi8.com, interface.hstong.com, res.hongyibo.com.cn, appapi.huazhu.com, hweb-hotel.huazhu.com, hweb-manager.huazhu.com, mcsp.cloudpnr.com, saas-ad.cloudpnr.com, api.huomao.com, games.mobileapi.hupu.com, du.hupucdn.com, i*.hoopchina.com.cn, goblin.hupu.com, api-ad-product.huxiu.com, cdn.wup.huya.com, business.msstatic.com, cdnfile1.msstatic.com, live-ads.huya.com, api-one-wscn.awtmt.com, api.wallstreetcn.com, www.i3zh.com, napi.ithome.com, mbank5.jsbchina.cn, cdn.jlbank.com.cn, yunbusiness.ccb.com, g.alicdn.com, waimai-guide.ele.me, api.m.jd.com, dns.jd.com, router-app-api.jdcloud.com, m.360buyimg.com, bdsp-x.jd.com, dsp-x.jd.com, ms.jr.jd.com, appconf.mail.163.com, support.you.163.com, jdread-api.jd.com, *.kakamobi.cn, smart.789.image.mucang.cn, api.tipsoon.com, richmanrules.ksedt.com, api.jxedt.com, richmanapi.jxedt.com, img.gdoil.cn, s.jiediankeji.com, img.jiemian.com, www.gcores.com, explorer.tratao.com, api.sogaha.cn, p*.pstatp.com, jad-api.jin10.com, jiucaigongshe.oss-cn-beijing.aliyuncs.com, dict-mobile.iciba.com, mobile-pic.cache.iciba.com, service.iciba.com, *.kingsoft-office-service.com, api-access.pangolin-sdk-toutiao.com, api.coolapk.com, www.coolapk.com, bp-api.bestv.com.cn, bp-api.bestv.cn, api.vistopia.com.cn, open3.vistastory.com, api.gotokeep.com, kad.gotokeep.com, static1.keepcdn.com, res.kfc.com.cn, pocketuni.net, p.kuaidi100.com, video-dsp.pddpic.com, t-dsp.pinduoduo.com, images.pinduoduo.com, api.kkmh.com, az4-api.ksapisrv.com, az4-api-idc.ksapisrv.com, az2-api.ksapisrv.com, az2-api-idc.ksapisrv.com, apissl.gifshow.com, apissl.ksapisrv.com, az2-api-js.gifshow.com, az2-live.ksapisrv.com, audiobookpay.kuwo.cn, mgxhtj.kuwo.cn, nmobi.kuwo.cn, searchrecterm.kuwo.cn, musicpay.kuwo.cn, vip1.kuwo.cn, www.oschina.net, open-cms-api.uc.cn, open-cms-api.quark.cn, mobile.laichon.com, shop.laichon.com, mobile-api.imlaidian.com, api.laifeng.com, gmp.lakala.com, wallet.lakala.com, tagit.hyhuo.com, tk.lanjiyin.com.cn, 118.178.214.118, dapis.mting.info, display.wting.info, ios.lantouzi.com, tbgapplet.carlsberg.asia, dl-cu-hz.lechange.cn, lens.leoao.com, api.club.lenovo.cn, abcapi.lenovoimage.com, lzmh.lz-qs.com:6025, yuudnn.lz-qs.com:9220, yuudnn.lz-qs.com, api-ac.liepin.com, api-wanda.liepin.com, a.line.me, ad.line-scdn.net, w.line.me, gw.line.naver.jp, lan.line.me, buy.line.me, crs-event.line.me, obs.line-scdn.net, d.line-scdn.net, scdn.line-apps.com, sch.line.me, static.line-scdn.net, nelo2-col.linecorp.com, uts-front.line-apps.com, cix.line-apps.com, legy.line-apps.com, ec-bot-obs.line-scdn.net, cdn-oss.00bang.cn, api.00bang.cn, api.internetofcity.cn, app.aa-ab.com, ad.lofter.com, lofter.lf127.net, order-app-api.lbdj.com, plt.yorentown.com, lawsonapi.yorentown.com, www.iyingdi.cn, www.1314zhilv.com, www.cmbc.com.cn, rs.creditcard.cmbc.com.cn, mada-travel.17u.cn, ebk.17u.cn, mapi.mafengwo.cn, creditcardapp.bankcomm.cn, creditcardapp.bankcomm.com, creditcard.bankcomm.cn, creditcard.bankcomm.com, sfo.mddcloud.com.cn, mob.mddcloud.com.cn, toblog.ctobsnssdk.com, mobads-pre-config.cdn.bcebos.com, sdk1xyajs.data.kuiniuca.com, conf-darwin.xycdn.com, *.ubixioe.com, open.taou.com, h3.open.taou.com, app.api.versa-ai.com, static01.versa-ai.com, qimg.cdnmama.com, *.mgtv.com, mangaapi.manhuaren.com, *mangaapi.manhuaren.*, app.missevan.com, p0.pipi.cn, api.mcd.cn, api.bevol.com, j-image.missfresh.cn, flowplus.meituan.net, cdb.meituan.com, peisongapi.meituan.com, mea.meitudata.com, adui.tg.meitu.com, capi.mwee.cn, x.seeyouyima.com, axxd.xmseeyouyima.com, config-service.seeyouyima.com, b-api.ins.miaopai.com, apiwz.midukanshu.com, ggc.miguvideo.com, public-deliver9.miguvideo.com, display*-sc.miguvideo.com, recommend-dy.miguvideo.com, app-sc.miguvideo.com, common-sc.miguvideo.com, ggx*.miguvideo.com, ggic*.miguvideo.com, home.mi.com, dispatcher.camera360.com, upload-bbs.mihoyo.com, api.mgzf.com, midc.cdn-static.abchina.com.cn, enjoy.cdn-static.abchina.com, 3g.csair.com, www.nfmovies.com, api.nj.nbtv.cn, gateway.benewtech.cn, ntt-app.benewtech.cn, blog.nilbt.com, oxadmin.cp.com.cn, supportda.ofo.com, ma.ofo.com, activity2.api.ofo.com, 103.91.210.141, v3.wufazhuce.com, app.api.d3yuiw4.com, api.21ec74.com, slapi.oray.net, pss.txffp.com, appapi.caiyicloud.com, access.mypikpak.com, api.pinduoduo.com, api.yangkeduo.com, mobile.yangkeduo.com, iobs.pingan.com.cn, hcz-member.pingan.com.cn, cdn.sdb.com.cn, pacdn.m.stock.pingan.com, mobile.1qianbao.com, adapi.izuiyou.com, image.spdbccc.com.cn, j1.pupuapi.com, image.pushplus.plus, www.pushplus.plus, lban.spdb.com.cn, wap.spdb.com.cn, adpai.thepaper.cn, appapi.51job*.com, cupid.51job*.comhostname, adproxy.autohome.com.cn, app2.autoimg.cn, mobile-consumer-sapp.chery.cn, fmapp.chinafamilymart.com.cn, facade-api.black-unique.com, qidian.qpic.cn, mage.if.qidian.com, magev6.if.qidian.com, webapi.qmai.cn, miniapp.qmai.cn, open.e.kuaishou.cn, api-access.pangolin-sdk-toutiao-b.com, api-access.pangolin-sdk-toutiao1.com, api-cfg.wtzw.com, p1-lm.adukwai.com, lf-cdn-tos.bytescm.com, api.qbb6.com, open.qyer.com, media.qyer.com, webcast-open.douyin.com, beta-luna.douyin.com, ether-pack.pangolin-sdk-toutiao.com, api-access.pangolin-sdk-toutiao?.com, sf*-fe-tos.pglstatp-toutiao.com, a.qiumibao.com, us.l.qq.com, y.gtimg.cn, music.y.qq.com, m.qianbao.qq.com, iqushangwang.8quan.com, qde.qunar.com, homefront.qunar.com, client.qunar.com, capi.lkcoffee.com, ecapi.lkcoffee.com, m.lkcoffee.com, img0*.luckincoffeecdn.com, oneapph5.dongfeng-nissan.com.cn, app.peopleapp.com, stat.peopleapp.com, adstatic.peopleapp.com, dyncdn.me, gql.reddit.com, gql-fed.reddit.com, api.rr.tv, cms.daydaycook.com.cn, api.daydaycook.com.cn, app.meruki.cn, app.homeinns.com, api.mos.csvw.com, api-sams.walmartmobile.cn, apis.lifeweek.com.cn, mapi.sfbest.com, ccsp-egmas.sf-express.com, ucmp.sf-express.com, mcs-mimp-web.sf-express.com, api.huachenjie.com, ad.shunchangzhixing.com, zlsdk.1rtb.net, api.gameplus.qq.com, ios.sspai.com, www.ymm56.com, editor.sm.cn, ecard.shenzhentong.com, img01.10101111cdn.com, sh-gateway.shihuo.cn, static.shihuocdn.cn, gw-passenger.01zhuanche.com, img.yun.01zhuanche, ut2.shuqistat.com, dsp.toutiao.com, sf3-be-pack.pglstatp-toutiao.com, sq.sljkj.com, ocean.shuqireader.com, img-tailor.11222.cn, message.shuqireader.com, feedback.uc.cn, *.shuqireader.com, 101.91.69.26, mapi.sichuanair.com, service.4gtv.tv, homepage-api.smzdm.com, haojia-api.smzdm.com, app-api.smzdm.com, user-api.smzdm.com, article-api.smzdm.com, qianbao.smzdm.com, s-api.smzdm.com, haojia.m.smzdm.com, business-cdn.shouji.sogou.com, ios.sogou.com, android.sogou.com, h5api.sginput.qq.com, *.souhu.com, wxs-weixin.sd.zhumanggroup.com, 47.110.187.87, ssp.soulapp.cn, chat-live.soulapp.cn, api-chat.soulapp.cn, api-account.soulapp.cn, api-global.soulapp.me, api-a.soulapp.cn, api-pay.soulapp.cn, gateway-mobile-gray.soulapp.cn, post.soulapp.cn, api-user.soulapp.cn, *-spclient.spotify.com, spclient.wg.spotify.com, api.sodalife.xyz, api.bwton.com, mpcs.suning.com, image.suning.com, luckman.suning.com, szdmobile.suzhou.gov.cn, adm.10jqka.com.cn, iphone.ac.qq.com, stat.10jqka.com.cn, mrobot.pconline.com.cn, mrobot.pcauto.com.cn, agent-count.pconline.com.cn, www.tailgdd.com, alt-r.my.com, imgx.jampp.com, bid.adview.cn, api.taptapdada.com, btrace.qq.com, api2.helper.qq.com, *.beacon.qq.com, lives.l.qq.com, imgcache.qq.com, mtteve.beacon.qq.com, vv.video.qq.com, qt.qq.com, 3gimg.qq.com, splashqqlive.gtimg.com, qzonestyle.gtimg.cn, discuz.gtimg.cn, bla.gtimg.com, mmgr.gtimg.com, bk.bingo.qq.com, static.gameplus.qq.com, 4gimg.map.qq.com, otheve.beacon.qq.com, r.inews.qq.com, news.ssp.qq.com, ccmsupport-sz.tenpay.com, sports3.gtimg.com, chl.tf.cn, wechat.tf.cn, cgbank.oss-cn-shenzhen.aliyuncs.com, tfsmy.chengdu.gov.cn, tft-app.cdtft.cn, ams-cdn.cdtft.cn, www.tsytv.com.cn, j5.dfcfw.com, appactive.1234567.com.cn, t1.market.xiaomi.com, api.cloud.189.cn, api.ncarzone.com, ossgw.alicdn.com, zconfig.alibabausercontent.com, *.ly.com, *.17usoft.com, *.17u.cn, mobilehotelapi.elong.com, quic-tcmapi.elong.com, top-widgets-api.xiaozujian.com, truthsocial.com, ga-album-cdnqn.52tt.com, *.i18n-pglstatp.com, mkt-gateway.tuhu.cn, cl-gateway.tuhu.cn, gateway.tuhu.cn, m.pvp.xoyo.com, client.tujia.com, m.tuniu.com, pubads.g.doubleclick.net, pagead2.googleadservices.com, api-marketing.zhinengxiyifang.cn, adsoss.zhinengxiyifang.cn, ads.zhinengxiyifang.cn, app02.vgtime.com, ipv4.music.163.com, interface.music.163.com, interface3.music.163.com, interface9.music.163.com, god.gameyw.netease.com, app-conf.ds.163.com, kaola-haitao.oss.kaolacdn.com, sp.kaola.com, gw.kaola.com, *.music.126.net, img1.126.net, www.icourse163.org, nex.163.com, g1.163.com, client.mail.163.com, c.m.163.com, interface*.music.163.com, easyreadfs.nosdn.127.net, p.du.163.com, m.you.163.com, yanxuan.nosdn.127.net, dict.youdao.com, api-overmind.youdao.com, cdke.youdao.com, dictvip-business.youdao.com, dsp-impr2.youdao.com, impservice.dictapp.youdao.com, oral.youdao.com, oimage*.ydstatic.com, api.wmpvp.com, snailsleep.net, b.appsimg.com, mapi.appvipshop.com, wanciwangdata.oss-cn-beijing.aliyuncs.com, recite.perfectlingo.com, misc-api-prd-mx.wandafilm.com, osg-static.sgcc.com.cn, osg-service.sgcc.com.cn, mp.weixin.qq.com, weixin110.qq.com, security.wechat.com, *.weibo.cn, *.weibo.com, weibo.com, overseas.weico.cc, thor.weidian.com, api.wfdata.club, cds.wifi188.com, vue3-api.zhixiny.cn, api.51credit.com, ios.wps.cn, img.wukongtv.com, api-release.wuta-cam.com, res-release.wuta-cam.com, *.pipiapps.com, *.fuliapps.com, *.xiangjiaoapps.com, *.xiangxiangapps.com, m.ctrip.com, ma-adx.ctrip.com, wcprd.hilton.com.cn, imeclient.openspeech.cn, file.cibfintech.com, cstore-en-public-tx.seewo.com, edit.sinaapp.com, app.chinahxzq.com.cn, client-api-v2.oray.com, images.client.vip.xunlei.com, api-shoulei-ssl.xunlei.com, res1.hubcloud.com.cnhostname, mobileapi.xiamenair.com, acs.m.goofish.com, g-acs.m.goofish.com, info.mina.xiaoaisound.com, marketing-aibox.v.mitvos.com, api.xbxxhz.com, shcss.suning.com, web2.realtech-inc.com, sdk.1rtb.net, gw.xiaocantech.com, smarket.dian.so, file.dian.so, xhtz.oss-cn-guangzhou.aliyuncs.com, edith.xiaohongshu.com, www.xiaohongshu.com, ci.xiaohongshu.com, rec.xiaohongshu.com, so.xiaohongshu.com, edith.rnote.com, www.rnote.com, ci.rnote.com, so.rnote.com, rec.rnote.com, mpos-pic.helipay.com, mgesq.api.mgtv.com, *.hitv.com, api.jr.mi.com, api.m.mi.com, api-miprint.hannto.com, api.indeedpower.com, api-mifit*.huami.com, shopapi.io.mi.com, app-api.niu.com, api.petkit.cn, myusmile.online, wemallh5.usmile.com, www.myusmile.online, api.psy-1.com, lcen.xiaote.net, ad.xiaotucc.com, mapi.xiaotucc.com, portal-portm.meituan.com, mall.meituan.com, xxyx-client-api.xiaoxiaoyouxuan.com, statistic.live.126.net, www.xiaoxiongmeishu.com, spamblocker-api.zeekstudio.com, api.xiaoyi.com, api.xiaoyuzhoufm.com, lchttpapi.xczim.com, pzoap.moedot.net, gslbali.ximalaya.com, search.ximalaya.com, searchwsa.ximalaya.com, mobile.ximalaya.com, mobilehera.ximalaya.com, mobwsa.ximalaya.com, m.ximalaya.com, mwsa.ximalaya.com, operationapi.fosunhanig.com, api*.sparke.cn, static.xyzq.cn, app.xinpianchang.com, bgw.xinyue.qq.com, static.api.m.panda.tv, vapp.tmuyun.com, api.xueqiu.com, open.xueqiu.com, stock.xueqiu.com, 39.103.79.14, 39.106.97.84, 47.95.49.75, 101.201.62.20, 101.201.62.26, 101.201.175.228, 124.250.48.3, 182.92.145.50, 182.92.251.113, portal-xunyou.qingcdn.com, x.com, e-static.aia.com.cn, api2.yaduo.com, www.cntv.cn, cdn.cmgadx.com, mobile-api2011.elong.com, webboot.zhangyue.com, saad.ms.zhangyue.net, app.yinxiang.com, i.ys7.com, oneapp-api.faw-vw.com, *.gamersky.com, www.vgtime.com, service.busi.inke.cn, static.psbc.com, mcc.psbc.com, static.mobile-bank.psbc.com, d.psbc.com, m.yap.yahoo.com, pipi.4kya.com, patient-api.suh.cn, userpms-api.suh.cn, api.ycapp.yiche.com, cheyouapi.ycapp.yiche.com, venus.yhd.com, a.sinopecsales.com, ocrifs.ejoy.sinopec.com, api.yikaobang.com.cn, api.winbull8.com, hz.yxzq.com, ad.ysepay.com, ads.ysepay.com, api.17kjs.com, compus.xiaofubao.com, mapi-app.bestpay.com.cn, api5.youonbike.com, api.yonghuivip.com, acs.youku.com, push.m.youku.com, un-acs.youku.com, new-app-api.ylyk.com, gongdu.youshu.cc, *.googlevideo.com, youtubei.googleapis.com, img.dailmo.com, img.allahall.com, app.zhoudamozi.com, api.ulife.group, xyst.yuanfudao.com, nnapp.cloudbae.cn, gw3.ykccn.com, restapi.iyunmai.com, *.yuxueyuan.cn, m.airchina.com.cn, mlife.jf365.boc.cn, openapi.boc.cn, amemv.com, musical.com, snssdk.com, tiktokv.com, app.10099.com.cn, wap.bank.ecitic.com, imcs.citicbank.com, ecssmobile.e-chinalife.com, webappcfg.paas.cmbchina.com, mbmodule-openapi.paas.cmbchina.com, marketing.cmschina.com, client.app.coc.10086.cn, app.10086.cn, mcmm.caiyun.feixin.10086.cn, mrp.mcloud.139.com, ad.mcloud.139.com, middle.yun.139.com, cloud.189.cn, zt-app.go189.cn, m.client.10010.com, m1.ad.10010.com, res.mall.10010.cn, e.weather.com.cn, xyz.cnki.net, ih2.ireader.com, book.img.ireader.com, zgrb.epicc.com.cn, c.zhangle.com, live.inst-service.htsc.com, geetest.htsc.com, 119.29.29.*, djcapp.game.qq.com, quanguo.mygolbs.com, wx.mygolbs.com, cdn-xyk-app.bankofbeijing.com.cn, ossweb-img.qq.com, mlol.qt.qq.com, mbasecc.bas.cmbchina.com, mbasecc.bcs.cmbchina.com, intellicc.bas.cmbchina.com, intellicc.bcs.cmbchina.com, beehiveapi.58.com, portal.zjzwfw.gov.cn, app-izz.zhengzhou.gov.cn, apio.zhengqi100.com, zua.zhidiantianxia.cn, preprod.cdzghome.com, api.zhihu.com, www.zhihu.com, appcloud2.zhihu.com, m-cloud.zhihu.com, zhuanlan.zhihu.com, link.zhihu.com, direct.z-bank.com, hdgateway.zto.com, minipro.95504.net, sichuan.95504.net, app.badmintoncn.com, app.zhuanzhuan.com, fastbuyer.zbj.com, zjdr666.com, z.onewo.com, ztoread.ziroom.com, apicloud.zol.com.cn, api.izuiyou.com, syh.zybang.com, www.zybang.com",
     "reason": "invalid-functional-syntax:mitm-exclusion-order",
     "risk": "invalid"
   },
