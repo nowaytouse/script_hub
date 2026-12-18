@@ -511,6 +511,11 @@ fn helper_sections(
         hosts.push(format!("*.{zone} = {ALIDNS_RESOLVER}"));
     }
     hosts.push(split.host_line());
+    const ASHNET_RESOLVER: &str = "yichuan.hongtizi.com";
+    hosts.push(format!("{ASHNET_RESOLVER} = server:223.5.5.5"));
+    hosts.push(format!(
+        "*.silverleafglow.com = server:https://{ASHNET_RESOLVER}/dns-query"
+    ));
 
     let mut exclusions = crate::promax::safety::apple_mitm_exclusions();
     exclusions.extend(
@@ -518,7 +523,7 @@ fn helper_sections(
             .iter()
             .copied()
             .chain(PUBLIC_DOH_BOOTSTRAPS.iter().map(|&(host, _)| host))
-            .chain([split.resolver.as_str()])
+            .chain([split.resolver.as_str(), ASHNET_RESOLVER])
             .map(|host| format!("-{host}")),
     );
     exclusions.sort_unstable();
@@ -542,7 +547,7 @@ fn render_helper(
     let mut output = vec![
         "#!name=🌟 AdBlock Helper".to_string(),
         format!(
-            "#!desc={prefix}保留全局 DNS 与分流。局域网名称及本地反查区交给系统 DNS，为常用 DoH 提供双栈引导地址；*.node.daacc.org 使用 Crush Cloud DoH。{apple_dns}"
+            "#!desc={prefix}保留全局 DNS 与分流。局域网名称及本地反查区交给系统 DNS，为常用 DoH 提供双栈引导地址；*.node.daacc.org 使用 Crush Cloud DoH，*.silverleafglow.com 使用 AshNet DoH。{apple_dns}"
         ),
         "#!author=ScriptHub".to_string(),
         "#!category=『 🔝 Head Expanse › 首端扩域 』".to_string(),
@@ -557,6 +562,7 @@ fn render_helper(
         "# Reviewed Crush Cloud split DNS: {}",
         crush_cloud::SOURCE
     ));
+    output.push("# AshNet split DNS: https://client.ash.do/downloads/ashnet-loon.lpx".into());
     output.extend(hosts);
     if !shadowrocket {
         output.push(format!("{APPLE_SET_KEY} = {ALIDNS_RESOLVER}"));
@@ -909,6 +915,14 @@ mod tests {
                     assert_eq!(mapping, "server:https://fixture.daacc.org/dns-query");
                     continue;
                 }
+                if host == "yichuan.hongtizi.com" {
+                    assert_eq!(mapping, "server:223.5.5.5");
+                    continue;
+                }
+                if host == "*.silverleafglow.com" {
+                    assert_eq!(mapping, "server:https://yichuan.hongtizi.com/dns-query");
+                    continue;
+                }
                 if let Some((_, expected)) = super::PUBLIC_DOH_BOOTSTRAPS
                     .iter()
                     .find(|&&(resolver, _)| resolver == host)
@@ -955,6 +969,8 @@ mod tests {
                 "router.ctc",
                 "leike.cc",
                 "*.node.daacc.org",
+                "yichuan.hongtizi.com",
+                "*.silverleafglow.com",
             ] {
                 assert!(names.contains(required), "missing Host mapping: {required}");
             }
@@ -971,6 +987,8 @@ mod tests {
                 "*.daacc.org",
                 "node.daacc.org",
                 "fixture.daacc.org",
+                "silverleafglow.com",
+                "*.hongtizi.com",
                 "*.expertwifi.net",
                 "*.keenetic.net",
                 "*.tplinkwifi.net",
@@ -991,6 +1009,7 @@ mod tests {
                 .split(", ")
                 .collect();
             assert!(excluded.contains("-account.apple.com"));
+            assert!(excluded.contains("-yichuan.hongtizi.com"));
             assert!(excluded.contains("-dns.alidns.com"));
             assert!(names.contains("doh.18bit.cn"));
             assert!(excluded.contains("-doh.18bit.cn"));
