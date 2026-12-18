@@ -574,6 +574,10 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                     "Review module defaults after a FlClash routing change ({tag})"
                 );
             }
+            for route in ["RULE-SET,TW", "GEOIP,HK", "GEOIP,MO", "GEOIP,TW"] {
+                let expected = format!("{route},港澳台");
+                assert!(rules.iter().any(|rule| rule == &expected), "{route}");
+            }
             for (tag, policy) in [("AI_direct", "DIRECT"), ("AI_proxy", "美国")] {
                 let route = format!("RULE-SET,{tag},{policy}");
                 assert!(rules.iter().any(|rule| {
@@ -689,10 +693,25 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 // Current Surge inherits the global proxy probe; legacy group url= is ignored.
                 assert_eq!(group_count, 0);
                 assert_eq!(settings.get("proxy-test-udp"), Some(&"example.com@1.1.1.1"));
-                for name in ["Direct", "US", "JP", "TW", "Direct-Final"] {
+                for name in ["Direct", "US", "JP", "HK-MO-TW", "Direct-Final"] {
                     assert!(rendered.contains(&format!("[Ruleset {name}]")));
                 }
+                for name in ["HK-MO-TW", "HK-MO-TW-Final"] {
+                    assert!(
+                        rendered.contains(&format!("RULE-SET,{name},港澳台,extended-matching"))
+                    );
+                }
+                assert!(
+                    rendered.contains("[Ruleset HK-MO-TW-Final]\nGEOIP,HK\nGEOIP,MO\nGEOIP,TW\n")
+                );
             } else {
+                for code in ["HK", "MO", "TW"] {
+                    assert!(
+                        rendered
+                            .lines()
+                            .any(|line| line == format!("GEOIP,{code},港澳台"))
+                    );
+                }
                 assert!(
                     rendered
                         .lines()
@@ -763,7 +782,14 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             }
             assert_eq!(config["dns"]["final"], "doh-4");
             let rules = config["route"]["rules"].as_array().unwrap();
-            for (tag, policy) in [("AI_direct", "direct"), ("AI_proxy", "美国")] {
+            for (tag, policy) in [
+                ("AI_direct", "direct"),
+                ("AI_proxy", "美国"),
+                ("TW", "港澳台"),
+                ("GeoIP_HK", "港澳台"),
+                ("GeoIP_MO", "港澳台"),
+                ("GeoIP_TW", "港澳台"),
+            ] {
                 assert!(
                     rules
                         .iter()

@@ -11,7 +11,7 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 pub(crate) const COUNTRY_INPUTS: &str = "rulesets/Sources/compiled/geoip";
-pub(crate) const COUNTRIES: &[&str] = &["CN", "JP", "KR", "TW", "US"];
+pub(crate) const COUNTRIES: &[&str] = &["CN", "HK", "JP", "KR", "MO", "TW", "US"];
 pub(crate) fn validate_databases(root: &Path) -> Result<(), String> {
     release::validate(root)
 }
