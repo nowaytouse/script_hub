@@ -2,7 +2,7 @@
 # Policy: USER-DEFINED
 # Purpose: Adult/NSFW content classification; no routing action implied
 
-# Manual rules (local) - 812 domains
+# Manual rules (local)
 ../custom/NSFW_manual.list
 
 # Rolling domain feed; the classifier removes shared services before publication.

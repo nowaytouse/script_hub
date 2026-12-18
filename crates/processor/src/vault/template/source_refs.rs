@@ -128,7 +128,7 @@ mod tests {
             "StreamEU",
             "Spotify",
             "Spotify_ip",
-            "StreamUS_ip",
+            "Netflix_ip",
             "Crypto",
             "AI_direct",
             "AI_proxy",

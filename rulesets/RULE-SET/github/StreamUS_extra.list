@@ -1,13 +1,11 @@
 # Ruleset: StreamUS_extra
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 13
+# Rules: 11
 PROCESS-NAME,com.disney.datg.videoplatforms.android.abc
 PROCESS-NAME,com.disney.disneyplus
 PROCESS-NAME,com.hbo.hbonow
 PROCESS-NAME,com.hulu.plus
-PROCESS-NAME,com.netflix.mediaclient
-USER-AGENT,Argo*
 USER-AGENT,DPlus*
 USER-AGENT,Disney+*
 USER-AGENT,HBO%20NOW*

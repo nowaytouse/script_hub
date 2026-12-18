@@ -337,6 +337,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             ("NSFW", "日本"),
             ("Pixiv", "日本"),
             ("StreamUS", "美国"),
+            ("Netflix_ip", "美国"),
             ("StreamEU", "美国"),
             ("StreamKR", "美国"),
             ("Spotify", "美国"),
@@ -348,6 +349,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             "/us_Singbox.srs",
             "/us_extra",
             "/us_ip",
+            "/StreamUS_ip",
             "/JP_extra.",
             "/AI.list",
             "/AI.yaml",
@@ -453,7 +455,11 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             for (name, policy) in split_routes {
                 let path = format!("/{name}.list");
                 if template.client == Client::Surge {
-                    let group = if policy == "日本" { "JP" } else { "US" };
+                    let group = match (policy, name.ends_with("_ip")) {
+                        ("日本", _) => "JP",
+                        (_, true) => "US-Final",
+                        _ => "US",
+                    };
                     let section = rendered
                         .split_once(&format!("[Ruleset {group}]"))
                         .unwrap()

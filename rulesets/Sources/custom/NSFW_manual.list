@@ -3,7 +3,6 @@
 # 规则名称: NSFW Complete Ruleset — Enhanced Edition
 # 版本: 4.0
 # 最后更新: 2025-10-13
-# 规则统计: 总计 812 条独特域名（精确计数，去重后）。
 # 说明: 仅包含纯粹的域名规则（DOMAIN-SUFFIX 行）。本规则集全面覆盖NSFW成人内容，包括视频、直播、AI生成、Hentai、游戏、论坛、约会、商店等多个类别，不限于动漫漫画。规则不包含任何动作（如 REJECT/PROXY/DIRECT）或额外的 URL-REGEX 示例，用户可根据自身偏好在代理软件中自主决定如何应用这些规则，例如用于路由、屏蔽或访问控制等。规则集不强制任何使用方式，一切取决于用户自主选择的偏好.
 # 版本迭代情况:
 #   - 版本1.0（初始版本）：基础规则集，包含约150条域名，焦点在常见成人站点。
@@ -344,7 +343,6 @@ DOMAIN-SUFFIX,animixplay.to
 DOMAIN-SUFFIX,tubi.tv
 DOMAIN-SUFFIX,retrocrush.tv
 DOMAIN-SUFFIX,hulu.com
-DOMAIN-SUFFIX,netflix.com
 DOMAIN-SUFFIX,hbomax.com
 DOMAIN-SUFFIX,animekisa.tv
 DOMAIN-SUFFIX,animesuge.to

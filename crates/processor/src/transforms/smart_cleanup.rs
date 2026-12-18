@@ -16,8 +16,6 @@ static PRIORITY_ORDER: &[&str] = &[
     "AI_proxy_ip.list",
     "SocialMedia.list",
     "SocialMedia_ip.list",
-    "NSFW.list",
-    "NSFW_ip.list",
     "substore.list",
     "substore_ip.list",
     "AppleNews.list",
@@ -57,6 +55,9 @@ static PRIORITY_ORDER: &[&str] = &[
     "Cloudflare_ip.list",
     "Bilibili.list",
     "Bilibili_ip.list",
+    // Named services own their hosts before the broad adult-content feed.
+    "NSFW.list",
+    "NSFW_ip.list",
     "CDN.list",
     "CDN_ip.list",
     "Direct.list",
@@ -1920,6 +1921,27 @@ mod ruleset_cleanup_tests {
         assert!(output.contains("DOMAIN,current.example"));
         assert!(!output.contains("stale.example"));
         assert_eq!(fs::read_to_string(mirror).unwrap(), stale);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn streaming_wins_before_the_adult_content_feed() {
+        let root = cleanup_fixture("streaming-priority");
+        let dir = root.join("rulesets/RULE-SET");
+        fs::write(dir.join("Netflix.list"), "DOMAIN-SUFFIX,netflix.com\n").unwrap();
+        fs::write(
+            dir.join("NSFW.list"),
+            "DOMAIN-SUFFIX,netflix.com\nDOMAIN-SUFFIX,adult.example\n",
+        )
+        .unwrap();
+        run_cleanup(root.to_str().unwrap()).unwrap();
+        assert!(
+            fs::read_to_string(dir.join("Netflix.list"))
+                .unwrap()
+                .contains("netflix.com")
+        );
+        let nsfw = fs::read_to_string(dir.join("NSFW.list")).unwrap();
+        assert!(nsfw.contains("adult.example") && !nsfw.contains("netflix.com"));
         fs::remove_dir_all(root).unwrap();
     }
 

@@ -64,6 +64,7 @@ const NSFW_PROTECTED_DOMAINS: &[&str] = &[
     "images.pexels.com",
     "images.weserv.nl",
     "media.discordapp.net",
+    "netflix.com",
     "patreon.com",
     "pinterest.com",
     "pixiv.net",
@@ -869,6 +870,9 @@ fn process_manifest(
     } else if manifest.name == "Pixiv" {
         // The ecosystem aggregate also names its advertising domain.
         vec!["ads-pixiv.net".to_string()]
+    } else if manifest.name == "Netflix" {
+        // Shared AWS region, not a Netflix service boundary.
+        vec!["us-west-2.amazonaws.com".to_string()]
     } else if manifest.name == "StreamUS" {
         // The shared Hulu feed carries the official Japan domain as well.
         vec!["hulu.jp".to_string()]

@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Netflix owns its domain, app and IP matches. Use Netflix_ip instead of the duplicate StreamUS_ip.
+
 - Re-export profiles to use separate streaming, Spotify, Pixiv, NSFW and crypto subscriptions. The templates retain the previous policy groups. Retired: us, us_extra, us_ip and JP_extra.
 
 - Split HK, MO and TW streaming feeds while keeping a shared policy group in all four profiles. Re-export existing profiles to retain Hong Kong coverage.
