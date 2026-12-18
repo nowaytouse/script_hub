@@ -46,7 +46,7 @@ fn parse_manifest(bytes: &[u8]) -> Result<(String, Asset), String> {
         .remove(INPUT)
         .ok_or("ipgeo release lacks the MMDB")?;
     if manifest.license != "CC BY-SA 4.0"
-        || !chrono::NaiveDate::parse_from_str(&manifest.version, "%Y-%m-%d")
+        || !jiff::civil::Date::strptime("%Y-%m-%d", &manifest.version)
             .is_ok_and(|date| date.to_string() == manifest.version)
         || !(1..=super::mmdb::MAX_DB_BYTES).contains(&asset.bytes)
         || asset.sha256.len() != 64

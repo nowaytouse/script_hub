@@ -36,7 +36,7 @@ fn detail_title<'a>(name: &'a str, date: &str) -> &'a str {
     if !title.trim().is_empty()
         && day.len() == 10
         && date.split_whitespace().next() == Some(day)
-        && chrono::NaiveDate::parse_from_str(day, "%Y-%m-%d").is_ok()
+        && jiff::civil::Date::strptime("%Y-%m-%d", day).is_ok()
     {
         title
     } else {

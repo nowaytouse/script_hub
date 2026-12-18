@@ -155,7 +155,7 @@ mod tests {
         let root = std::env::temp_dir().join(format!(
             "hub-registry-{}-{}",
             std::process::id(),
-            crate::publication_now().timestamp_nanos_opt().unwrap()
+            jiff::Timestamp::now().as_nanosecond()
         ));
         let dir = root.join("rulesets/Sources/Links");
         fs::create_dir_all(&dir).unwrap();

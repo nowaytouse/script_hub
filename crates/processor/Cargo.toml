@@ -22,6 +22,7 @@ required-features = ["gui"]
 [features]
 gui = [
     "dep:gpui",
+    "dep:gpui_platform",
     "dep:pathfinder_simd",
     "dep:unicode-segmentation",
     "dep:argon2",
@@ -54,7 +55,7 @@ once_cell = "1.21"
 walkdir = "3.1.1"
 psl = "2.1.281"
 percent-encoding = "2.3"
-chrono = "0.4"
+jiff = "1.1"
 md5 = "0.8"
 maxminddb = { version = "0.34", default-features = false }
 mmdb-writer = "0.1.0"
@@ -78,19 +79,19 @@ rhai = { version = "1.27.0", optional = true, default-features = false, features
 libc = "0.2"
 
 [target.'cfg(all(target_os = "macos", target_arch = "aarch64"))'.dependencies]
-# Pathfinder's ARM backend uses LLVM intrinsics that break on current nightlies.
-# https://github.com/rust-lang/rust/issues/165959
+# GPUI's Apple renderer uses Pathfinder. Avoid LLVM intrinsics on nightly ARM.
 pathfinder_simd = { version = "0.5.7", optional = true, features = ["pf-no-simd"] }
 
 [target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
 sys-locale = "0.3.2"
-gpui = { version = "=0.2.2", optional = true, default-features = false, features = ["windows-manifest"] }
+gpui = { version = "=0.3.0", optional = true, default-features = false, features = ["windows-manifest"] }
 unicode-segmentation = { version = "1.14", optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-app-kit = { version = "0.3.2", optional = true, default-features = false, features = ["NSAccessibility", "NSWorkspace", "std"] }
-# Without font-kit, GPUI silently selects NoopTextSystem and paints no glyphs.
-gpui = { version = "=0.2.2", optional = true, default-features = false, features = ["font-kit"] }
+# The GPUI core's font-kit feature is empty; the platform owns the text backend.
+gpui_platform = { version = "=0.3.0", optional = true, features = ["font-kit"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
+gpui_platform = { version = "=0.3.0", optional = true }
 windows = { version = "0.101.0", optional = true, features = ["UI_ViewManagement"] }

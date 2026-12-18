@@ -2476,7 +2476,7 @@ impl AdBlockManager {
         ruleset_artifacts: &[crate::promax::artifact::GeneratedArtifact],
     ) -> Vec<crate::promax::artifact::GeneratedArtifact> {
         let now = crate::publication_now()
-            .format("%Y-%m-%d %H:%M:%S")
+            .strftime("%Y-%m-%d %H:%M:%S")
             .to_string();
 
         let surge_promax_cdn = super::SURGE_PROMAX_PATH;
@@ -2710,7 +2710,7 @@ impl AdBlockManager {
         artifacts: &[crate::promax::artifact::GeneratedArtifact],
         url_source: &str,
     ) -> Result<crate::promax::artifact::GeneratedArtifact, String> {
-        let current_date = crate::publication_now().format("%Y-%m-%d").to_string();
+        let current_date = crate::publication_now().strftime("%Y-%m-%d").to_string();
         let complex_prefixes = ["URL-REGEX,", "USER-AGENT,", "PROCESS-NAME,", "DEST-PORT,"];
 
         let base_url = if url_source == "cdn" {
@@ -3033,7 +3033,7 @@ impl AdBlockManager {
         header_meta.insert(
             "date".to_string(),
             crate::publication_now()
-                .format("%Y-%m-%d %H:%M:%S")
+                .strftime("%Y-%m-%d %H:%M:%S")
                 .to_string(),
         );
 

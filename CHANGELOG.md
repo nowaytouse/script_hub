@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- Refresh the desktop runtime and time handling. Offline demo actions now exercise session diagnostics, including the 95th percentile of completed task durations.
+- Re-export profiles and refresh the video bundle together for the new flag labels and matching regional policies.
+
 - Re-export the bundled English profiles and update the video bundle together. Its Bilibili defaults now target HK-MO-TW. Surge and FlClash share a set of gradient icons; localized node names still match.
 - Developer mode now summarizes filtered task outcomes, completed durations and visible log severity. Copy diagnostics without copying the search or log content.
 

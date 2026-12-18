@@ -16,10 +16,10 @@ use crate::desktop::i18n::{Text, text};
 use crate::runtime::catalog::{Catalog, ModulePlatform};
 use crate::runtime::settings::{self, Accent, Language, Preferences, Theme};
 use gpui::{
-    Animation, AnimationExt as _, App, Application, Bounds, ClipboardItem, Context, Div, ElementId,
-    Entity, FocusHandle, Focusable, FontWeight, Global, Image, ImageFormat, Rgba, SharedString,
-    Stateful, Window, WindowAppearance, WindowBounds, WindowHandle, WindowOptions, div, prelude::*,
-    px, rgb, size,
+    Animation, AnimationExt as _, App, Bounds, ClipboardItem, Context, Div, ElementId, Entity,
+    FocusHandle, Focusable, FontWeight, Global, Image, ImageFormat, Rgba, SharedString, Stateful,
+    Window, WindowAppearance, WindowBounds, WindowHandle, WindowOptions, div, prelude::*, px, rgb,
+    size,
 };
 use history::TaskHistory;
 use input::TextInput;
@@ -391,6 +391,7 @@ struct Hub {
     history: Entity<TaskHistory>,
     support: Entity<Support>,
     demo: Option<WindowHandle<demo::Demo>>,
+    opening_demo: bool,
     logo: Arc<Image>,
     catalog_art: Arc<Image>,
     copy_feedback: CopyFeedback,
@@ -487,6 +488,7 @@ impl Hub {
             history,
             support,
             demo: None,
+            opening_demo: false,
             logo: Arc::new(Image::from_bytes(
                 ImageFormat::Png,
                 include_bytes!("../../assets/logo.png").to_vec(),
@@ -654,20 +656,29 @@ impl Hub {
     }
 
     fn open_demo(&mut self, cx: &mut Context<Self>) {
-        if self.demo.as_ref().is_some_and(|handle| {
-            handle
-                .update(cx, |_, window, _| window.activate_window())
-                .is_ok()
-        }) {
+        if self.opening_demo
+            || self.demo.as_ref().is_some_and(|handle| {
+                handle
+                    .update(cx, |_, window, _| window.activate_window())
+                    .is_ok()
+            })
+        {
             return;
         }
-        match demo::open(self.preferences.language, cx) {
-            Ok(handle) => self.demo = Some(handle),
-            Err(error) => {
-                self.message = Some(error);
+        self.opening_demo = true;
+        let opening = demo::open(self.preferences.language, cx);
+        cx.spawn(async move |this, cx| {
+            let result = opening.await;
+            let _ = this.update(cx, |view, cx| {
+                view.opening_demo = false;
+                match result {
+                    Ok(handle) => view.demo = Some(handle),
+                    Err(error) => view.message = Some(error),
+                }
                 cx.notify();
-            }
-        }
+            });
+        })
+        .detach();
     }
 
     fn read_current_view(&self, window: &mut Window, cx: &mut Context<Self>) {
@@ -754,27 +765,27 @@ impl Render for Hub {
             }))
             .on_action(cx.listener(|hub, _: &OpenResourceLibrary, window, cx| {
                 hub.navigate(Page::Overview, cx);
-                hub.main_focus.focus(window);
+                hub.main_focus.focus(window, cx);
             }))
             .on_action(cx.listener(|hub, _: &OpenRustStore, window, cx| {
                 hub.navigate(Page::Relay, cx);
-                hub.main_focus.focus(window);
+                hub.main_focus.focus(window, cx);
             }))
             .on_action(cx.listener(|hub, _: &OpenSettings, window, cx| {
                 hub.navigate(Page::Settings, cx);
-                hub.main_focus.focus(window);
+                hub.main_focus.focus(window, cx);
             }))
             .on_action(cx.listener(|hub, _: &OpenAbout, window, cx| {
                 hub.navigate(Page::About, cx);
-                hub.main_focus.focus(window);
+                hub.main_focus.focus(window, cx);
             }))
             .on_action(cx.listener(|hub, _: &SearchModules, window, cx| {
                 hub.navigate(Page::Modules, cx);
-                hub.search.read(cx).focus_handle(cx).focus(window);
+                hub.search.read(cx).focus_handle(cx).focus(window, cx);
             }))
             .on_action(cx.listener(|hub, _: &SearchRules, window, cx| {
                 hub.navigate(Page::Rules, cx);
-                hub.rule_search.read(cx).focus_handle(cx).focus(window);
+                hub.rule_search.read(cx).focus_handle(cx).focus(window, cx);
             }))
             .on_action(
                 cx.listener(|hub, _: &OpenTemplates, _, cx| hub.navigate(Page::Templates, cx)),
@@ -805,8 +816,8 @@ impl Render for Hub {
                     window.remove_window();
                 }
             }))
-            .on_action(|_: &NextControl, window, _| window.focus_next())
-            .on_action(|_: &PreviousControl, window, _| window.focus_prev())
+            .on_action(|_: &NextControl, window, cx| window.focus_next(cx))
+            .on_action(|_: &PreviousControl, window, cx| window.focus_prev(cx))
             .size_full()
             .flex()
             .bg(palette.canvas)
@@ -933,8 +944,27 @@ fn bind_keys(cx: &mut App) {
     ]);
 }
 
+fn activate_window<T: 'static, E: std::fmt::Display + 'static>(
+    opening: gpui::Task<Result<T, E>>,
+    exit: Rc<Cell<ExitCode>>,
+    cx: &mut App,
+) {
+    cx.spawn(async move |cx| {
+        let result = opening.await;
+        cx.update(|cx| match result {
+            Ok(_) => cx.activate(true),
+            Err(error) => {
+                eprintln!("Cannot start Script Hub: {error}");
+                exit.set(ExitCode::FAILURE);
+                cx.quit();
+            }
+        });
+    })
+    .detach();
+}
+
 fn exit_when_all_windows_close(cx: &mut App) {
-    cx.on_window_closed(|cx| {
+    cx.on_window_closed(|cx, _| {
         if cx.windows().is_empty() {
             cx.quit();
         }
@@ -981,7 +1011,7 @@ pub fn run(mut args: impl Iterator<Item = String>) -> ExitCode {
     };
     let result = Rc::new(Cell::new(ExitCode::SUCCESS));
     let exit = result.clone();
-    Application::new().run(move |cx| {
+    gpui_platform::application().run(move |cx| {
         bind_keys(cx);
         #[cfg(target_os = "macos")]
         navigation::native_menu(preferences.language, cx);
@@ -1003,7 +1033,7 @@ pub fn run(mut args: impl Iterator<Item = String>) -> ExitCode {
                 let root = cx.new(|cx| {
                     let mut hub =
                         Hub::new(preferences, preference_path, preferences_ready, message, cx);
-                    hub.main_focus.focus(window);
+                    hub.main_focus.focus(window, cx);
                     cx.subscribe_in(
                         &hub.subscriptions,
                         window,
@@ -1034,13 +1064,7 @@ pub fn run(mut args: impl Iterator<Item = String>) -> ExitCode {
                 root
             },
         );
-        if let Err(error) = opened {
-            eprintln!("Cannot start Script Hub: {error}");
-            exit.set(ExitCode::FAILURE);
-            cx.quit();
-        } else {
-            cx.activate(true);
-        }
+        activate_window(opened, exit, cx);
     });
     result.get()
 }

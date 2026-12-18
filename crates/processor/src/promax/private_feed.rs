@@ -1,6 +1,6 @@
 //! Offline, private exact-host projection. Never fetch an indicator or interpret a URL as a host.
 use super::safety::SafetyPolicy;
-use chrono::{DateTime, Duration, NaiveDateTime, Utc};
+use jiff::{SignedDuration as Duration, Timestamp};
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::fmt::Write;
@@ -45,17 +45,13 @@ fn public_host(input: &str, policy: &SafetyPolicy) -> Result<Option<String>, Str
     Ok(Some(host))
 }
 
-fn utc(value: &str, format: &str) -> Result<DateTime<Utc>, String> {
-    NaiveDateTime::parse_from_str(value, format)
-        .map(|ts| ts.and_utc())
+fn utc(value: &str, format: &str) -> Result<Timestamp, String> {
+    jiff::civil::DateTime::strptime(format, value)
+        .and_then(|ts| jiff::tz::Offset::UTC.to_timestamp(ts))
         .map_err(|_| "invalid UTC timestamp".into())
 }
 
-fn urlhaus(
-    input: &str,
-    policy: &SafetyPolicy,
-    now: DateTime<Utc>,
-) -> Result<BTreeSet<String>, String> {
+fn urlhaus(input: &str, policy: &SafetyPolicy, now: Timestamp) -> Result<BTreeSet<String>, String> {
     let (mut title, mut stamp, mut rows) = (false, false, 0);
     let mut declared = None;
     let mut hosts = BTreeSet::new();
@@ -72,7 +68,7 @@ fn urlhaus(
                     return Err("duplicate or misplaced URLhaus timestamp".into());
                 }
                 let age = now - utc(date.trim(), "%Y-%m-%d %H:%M:%S (UTC)")?;
-                if !(Duration::zero()..=Duration::hours(48)).contains(&age) {
+                if !(Duration::ZERO..=Duration::from_hours(48)).contains(&age) {
                     return Err("URLhaus hostfile is stale or future-dated".into());
                 }
                 stamp = true;
@@ -134,7 +130,7 @@ struct Record {
 fn threatfox(
     input: &str,
     policy: &SafetyPolicy,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<BTreeSet<String>, String> {
     let recent: Recent =
         serde_json::from_str(input).map_err(|_| "expected a ThreatFox get_iocs JSON response")?;
@@ -166,10 +162,10 @@ fn threatfox(
         }
         if row.threat_type == "botnet_cc" && row.confidence_level >= 90 {
             let age = now - utc(&row.first_seen, "%Y-%m-%d %H:%M:%S UTC")?;
-            if age < Duration::zero() {
+            if age < Duration::ZERO {
                 return Err("future-dated ThreatFox record".into());
             }
-            if age <= Duration::days(7) {
+            if age <= Duration::from_hours(7 * 24) {
                 hosts.insert(host);
             }
         }
@@ -182,7 +178,7 @@ pub fn convert(
     feed: PrivateFeed,
     input: &str,
     policy: &SafetyPolicy,
-    now: DateTime<Utc>,
+    now: Timestamp,
 ) -> Result<String, String> {
     if input.len() > MAX_INPUT_BYTES || input.contains('\0') {
         return Err("private feed exceeds the byte limit or contains binary data".into());
@@ -297,7 +293,7 @@ pub fn convert_file(
     }
     let policy =
         super::repository_safety(&root).map_err(|_| "cannot load repository protections")?;
-    let content = convert(feed, &text, &policy, Utc::now())?;
+    let content = convert(feed, &text, &policy, Timestamp::now())?;
     let parent = output.parent().ok_or("invalid output directory")?;
     #[cfg(unix)]
     let directory_owner = {
@@ -478,7 +474,7 @@ mod tests {
         let dir = std::env::temp_dir().canonicalize().unwrap().join(format!(
             "sh-local-feed-{}-{}",
             std::process::id(),
-            Utc::now().timestamp_nanos_opt().unwrap()
+            Timestamp::now().as_nanosecond()
         ));
         fs::create_dir(&dir).unwrap();
         #[cfg(unix)]
@@ -490,7 +486,7 @@ mod tests {
         let output = dir.join("synthetic.list");
         let header = format!(
             "# abuse.ch URLhaus Host file\n# Last updated: {} (UTC)\n",
-            Utc::now().format("%Y-%m-%d %H:%M:%S")
+            Timestamp::now().strftime("%Y-%m-%d %H:%M:%S")
         );
         fs::write(
             &input,

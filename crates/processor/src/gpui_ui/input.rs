@@ -5,8 +5,8 @@ use gpui::{
     App, Bounds, ClipboardItem, ContentMask, Context, CursorStyle, Element, ElementId,
     ElementInputHandler, Entity, EntityInputHandler, FocusHandle, Focusable, GlobalElementId,
     InspectorElementId, KeyBinding, LayoutId, MouseButton, MouseDownEvent, MouseMoveEvent, Pixels,
-    Point, ScrollWheelEvent, ShapedLine, SharedString, Style, TextRun, UTF16Selection, Window,
-    actions, div, fill, point, prelude::*, px, relative, size,
+    Point, ScrollEvent, ShapedLine, SharedString, Style, TextRun, UTF16Selection, Window, actions,
+    div, fill, point, prelude::*, px, relative, size,
 };
 use unicode_segmentation::{GraphemeCursor, UnicodeSegmentation};
 use zeroize::Zeroizing;
@@ -111,10 +111,10 @@ impl TextInput {
     pub(super) fn bind_keys(cx: &mut App) {
         let context = Some(INPUT);
         let multiline = Some(MULTILINE);
-        let command = if cfg!(target_os = "macos") {
-            "cmd"
+        let [all, paste, copy, cut] = if cfg!(target_os = "macos") {
+            ["cmd-a", "cmd-v", "cmd-c", "cmd-x"]
         } else {
-            "ctrl"
+            ["ctrl-a", "ctrl-v", "ctrl-c", "ctrl-x"]
         };
         cx.bind_keys([
             KeyBinding::new("backspace", Backspace, context),
@@ -134,10 +134,10 @@ impl TextInput {
             KeyBinding::new("enter", Newline, multiline),
             KeyBinding::new("tab", NextField, context),
             KeyBinding::new("shift-tab", PreviousField, context),
-            KeyBinding::new(&format!("{command}-a"), SelectAll, context),
-            KeyBinding::new(&format!("{command}-v"), Paste, context),
-            KeyBinding::new(&format!("{command}-c"), Copy, context),
-            KeyBinding::new(&format!("{command}-x"), Cut, context),
+            KeyBinding::new(all, SelectAll, context),
+            KeyBinding::new(paste, Paste, context),
+            KeyBinding::new(copy, Copy, context),
+            KeyBinding::new(cut, Cut, context),
         ]);
     }
 
@@ -209,7 +209,7 @@ impl TextInput {
         if let Some(start) = found {
             self.anchor = start;
             self.move_to(start + needle.len(), true, cx);
-            self.focus.focus(window);
+            self.focus.focus(window, cx);
             true
         } else {
             false
@@ -351,7 +351,7 @@ impl TextInput {
         }
     }
 
-    fn scroll(&mut self, event: &ScrollWheelEvent, window: &mut Window, cx: &mut Context<Self>) {
+    fn scroll(&mut self, event: &ScrollEvent, window: &mut Window, cx: &mut Context<Self>) {
         let Some(layout) = &mut self.layout else {
             return;
         };
@@ -619,13 +619,6 @@ impl InputLayout {
 
 struct InputSurface(Entity<TextInput>);
 
-impl IntoElement for InputSurface {
-    type Element = Self;
-    fn into_element(self) -> Self {
-        self
-    }
-}
-
 impl Element for InputSurface {
     type RequestLayoutState = ();
     type PrepaintState = Option<InputLayout>;
@@ -798,7 +791,14 @@ impl Element for InputSurface {
                     window.paint_quad(fill(quad, gpui::Hsla::from(colors.accent).opacity(0.2)));
                 }
                 let origin = layout.origin(row);
-                let _ = line.shaped.paint(origin, layout.row_height, window, cx);
+                let _ = line.shaped.paint(
+                    origin,
+                    layout.row_height,
+                    gpui::TextAlign::Left,
+                    None,
+                    window,
+                    cx,
+                );
                 if let Some(marked) = &marked_range
                     && marked.start <= line.bytes.end
                     && marked.end > line.bytes.start
@@ -880,8 +880,8 @@ impl Render for TextInput {
                     this.replace_text_in_range(None, "", window, cx);
                 }
             }))
-            .on_action(cx.listener(|_, _: &NextField, window, _| window.focus_next()))
-            .on_action(cx.listener(|_, _: &PreviousField, window, _| window.focus_prev()))
+            .on_action(cx.listener(|_, _: &NextField, window, cx| window.focus_next(cx)))
+            .on_action(cx.listener(|_, _: &PreviousField, window, cx| window.focus_prev(cx)))
             .on_mouse_down(MouseButton::Left, cx.listener(Self::mouse_down))
             .on_mouse_move(cx.listener(Self::mouse_move))
             .on_mouse_up(
@@ -892,7 +892,7 @@ impl Render for TextInput {
                 MouseButton::Left,
                 cx.listener(|this, _, _, _| this.selecting = false),
             )
-            .on_scroll_wheel(cx.listener(Self::scroll))
+            .on_scroll(cx.listener(Self::scroll))
             .child(InputSurface(cx.entity()))
     }
 }

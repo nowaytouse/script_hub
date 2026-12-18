@@ -1440,7 +1440,7 @@ mod tests {
                 .is_err()
         );
         assert!(
-            crate::merge_bundles::verify_video_defaults(&video.replace("HK-MO-TW", "香港"))
+            crate::merge_bundles::verify_video_defaults(&video.replace("⛵ HK-MO-TW", "香港"))
                 .is_err()
         );
         let duplicated = tools.replace(

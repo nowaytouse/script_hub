@@ -165,6 +165,44 @@ impl TaskHistory {
         }
     }
 
+    pub(super) fn has_records(&self) -> bool {
+        !self.records.is_empty()
+    }
+
+    pub(super) fn record_demo(
+        &mut self,
+        kind: &str,
+        start: Instant,
+        ok: bool,
+        cx: &mut Context<Self>,
+    ) {
+        debug_assert!(self.path.is_none());
+        let id = self.records.first().map_or(1, |row| row.id + 1);
+        let elapsed = start.elapsed();
+        self.records.insert(
+            0,
+            HistoryRecord {
+                id,
+                kind: kind.to_owned(),
+                started_at: jiff::Timestamp::now().as_second() - elapsed.as_secs() as i64,
+                elapsed_ms: elapsed.as_millis() as u64,
+                outcome: if ok { "success" } else { "failed" }.to_owned(),
+                exit_code: None,
+                logs: vec![
+                    relay_line(if ok {
+                        JobOutcome::Success
+                    } else {
+                        JobOutcome::Failed
+                    })
+                    .to_owned(),
+                ],
+            },
+        );
+        self.records.truncate(30);
+        self.notice = None;
+        cx.notify();
+    }
+
     pub(super) fn finish_relay(
         &mut self,
         run: RelayRun,
@@ -274,6 +312,8 @@ fn task_label(kind: &str) -> Text {
         "git_push" => Text::Push,
         "relay_preview" => Text::HistoryRelayPreview,
         "relay_export" => Text::HistoryRelayExport,
+        "demo_import" => Text::RelayDemoImportSample,
+        "demo_check" => Text::RelayDemoRun,
         _ => Text::Tasks,
     }
 }
@@ -292,7 +332,7 @@ fn diagnostics(records: &[&HistoryRecord], language: Language, level: LogLevel) 
     let tr = |key| text(language, key);
     let (mut success, mut warnings, mut failed) = (0usize, 0usize, 0usize);
     let (mut lines, mut errors, mut warns) = (0, 0, 0);
-    let mut ms = 0u128;
+    let mut durations = Vec::with_capacity(records.len());
     for record in records {
         if level != LogLevel::Off {
             for line in &record.logs {
@@ -310,13 +350,20 @@ fn diagnostics(records: &[&HistoryRecord], language: Language, level: LogLevel) 
             "failed" => failed += 1,
             _ => continue,
         }
-        ms += u128::from(record.elapsed_ms);
+        durations.push(record.elapsed_ms);
     }
     let finished = success + warnings + failed;
     let mean = if finished == 0 {
         "N/A".to_owned()
     } else {
-        format!("{:.2}s", ms as f64 / finished as f64 / 1000.)
+        durations.sort_unstable();
+        let mean = durations.iter().copied().map(u128::from).sum::<u128>() / finished as u128;
+        let p95 = durations[(finished * 95).div_ceil(100) - 1];
+        format!(
+            "{}   ·   P95 {}",
+            duration_label(mean as u64),
+            duration_label(p95)
+        )
     };
     format!(
         "{} {}   ·   {} {success}   ·   {} {warnings}   ·   {} {failed}   ·   {} {}\n{} {mean}   ·   {} {lines}   ·   WARN {warns}   ·   ERROR {errors}",
@@ -330,6 +377,14 @@ fn diagnostics(records: &[&HistoryRecord], language: Language, level: LogLevel) 
         tr(Text::HistoryMean),
         tr(Text::HistoryLines)
     )
+}
+
+fn duration_label(ms: u64) -> String {
+    if ms < 1000 {
+        format!("{ms} ms")
+    } else {
+        format!("{:.2}s", ms as f64 / 1000.)
+    }
 }
 
 impl Render for TaskHistory {
@@ -387,10 +442,14 @@ impl Render for TaskHistory {
             })
             .child(heading(
                 self.tr(Text::History),
-                self.tr(Text::HistoryIntro),
+                self.tr(if self.path.is_none() && !self.records.is_empty() {
+                    Text::HistorySessionLogs
+                } else {
+                    Text::HistoryIntro
+                }),
                 p,
             ));
-        if self.path.is_none() {
+        if self.path.is_none() && self.records.is_empty() {
             return page.child(
                 panel(p)
                     .p_5()
@@ -412,7 +471,7 @@ impl Render for TaskHistory {
                 .contains(&query)
             })
             .collect::<Vec<_>>();
-        let controls = if self.busy.is_none() {
+        let controls = if self.path.is_some() && self.busy.is_none() {
             let can_remove = self.relay_writes == 0 && self.error.is_none();
             let actions = [
                 (
@@ -567,17 +626,18 @@ impl Render for TaskHistory {
             let id = record.id;
             let task = self.tr(task_label(&record.kind));
             let outcome = self.tr(outcome_label(&record.outcome));
-            let time = chrono::DateTime::from_timestamp(record.started_at, 0)
+            let time = jiff::Timestamp::from_second(record.started_at)
+                .ok()
                 .map(|date| {
-                    date.with_timezone(&chrono::Local)
-                        .format("%Y-%m-%d %H:%M:%S")
+                    date.to_zoned_datetime(jiff::tz::TimeZone::system())
+                        .strftime("%Y-%m-%d %H:%M:%S")
                         .to_string()
                 })
                 .unwrap_or_else(|| record.started_at.to_string());
             let details = format!(
-                "{}  ·  {:.1}s  ·  {} {}",
+                "{}  ·  {}  ·  {} {}",
                 time,
-                record.elapsed_ms as f64 / 1000.0,
+                duration_label(record.elapsed_ms),
                 self.tr(Text::ExitCode),
                 record
                     .exit_code
@@ -698,8 +758,15 @@ mod tests {
         record.outcome = "success".into();
         record.elapsed_ms = 120;
         let mixed = diagnostics(&[&record, &unfinished], Language::En, LogLevel::Warning);
-        assert!(mixed.contains("0.12s") && mixed.contains("WARN 2") && mixed.contains("ERROR 2"));
+        assert!(mixed.contains("120 ms") && mixed.contains("WARN 2") && mixed.contains("ERROR 2"));
         assert!(!mixed.contains("private"));
+        let mut sample = vec![&record; 19];
+        let mut slow = record.clone();
+        slow.elapsed_ms = 1500;
+        sample.insert(0, &slow);
+        assert!(diagnostics(&sample, Language::En, LogLevel::Off).contains("P95 120 ms"));
+        sample.pop();
+        assert!(diagnostics(&sample, Language::En, LogLevel::Off).contains("P95 1.50s"));
         assert!(diagnostics(&[&record], Language::En, LogLevel::Off).contains("ERROR 0"));
     }
 

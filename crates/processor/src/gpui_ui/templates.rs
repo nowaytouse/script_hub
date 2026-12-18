@@ -1555,7 +1555,7 @@ impl Templates {
                 if !field.go_to_line(line, cx) {
                     return false;
                 }
-                field.focus_handle(cx).focus(window);
+                field.focus_handle(cx).focus(window, cx);
                 return true;
             }
             field.find_next(&query, window, cx)
@@ -1852,7 +1852,7 @@ impl Templates {
                                 button("vault-add-group", self.t(Text::VaultAddGroup), p, false)
                                     .on_click(cx.listener(|view, _, window, cx| {
                                         view.group_source = view.groups.keys().next().cloned();
-                                        view.group_name.read(cx).focus_handle(cx).focus(window);
+                                        view.group_name.read(cx).focus_handle(cx).focus(window, cx);
                                         cx.notify();
                                     })),
                             )
@@ -1999,7 +1999,7 @@ impl Render for Templates {
             .gap_4()
             .min_w_0()
             .capture_any_mouse_down(cx.listener(|view, _, _, cx| view.activity(cx)))
-            .on_scroll_wheel(cx.listener(|view, _, _, cx| view.activity(cx)))
+            .on_scroll(cx.listener(|view, _, _, cx| view.activity(cx)))
             .capture_key_down(cx.listener(|view, event: &gpui::KeyDownEvent, window, cx| {
                 view.activity(cx);
                 if view.editing && !view.confirm_lock && !event.is_held {
@@ -2012,7 +2012,7 @@ impl Render for Templates {
                             key.modifiers.control
                         }
                     {
-                        find.focus(window);
+                        find.focus(window, cx);
                         cx.stop_propagation();
                     } else if key.key == "enter" && find.is_focused(window) {
                         view.find_in_template(window, cx);

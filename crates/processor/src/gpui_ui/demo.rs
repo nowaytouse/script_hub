@@ -1,6 +1,8 @@
 //! An isolated native demo backed exclusively by the bundled synthetic relay fixtures.
 
-use super::{NextControl, Palette, PreviousControl, UiStyle, button, heading, panel};
+use super::{
+    NextControl, Palette, PreviousControl, UiStyle, button, heading, history::TaskHistory, panel,
+};
 use crate::desktop::i18n::{Text, text};
 use crate::relay::{
     self, RelayConfig, RelayError, RunMode,
@@ -11,12 +13,13 @@ use crate::relay::{
 };
 use crate::runtime::settings::{Language, Preferences};
 use gpui::{
-    App, AppContext as _, Application, Bounds, Context, FontWeight, Window, WindowBounds,
-    WindowHandle, WindowOptions, div, prelude::*, px, size,
+    App, AppContext as _, Bounds, Context, FontWeight, Window, WindowBounds, WindowHandle,
+    WindowOptions, div, prelude::*, px, size,
 };
-use std::{cell::Cell, process::ExitCode, rc::Rc, sync::atomic::AtomicBool};
+use std::{cell::Cell, process::ExitCode, rc::Rc, sync::atomic::AtomicBool, time::Instant};
 
 pub(super) struct Demo {
+    history: gpui::Entity<TaskHistory>,
     workspace: Workspace,
     language: Language,
     collection: Option<u64>,
@@ -91,9 +94,10 @@ fn preview(workspace: &Workspace, id: u64, format: OutputFormat) -> Result<Previ
 }
 
 impl Demo {
-    fn new(workspace: Workspace, language: Language) -> Self {
+    fn new(workspace: Workspace, language: Language, cx: &mut Context<Self>) -> Self {
         let collection = workspace.collections.first().map(|item| item.id);
         Self {
+            history: cx.new(|cx| TaskHistory::new(None, language, cx)),
             workspace,
             language,
             collection,
@@ -114,7 +118,12 @@ impl Demo {
         if self.backup_added || self.busy {
             return;
         }
-        match import_sample_backup(&self.workspace) {
+        let start = Instant::now();
+        let result = import_sample_backup(&self.workspace);
+        self.history.update(cx, |h, cx| {
+            h.record_demo("demo_import", start, result.is_ok(), cx)
+        });
+        match result {
             Ok((workspace, id)) => {
                 self.collection = Some(id);
                 self.workspace = workspace;
@@ -139,6 +148,7 @@ impl Demo {
         self.error = None;
         let workspace = self.workspace.clone();
         let format = self.format;
+        let start = Instant::now();
         let task = cx
             .background_executor()
             .spawn(async move { preview(&workspace, id, format) });
@@ -146,6 +156,9 @@ impl Demo {
             let result = task.await;
             let _ = this.update(cx, |view, cx| {
                 view.busy = false;
+                view.history.update(cx, |h, cx| {
+                    h.record_demo("relay_preview", start, result.is_ok(), cx)
+                });
                 match result {
                     Ok(preview) => view.preview = Some(preview),
                     Err(_) => view.error = Some(Text::RelayDemoFailed),
@@ -164,11 +177,15 @@ impl Demo {
         self.busy = true;
         self.report = None;
         self.error = None;
+        let start = Instant::now();
         let task = cx.background_executor().spawn(async { demo::run() });
         cx.spawn(async move |this, cx| {
             let result = task.await;
             let _ = this.update(cx, |view, cx| {
                 view.busy = false;
+                view.history.update(cx, |h, cx| {
+                    h.record_demo("demo_check", start, result.is_ok(), cx)
+                });
                 match result {
                     Ok(report) => view.report = Some(report),
                     Err(_) => view.error = Some(Text::RelayDemoFailed),
@@ -280,8 +297,8 @@ impl Render for Demo {
         div()
             .id("offline-demo")
             .tab_group()
-            .on_action(|_: &NextControl, window, _| window.focus_next())
-            .on_action(|_: &PreviousControl, window, _| window.focus_prev())
+            .on_action(|_: &NextControl, window, cx| window.focus_next(cx))
+            .on_action(|_: &PreviousControl, window, cx| window.focus_prev(cx))
             .size_full()
             .overflow_y_scroll()
             .bg(p.canvas)
@@ -316,6 +333,7 @@ impl Render for Demo {
                                 .on_click(cx.listener(
                                     move |view, _, _, cx| {
                                         view.language = lang;
+                                        view.history.update(cx, |h, cx| h.set_language(lang, cx));
                                         cx.notify();
                                     },
                                 ))
@@ -392,15 +410,24 @@ impl Render for Demo {
                                         .child(self.tr(Text::RelayDemoChecks)),
                                 ),
                         )
+                    })
+                    .when(self.history.read(cx).has_records(), |body| {
+                        body.child(self.history.clone())
                     }),
             )
     }
 }
 
-pub(super) fn open(language: Language, cx: &mut App) -> Result<WindowHandle<Demo>, String> {
-    let workspace = demo::workspace().map_err(|error| error.to_string())?;
+pub(super) fn open(
+    language: Language,
+    cx: &mut App,
+) -> gpui::Task<Result<WindowHandle<Demo>, String>> {
+    let workspace = match demo::workspace() {
+        Ok(workspace) => workspace,
+        Err(error) => return gpui::Task::ready(Err(error.to_string())),
+    };
     let bounds = Bounds::centered(None, size(px(820.), px(690.)), cx);
-    cx.open_window(
+    let opening = cx.open_window(
         WindowOptions {
             titlebar: Some(gpui::TitlebarOptions {
                 title: Some(
@@ -416,27 +443,21 @@ pub(super) fn open(language: Language, cx: &mut App) -> Result<WindowHandle<Demo
             cx.new(|cx| {
                 cx.observe_window_appearance(window, |_, _, cx| cx.notify())
                     .detach();
-                Demo::new(workspace, language)
+                Demo::new(workspace, language, cx)
             })
         },
-    )
-    .map_err(|error| error.to_string())
+    );
+    cx.spawn(async move |_| opening.await.map_err(|error| error.to_string()))
 }
 
 pub(super) fn run() -> ExitCode {
     let exit = Rc::new(Cell::new(ExitCode::SUCCESS));
     let result = exit.clone();
-    Application::new().run(move |cx| {
+    gpui_platform::application().run(move |cx| {
         super::bind_keys(cx);
         super::exit_when_all_windows_close(cx);
         cx.set_global(UiStyle::from(&Preferences::default()));
-        if let Err(error) = open(Language::System, cx) {
-            eprintln!("Cannot open Script Hub demo: {error}");
-            result.set(ExitCode::FAILURE);
-            cx.quit();
-        } else {
-            cx.activate(true);
-        }
+        super::activate_window(open(Language::System, cx), result, cx);
     });
     exit.get()
 }

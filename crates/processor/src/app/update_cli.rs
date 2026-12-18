@@ -373,7 +373,7 @@ fn run(
 
     emit_stage(Stage::Security);
     let publication_version = rust_processor::publication_now()
-        .format("%Y.%m.%d")
+        .strftime("%Y.%m.%d")
         .to_string();
     let refreshed =
         rust_processor::firewall_sync::refresh_security_modules(root, &publication_version)?;

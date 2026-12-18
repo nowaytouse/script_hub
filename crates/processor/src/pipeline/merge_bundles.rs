@@ -188,9 +188,9 @@ pub(crate) const BILIBILI_GLOBAL_DEFAULTS: &[(&str, &str)] = &[
     ("Storage", r#""Argument""#),
     ("Locales", r#""CHN,HKG,MAC,TWN""#),
     ("Proxies.CHN", r#""DIRECT""#),
-    ("Proxies.HKG", r#""HK-MO-TW""#),
-    ("Proxies.MAC", r#""HK-MO-TW""#),
-    ("Proxies.TWN", r#""HK-MO-TW""#),
+    ("Proxies.HKG", r#""⛵ HK-MO-TW""#),
+    ("Proxies.MAC", r#""⛵ HK-MO-TW""#),
+    ("Proxies.TWN", r#""⛵ HK-MO-TW""#),
 ];
 
 pub(crate) const ENHANCED_DEFAULTS: &[(&str, &str)] = &[("Enhanced.Storage", r#""Argument""#)];
@@ -603,7 +603,7 @@ fn merge_upstream(req: &MergeBundleRequest) -> bool {
     out_meta.insert(
         "date".to_string(),
         crate::publication_now()
-            .format("%Y-%m-%d %H:%M:%S")
+            .strftime("%Y-%m-%d %H:%M:%S")
             .to_string(),
     );
     if !combined_args.is_empty() {

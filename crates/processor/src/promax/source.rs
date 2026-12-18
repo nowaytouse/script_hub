@@ -500,9 +500,7 @@ fn rate_limit_delay(headers: &ureq::http::HeaderMap, now: SystemTime, attempt: u
                 .ok()
                 .map(Duration::from_secs)
                 .or_else(|| {
-                    let timestamp = chrono::DateTime::parse_from_rfc2822(value.trim())
-                        .ok()?
-                        .timestamp();
+                    let timestamp = crate::parse_http_date(value.trim())?.as_second();
                     let timestamp = u64::try_from(timestamp).ok()?;
                     let retry_at = UNIX_EPOCH.checked_add(Duration::from_secs(timestamp))?;
                     Some(retry_at.duration_since(now).unwrap_or(Duration::ZERO))

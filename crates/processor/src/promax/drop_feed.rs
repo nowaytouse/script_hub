@@ -1,5 +1,5 @@
-use chrono::{DateTime, SecondsFormat, Utc};
 use ipnet::IpNet;
+use jiff::Timestamp;
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
@@ -69,7 +69,7 @@ pub(super) fn valid_notice(notice: &str) -> bool {
         .is_some_and(|year| year.len() == 4 && year.bytes().all(|b| b.is_ascii_digit()))
 }
 
-pub fn parse(source: &str, text: &str, now: DateTime<Utc>) -> Result<DropFeed, String> {
+pub fn parse(source: &str, text: &str, now: Timestamp) -> Result<DropFeed, String> {
     let (source, v4) = match source {
         DROP_V4 => (DROP_V4, true),
         DROP_V6 => (DROP_V6, false),
@@ -91,8 +91,9 @@ pub fn parse(source: &str, text: &str, now: DateTime<Utc>) -> Result<DropFeed, S
     {
         return Err("invalid DROP type, terms, byte count or record count".into());
     }
-    let date = DateTime::<Utc>::from_timestamp(footer.timestamp, 0)
-        .filter(|_| (946_684_800..=now.timestamp() + 900).contains(&footer.timestamp))
+    let date = Timestamp::from_second(footer.timestamp)
+        .ok()
+        .filter(|_| (946_684_800..=now.as_second() + 900).contains(&footer.timestamp))
         .ok_or("invalid DROP last-change timestamp")?;
     if !valid_notice(footer.copyright) {
         return Err("unrecognized DROP copyright notice".into());
@@ -139,7 +140,7 @@ pub fn parse(source: &str, text: &str, now: DateTime<Utc>) -> Result<DropFeed, S
     Ok(DropFeed {
         source,
         timestamp: footer.timestamp,
-        date: date.to_rfc3339_opts(SecondsFormat::Secs, true),
+        date: date.to_string(),
         copyright: footer.copyright.into(),
         terms: TERMS,
         networks: networks.into_iter().collect(),
@@ -152,8 +153,8 @@ mod tests {
     use serde_json::json;
 
     const NOW: i64 = 1_798_000_000;
-    fn now() -> DateTime<Utc> {
-        DateTime::from_timestamp(NOW, 0).unwrap()
+    fn now() -> Timestamp {
+        Timestamp::from_second(NOW).unwrap()
     }
     fn row(cidr: &str) -> String {
         json!({"cidr":cidr, "rir":"arin", "sblid":"SBL123"}).to_string()
@@ -176,7 +177,7 @@ mod tests {
         assert_eq!(feed.networks, vec!["8.8.8.8/32".parse::<IpNet>().unwrap()]);
         assert_eq!(feed.source, DROP_V4);
         assert_eq!(feed.timestamp, NOW);
-        assert_eq!(feed.date, now().to_rfc3339_opts(SecondsFormat::Secs, true));
+        assert_eq!(feed.date, now().to_string());
         assert_eq!(feed.copyright, "(c) 2026 The Spamhaus Project SLU");
         assert_eq!(feed.terms, TERMS);
         // Last change is not last retrieval; unchanged v6 data can be older than a daily poll.

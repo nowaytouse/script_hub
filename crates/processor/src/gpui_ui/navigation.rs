@@ -22,6 +22,7 @@ pub(super) fn native_menu(language: crate::runtime::settings::Language, cx: &App
     let label = |key| crate::desktop::i18n::text(language, key);
     cx.set_menus(vec![
         Menu {
+            disabled: false,
             name: "Script Hub".into(),
             items: vec![
                 MenuItem::action(label(Text::About), super::OpenAbout),
@@ -31,6 +32,7 @@ pub(super) fn native_menu(language: crate::runtime::settings::Language, cx: &App
             ],
         },
         Menu {
+            disabled: false,
             name: label(Text::NavigateMenu).into(),
             items: vec![
                 MenuItem::action(label(Text::ResourceLibrary), super::OpenResourceLibrary),
@@ -48,6 +50,7 @@ pub(super) fn native_menu(language: crate::runtime::settings::Language, cx: &App
             ],
         },
         Menu {
+            disabled: false,
             name: label(Text::ResourceLibrary).into(),
             items: vec![
                 MenuItem::action(
@@ -67,6 +70,7 @@ pub(super) fn native_menu(language: crate::runtime::settings::Language, cx: &App
             ],
         },
         Menu {
+            disabled: false,
             name: "Rust Sub-Store".into(),
             items: vec![
                 MenuItem::action(
@@ -192,10 +196,10 @@ impl Hub {
     pub(super) fn toggle_page_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.page_search_open {
             self.close_page_search(cx);
-            self.main_focus.focus(window);
+            self.main_focus.focus(window, cx);
         } else {
             self.page_search_open = true;
-            self.page_query.read(cx).focus_handle(cx).focus(window);
+            self.page_query.read(cx).focus_handle(cx).focus(window, cx);
             cx.notify();
         }
     }
@@ -223,7 +227,7 @@ impl Hub {
             && let Some(page) = self.matching_pages(cx).next()
         {
             self.navigate(page, cx);
-            self.main_focus.focus(window);
+            self.main_focus.focus(window, cx);
         }
     }
 
@@ -239,7 +243,7 @@ impl Hub {
                     .gap_3()
                     .on_action(cx.listener(|hub, _: &super::ClosePageSearch, window, cx| {
                         hub.close_page_search(cx);
-                        hub.main_focus.focus(window);
+                        hub.main_focus.focus(window, cx);
                     }))
                     .on_action(
                         cx.listener(|hub, _: &super::OpenPageSearchResult, window, cx| {
@@ -274,7 +278,7 @@ impl Hub {
                                 .on_click(cx.listener(
                                     move |hub, _, window, cx| {
                                         hub.navigate(page, cx);
-                                        hub.main_focus.focus(window);
+                                        hub.main_focus.focus(window, cx);
                                     },
                                 ))
                             })),

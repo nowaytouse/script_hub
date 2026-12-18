@@ -133,11 +133,7 @@ fn public_addresses(addresses: &ResolvedSocketAddrs) -> bool {
             .all(|address| resolve::public(address.ip()))
 }
 
-fn status_error(
-    status: u16,
-    headers: &ureq::http::HeaderMap,
-    now: chrono::DateTime<chrono::Utc>,
-) -> RelayError {
+fn status_error(status: u16, headers: &ureq::http::HeaderMap, now: jiff::Timestamp) -> RelayError {
     let retry = headers.get_all("retry-after");
     if status == 429
         || ((status == 403 || (500..600).contains(&status)) && retry.iter().next().is_some())
@@ -147,8 +143,8 @@ fn status_error(
             .filter_map(|value| {
                 let value = value.to_str().ok()?.trim();
                 super::parse_retry_delay_seconds(value).or_else(|| {
-                    let date = chrono::DateTime::parse_from_rfc2822(value).ok()?;
-                    let millis = date.signed_duration_since(now).num_milliseconds().max(0) as u64;
+                    let date = crate::parse_http_date(value)?;
+                    let millis = date.duration_since(now).as_millis().max(0) as u64;
                     Some(millis.div_ceil(1000))
                 })
             })
@@ -192,7 +188,7 @@ pub(super) fn read(
                 return Err(status_error(
                     response.status().as_u16(),
                     response.headers(),
-                    chrono::Utc::now(),
+                    jiff::Timestamp::now(),
                 ));
             }
             let mut bytes = Zeroizing::new(Vec::new());
@@ -276,9 +272,7 @@ mod tests {
 
     #[test]
     fn status_and_retry_after_are_classified_without_exposing_headers() {
-        let now = chrono::DateTime::parse_from_rfc2822("Wed, 21 Oct 2015 07:28:00 GMT")
-            .unwrap()
-            .to_utc();
+        let now = crate::parse_http_date("Wed, 21 Oct 2015 07:28:00 GMT").unwrap();
         let mut headers = ureq::http::HeaderMap::new();
         assert!(matches!(
             status_error(401, &headers, now),

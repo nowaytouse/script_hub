@@ -203,7 +203,7 @@ fn bundled_subscription_groups_extend_region_pools_without_storing_urls() {
         assert_eq!(groups.len(), 2);
         for invalid in [
             "",
-            "MIX",
+            "🔀 Mix · Primary",
             "DIRECT",
             "test, DIRECT",
             "test\n[Rule]",
@@ -238,7 +238,9 @@ fn bundled_subscription_groups_extend_region_pools_without_storing_urls() {
                 4
             );
             assert_eq!(
-                output.matches("MIX,MIX(NOT SAFE),备用 A,备用 B").count(),
+                output
+                    .matches("🔀 Mix · Primary,⚠️ Mix · Unverified,备用 A,备用 B")
+                    .count(),
                 12
             );
             assert!(output.contains("vif-lockdown = true"));
@@ -343,15 +345,15 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
         assert!(!rendered.contains("/Microsoft.list"));
         assert!(rendered.contains("AI_direct") && rendered.contains("AI_proxy"));
         let optional = [
-            ("StreamKR", "South Korea", "Japan"),
-            ("StreamSG", "Singapore", "Japan"),
-            ("StreamMY", "Malaysia", "Japan"),
-            ("StreamIN", "India", "Japan"),
-            ("StreamDE", "Germany", "United States"),
-            ("StreamFR", "France", "United States"),
-            ("StreamGB", "United Kingdom", "United States"),
-            ("StreamNL", "Netherlands", "United States"),
-            ("StreamLT", "Lithuania", "United States"),
+            ("StreamKR", "🇰🇷 South Korea", "🇯🇵 Japan"),
+            ("StreamSG", "🇸🇬 Singapore", "🇯🇵 Japan"),
+            ("StreamMY", "🇲🇾 Malaysia", "🇯🇵 Japan"),
+            ("StreamIN", "🇮🇳 India", "🇯🇵 Japan"),
+            ("StreamDE", "🇩🇪 Germany", "🇺🇸 United States"),
+            ("StreamFR", "🇫🇷 France", "🇺🇸 United States"),
+            ("StreamGB", "🇬🇧 United Kingdom", "🇺🇸 United States"),
+            ("StreamNL", "🇳🇱 Netherlands", "🇺🇸 United States"),
+            ("StreamLT", "🇱🇹 Lithuania", "🇺🇸 United States"),
         ];
         let region_codes = optional.map(|(stream, _, _)| stream.strip_prefix("Stream").unwrap());
         assert!(
@@ -361,13 +363,13 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 .eq(region_codes)
         );
         let split_routes = [
-            ("StreamJP", "Japan"),
-            ("NSFW", "Japan"),
-            ("Pixiv", "Japan"),
-            ("StreamUS", "United States"),
-            ("Netflix_ip", "United States"),
-            ("Spotify", "United States"),
-            ("Crypto", "United States"),
+            ("StreamJP", "🇯🇵 Japan"),
+            ("NSFW", "🇯🇵 Japan"),
+            ("Pixiv", "🇯🇵 Japan"),
+            ("StreamUS", "🇺🇸 United States"),
+            ("Netflix_ip", "🇺🇸 United States"),
+            ("Spotify", "🇺🇸 United States"),
+            ("Crypto", "🇺🇸 United States"),
         ]
         .into_iter()
         .chain(
@@ -401,6 +403,18 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             );
         }
         if matches!(template.client, Client::Surge | Client::Shadowrocket) {
+            for &(key, value) in crate::merge_bundles::BILIBILI_GLOBAL_DEFAULTS {
+                if key.starts_with("Proxies.") {
+                    let group = value.trim_matches('"');
+                    assert!(
+                        group == "DIRECT"
+                            || rendered
+                                .lines()
+                                .any(|line| line.starts_with(&format!("{group} = "))),
+                        "Unbound video policy {key}"
+                    );
+                }
+            }
             for private_setting in [
                 "[MTProto]",
                 "DEVICE:",
@@ -418,35 +432,47 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                     .lines()
                     .find(|l| l.starts_with(&format!("{name} = ")))
                     .unwrap();
-                assert!(line.starts_with(&format!("{name} = select, {default}, {name} Auto,")));
+                assert!(line.starts_with(&format!("{name} = select, {default}, {name} · Auto,")));
                 assert!(!line.contains("DIRECT"));
             }
             for (group, examples) in [
-                ("France Auto", &["FR01", "法国", "🇫🇷", "Paris"][..]),
-                ("United Kingdom Auto", &["GB01", "英国", "🇬🇧", "London"][..]),
-                ("Netherlands Auto", &["NL01", "荷兰", "🇳🇱", "Amsterdam"][..]),
-                ("Lithuania Auto", &["LT01", "立陶宛", "🇱🇹", "Vilnius"][..]),
-                ("India Auto", &["IN01", "印度", "🇮🇳", "Mumbai"][..]),
-                ("Singapore Auto", &["SG01", "新加坡", "🇸🇬", "Singapore"][..]),
+                ("🇫🇷 France · Auto", &["FR01", "法国", "🇫🇷", "Paris"][..]),
                 (
-                    "Malaysia Auto",
+                    "🇬🇧 United Kingdom · Auto",
+                    &["GB01", "英国", "🇬🇧", "London"][..],
+                ),
+                (
+                    "🇳🇱 Netherlands · Auto",
+                    &["NL01", "荷兰", "🇳🇱", "Amsterdam"][..],
+                ),
+                (
+                    "🇱🇹 Lithuania · Auto",
+                    &["LT01", "立陶宛", "🇱🇹", "Vilnius"][..],
+                ),
+                ("🇮🇳 India · Auto", &["IN01", "印度", "🇮🇳", "Mumbai"][..]),
+                (
+                    "🇸🇬 Singapore · Auto",
+                    &["SG01", "新加坡", "🇸🇬", "🇸🇬 Singapore"][..],
+                ),
+                (
+                    "🇲🇾 Malaysia · Auto",
                     &["MY01", "马来西亚", "🇲🇾", "Kuala Lumpur"][..],
                 ),
                 (
-                    "South Korea Auto",
+                    "🇰🇷 South Korea · Auto",
                     &["KR01", "韓國", "🇰🇷", "[ICN]", "Seoul"][..],
                 ),
                 (
-                    "Germany Auto",
+                    "🇩🇪 Germany · Auto",
                     &["DE01", "德國", "🇩🇪", "Frankfurt", "Berlin"],
                 ),
-                ("Japan", &["JP01", "東京", "🇯🇵", "[KIX]", "Osaka"][..]),
+                ("🇯🇵 Japan", &["JP01", "東京", "🇯🇵", "[KIX]", "Osaka"][..]),
                 (
-                    "United States",
+                    "🇺🇸 United States",
                     &["US02", "美國", "🇺🇸", "Los-Angeles", "JFK"],
                 ),
                 (
-                    "HK-MO-TW",
+                    "⛵ HK-MO-TW",
                     &[
                         "HK01",
                         "Hong Kong",
@@ -477,8 +503,8 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 ] {
                     assert!(!regex.is_match(label), "{group} matched {label}");
                 }
-                assert_eq!(regex.is_match("Denver"), group == "United States");
-                if group == "India Auto" {
+                assert_eq!(regex.is_match("Denver"), group == "🇺🇸 United States");
+                if group == "🇮🇳 India · Auto" {
                     assert!(!regex.is_match("印度尼西亚"));
                     assert!(!regex.is_match("Indonesia"));
                 }
@@ -527,9 +553,9 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 let path = format!("/{name}.list");
                 if template.client == Client::Surge {
                     let group = match (policy, name.ends_with("_ip")) {
-                        ("Japan", _) => "JP",
+                        ("🇯🇵 Japan", _) => "JP",
                         (_, true) => "US-Final",
-                        ("United States", _) => "US",
+                        ("🇺🇸 United States", _) => "US",
                         _ => name.strip_prefix("Stream").unwrap_or(name),
                     };
                     assert!(rendered.contains(&format!("RULE-SET,{group},{policy},")));
@@ -563,7 +589,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                         .map(|code| rendered.find(&format!("[Ruleset {code}]")).unwrap())
                         .is_sorted()
                 );
-                assert!(rendered.contains("RULE-SET,HK-MO-TW,HK-MO-TW,extended-matching\nRULE-SET,Proxy-Fallback,United States,extended-matching"));
+                assert!(rendered.contains("RULE-SET,HK-MO-TW,⛵ HK-MO-TW,extended-matching\nRULE-SET,Proxy-Fallback,🇺🇸 United States,extended-matching"));
                 let fallback = rendered
                     .split_once("[Ruleset Proxy-Fallback]")
                     .unwrap()
@@ -586,18 +612,18 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                         .contains("/AI_proxy.list")
                 );
                 (
-                    rendered.find("RULE-SET,JP,Japan"),
-                    rendered.find("RULE-SET,US,United States"),
+                    rendered.find("RULE-SET,JP,🇯🇵 Japan"),
+                    rendered.find("RULE-SET,US,🇺🇸 United States"),
                 )
             } else {
-                assert!(rendered.contains("/AI_proxy.list,United States"));
+                assert!(rendered.contains("/AI_proxy.list,🇺🇸 United States"));
                 assert!(
-                    rendered.find("/TW.list,HK-MO-TW").unwrap()
-                        < rendered.find("/GlobalProxy.list,United States").unwrap()
+                    rendered.find("/TW.list,⛵ HK-MO-TW").unwrap()
+                        < rendered.find("/GlobalProxy.list,🇺🇸 United States").unwrap()
                 );
                 (
-                    rendered.find("/JP.list,Japan"),
-                    rendered.find("/GlobalProxy.list,United States"),
+                    rendered.find("/JP.list,🇯🇵 Japan"),
+                    rendered.find("/GlobalProxy.list,🇺🇸 United States"),
                 )
             };
             assert!(matches!(before_us, (Some(jp), Some(us)) if jp < us));
@@ -613,7 +639,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 let selector = groups.iter().find(|g| g["name"] == name).unwrap();
                 assert_eq!(selector["type"], "select");
                 assert_eq!(selector["proxies"][0], default);
-                assert_eq!(selector["proxies"][1], format!("{name} Auto"));
+                assert_eq!(selector["proxies"][1], format!("{name} · Auto"));
                 assert!(
                     !selector["proxies"]
                         .as_array()
@@ -621,7 +647,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                         .iter()
                         .any(|p| p == "DIRECT")
                 );
-                for member in [default.to_string(), format!("{name} Auto")] {
+                for member in [default.to_string(), format!("{name} · Auto")] {
                     let pool = groups.iter().find(|g| g["name"] == member).unwrap();
                     assert_eq!(pool["type"], "url-test");
                     assert_eq!(pool["empty-fallback"], "REJECT");
@@ -630,12 +656,12 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             }
             assert!(providers.values().all(|p| p["interval"] == 43200));
             for (name, key) in [
-                ("Japan", "jp"),
-                ("United States", "us"),
-                ("HK-MO-TW", "hmt"),
-                ("Default Route", "final"),
-                ("MIX", "mix"),
-                ("MIX(NOT SAFE)", "alternate"),
+                ("🇯🇵 Japan", "jp"),
+                ("🇺🇸 United States", "us"),
+                ("⛵ HK-MO-TW", "hmt"),
+                ("🧭 Default Route", "final"),
+                ("🔀 Mix · Primary", "mix"),
+                ("⚠️ Mix · Unverified", "alternate"),
             ]
             .into_iter()
             .map(|(name, key)| (name, key.to_owned()))
@@ -733,15 +759,15 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                     .as_array()
                     .unwrap()
                     .iter()
-                    .any(|group| group["name"] == "HK-MO-TW")
+                    .any(|group| group["name"] == "⛵ HK-MO-TW")
             );
             let rules = config["rules"].as_array().unwrap();
             let game_order = [
                 "Gaming_Download,DIRECT",
                 "Gaming_Play,DIRECT",
                 "Direct,DIRECT",
-                "Gaming_Web,United States",
-                "GlobalProxy,United States",
+                "Gaming_Web,🇺🇸 United States",
+                "GlobalProxy,🇺🇸 United States",
             ]
             .map(|route| {
                 let expected = format!("RULE-SET,{route}");
@@ -779,10 +805,10 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 "GEOIP,MO",
                 "GEOIP,TW",
             ] {
-                let expected = format!("{route},HK-MO-TW");
+                let expected = format!("{route},⛵ HK-MO-TW");
                 assert!(rules.iter().any(|rule| rule == &expected), "{route}");
             }
-            for (tag, policy) in [("AI_direct", "DIRECT"), ("AI_proxy", "United States")]
+            for (tag, policy) in [("AI_direct", "DIRECT"), ("AI_proxy", "🇺🇸 United States")]
                 .into_iter()
                 .chain(split_routes.iter().copied())
             {
@@ -798,25 +824,25 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                     assert!(
                         pos < rules
                             .iter()
-                            .position(|r| r == "RULE-SET,GlobalProxy,United States")
+                            .position(|r| r == "RULE-SET,GlobalProxy,🇺🇸 United States")
                             .unwrap()
                     );
                 }
             }
-            let jp = rules.iter().position(|rule| rule == "RULE-SET,JP,Japan");
+            let jp = rules.iter().position(|rule| rule == "RULE-SET,JP,🇯🇵 Japan");
             let tw = rules
                 .iter()
-                .position(|rule| rule == "RULE-SET,TW,HK-MO-TW")
+                .position(|rule| rule == "RULE-SET,TW,⛵ HK-MO-TW")
                 .unwrap();
             assert!(
                 tw < rules
                     .iter()
-                    .position(|rule| rule == "RULE-SET,GlobalProxy,United States")
+                    .position(|rule| rule == "RULE-SET,GlobalProxy,🇺🇸 United States")
                     .unwrap()
             );
             let global = rules
                 .iter()
-                .position(|rule| rule == "RULE-SET,GlobalProxy,United States");
+                .position(|rule| rule == "RULE-SET,GlobalProxy,🇺🇸 United States");
             assert!(matches!((jp, global), (Some(jp), Some(global)) if jp < global));
         }
         if matches!(template.client, Client::Surge | Client::Shadowrocket) {
@@ -863,9 +889,9 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                         .count(),
                     1
                 );
-                assert!(rendered.contains("category=Core"));
-                assert_eq!(rendered.matches("category=Asia").count(), 8);
-                assert_eq!(rendered.matches("category=Europe").count(), 10);
+                assert!(rendered.contains("category=🌐 Core Routes"));
+                assert_eq!(rendered.matches("category=🌏 Across Asia").count(), 8);
+                assert_eq!(rendered.matches("category=🌍 Across Europe").count(), 10);
             }
             for (key, expected) in [
                 ("internet-test-url", DIRECT_PROBE),
@@ -928,7 +954,8 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 }
                 for name in ["HK-MO-TW", "HK-MO-TW-Final"] {
                     assert!(
-                        rendered.contains(&format!("RULE-SET,{name},HK-MO-TW,extended-matching"))
+                        rendered
+                            .contains(&format!("RULE-SET,{name},⛵ HK-MO-TW,extended-matching"))
                     );
                 }
                 assert!(
@@ -937,11 +964,11 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             } else {
                 for code in ["HK", "MO", "TW"] {
                     assert!(rendered.lines().any(|line| line.starts_with("RULE-SET,")
-                        && line.contains(&format!("/{code}.list,HK-MO-TW"))));
+                        && line.contains(&format!("/{code}.list,⛵ HK-MO-TW"))));
                     assert!(
                         rendered
                             .lines()
-                            .any(|line| line == format!("GEOIP,{code},HK-MO-TW"))
+                            .any(|line| line == format!("GEOIP,{code},⛵ HK-MO-TW"))
                     );
                 }
                 assert!(
@@ -1016,13 +1043,13 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             let rules = config["route"]["rules"].as_array().unwrap();
             for (tag, policy) in [
                 ("AI_direct", "direct"),
-                ("AI_proxy", "United States"),
-                ("HK", "HK-MO-TW"),
-                ("MO", "HK-MO-TW"),
-                ("TW", "HK-MO-TW"),
-                ("GeoIP_HK", "HK-MO-TW"),
-                ("GeoIP_MO", "HK-MO-TW"),
-                ("GeoIP_TW", "HK-MO-TW"),
+                ("AI_proxy", "🇺🇸 United States"),
+                ("HK", "⛵ HK-MO-TW"),
+                ("MO", "⛵ HK-MO-TW"),
+                ("TW", "⛵ HK-MO-TW"),
+                ("GeoIP_HK", "⛵ HK-MO-TW"),
+                ("GeoIP_MO", "⛵ HK-MO-TW"),
+                ("GeoIP_TW", "⛵ HK-MO-TW"),
             ]
             .into_iter()
             .chain(split_routes)
@@ -1059,7 +1086,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 let selector = outbounds.iter().find(|g| g["tag"] == name).unwrap();
                 assert_eq!(selector["default"], default);
                 assert_eq!(selector["outbounds"][0], default);
-                assert_eq!(selector["outbounds"][1], format!("{name} Auto"));
+                assert_eq!(selector["outbounds"][1], format!("{name} · Auto"));
                 assert!(
                     !selector["outbounds"]
                         .as_array()

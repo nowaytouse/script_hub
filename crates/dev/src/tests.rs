@@ -34,7 +34,7 @@ fn macos_gui_keeps_native_font_rasterization_enabled() {
     assert!(
         macos
             .lines()
-            .any(|line| line.starts_with("gpui = ") && line.contains("\"font-kit\"")),
+            .any(|line| line.starts_with("gpui_platform = ") && line.contains("\"font-kit\"")),
         "macOS GPUI needs font-kit; otherwise it silently uses NoopTextSystem and renders no glyphs"
     );
 }

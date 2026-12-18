@@ -48,8 +48,12 @@ pub(crate) fn redact_url(url: &str) -> String {
     format!("{scheme}://{host}{}", &rest[authority_end..])
 }
 
-pub fn publication_now() -> chrono::DateTime<chrono::FixedOffset> {
-    chrono::Utc::now().with_timezone(
-        &chrono::FixedOffset::east_opt(8 * 60 * 60).expect("UTC+8 is a valid fixed offset"),
-    )
+pub fn publication_now() -> jiff::civil::DateTime {
+    jiff::tz::offset(8).to_datetime(jiff::Timestamp::now())
+}
+
+pub(crate) fn parse_http_date(value: &str) -> Option<jiff::Timestamp> {
+    jiff::fmt::rfc2822::DateTimeParser::new()
+        .parse_timestamp(value)
+        .ok()
 }

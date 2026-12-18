@@ -5,7 +5,7 @@ use super::rule::SurgeRule;
 use super::safety::{SafetyDecision, SafetyPolicy};
 use super::source::{DownloadConfig, Downloader};
 use crate::filesystem::{read_public_bounded, replace_file};
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use std::fmt::Write as _;
 use std::fs;
@@ -28,7 +28,7 @@ struct Snapshot {
     bodies: [String; 2],
 }
 
-fn parse_pair(snapshot: &Snapshot, now: DateTime<Utc>) -> Result<[DropFeed; 2], String> {
+fn parse_pair(snapshot: &Snapshot, now: Timestamp) -> Result<[DropFeed; 2], String> {
     Ok([
         drop_feed::parse(DROP_V4, &snapshot.bodies[0], now).map_err(|e| format!("IPv4: {e}"))?,
         drop_feed::parse(DROP_V6, &snapshot.bodies[1], now).map_err(|e| format!("IPv6: {e}"))?,
@@ -67,7 +67,7 @@ fn regression(pair: &[DropFeed; 2], floor: [i64; 2]) -> Option<String> {
         })
 }
 
-fn daily_pair(root: &Path, now: DateTime<Utc>, mut floor: [i64; 2]) -> Result<Refresh, String> {
+fn daily_pair(root: &Path, now: Timestamp, mut floor: [i64; 2]) -> Result<Refresh, String> {
     let dir = root.join(CACHE);
     for parent in [root.join(".cache"), dir.clone()] {
         match fs::create_dir(&parent) {
@@ -103,18 +103,21 @@ fn daily_pair(root: &Path, now: DateTime<Utc>, mut floor: [i64; 2]) -> Result<Re
     if has_cache {
         let raw = read_public_bounded(root, &cache, 12 * 1024 * 1024)?;
         if let Ok(snapshot) = serde_json::from_str::<Snapshot>(&raw)
-            && let Some(retrieved) = DateTime::from_timestamp(snapshot.retrieved, 0)
+            && let Ok(retrieved) = Timestamp::from_second(snapshot.retrieved)
             && retrieved <= now
         {
             match parse_pair(&snapshot, now) {
                 Ok(pair) => {
-                    let cooldown = (now - retrieved).num_seconds() < 3600;
+                    let cooldown = (now - retrieved).as_secs() < 3600;
                     if let Some(reason) = regression(&pair, floor) {
                         if cooldown {
                             return Ok(Refresh::Retain(reason));
                         }
                         eprintln!("[WARN] DROP cache: {reason}. Checking the publisher.");
-                    } else if retrieved.date_naive() == now.date_naive() || cooldown {
+                    } else if retrieved.as_second().div_euclid(86400)
+                        == now.as_second().div_euclid(86400)
+                        || cooldown
+                    {
                         println!(
                             "[INFO] DROP: rechecked the cached official pair; no origin requests"
                         );
@@ -134,14 +137,14 @@ fn daily_pair(root: &Path, now: DateTime<Utc>, mut floor: [i64; 2]) -> Result<Re
             .trim()
             .parse()
             .map_err(|_| "invalid DROP refresh receipt")?;
-        if now.timestamp().saturating_sub(last) < 3600 {
+        if now.as_second().saturating_sub(last) < 3600 {
             // A rejected lagging replica leaves a receipt but no cached pair.
             // Never hide a corrupt cache or extend retention using a future receipt.
             if !has_cache
-                && last <= now.timestamp()
+                && last <= now.as_second()
                 && floor
                     .iter()
-                    .all(|stamp| (now.timestamp() - 86400..=now.timestamp()).contains(stamp))
+                    .all(|stamp| (now.as_second() - 86400..=now.as_second()).contains(stamp))
             {
                 return Ok(Refresh::Retain(
                     "DROP origin cooldown; no origin requests".into(),
@@ -152,7 +155,7 @@ fn daily_pair(root: &Path, now: DateTime<Utc>, mut floor: [i64; 2]) -> Result<Re
             );
         }
     }
-    replace_file(&attempt, now.timestamp().to_string().as_bytes()).map_err(|e| e.to_string())?;
+    replace_file(&attempt, now.as_second().to_string().as_bytes()).map_err(|e| e.to_string())?;
     let client = Downloader::new(DownloadConfig {
         attempts: 1,
         max_bytes: 2 * 1024 * 1024,
@@ -161,7 +164,7 @@ fn daily_pair(root: &Path, now: DateTime<Utc>, mut floor: [i64; 2]) -> Result<Re
     });
     let get = |url| client.get_without_redirects(url).map_err(|e| e.to_string());
     let snapshot = Snapshot {
-        retrieved: now.timestamp(),
+        retrieved: now.as_second(),
         bodies: [get(DROP_V4)?, get(DROP_V6)?],
     };
     cache_download(&cache, &snapshot, now, floor)
@@ -170,7 +173,7 @@ fn daily_pair(root: &Path, now: DateTime<Utc>, mut floor: [i64; 2]) -> Result<Re
 fn cache_download(
     cache: &Path,
     snapshot: &Snapshot,
-    now: DateTime<Utc>,
+    now: Timestamp,
     floor: [i64; 2],
 ) -> Result<Refresh, String> {
     let feeds = parse_pair(snapshot, now)?;
@@ -236,7 +239,7 @@ fn stage(
         .map_err(|e| e.to_string())?
         .then(|| read_public_bounded(root, &target, 2 * 1024 * 1024))
         .transpose()?;
-    let content = match daily_pair(root, Utc::now(), version_floor(previous.as_deref())?)? {
+    let content = match daily_pair(root, Timestamp::now(), version_floor(previous.as_deref())?)? {
         Refresh::Current(pair) => render(*pair, safety)?,
         // A lagging replica must not roll back either family or block unrelated updates.
         // Keep explicit refresh strict. Invalid or incomplete inputs still fail the build.
@@ -308,10 +311,10 @@ fn validate_listing(text: &str, safety: &SafetyPolicy) -> Result<(), String> {
             .ok_or("invalid DROP timestamp")?;
         let date = iso
             .strip_suffix(')')
-            .and_then(|s| DateTime::parse_from_rfc3339(s).ok())
+            .and_then(|s| s.parse::<Timestamp>().ok())
             .ok_or("invalid DROP UTC time")?;
-        if epoch.parse::<i64>().ok() != Some(date.timestamp())
-            || date.timestamp() > Utc::now().timestamp() + 900
+        if epoch.parse::<i64>().ok() != Some(date.as_second())
+            || date.as_second() > Timestamp::now().as_second() + 900
         {
             return Err("inconsistent DROP timestamp".into());
         }
@@ -370,11 +373,11 @@ mod tests {
 
     #[test]
     fn published_gate_rejects_lost_credit_protected_overlap_and_missing_client_binding() {
-        let now = Utc::now();
+        let now = Timestamp::now();
         let root = std::env::temp_dir().canonicalize().unwrap().join(format!(
             "hub-drop-gate-{}-{}",
             std::process::id(),
-            now.timestamp_nanos_opt().unwrap()
+            now.as_nanosecond()
         ));
         let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         for relative in [
@@ -387,10 +390,10 @@ mod tests {
             fs::copy(repo.join(relative), file).unwrap();
         }
         let pair = Snapshot {
-            retrieved: now.timestamp(),
+            retrieved: now.as_second(),
             bodies: [
-                body(&["80.123.254.192/28"], now.timestamp()),
-                body(&["2003:1234:1234::/48"], now.timestamp()),
+                body(&["80.123.254.192/28"], now.as_second()),
+                body(&["2003:1234:1234::/48"], now.as_second()),
             ],
         };
         let valid = render(
@@ -427,18 +430,18 @@ mod tests {
 
     #[test]
     fn lagging_origin_cannot_overwrite_either_family_in_the_cache() {
-        let now = Utc::now();
-        let t = now.timestamp() - 3600;
+        let now = Timestamp::now();
+        let t = now.as_second() - 3600;
         let cache = std::env::temp_dir().join(format!(
             "hub-drop-pair-{}-{}.json",
             std::process::id(),
-            now.timestamp_nanos_opt().unwrap()
+            now.as_nanosecond()
         ));
         let download = |v4, v6| {
             cache_download(
                 &cache,
                 &Snapshot {
-                    retrieved: now.timestamp(),
+                    retrieved: now.as_second(),
                     bodies: [body(&["9.9.9.10/32"], v4), body(&["2606:4700::/48"], v6)],
                 },
                 now,
@@ -459,19 +462,19 @@ mod tests {
 
     #[test]
     fn cached_pair_removes_delistings_but_never_publishes_a_partial_or_older_snapshot() {
-        let now = Utc::now();
+        let now = Timestamp::now();
         let root = std::env::temp_dir().canonicalize().unwrap().join(format!(
             "hub-drop-check-{}-{}",
             std::process::id(),
-            now.timestamp_nanos_opt().unwrap()
+            now.as_nanosecond()
         ));
         let cache = root.join(CACHE);
         fs::create_dir_all(&cache).unwrap();
         // A failed cache validation must not make a real request in this fixture.
-        fs::write(cache.join("last-attempt"), now.timestamp().to_string()).unwrap();
+        fs::write(cache.join("last-attempt"), now.as_second().to_string()).unwrap();
         let store = |v4: &[&str], v6: String, changed: i64| {
             let pair = Snapshot {
-                retrieved: now.timestamp(),
+                retrieved: now.as_second(),
                 bodies: [body(v4, changed), v6],
             };
             fs::write(
@@ -481,7 +484,7 @@ mod tests {
             .unwrap();
         };
         let safety = SafetyPolicy::from_lines(["IP-CIDR,8.8.8.8/32,no-resolve"]);
-        let t = now.timestamp() - 60;
+        let t = now.as_second() - 60;
         let v6 = body(&["2606:4700::/48"], t);
         store(
             &["8.8.8.0/24", "9.9.9.9/32", "9.9.9.10/32", "9.9.9.9/32"],
