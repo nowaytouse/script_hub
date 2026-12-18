@@ -10,6 +10,12 @@ use std::fs;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
+// Optional regions share stable domain-only entry points across all clients.
+pub(crate) const REGIONAL_SERVICES: &[&str] = &[
+    "KR.list", "SG.list", "MY.list", "IN.list", "DE.list", "FR.list", "GB.list", "NL.list",
+    "LT.list",
+];
+
 static VALID_IPV4_CIDR: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^(\d{1,3}\.){3}\d{1,3}(/\d{1,2})?$").unwrap());
 static VALID_IPV6_CIDR: Lazy<Regex> =

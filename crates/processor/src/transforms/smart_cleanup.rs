@@ -1,3 +1,4 @@
+use crate::rulesets::REGIONAL_SERVICES;
 use once_cell::sync::Lazy;
 use regex::Regex;
 use std::collections::{HashMap, HashSet};
@@ -69,7 +70,10 @@ static PRIORITY_ORDER: &[&str] = &[
     "Cloudflare_ip.list",
     "Bilibili.list",
     "Bilibili_ip.list",
-    // Named services own their hosts before the broad adult-content feed.
+];
+
+// Named services and regional lists own their hosts before the broad feeds.
+static BROAD_FEEDS: &[&str] = &[
     "NSFW.list",
     "NSFW_ip.list",
     "CDN.list",
@@ -667,7 +671,11 @@ pub fn run_cleanup(root_dir: &str) -> Result<HashMap<String, i32>, String> {
 
     let mut expanded_specific = Vec::new();
     let mut seen_specific = HashSet::new();
-    for p in PRIORITY_ORDER {
+    let order = PRIORITY_ORDER
+        .iter()
+        .chain(REGIONAL_SERVICES)
+        .chain(BROAD_FEEDS);
+    for p in order.clone() {
         let is_fb_prefix = fallback_rulesets.iter().any(|fb| fb.starts_with(p));
         if is_fb_prefix {
             continue;
@@ -690,7 +698,7 @@ pub fn run_cleanup(root_dir: &str) -> Result<HashMap<String, i32>, String> {
 
     let mut expanded_fallback = Vec::new();
     let mut seen_fallback = HashSet::new();
-    for p in PRIORITY_ORDER {
+    for p in order {
         for filename in &fallback_files {
             if filename.starts_with(p) && !seen_fallback.contains(filename) {
                 expanded_fallback.push(filename.clone());
@@ -711,7 +719,7 @@ pub fn run_cleanup(root_dir: &str) -> Result<HashMap<String, i32>, String> {
     priority.extend(final_fallback);
 
     let mut effective_semantic_coverage = HashSet::new();
-    for p in SEMANTIC_COVERAGE_RULESETS {
+    for p in SEMANTIC_COVERAGE_RULESETS.iter().chain(REGIONAL_SERVICES) {
         for filename in &all_lists {
             if filename.starts_with(p) {
                 effective_semantic_coverage.insert(filename.clone());

@@ -118,6 +118,10 @@ mod tests {
         let refs = final_ruleset_references(surge).unwrap();
         assert!(refs.names.iter().any(|name| name == "GlobalProxy"));
         assert!(refs.names.iter().any(|name| name == "Microsoft_direct"));
+        for file in crate::rulesets::REGIONAL_SERVICES {
+            let code = file.trim_end_matches(".list");
+            assert!(refs.names.iter().any(|name| name == code), "{code}");
+        }
         for name in [
             "JP",
             "StreamJP",

@@ -1,7 +1,7 @@
 # Ruleset: GlobalProxy
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 33780
+# Rules: 33764
 DOMAIN,083link.brsserver.com.br
 DOMAIN,10.speedtesttvzamora.com
 DOMAIN,1010.hkspeedtest.com
@@ -19101,7 +19101,6 @@ DOMAIN-SUFFIX,amazon.ae
 DOMAIN-SUFFIX,amazon.ca
 DOMAIN-SUFFIX,amazon.cl
 DOMAIN-SUFFIX,amazon.co.jp
-DOMAIN-SUFFIX,amazon.co.uk
 DOMAIN-SUFFIX,amazon.co.za
 DOMAIN-SUFFIX,amazon.com
 DOMAIN-SUFFIX,amazon.com.au
@@ -19111,23 +19110,18 @@ DOMAIN-SUFFIX,amazon.com.co
 DOMAIN-SUFFIX,amazon.com.mx
 DOMAIN-SUFFIX,amazon.com.ng
 DOMAIN-SUFFIX,amazon.com.tr
-DOMAIN-SUFFIX,amazon.de
 DOMAIN-SUFFIX,amazon.dev
 DOMAIN-SUFFIX,amazon.eg
 DOMAIN-SUFFIX,amazon.es
-DOMAIN-SUFFIX,amazon.fr
 DOMAIN-SUFFIX,amazon.ie
-DOMAIN-SUFFIX,amazon.in
 DOMAIN-SUFFIX,amazon.it
 DOMAIN-SUFFIX,amazon.jobs
 DOMAIN-SUFFIX,amazon.jp
 DOMAIN-SUFFIX,amazon.lu
-DOMAIN-SUFFIX,amazon.nl
 DOMAIN-SUFFIX,amazon.pl
 DOMAIN-SUFFIX,amazon.red
 DOMAIN-SUFFIX,amazon.sa
 DOMAIN-SUFFIX,amazon.se
-DOMAIN-SUFFIX,amazon.sg
 DOMAIN-SUFFIX,amazonalexavoxcon.com
 DOMAIN-SUFFIX,amazonauthorinsights.com
 DOMAIN-SUFFIX,amazonaws-china.com
@@ -21644,8 +21638,6 @@ DOMAIN-SUFFIX,costcobusinessdelivery.com
 DOMAIN-SUFFIX,cotolia.com
 DOMAIN-SUFFIX,cotweet.com
 DOMAIN-SUFFIX,counter.social
-DOMAIN-SUFFIX,coupang.com
-DOMAIN-SUFFIX,coupangcdn.com
 DOMAIN-SUFFIX,couriermail.com.au
 DOMAIN-SUFFIX,coursehero.com
 DOMAIN-SUFFIX,coursera-for-business.org
@@ -23409,7 +23401,6 @@ DOMAIN-SUFFIX,flickr.com
 DOMAIN-SUFFIX,flickr.net
 DOMAIN-SUFFIX,flightradar24.com
 DOMAIN-SUFFIX,flipboard.com
-DOMAIN-SUFFIX,flipkart.com
 DOMAIN-SUFFIX,flipshare.com
 DOMAIN-SUFFIX,flitto.com
 DOMAIN-SUFFIX,flk-ipfs.xyz
@@ -27575,10 +27566,7 @@ DOMAIN-SUFFIX,nationwide.com
 DOMAIN-SUFFIX,nativeincolour.com.au
 DOMAIN-SUFFIX,naturalvoices.com
 DOMAIN-SUFFIX,naturemag.org
-DOMAIN-SUFFIX,naver.com
 DOMAIN-SUFFIX,naver.jp
-DOMAIN-SUFFIX,naver.me
-DOMAIN-SUFFIX,naver.net
 DOMAIN-SUFFIX,naverads.com
 DOMAIN-SUFFIX,navercloudcorp.com
 DOMAIN-SUFFIX,navercorp.com
@@ -28423,7 +28411,6 @@ DOMAIN-SUFFIX,ospray.org
 DOMAIN-SUFFIX,otcbtc.com
 DOMAIN-SUFFIX,otpbank.ru
 DOMAIN-SUFFIX,otstatic.com
-DOMAIN-SUFFIX,otto.de
 DOMAIN-SUFFIX,ouplaw.com
 DOMAIN-SUFFIX,our-notes.jp
 DOMAIN-SUFFIX,ourdearamy.com
@@ -29002,7 +28989,6 @@ DOMAIN-SUFFIX,pshvpn.com
 DOMAIN-SUFFIX,psiphon.ca
 DOMAIN-SUFFIX,psiphon3.com
 DOMAIN-SUFFIX,pskb.com
-DOMAIN-SUFFIX,pstatic.net
 DOMAIN-SUFFIX,pstorage.space
 DOMAIN-SUFFIX,psyccareers.com
 DOMAIN-SUFFIX,pt.im
@@ -29941,14 +29927,12 @@ DOMAIN-SUFFIX,shopee.com
 DOMAIN-SUFFIX,shopee.com.br
 DOMAIN-SUFFIX,shopee.com.co
 DOMAIN-SUFFIX,shopee.com.mx
-DOMAIN-SUFFIX,shopee.com.my
 DOMAIN-SUFFIX,shopee.es
 DOMAIN-SUFFIX,shopee.fr
 DOMAIN-SUFFIX,shopee.id
 DOMAIN-SUFFIX,shopee.in
 DOMAIN-SUFFIX,shopee.io
 DOMAIN-SUFFIX,shopee.ph
-DOMAIN-SUFFIX,shopee.sg
 DOMAIN-SUFFIX,shopee.tw
 DOMAIN-SUFFIX,shopee.vn
 DOMAIN-SUFFIX,shopeemobile.com

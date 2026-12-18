@@ -3,6 +3,7 @@
 use super::geo_rulesets::model::{Kind, parse_geosite, v2fly_host_rules};
 use crate::promax::safety::IpNetwork;
 use crate::promax::source::{DownloadConfig, Downloader};
+use crate::rulesets::REGIONAL_SERVICES;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -522,9 +523,34 @@ const V2FLY_GEOSITE: &str =
 
 // DLC services sometimes include parked brand variants, cross-region domains
 // or shared infrastructure. Keep the reviewed matcher as well as the hostname.
-fn reviewed_v2fly_rules(source: &str) -> Option<&'static [(Kind, &'static str)]> {
+fn reviewed_v2fly_rules(category: &str, source: &str) -> Option<&'static [(Kind, &'static str)]> {
     use Kind::DomainSuffix;
     Some(match source.strip_prefix(V2FLY_GEOSITE)? {
+        // A shared feed is downloaded once, but each storefront belongs to one region.
+        "amazon" => match category {
+            "DE" => &[(DomainSuffix, "amazon.de")],
+            "FR" => &[(DomainSuffix, "amazon.fr")],
+            "GB" => &[(DomainSuffix, "amazon.co.uk")],
+            "IN" => &[(DomainSuffix, "amazon.in")],
+            "NL" => &[(DomainSuffix, "amazon.nl")],
+            "SG" => &[(DomainSuffix, "amazon.sg")],
+            _ => return None,
+        },
+        "shopee" => match category {
+            "SG" => &[(DomainSuffix, "shopee.sg")],
+            "MY" => &[(DomainSuffix, "shopee.com.my")],
+            _ => return None,
+        },
+        "coupang" if category == "KR" => &[
+            (DomainSuffix, "coupang.com"),
+            (DomainSuffix, "coupangcdn.com"),
+        ],
+        "naver" if category == "KR" => &[
+            (DomainSuffix, "naver.com"),
+            (DomainSuffix, "naver.me"),
+            (DomainSuffix, "naver.net"),
+            (DomainSuffix, "pstatic.net"),
+        ],
         // The upstream game-download category also contains store, marketing and OS update hosts.
         "category-game-platforms-download" => &[
             (Kind::Domain, "cloudflare.epicgamescdn.com"),
@@ -566,7 +592,7 @@ fn reviewed_v2fly_rules(source: &str) -> Option<&'static [(Kind, &'static str)]>
 }
 
 fn is_geosite_supplement(source: &str) -> bool {
-    source.starts_with(CLASSICAL_GEOSITE) || reviewed_v2fly_rules(source).is_some()
+    source.starts_with(CLASSICAL_GEOSITE) || source.starts_with(V2FLY_GEOSITE)
 }
 
 fn portable_geosite(category: &str, source: &str, content: &str) -> Result<String, String> {
@@ -577,7 +603,13 @@ fn portable_geosite(category: &str, source: &str, content: &str) -> Result<Strin
             .is_some_and(|name| name.starts_with("category-") && name.ends_with("-cn.list"));
     let mut output = String::new();
     let mut excluded = 0;
-    let rules = if let Some(approved) = reviewed_v2fly_rules(source) {
+    let rules = if source.starts_with(V2FLY_GEOSITE) {
+        let approved = reviewed_v2fly_rules(category, source).ok_or_else(|| {
+            format!(
+                "unreviewed GeoSite source for {category}: {}",
+                crate::redact_url(source)
+            )
+        })?;
         v2fly_host_rules(content)
             .filter(|rule| approved.contains(&(rule.kind, rule.value)))
             .collect()
@@ -618,6 +650,33 @@ fn portable_geosite(category: &str, source: &str, content: &str) -> Result<Strin
         );
     }
     Ok(output)
+}
+
+#[cfg(test)]
+#[test]
+fn regional_feeds_cannot_expand_to_other_stores_or_shared_infrastructure() {
+    let amazon = format!("{V2FLY_GEOSITE}amazon");
+    let feeds = "amazon.fr\namazon.de\namazon.com\namazonaws.com\nfull:amazon.sg\n";
+    assert_eq!(
+        portable_geosite("FR", &amazon, feeds).unwrap(),
+        "DOMAIN-SUFFIX,amazon.fr\n"
+    );
+    assert_eq!(
+        portable_geosite("DE", &amazon, feeds).unwrap(),
+        "DOMAIN-SUFFIX,amazon.de\n"
+    );
+    assert!(portable_geosite("SG", &amazon, feeds).is_err());
+    assert!(portable_geosite("KR", &amazon, feeds).is_err());
+    let naver = format!("{V2FLY_GEOSITE}naver");
+    assert_eq!(
+        portable_geosite(
+            "KR",
+            &naver,
+            "naver.com\ninclude:line\nnaver.jp\nwebtoons.com\nncloud.com\nnaverads.com"
+        )
+        .unwrap(),
+        "DOMAIN-SUFFIX,naver.com\n"
+    );
 }
 
 #[cfg(test)]
@@ -1265,7 +1324,7 @@ fn validate_public_rule_body(body: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn fetch_public_rule_body(url: &str) -> Result<(), String> {
+fn fetch_public_rule_body(category: &str, url: &str) -> Result<(), String> {
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(20)))
         .max_redirects(0)
@@ -1285,7 +1344,11 @@ fn fetch_public_rule_body(url: &str) -> Result<(), String> {
         .limit(8 * 1024 * 1024)
         .read_to_string()
         .map_err(|e| format!("source read failed: {e}"))?;
-    validate_public_rule_body(&body)
+    if is_geosite_supplement(url) {
+        portable_geosite(category, url, &body).map(|_| ())
+    } else {
+        validate_public_rule_body(&body)
+    }
 }
 
 /// Add a validated public source to one manifest contributing to the selected final ruleset.
@@ -1304,7 +1367,7 @@ pub fn add_template_source(
             "Upstream already registered at {category}_sources.list:{line}"
         ));
     }
-    fetch_public_rule_body(url)?;
+    fetch_public_rule_body(category, url)?;
     if fs::read_to_string(&path).map_err(|e| e.to_string())? != original {
         return Err("manifest changed during validation; retry".into());
     }
@@ -1804,7 +1867,10 @@ fn read_adblock_boundary(
 
 fn read_nsfw_protected_rules(root: &Path) -> Result<BTreeSet<String>, String> {
     let mut protected = BTreeSet::new();
-    for name in NSFW_PROTECTED_CATEGORY_FILES {
+    for name in NSFW_PROTECTED_CATEGORY_FILES
+        .iter()
+        .chain(REGIONAL_SERVICES)
+    {
         let stem = name.trim_end_matches(".list");
         let path = input_path(root, stem, "");
         if path.is_file() {
@@ -2090,6 +2156,38 @@ fn blocked_whitelist_hosts(root: &Path, adblock: &RuleBoundary) -> Result<Vec<St
     Ok(conflicts.into_iter().collect())
 }
 
+fn regional_conflicts(directory: &Path, direct: &RuleBoundary) -> Result<Vec<String>, String> {
+    let mut errors = Vec::new();
+    let mut claimed = RuleBoundary::default();
+    // Check all media lists before services, regardless of the template's country order.
+    for file in REGIONAL_SERVICES {
+        for rule in read_optional_rules(&directory.join(format!("Stream{file}")))? {
+            claimed.insert(&rule);
+        }
+    }
+    for file in REGIONAL_SERVICES {
+        let services = read_optional_rules(&directory.join(file))?;
+        for rule in &services {
+            match rule.split_once(',') {
+                Some(("DOMAIN" | "DOMAIN-SUFFIX", host)) if psl::domain_str(host).is_some() => {
+                    if direct.covers(rule) || claimed.intersects(rule) {
+                        errors.push(format!(
+                            "{file} conflicts with Direct, media or another region: {rule}"
+                        ));
+                    }
+                }
+                _ => errors.push(format!(
+                    "{file} contains a non-host or public suffix: {rule}"
+                )),
+            }
+        }
+        for rule in services {
+            claimed.insert(&rule);
+        }
+    }
+    Ok(errors)
+}
+
 pub fn validate_category_boundaries(root: &Path) -> Result<Vec<String>, String> {
     let directory = root.join("rulesets/RULE-SET");
     let direct = read_rules(&directory.join("Direct.list"))?;
@@ -2105,14 +2203,14 @@ pub fn validate_category_boundaries(root: &Path) -> Result<Vec<String>, String> 
     let (adblock, apple_adblock) = read_adblock_boundary(root, apple.as_ref())?;
     let mut errors = validate_consolidated_rulesets(root)?;
     errors.extend(blocked_whitelist_hosts(root, &adblock)?);
+    let direct_domains = RuleBoundary::from_rules(&direct);
+    errors.extend(regional_conflicts(&directory, &direct_domains)?);
     let mut mainland = mainland_games(root)?;
     remove_covered(&mut mainland, &adblock);
-    if !mainland.is_subset(&direct) && {
-        let published = RuleBoundary::from_rules(&direct);
-        mainland
-            .difference(&direct)
-            .any(|rule| !published.covers(rule))
-    } {
+    if mainland
+        .difference(&direct)
+        .any(|rule| !direct_domains.covers(rule))
+    {
         errors.push("Direct is missing reviewed mainland game routes".into());
     }
     let gaming_web = read_optional_rules(&directory.join("Gaming_Web.list"))?;
@@ -2422,7 +2520,12 @@ pub fn enforce_category_boundaries(root: &Path) -> Result<(usize, usize, usize, 
         let mut rules = read_rules(&path)?;
         let original_len = rules.len();
         let removed = remove_covered(&mut rules, &apple);
-        if name.starts_with("Stream") && !name.contains('_') {
+        if (name.starts_with("Stream") && !name.contains('_'))
+            || path
+                .file_name()
+                .and_then(|f| f.to_str())
+                .is_some_and(|file| REGIONAL_SERVICES.contains(&file))
+        {
             compact_domains(&mut rules);
         }
         if rules.len() != original_len {
@@ -2458,6 +2561,30 @@ mod tests {
     use std::collections::HashMap;
     use std::fs;
     use std::path::Path;
+
+    #[test]
+    fn regional_services_reject_shadowing_and_country_wide_matches() {
+        let root = consolidation_fixture();
+        let dir = root.join("rulesets/RULE-SET");
+        let direct = super::RuleBoundary::from_rules(&["DOMAIN-SUFFIX,local.example".to_string()]);
+        fs::write(dir.join("StreamFR.list"), "DOMAIN,play.media.example\n").unwrap();
+        fs::write(dir.join("KR.list"), "DOMAIN-SUFFIX,portal.example\n").unwrap();
+        fs::write(dir.join("DE.list"), "DOMAIN,train.example\n").unwrap();
+        assert!(super::regional_conflicts(&dir, &direct).unwrap().is_empty());
+        fs::write(
+            dir.join("DE.list"),
+            concat!(
+                "DOMAIN-SUFFIX,media.example\n",
+                "DOMAIN-SUFFIX,co.uk\n",
+                "DOMAIN,login.portal.example\n",
+                "DOMAIN,pay.local.example\n",
+                "DOMAIN-KEYWORD,amazon\n",
+            ),
+        )
+        .unwrap();
+        assert_eq!(super::regional_conflicts(&dir, &direct).unwrap().len(), 5);
+        fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn template_sources_scope_validation_and_preserve_manifest_text() {
@@ -2571,7 +2698,8 @@ mod tests {
                 stream.write_all(response.as_bytes()).unwrap();
             });
             assert_eq!(
-                super::fetch_public_rule_body(&format!("http://{address}/fixture")).is_ok(),
+                super::fetch_public_rule_body("Direct", &format!("http://{address}/fixture"))
+                    .is_ok(),
                 valid
             );
             server.join().unwrap();

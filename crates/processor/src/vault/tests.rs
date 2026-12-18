@@ -335,35 +335,41 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
         assert!(!rendered.contains("/GitHub.list"));
         assert!(!rendered.contains("/Microsoft.list"));
         assert!(rendered.contains("AI_direct") && rendered.contains("AI_proxy"));
+        let optional = [
+            ("StreamKR", "韩国", "日本"),
+            ("StreamSG", "新加坡", "日本"),
+            ("StreamMY", "马来西亚", "日本"),
+            ("StreamIN", "印度", "日本"),
+            ("StreamDE", "德国", "美国"),
+            ("StreamFR", "法国", "美国"),
+            ("StreamGB", "英国", "美国"),
+            ("StreamNL", "荷兰", "美国"),
+            ("StreamLT", "立陶宛", "美国"),
+        ];
+        let region_codes = optional.map(|(stream, _, _)| stream.strip_prefix("Stream").unwrap());
+        assert!(
+            crate::rulesets::REGIONAL_SERVICES
+                .iter()
+                .map(|file| file.trim_end_matches(".list"))
+                .eq(region_codes)
+        );
         let split_routes = [
             ("StreamJP", "日本"),
             ("NSFW", "日本"),
             ("Pixiv", "日本"),
             ("StreamUS", "美国"),
             ("Netflix_ip", "美国"),
-            ("StreamFR", "法国"),
-            ("StreamGB", "英国"),
-            ("StreamNL", "荷兰"),
-            ("StreamLT", "立陶宛"),
-            ("StreamIN", "印度"),
-            ("StreamSG", "新加坡"),
-            ("StreamMY", "马来西亚"),
-            ("StreamKR", "韩国"),
-            ("StreamDE", "德国"),
             ("Spotify", "美国"),
             ("Crypto", "美国"),
-        ];
-        let optional = [
-            ("韩国", "日本"),
-            ("德国", "美国"),
-            ("法国", "美国"),
-            ("英国", "美国"),
-            ("荷兰", "美国"),
-            ("立陶宛", "美国"),
-            ("印度", "日本"),
-            ("新加坡", "日本"),
-            ("马来西亚", "日本"),
-        ];
+        ]
+        .into_iter()
+        .chain(
+            optional
+                .into_iter()
+                .zip(region_codes)
+                .flat_map(|((stream, policy, _), code)| [(code, policy), (stream, policy)]),
+        )
+        .collect::<Vec<_>>();
         for retired in [
             "/StreamEU",
             "/us.list",
@@ -400,7 +406,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                     "Private {private_setting} leaked into bundled template"
                 );
             }
-            for (name, default) in optional {
+            for (_, name, default) in optional {
                 let line = rendered
                     .lines()
                     .find(|l| l.starts_with(&format!("{name} = ")))
@@ -501,23 +507,16 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                     && !rendered.contains("/GitHub.list,"),
                 "The public sample must export the new Microsoft routing split"
             );
-            for (name, policy) in split_routes {
+            for &(name, policy) in &split_routes {
                 let path = format!("/{name}.list");
                 if template.client == Client::Surge {
                     let group = match (policy, name.ends_with("_ip")) {
                         ("日本", _) => "JP",
-                        ("韩国", _) => "KR",
-                        ("德国", _) => "DE",
-                        ("法国", _) => "FR",
-                        ("英国", _) => "GB",
-                        ("荷兰", _) => "NL",
-                        ("立陶宛", _) => "LT",
-                        ("印度", _) => "IN",
-                        ("新加坡", _) => "SG",
-                        ("马来西亚", _) => "MY",
                         (_, true) => "US-Final",
-                        _ => "US",
+                        ("美国", _) => "US",
+                        _ => name.strip_prefix("Stream").unwrap_or(name),
                     };
+                    assert!(rendered.contains(&format!("RULE-SET,{group},{policy},")));
                     let section = rendered
                         .split_once(&format!("[Ruleset {group}]"))
                         .unwrap()
@@ -531,6 +530,23 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 }
             }
             let before_us = if template.client == Client::Surge {
+                let order = ["Direct"].into_iter().chain(region_codes).chain([
+                    "JP",
+                    "US",
+                    "HK-MO-TW",
+                    "Proxy-Fallback",
+                ]);
+                assert!(
+                    order
+                        .clone()
+                        .map(|code| rendered.find(&format!("RULE-SET,{code},")).unwrap())
+                        .is_sorted()
+                );
+                assert!(
+                    order
+                        .map(|code| rendered.find(&format!("[Ruleset {code}]")).unwrap())
+                        .is_sorted()
+                );
                 assert!(rendered.contains("RULE-SET,HK-MO-TW,港澳台,extended-matching\nRULE-SET,Proxy-Fallback,美国,extended-matching"));
                 let fallback = rendered
                     .split_once("[Ruleset Proxy-Fallback]")
@@ -577,7 +593,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             let providers = config["proxy-providers"].as_object().unwrap();
             assert_eq!(providers.len(), 2);
             let groups = config["proxy-groups"].as_array().unwrap();
-            for (name, default) in optional {
+            for (_, name, default) in optional {
                 let selector = groups.iter().find(|g| g["name"] == name).unwrap();
                 assert_eq!(selector["type"], "select");
                 assert_eq!(selector["proxies"][0], default);
@@ -742,13 +758,24 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             }
             for (tag, policy) in [("AI_direct", "DIRECT"), ("AI_proxy", "美国")]
                 .into_iter()
-                .chain(split_routes)
+                .chain(split_routes.iter().copied())
             {
                 let route = format!("RULE-SET,{tag},{policy}");
-                assert!(rules.iter().any(|rule| {
-                    rule.as_str()
-                        .is_some_and(|s| s.trim_end_matches(",no-resolve") == route)
-                }));
+                let pos = rules
+                    .iter()
+                    .position(|rule| {
+                        rule.as_str()
+                            .is_some_and(|s| s.trim_end_matches(",no-resolve") == route)
+                    })
+                    .unwrap();
+                if region_codes.contains(&tag) {
+                    assert!(
+                        pos < rules
+                            .iter()
+                            .position(|r| r == "RULE-SET,GlobalProxy,美国")
+                            .unwrap()
+                    );
+                }
             }
             let jp = rules.iter().position(|rule| rule == "RULE-SET,JP,日本");
             let tw = rules
@@ -811,7 +838,8 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                     1
                 );
                 assert!(rendered.contains("category=常用地区"));
-                assert!(rendered.contains("category=补充地区"));
+                assert_eq!(rendered.matches("category=补充地区·亚洲").count(), 8);
+                assert_eq!(rendered.matches("category=补充地区·欧洲").count(), 10);
             }
             for (key, expected) in [
                 ("internet-test-url", DIRECT_PROBE),
@@ -973,12 +1001,20 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             .into_iter()
             .chain(split_routes)
             {
-                assert!(
-                    rules
-                        .iter()
-                        .any(|rule| rule["rule_set"] == serde_json::json!([tag])
-                            && rule["outbound"] == policy)
-                );
+                let pos = rules
+                    .iter()
+                    .position(|rule| {
+                        rule["rule_set"] == serde_json::json!([tag]) && rule["outbound"] == policy
+                    })
+                    .unwrap();
+                if region_codes.contains(&tag) {
+                    assert!(
+                        pos < rules
+                            .iter()
+                            .position(|r| r["rule_set"] == serde_json::json!(["GlobalProxy"]))
+                            .unwrap()
+                    );
+                }
             }
             let jp = rules
                 .iter()
@@ -993,7 +1029,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             assert!(tw < global.unwrap());
             assert!(matches!((jp, global), (Some(jp), Some(global)) if jp < global));
             let outbounds = config["outbounds"].as_array().unwrap();
-            for (name, default) in optional {
+            for (_, name, default) in optional {
                 let selector = outbounds.iter().find(|g| g["tag"] == name).unwrap();
                 assert_eq!(selector["default"], default);
                 assert_eq!(selector["outbounds"][0], default);
