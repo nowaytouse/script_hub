@@ -4,15 +4,10 @@
 
 ## Unreleased
 
-- Refresh the desktop runtime and time handling. Offline demo actions now exercise session diagnostics, including the 95th percentile of completed task durations.
-- Re-export profiles and refresh the video bundle together for the new flag labels and matching regional policies.
-
-- Re-export the bundled English profiles and update the video bundle together. Its Bilibili defaults now target HK-MO-TW. Surge and FlClash share a set of gradient icons; localized node names still match.
-- Developer mode now summarizes filtered task outcomes, completed durations and visible log severity. Copy diagnostics without copying the search or log content.
-
-- Re-export once for regional services. The nine optional selectors now pair a country list (e.g. FR) with its media list (StreamFR). Transport, public services, shopping and post can update without changing the template. Defaults and selector names are unchanged.
-
-- Re-export profiles for nine optional streaming selectors. KR, IN, MY and SG default to Japan; DE, FR, GB, LT and NL default to the US. Switch to a local pool manually. StreamGB replaces the UK-only StreamEU feed. Regional matches precede the general proxy fallback. Removed duplicate fallback matchers and the redundant Gaming_Web_extra feed.
+- **Profiles:** [Re-export the bundled profile](docs/TEMPLATES.md#updating-an-existing-profile) and refresh the video bundle together. Regional selectors now use flags, and Bilibili uses `⛵ HK-MO-TW` for Hong Kong, Macao and Taiwan. Surge and FlClash share gradient icons. Localized node names still match.
+- **Regional routing:** Each optional selector pairs local services with streaming rules. KR, IN, MY and SG default to Japan; DE, FR, GB, LT and NL default to the US. Choose the local pool manually. Regional matches precede the proxy fallback. StreamGB replaces StreamEU. Removed duplicate fallback matchers and Gaming_Web_extra.
+- **Diagnostics:** Filter history to see outcomes, mean and P95 duration for completed tasks, and visible log counts. Copy the summary without search terms or log text. Try it with sample data in the offline demo.
+- **Desktop:** Updated GPUI and fixed missing text on macOS.
 
 - Netflix owns its domain, app and IP matches. Use Netflix_ip instead of the duplicate StreamUS_ip.
 

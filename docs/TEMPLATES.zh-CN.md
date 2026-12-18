@@ -12,6 +12,12 @@ tTUa!Acdb7!vhUpSUD1Rl9g*^bm@S#Xahrj1TK72KrA!TMty$lhh6zl1aIbOvAODzM#N2SxzG53iEgVR
 
 内置模板库以密文保存。公开密码只作为手动门槛，不提供保密或可靠的人机验证。不要用于私用库。
 
+## 更新已有配置
+
+解锁当前内置模板库，另行导出一份配置。切换前先对照旧配置，保留自己的修改。更新 App 不会改写已保存的文件。
+
+如果在 Surge 或小火箭中安装了 BiliBili + YouTube 增强合集，请同步刷新模块。HKG、MAC、TWN 三项策略名应与 `⛵ HK-MO-TW` 完全一致，包括表情符号。如果你改过组名，请把这三项都改成自己的组名。
+
 ## 修改并使用
 
 FlClash 条目为 `FlClash-Surge.yaml`，解锁后从当前内置 Surge 源模板生成。继承分组与规则顺序、可表示的成员、订阅槽位、测速和加密 DNS。公开模板不含真实节点或订阅地址，也不额外添加广告规则提供方。Surge `smart` 以带 provider 健康检查的 `url-test` 近似，未能表示的设置在派生说明中标明。私用／自定义库不会被静默替换。
