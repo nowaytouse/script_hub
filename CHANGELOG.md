@@ -4,7 +4,9 @@
 
 ## Unreleased
 
-- Search registered feeds in the rule library, then unlock to inspect and edit eligible template sources. Surge and FlClash share new gradient group icons.
+- Split HK, MO and TW streaming feeds while keeping a shared policy group in all four profiles. Re-export existing profiles to retain Hong Kong coverage.
+
+- Search and copy bundled feeds without folder access. On macOS, select a repository explicitly for edits instead of scanning Downloads. Surge and FlClash share new gradient group icons.
 
 - Find registered feeds offline with `validate --sources . hagezi`. Catch duplicate mirrors before refresh and keep mainland names ending in `t.com.cn` out of the `t.co` proxy match.
 

@@ -9,5 +9,5 @@ inputs = [
     "crates/grid", "crates/processor/Cargo.toml", "crates/processor/build.rs",
     "crates/processor/src", "crates/processor/build", "crates/processor/assets",
     "rulesets/RULE-SET", "rulesets/AdBlock", "rulesets/Mihomo", "rulesets/SingBox",
-    "rulesets/GeoData", "modules/surge", "modules/shadowrocket",
+    "rulesets/GeoData", "rulesets/Sources/Links", "modules/surge", "modules/shadowrocket",
 ]

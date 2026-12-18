@@ -33,6 +33,7 @@ const NSFW_PROTECTED_CATEGORY_FILES: &[&str] = &[
     "Spotify.list",
     "StreamEU.list",
     "StreamHK.list",
+    "StreamMO.list",
     "StreamJP.list",
     "StreamKR.list",
     "StreamTW.list",
@@ -84,6 +85,7 @@ const INTERNAL_RULESETS: &[&str] = &[
     "NSFW",
     "StreamJP",
     "StreamHK",
+    "StreamMO",
     "StreamTW",
     "AppleNews",
     "CDN",
@@ -983,7 +985,9 @@ const OPTIONAL_KOREA: &str = "StreamKR";
 const CONSOLIDATED_RULESETS: &[(&str, &[&str])] = &[
     ("us", &["StreamUS", "StreamEU", "Spotify"]),
     ("JP", &["NSFW", "StreamJP", "Pixiv"]),
-    ("TW", &["StreamTW", "StreamHK"]),
+    ("HK", &["StreamHK"]),
+    ("MO", &["StreamMO"]),
+    ("TW", &["StreamTW"]),
     ("Apple", &["Apple", "AppleNews"]),
     (
         "GlobalProxy",
@@ -1434,7 +1438,9 @@ fn write_rules(path: &Path, name: &str, rules: &BTreeSet<String>) -> Result<(), 
         "JP" => {
             "Japan-oriented subscription: NSFW, Japanese streaming and explicit services; not a location assertion"
         }
-        "TW" => "Taiwan and Hong Kong streaming services",
+        "HK" => "Hong Kong streaming services",
+        "MO" => "Macao streaming services",
+        "TW" => "Taiwan streaming services",
         "Gaming_Download" => "Game packages and patches",
         "Gaming_Play" => "Game networking and matchmaking",
         "Gaming_Web" => {
@@ -2518,6 +2524,7 @@ mod tests {
             "StreamJP",
             "StreamTW",
             "StreamHK",
+            "StreamMO",
             "StreamKR",
             "Apple",
             "AppleNews",
@@ -2700,7 +2707,17 @@ mod tests {
         let jp = read_rules(&rules.join("JP.list")).unwrap();
         assert_eq!(jp.len(), 4);
         assert!(jp.contains("DOMAIN-SUFFIX,misskey.io"));
-        assert_eq!(read_rules(&rules.join("TW.list")).unwrap().len(), 2);
+        for region in ["HK", "MO", "TW"] {
+            let source = format!("Stream{region}");
+            assert_eq!(
+                read_rules(&rules.join(format!("{region}.list"))).unwrap(),
+                read_rules(&rules.join(format!("{source}.list"))).unwrap()
+            );
+            assert_eq!(
+                super::template_categories(&format!("{region}_extra")).1,
+                [source.as_str()]
+            );
+        }
         assert_eq!(read_rules(&rules.join("Apple.list")).unwrap().len(), 2);
         let proxy = read_rules(&rules.join("GlobalProxy.list")).unwrap();
         assert_eq!(proxy.len(), 6);
@@ -3369,7 +3386,9 @@ mod tests {
         let global = super::RuleBoundary::from_rules(&fallback);
         for (name, hosts) in [
             ("JP", ["www.fujitv.co.jp", "www.ntv.co.jp"]),
-            ("TW", ["hoy.tv", "www.pts.org.tw"]),
+            ("HK", ["hoy.tv", "www.rthk.hk"]),
+            ("MO", ["www.tdm.com.mo", "www.macaucabletv.com"]),
+            ("TW", ["www.ftv.com.tw", "www.pts.org.tw"]),
             ("us", ["pluto.tv", "tubitv.com"]),
         ] {
             let service = boundary(name);

@@ -108,6 +108,14 @@ pub(super) fn stations(category: &str, content: &str) -> Result<String, String> 
             ("TVAsahi.jp", "www.tv-asahi.co.jp", "tv-asahi.co.jp"),
         ],
         "HK" => &[("HOY77.hk", "hoy.tv", "hoy.tv")],
+        "MO" => &[
+            ("CanalMacau.mo", "www.tdm.com.mo", "tdm.com.mo"),
+            (
+                "MCTVChannel1.mo",
+                "www.macaucabletv.com",
+                "macaucabletv.com",
+            ),
+        ],
         _ => return Err("channel directory outside a reviewed region".into()),
     };
     let channels: Vec<Channel> =
@@ -161,6 +169,17 @@ mod tests {
         assert!(packages("Gaming_Web", "riot.txt", rows).is_err());
         assert!(packages("Gaming_Download", "windowsupdates.txt", rows).is_err());
         assert!(packages("Gaming_Download", "riot.txt", "*.akamaihd.net").is_err());
+    }
+
+    #[test]
+    fn macao_stations_stay_in_their_own_feed() {
+        let rows = r#"[{"id":"CanalMacau.mo","country":"MO","website":"https://www.tdm.com.mo/en/","is_nsfw":false,"closed":null,"replaced_by":null}]"#;
+        assert_eq!(
+            stations("StreamMO", rows).unwrap(),
+            "DOMAIN-SUFFIX,tdm.com.mo\n"
+        );
+        assert!(stations("StreamHK", rows).is_err());
+        assert!(stations("StreamTW", rows).is_err());
     }
 
     #[test]

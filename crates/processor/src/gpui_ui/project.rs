@@ -9,6 +9,44 @@ use gpui::{Context, Div, FontWeight, Window, div, prelude::*};
 use std::path::PathBuf;
 
 impl Hub {
+    fn choose_project(&mut self, cx: &mut Context<Self>) {
+        if self.loading {
+            return;
+        }
+        self.loading = true;
+        let choice = cx.prompt_for_paths(gpui::PathPromptOptions {
+            files: false,
+            directories: true,
+            multiple: false,
+            prompt: None,
+        });
+        cx.spawn(async move |this, cx| {
+            let result = choice.await;
+            let _ = this.update(cx, |hub, cx| {
+                hub.loading = false;
+                match result {
+                    Ok(Ok(Some(mut paths))) if paths.len() == 1 => {
+                        hub.load_project(Some(paths.remove(0)), cx);
+                    }
+                    Ok(Ok(None)) => {}
+                    _ => {
+                        hub.message = Some(
+                            hub.local(
+                                "Could not select a repository.",
+                                "无法选择仓库目录。",
+                                "リポジトリを選択できませんでした。",
+                            )
+                            .into(),
+                        )
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
     pub(super) fn load_project(&mut self, explicit: Option<PathBuf>, cx: &mut Context<Self>) {
         self.loading = true;
         let remembered = PathBuf::from(&self.saved_preferences.root);
@@ -516,18 +554,16 @@ impl Hub {
                                     button(
                                         "load-local-project",
                                         self.local(
-                                            "Load local repository for this session",
-                                            "本次使用本地仓库",
-                                            "今回のみローカルリポジトリを読み込む",
+                                            "Choose repository folder for this session…",
+                                            "选择本次使用的仓库文件夹…",
+                                            "今回使用するリポジトリを選択…",
                                         ),
                                         palette,
                                         false,
                                     )
                                     .on_click(cx.listener(
                                         |hub, _, _, cx| {
-                                            if !hub.loading {
-                                                hub.load_project(None, cx);
-                                            }
+                                            hub.choose_project(cx);
                                         },
                                     )),
                                 )

@@ -184,14 +184,15 @@ impl RuleSources {
         cx.notify();
     }
     fn reload_registry(&mut self, cx: &mut Context<Self>) {
-        let Some(root) = self.root.clone() else {
-            return;
-        };
+        let root = self.root.clone();
         self.registry_generation += 1;
         let generation = self.registry_generation;
-        let task = cx
-            .background_executor()
-            .spawn(async move { source_registry::load(&root) });
+        let task = cx.background_executor().spawn(async move {
+            match root {
+                Some(root) => source_registry::load(&root),
+                None => source_registry::bundled(),
+            }
+        });
         cx.spawn(async move |this, cx| {
             let result = task.await;
             let _ = this.update(cx, |view, cx| {
@@ -259,10 +260,12 @@ impl RuleSources {
                     ),
                 )
             })
-            .child(
-                button("registry-reload", tr(Text::RegistryReload), p, false)
-                    .on_click(cx.listener(|view, _, _, cx| view.reload_registry(cx))),
-            );
+            .when(self.root.is_some(), |row| {
+                row.child(
+                    button("registry-reload", tr(Text::RegistryReload), p, false)
+                        .on_click(cx.listener(|view, _, _, cx| view.reload_registry(cx))),
+                )
+            });
         let mut body = div()
             .flex()
             .flex_col()
@@ -739,7 +742,7 @@ impl Render for RuleSources {
         )
         .on_click(cx.listener(|view, _, _, cx| {
             view.open = !view.open;
-            if view.open {
+            if view.open && (view.root.is_some() || view.registry.is_empty()) {
                 view.reload_registry(cx);
             }
             cx.notify();
@@ -750,12 +753,12 @@ impl Render for RuleSources {
         let mut body = panel(palette)
             .p_4()
             .gap_2()
-            .child(div().flex().child(toggle));
+            .child(div().flex().child(toggle))
+            .child(self.registry_panel(palette, cx));
         if self.root.is_none() {
             return body.child(text(self.language, Text::RuleSourcesUi03));
         }
         body = body
-            .child(self.registry_panel(palette, cx))
             .child(text(self.language, Text::RuleSourcesTitle))
             .child(text(self.language, Text::RuleSourcesIntro));
         if self.names.is_empty() {

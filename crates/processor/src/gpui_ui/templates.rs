@@ -1040,7 +1040,14 @@ impl Templates {
         let directory = ["USERPROFILE", "HOME"]
             .into_iter()
             .filter_map(std::env::var_os)
-            .map(|home| PathBuf::from(home).join("Downloads"))
+            .map(PathBuf::from)
+            .map(|home| {
+                if cfg!(target_os = "macos") {
+                    home
+                } else {
+                    home.join("Downloads")
+                }
+            })
             .find(|path| path.is_dir())
             .unwrap_or_else(std::env::temp_dir);
         let name = format!("ScriptHub.{suffix}");

@@ -23,6 +23,7 @@ on:
       - 'SECURITY*.md'
       - 'THIRD_PARTY_NOTICES*.md'
       - 'rulesets/Sources/licenses/**'
+      - 'rulesets/Sources/Links/*_sources.list'
   pull_request:
     paths:
       - 'crates/processor/**'
@@ -43,6 +44,7 @@ on:
       - 'SECURITY*.md'
       - 'THIRD_PARTY_NOTICES*.md'
       - 'rulesets/Sources/licenses/**'
+      - 'rulesets/Sources/Links/*_sources.list'
 
 permissions:
   contents: read

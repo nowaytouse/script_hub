@@ -547,7 +547,14 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             );
             assert_eq!(config["geo-auto-update"], true);
             assert_eq!(config["geo-update-interval"], 168);
-            for tag in ["JP", "TW", "Microsoft_direct", "Microsoft_proxy"] {
+            for tag in [
+                "JP",
+                "HK",
+                "MO",
+                "TW",
+                "Microsoft_direct",
+                "Microsoft_proxy",
+            ] {
                 assert!(config["rule-providers"][tag]["url"].is_string());
             }
             assert!(
@@ -593,7 +600,14 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                     "Review module defaults after a FlClash routing change ({tag})"
                 );
             }
-            for route in ["RULE-SET,TW", "GEOIP,HK", "GEOIP,MO", "GEOIP,TW"] {
+            for route in [
+                "RULE-SET,HK",
+                "RULE-SET,MO",
+                "RULE-SET,TW",
+                "GEOIP,HK",
+                "GEOIP,MO",
+                "GEOIP,TW",
+            ] {
                 let expected = format!("{route},港澳台");
                 assert!(rules.iter().any(|rule| rule == &expected), "{route}");
             }
@@ -725,6 +739,8 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 );
             } else {
                 for code in ["HK", "MO", "TW"] {
+                    assert!(rendered.lines().any(|line| line.starts_with("RULE-SET,")
+                        && line.contains(&format!("/{code}.list,港澳台"))));
                     assert!(
                         rendered
                             .lines()
@@ -804,6 +820,8 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             for (tag, policy) in [
                 ("AI_direct", "direct"),
                 ("AI_proxy", "美国"),
+                ("HK", "港澳台"),
+                ("MO", "港澳台"),
                 ("TW", "港澳台"),
                 ("GeoIP_HK", "港澳台"),
                 ("GeoIP_MO", "港澳台"),
@@ -824,7 +842,14 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 .position(|rule| rule["rule_set"] == serde_json::json!(["GlobalProxy"]));
             assert!(matches!((jp, global), (Some(jp), Some(global)) if jp < global));
             assert!(config["outbounds"].is_array());
-            for tag in ["JP", "TW", "Microsoft_direct", "Microsoft_proxy"] {
+            for tag in [
+                "JP",
+                "HK",
+                "MO",
+                "TW",
+                "Microsoft_direct",
+                "Microsoft_proxy",
+            ] {
                 assert!(
                     config["route"]["rule_set"]
                         .as_array()

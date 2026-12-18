@@ -65,33 +65,50 @@ pub fn load(root: &Path) -> Result<Vec<Registration>, String> {
     let mut entries = Vec::new();
     for file in files {
         let name = file.file_name().to_string_lossy().into_owned();
-        let Some(category) = name.strip_suffix("_sources.list") else {
+        if !name.ends_with("_sources.list") {
             continue;
-        };
+        }
         if !file.file_type().map_err(|e| e.to_string())?.is_file() {
             return Err(format!("expected a regular source manifest: {name}"));
         }
         let content = fs::read_to_string(file.path()).map_err(|e| format!("{name}: {e}"))?;
-        let mut seen = BTreeMap::new();
-        for (line, url) in registrations(&content) {
-            let key = identity(&url);
-            if let Some(first) = seen.insert(key.clone(), line) {
-                return Err(format!(
-                    "{name}:{line}: upstream already registered at {name}:{first}"
-                ));
-            }
-            let label = crate::redact_url(&url);
-            entries.push(Registration {
-                category: category.to_owned(),
-                line,
-                search: format!("{name}:{line}\n{label}\n{}", crate::redact_url(&key))
-                    .to_lowercase(),
-                redacted: label != url,
-                url: label,
-            });
-        }
+        append(&mut entries, &name, &content)?;
     }
     Ok(entries)
+}
+
+#[cfg(feature = "gui")]
+pub fn bundled() -> Result<Vec<Registration>, String> {
+    let manifests: BTreeMap<String, String> =
+        serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/feeds.json")))
+            .map_err(|e| e.to_string())?;
+    let mut entries = Vec::new();
+    for (name, content) in manifests {
+        append(&mut entries, &name, &content)?;
+    }
+    Ok(entries)
+}
+
+fn append(entries: &mut Vec<Registration>, name: &str, content: &str) -> Result<(), String> {
+    let category = name.trim_end_matches("_sources.list");
+    let mut seen = BTreeMap::new();
+    for (line, url) in registrations(content) {
+        let key = identity(&url);
+        if let Some(first) = seen.insert(key.clone(), line) {
+            return Err(format!(
+                "{name}:{line}: upstream already registered at {name}:{first}"
+            ));
+        }
+        let label = crate::redact_url(&url);
+        entries.push(Registration {
+            category: category.to_owned(),
+            line,
+            search: format!("{name}:{line}\n{label}\n{}", crate::redact_url(&key)).to_lowercase(),
+            redacted: label != url,
+            url: label,
+        });
+    }
+    Ok(())
 }
 
 pub fn check(root: &Path, search: Option<&str>) -> Result<(), String> {
@@ -117,6 +134,21 @@ pub fn check(root: &Path, search: Option<&str>) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "gui")]
+    #[test]
+    fn offline_registry_matches_public_workspace_feeds() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let public = |rows: Vec<Registration>| {
+            rows.into_iter()
+                .filter(|row| !row.redacted)
+                .map(|row| (row.category, row.line, row.url))
+                .collect::<Vec<_>>()
+        };
+        let snapshot = bundled().unwrap();
+        assert!(!snapshot.is_empty() && snapshot.iter().all(|row| !row.redacted));
+        assert_eq!(public(snapshot), public(load(&root).unwrap()));
+    }
 
     #[test]
     fn registry_preserves_locations_and_searches_mirrors_without_credentials() {

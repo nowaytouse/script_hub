@@ -61,6 +61,39 @@ fn write_template_artifacts(output: &Path) -> io::Result<()> {
     )
 }
 
+fn bundle_feeds(root: &Path, output: &Path) -> io::Result<()> {
+    let directory = root.join("rulesets/Sources/Links");
+    println!("cargo:rerun-if-changed={}", directory.display());
+    let mut manifests = std::collections::BTreeMap::new();
+    for entry in fs::read_dir(directory)? {
+        let entry = entry?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !name.ends_with("_sources.list") || !entry.file_type()?.is_file() {
+            continue;
+        }
+        // Keep line numbers, never package local rules, comments or credentials.
+        let mut feeds = String::new();
+        for line in fs::read_to_string(entry.path())?.lines() {
+            let url = line
+                .trim()
+                .split(['|', ' ', '\t'])
+                .next()
+                .unwrap_or_default();
+            if let Some(host) = url
+                .strip_prefix("https://")
+                .or_else(|| url.strip_prefix("http://"))
+                && !host.split('/').next().unwrap_or_default().contains('@')
+                && !url.contains(['?', '#'])
+            {
+                feeds.push_str(url);
+            }
+            feeds.push('\n');
+        }
+        manifests.insert(name, feeds);
+    }
+    fs::write(output.join("feeds.json"), serde_json::to_vec(&manifests)?)
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-changed=build/catalog.rs");
     println!("cargo:rerun-if-changed=src/module_header.rs");
@@ -78,10 +111,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or_else(|| std::io::Error::other("Cargo did not provide the build output directory"))?;
     let output = std::path::PathBuf::from(output);
     fs::write(output.join("locales.rs"), generated)?;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     if std::env::var_os("CARGO_FEATURE_GUI").is_some() {
         write_template_artifacts(&output)?;
+        bundle_feeds(&root, &output)?;
     }
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     for relative in [
         "rulesets/AdBlock/catalog.json",
         "rulesets/AdBlock/github",
