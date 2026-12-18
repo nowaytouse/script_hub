@@ -43,9 +43,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/$UPSTREAM/releases/latest" > "$RUNNER_TEMP/source.json"
-          tag=$(jq -er '.tag_name | select(test("^[0-9]{12}$"))' "$RUNNER_TEMP/source.json")
-          read -r size digest < <(jq -er '.assets[] | select(.name=="geosite.dat") | [.size,.digest] | @tsv' "$RUNNER_TEMP/source.json")
+          # A published release can precede its assets. Never relax verification or roll back.
+          gh api "repos/$UPSTREAM/releases?per_page=5" > "$RUNNER_TEMP/releases.json"
+          jq -er '
+            map(select(.draft == false and .prerelease == false and (.tag_name | test("^[0-9]{12}$"))))
+            | sort_by(.tag_name) | reverse
+            | [ .[] | .tag_name as $tag | .assets[]
+                | select(.name == "geosite.dat" and .state == "uploaded" and .size > 0)
+                | [$tag, .size, .digest] ]
+            | (first // error("No complete GeoSite release among the five most recent")) | @tsv
+          ' "$RUNNER_TEMP/releases.json" > "$RUNNER_TEMP/selected"
+          read -r tag size digest < "$RUNNER_TEMP/selected"
+          echo "Selected GeoSite $tag (newest tag: $(jq -r '.[0].tag_name' "$RUNNER_TEMP/releases.json"))"
           [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ && "$size" =~ ^[0-9]+$ ]]
           (( size > 0 && size <= 268435456 ))
           status=$(curl -sS --retry 2 --max-time 30 -w '%{http_code}' -o "$RUNNER_TEMP/release.json" \
@@ -62,7 +71,11 @@ jobs:
             echo "digest=${digest#sha256:}"
             echo "size=$size"
           } >> "$GITHUB_OUTPUT"
-          if ! awk -F '\t' -v d="$digest" '$1==d || index($2, "source-"d" output-"$1" ")==1 {found=1} END {exit !found}' "$RUNNER_TEMP/current"; then
+          current_tag=$(sed -nE 's/.* upstream-([0-9]{12})$/\1/p' "$RUNNER_TEMP/current")
+          if [[ "$current_tag" > "$tag" ]]; then
+            echo "::notice::Keeping newer published GeoSite $current_tag"
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+          elif ! awk -F '\t' -v d="$digest" '$1==d || index($2, "source-"d" output-"$1" ")==1 {found=1} END {exit !found}' "$RUNNER_TEMP/current"; then
             echo 'changed=true' >> "$GITHUB_OUTPUT"
           else
             echo 'changed=false' >> "$GITHUB_OUTPUT"
