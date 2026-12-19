@@ -2,7 +2,7 @@
 # Purpose: 恶意软件、诈骗网站与仿冒登录域名
 # Category-Key: ThreatIntel
 # Shard: 1/1
-# Total Rules: 12620
+# Total Rules: 12568
 DOMAIN,43995-login-coinbase.com
 DOMAIN,58293-login-coinbase.com
 DOMAIN,583992-login-coinbase.com
@@ -31,13 +31,13 @@ DOMAIN,auth-ledger-live.org
 DOMAIN,auth-microsoft-azure.com
 DOMAIN,auth-microsoft.com
 DOMAIN,binance-verify-us.com
+DOMAIN,coinbase-eu-support.com
 DOMAIN,coinbase-login.com
 DOMAIN,coinbase-support-login.com
 DOMAIN,coinbase-support-wallet.com
 DOMAIN,coinbase-support.com
 DOMAIN,coinbase-support.org
 DOMAIN,coinbase-update.com
-DOMAIN,contact-support-microsoft.net
 DOMAIN,docusign-login.com
 DOMAIN,docusign-secure-docs.com
 DOMAIN,firmware-update-ledger.com
@@ -74,6 +74,7 @@ DOMAIN,microsoft-auth-logins.com
 DOMAIN,microsoft-login-samergo.com
 DOMAIN,microsoft-login-secure.com
 DOMAIN,microsoft-office365-update.com
+DOMAIN,microsoft-support-center.com
 DOMAIN,microsoft-support-it.com
 DOMAIN,noreply-coinbase-secure.com
 DOMAIN,paypal-account-au.com
@@ -170,6 +171,7 @@ DOMAIN-SUFFIX,140bae.senes.at
 DOMAIN-SUFFIX,154lafayetteavenue.com
 DOMAIN-SUFFIX,176180cq.com
 DOMAIN-SUFFIX,191126-immediate-keflex-polish.geekever.com
+DOMAIN-SUFFIX,19349144-coinbase.com
 DOMAIN-SUFFIX,1a43b6c2dbf3fcc8.tortade.net
 DOMAIN-SUFFIX,1b0tc.trk.elasticemail.com
 DOMAIN-SUFFIX,1e2r35wr.cyou
@@ -231,6 +233,7 @@ DOMAIN-SUFFIX,324000zi.weebly.com
 DOMAIN-SUFFIX,34cab6b21242.godaddysites.com
 DOMAIN-SUFFIX,34erfdxbc.firebaseapp.com
 DOMAIN-SUFFIX,34erfdxbc.web.app
+DOMAIN-SUFFIX,365cash.icu
 DOMAIN-SUFFIX,3ab48a20-acaa-49ab-95cc-3eb16f1cda78-00-1a0l3yf6hw9aq.sisko.replit.dev
 DOMAIN-SUFFIX,3lnbwozouaaxkmrmqmtyxnhrosmfudwfyetiwmje.filesusr.com
 DOMAIN-SUFFIX,3mao7q2ue4v4-pages-dev.translate.goog
@@ -536,7 +539,6 @@ DOMAIN-SUFFIX,affactor-f4180.web.app
 DOMAIN-SUFFIX,afflarabot.firebaseapp.com
 DOMAIN-SUFFIX,affordableforyouusa5.godaddysites.com
 DOMAIN-SUFFIX,afiles.protectionsfilesorg.ru
-DOMAIN-SUFFIX,afor.cc
 DOMAIN-SUFFIX,afqyhuwea.firebaseapp.com
 DOMAIN-SUFFIX,afqyhuwea.web.app
 DOMAIN-SUFFIX,afswkwveam.firebaseapp.com
@@ -558,6 +560,7 @@ DOMAIN-SUFFIX,agrrzty.firebaseapp.com
 DOMAIN-SUFFIX,agtnmwqionera.weebly.com
 DOMAIN-SUFFIX,ahenurzwis.firebaseapp.com
 DOMAIN-SUFFIX,ahenurzwis.web.app
+DOMAIN-SUFFIX,ahylong.com
 DOMAIN-SUFFIX,ai-check.blitz-io21.shop
 DOMAIN-SUFFIX,ai-exodus.gr.com
 DOMAIN-SUFFIX,ai-isaac.gitbook.io
@@ -572,13 +575,11 @@ DOMAIN-SUFFIX,airdrop.tariprotocol.com
 DOMAIN-SUFFIX,airmilescalogin.weebly.com
 DOMAIN-SUFFIX,airplus.co.com
 DOMAIN-SUFFIX,airshare-dp20s6oa9hna.edgeone.dev
-DOMAIN-SUFFIX,airup-fi.com
 DOMAIN-SUFFIX,airvolution.uk
 DOMAIN-SUFFIX,aistylesdvagent.com
 DOMAIN-SUFFIX,aitisii-forologikii.firebaseapp.com
 DOMAIN-SUFFIX,aitisii-forologikii.web.app
 DOMAIN-SUFFIX,aiusbnalhgmigljranigqrvdtgqgbufwhjbet.blogspot.com
-DOMAIN-SUFFIX,ajdelif.shop
 DOMAIN-SUFFIX,ajinggglahrb.blogspot.com
 DOMAIN-SUFFIX,akademipsgfr.firebaseapp.com
 DOMAIN-SUFFIX,akanamujer.com
@@ -688,6 +689,7 @@ DOMAIN-SUFFIX,allegro.fernquad.sbs
 DOMAIN-SUFFIX,allegro.fromcorpswing.cfd
 DOMAIN-SUFFIX,allegro.glory-sun.sbs
 DOMAIN-SUFFIX,allegro.goldonyx.sbs
+DOMAIN-SUFFIX,allegro.goodflame7.sbs
 DOMAIN-SUFFIX,allegro.greatteam.sbs
 DOMAIN-SUFFIX,allegro.hafrica.cfd
 DOMAIN-SUFFIX,allegro.hispark5.cfd
@@ -709,6 +711,7 @@ DOMAIN-SUFFIX,allegro.phaselock.sbs
 DOMAIN-SUFFIX,allegro.pinkcave.cfd
 DOMAIN-SUFFIX,allegro.pl-ogloszenie7461284839571.sbs
 DOMAIN-SUFFIX,allegro.premiumnow26.sbs
+DOMAIN-SUFFIX,allegro.push308.sbs
 DOMAIN-SUFFIX,allegro.questextend.sbs
 DOMAIN-SUFFIX,allegro.rustzen.sbs
 DOMAIN-SUFFIX,allegro.sleekday19.cfd
@@ -724,6 +727,7 @@ DOMAIN-SUFFIX,allegro.thor-487.sbs
 DOMAIN-SUFFIX,allegro.towngriffin.sbs
 DOMAIN-SUFFIX,allegro.tree17.cfd
 DOMAIN-SUFFIX,allegro.un3.sbs
+DOMAIN-SUFFIX,allegro.virtual643.sbs
 DOMAIN-SUFFIX,allegro.wine8nebula.sbs
 DOMAIN-SUFFIX,allegro.works
 DOMAIN-SUFFIX,allegro.xcab.sbs
@@ -736,6 +740,7 @@ DOMAIN-SUFFIX,allegrolokainie.questextend.sbs
 DOMAIN-SUFFIX,allegrolokainie.royalconsult416.cfd
 DOMAIN-SUFFIX,allegrolokainie.stellarpeach171.sbs
 DOMAIN-SUFFIX,allegrolokainie.thor-487.sbs
+DOMAIN-SUFFIX,allegrolokalne.aimwj4sw5.sbs
 DOMAIN-SUFFIX,allegrolokalne.borderproven75.sbs
 DOMAIN-SUFFIX,allegrolokalne.certified-96.cfd
 DOMAIN-SUFFIX,allegrolokalne.extrasuperb.cfd
@@ -747,7 +752,6 @@ DOMAIN-SUFFIX,allegrolokalnie.164x56v468b1.biz
 DOMAIN-SUFFIX,allegrolokalnie.17836x872v21n1.click
 DOMAIN-SUFFIX,allegrolokalnie.193x64h17.lol
 DOMAIN-SUFFIX,allegrolokalnie.2082v47x58.click
-DOMAIN-SUFFIX,allegrolokalnie.255541gf.top
 DOMAIN-SUFFIX,allegrolokalnie.555541ra.top
 DOMAIN-SUFFIX,allegrolokalnie.612736.cc
 DOMAIN-SUFFIX,allegrolokalnie.632656fa.top
@@ -1372,6 +1376,7 @@ DOMAIN-SUFFIX,auth.bemossncontrol.com
 DOMAIN-SUFFIX,auth.defiprotectionai.com
 DOMAIN-SUFFIX,auth.immobilien-altschwabing.de
 DOMAIN-SUFFIX,auth.masternode-evergreen-kurs.de
+DOMAIN-SUFFIX,authaccess-control.com
 DOMAIN-SUFFIX,authdigiitale.firebaseapp.com
 DOMAIN-SUFFIX,authdigiitale.web.app
 DOMAIN-SUFFIX,authenticate-user-online.web.app
@@ -1545,7 +1550,6 @@ DOMAIN-SUFFIX,bawlo-bj.com
 DOMAIN-SUFFIX,bayovo.com
 DOMAIN-SUFFIX,bbest-pt.web.app
 DOMAIN-SUFFIX,bbgjhfhghh.weebly.com
-DOMAIN-SUFFIX,bbjipct.shop
 DOMAIN-SUFFIX,bbva.e-docssign.net
 DOMAIN-SUFFIX,bbvalues.uk
 DOMAIN-SUFFIX,bbxcavrbbwxpynpqx.firebaseapp.com
@@ -1695,7 +1699,6 @@ DOMAIN-SUFFIX,bit-get-apps.wixstudio.com
 DOMAIN-SUFFIX,bita.ghost.io
 DOMAIN-SUFFIX,bitasade.com
 DOMAIN-SUFFIX,bitgat-lgn.wixstudio.com
-DOMAIN-SUFFIX,bitnova.biz
 DOMAIN-SUFFIX,bitqinex.wixstudio.com
 DOMAIN-SUFFIX,bittensorgov.web.app
 DOMAIN-SUFFIX,bittumixx-apps.wixstudio.com
@@ -2057,10 +2060,8 @@ DOMAIN-SUFFIX,businessottawoldfr.firebaseapp.com
 DOMAIN-SUFFIX,buzniqzwdi.firebaseapp.com
 DOMAIN-SUFFIX,bvdbfwq.sbs
 DOMAIN-SUFFIX,bve6asryctf0i8s57idtuyi-guofyid68tofyiugofd68oyi.teemill.com
-DOMAIN-SUFFIX,bvhnkmd.shop
 DOMAIN-SUFFIX,bvseq-online.icu
 DOMAIN-SUFFIX,bvseq-online.top
-DOMAIN-SUFFIX,bwzflho.shop
 DOMAIN-SUFFIX,bybit-login-app.typedream.app
 DOMAIN-SUFFIX,bybitnloginmk.gitbook.io
 DOMAIN-SUFFIX,byeuys.shop
@@ -2272,7 +2273,6 @@ DOMAIN-SUFFIX,cdilsckoxfenly.firebaseapp.com
 DOMAIN-SUFFIX,cdn-suiteapps.wixstudio.com
 DOMAIN-SUFFIX,cdndax.wixstudio.com
 DOMAIN-SUFFIX,cdnmyssoheldapp.wixstudio.com
-DOMAIN-SUFFIX,ceaizvo.shop
 DOMAIN-SUFFIX,cebjiankb10.web.app
 DOMAIN-SUFFIX,cebjiankb11.firebaseapp.com
 DOMAIN-SUFFIX,cebjiankb11.web.app
@@ -2523,7 +2523,6 @@ DOMAIN-SUFFIX,coastal24.at
 DOMAIN-SUFFIX,coaufu.com
 DOMAIN-SUFFIX,cobase-page.wixstudio.com
 DOMAIN-SUFFIX,cocmb-f9cf1.web.app
-DOMAIN-SUFFIX,cocoaeoran.com
 DOMAIN-SUFFIX,cocojlw.com
 DOMAIN-SUFFIX,code-0f-ethics-and-business-conduct-02u.webflow.io
 DOMAIN-SUFFIX,codedistrict.bolt.host
@@ -2826,7 +2825,6 @@ DOMAIN-SUFFIX,credouble.online
 DOMAIN-SUFFIX,creencerater.firebaseapp.com
 DOMAIN-SUFFIX,crisotto.info
 DOMAIN-SUFFIX,criwait.info
-DOMAIN-SUFFIX,crjchlx.shop
 DOMAIN-SUFFIX,crmoutlec.firebaseapp.com
 DOMAIN-SUFFIX,crmoutlec.web.app
 DOMAIN-SUFFIX,croisthegame.firebaseapp.com
@@ -2902,6 +2900,7 @@ DOMAIN-SUFFIX,customersbankcu.co.com
 DOMAIN-SUFFIX,customersbankus.co.com
 DOMAIN-SUFFIX,cute-zebra-164494.framer.app
 DOMAIN-SUFFIX,cutter-made.firebaseapp.com
+DOMAIN-SUFFIX,cutty.app
 DOMAIN-SUFFIX,cuuibase_prou_logi.godaddysites.com
 DOMAIN-SUFFIX,cuzina.top
 DOMAIN-SUFFIX,cvcu10.weebly.com
@@ -3413,14 +3412,12 @@ DOMAIN-SUFFIX,duofactures.bolt.host
 DOMAIN-SUFFIX,duoling-abo.bolt.host
 DOMAIN-SUFFIX,duoling-serv.com
 DOMAIN-SUFFIX,duolingo-subscriptions.bolt.host
-DOMAIN-SUFFIX,duopyrd.shop
 DOMAIN-SUFFIX,duraconbuilds.com
 DOMAIN-SUFFIX,durisancanada.com
 DOMAIN-SUFFIX,duryoafe.shop
 DOMAIN-SUFFIX,dut8hpfv2dwhdihk-com.filesusr.com
 DOMAIN-SUFFIX,dutraccumember-sec.weebly.com
 DOMAIN-SUFFIX,dvla.rebate-mytax.com
-DOMAIN-SUFFIX,dvofann.shop
 DOMAIN-SUFFIX,dwertipymagicmsr.blogspot.com
 DOMAIN-SUFFIX,dxcqwlcv.weebly.com
 DOMAIN-SUFFIX,dxdxdxe.web.app
@@ -3946,7 +3943,6 @@ DOMAIN-SUFFIX,explore-exods-home.wixstudio.com
 DOMAIN-SUFFIX,explore-learn-exodos.wixstudio.com
 DOMAIN-SUFFIX,explore-live.wixstudio.com
 DOMAIN-SUFFIX,expotechau.cv
-DOMAIN-SUFFIX,expquhp.shop
 DOMAIN-SUFFIX,expressil-15323.firebaseapp.com
 DOMAIN-SUFFIX,expressil-15323.web.app
 DOMAIN-SUFFIX,expressil-a749b.firebaseapp.com
@@ -4129,6 +4125,7 @@ DOMAIN-SUFFIX,faqs-bridge-cloud.wixstudio.com
 DOMAIN-SUFFIX,faqs-desktopapp.wixstudio.com
 DOMAIN-SUFFIX,farayankarasetisnis.firebaseapp.com
 DOMAIN-SUFFIX,farmac.com.mx
+DOMAIN-SUFFIX,farval.pro
 DOMAIN-SUFFIX,fast-salmon-hzupv9f8-dpv35bt7o1e2.edgeone.dev
 DOMAIN-SUFFIX,fast.joy4u-now.xyz
 DOMAIN-SUFFIX,fastpay-india.in.net
@@ -4239,6 +4236,7 @@ DOMAIN-SUFFIX,fir-d1991.web.app
 DOMAIN-SUFFIX,fire.cartvera.org
 DOMAIN-SUFFIX,firebeplyostigtehos.firebaseapp.com
 DOMAIN-SUFFIX,firebeplyostigtehos.web.app
+DOMAIN-SUFFIX,fireflazz.com
 DOMAIN-SUFFIX,firm-lavender-67avldmb-dpwaofqkleju.edgeone.dev
 DOMAIN-SUFFIX,firsfprernler.top
 DOMAIN-SUFFIX,firstbankmerchants.co.com
@@ -4304,6 +4302,8 @@ DOMAIN-SUFFIX,fmaqore.info
 DOMAIN-SUFFIX,fmbnc-acctservices.firebaseapp.com
 DOMAIN-SUFFIX,fmbnc-acctservices.web.app
 DOMAIN-SUFFIX,fmi-cloud.my
+DOMAIN-SUFFIX,fn-code.fun
+DOMAIN-SUFFIX,fn-codes.info
 DOMAIN-SUFFIX,fn-infinite.com
 DOMAIN-SUFFIX,fnamazon.com
 DOMAIN-SUFFIX,fnappraise.com
@@ -4312,6 +4312,8 @@ DOMAIN-SUFFIX,fnbo.gr.com
 DOMAIN-SUFFIX,fnbocu.co.com
 DOMAIN-SUFFIX,fnbocu.gr.com
 DOMAIN-SUFFIX,fnbofcu.gr.com
+DOMAIN-SUFFIX,fnbonus.com
+DOMAIN-SUFFIX,fnchecker.xyz
 DOMAIN-SUFFIX,fncmpomstles.firebaseapp.com
 DOMAIN-SUFFIX,fncmpomstles.web.app
 DOMAIN-SUFFIX,fndo-onlline.icu
@@ -4319,10 +4321,12 @@ DOMAIN-SUFFIX,fnespostle.firebaseapp.com
 DOMAIN-SUFFIX,fnespostle.web.app
 DOMAIN-SUFFIX,fngiveaway.com
 DOMAIN-SUFFIX,fnkors.cc
+DOMAIN-SUFFIX,fnlook.top
 DOMAIN-SUFFIX,fnrate.cc
+DOMAIN-SUFFIX,fnrate.skin
 DOMAIN-SUFFIX,fnscope.cc
 DOMAIN-SUFFIX,fnstash.cc
-DOMAIN-SUFFIX,fntoks.top
+DOMAIN-SUFFIX,fnvault.skin
 DOMAIN-SUFFIX,fnwatch.cc
 DOMAIN-SUFFIX,fobemaluki.top
 DOMAIN-SUFFIX,focoglobalmedia.com
@@ -4368,22 +4372,29 @@ DOMAIN-SUFFIX,fort67.com
 DOMAIN-SUFFIX,fortabc.top
 DOMAIN-SUFFIX,fortarg.com
 DOMAIN-SUFFIX,fortbag.cc
+DOMAIN-SUFFIX,fortc.top
 DOMAIN-SUFFIX,fortdear.top
 DOMAIN-SUFFIX,forterasecure.weebly.com
 DOMAIN-SUFFIX,fortgifts.lol
 DOMAIN-SUFFIX,forticapp.com
+DOMAIN-SUFFIX,fortinve.top
 DOMAIN-SUFFIX,fortlock.site
 DOMAIN-SUFFIX,fortnite-free.com
+DOMAIN-SUFFIX,fortnite-infinite.xyz
 DOMAIN-SUFFIX,fortnite-og.cc
+DOMAIN-SUFFIX,fortnite.luxe
 DOMAIN-SUFFIX,fortnitelockercheck.com
+DOMAIN-SUFFIX,fortnop.top
 DOMAIN-SUFFIX,fortplay.cc
 DOMAIN-SUFFIX,fortshoot.com
+DOMAIN-SUFFIX,fortskins.sbs
 DOMAIN-SUFFIX,fortskinz.cc
 DOMAIN-SUFFIX,fortufr-a460c.firebaseapp.com
 DOMAIN-SUFFIX,fortufr-a460c.web.app
 DOMAIN-SUFFIX,fortvalue.site
 DOMAIN-SUFFIX,fortverge.com
 DOMAIN-SUFFIX,forum.albiononline.com-i.pw
+DOMAIN-SUFFIX,forval.pro
 DOMAIN-SUFFIX,fostercareintheus.optimizationprime.com
 DOMAIN-SUFFIX,fotos-icloud.info
 DOMAIN-SUFFIX,foundersfederal-eng.com
@@ -4486,7 +4497,6 @@ DOMAIN-SUFFIX,fswposlete.web.app
 DOMAIN-SUFFIX,fszueeddg.firebaseapp.com
 DOMAIN-SUFFIX,fszueeddg.web.app
 DOMAIN-SUFFIX,ft-vbucks.shop
-DOMAIN-SUFFIX,ftffmwf.shop
 DOMAIN-SUFFIX,ftgyhugyuh.w3spaces.com
 DOMAIN-SUFFIX,ftgyttgyhyuh.w3spaces.com
 DOMAIN-SUFFIX,fthej0b992-oidsewetter2025-marond2809-review.lovable.app
@@ -4662,9 +4672,7 @@ DOMAIN-SUFFIX,gheundsagri.web.app
 DOMAIN-SUFFIX,ghgjt.jimdofree.com
 DOMAIN-SUFFIX,ghjhyyujiuhjiijk.w3spaces.com
 DOMAIN-SUFFIX,ghjkl-17a52.firebaseapp.com
-DOMAIN-SUFFIX,ghlsoxc.shop
 DOMAIN-SUFFIX,ghost-loader.com
-DOMAIN-SUFFIX,ghrbayx.shop
 DOMAIN-SUFFIX,ghytyk7ugyh6ygy6yg.weebly.com
 DOMAIN-SUFFIX,gicinmxxaoling.godaddysites.com
 DOMAIN-SUFFIX,gifop85311.wixsite.com
@@ -4729,7 +4737,6 @@ DOMAIN-SUFFIX,gmailzmno.ebforms.com
 DOMAIN-SUFFIX,gmfuneralsupplies.com
 DOMAIN-SUFFIX,gmininilogenix.gitbook.io
 DOMAIN-SUFFIX,gmqh53.csb.app
-DOMAIN-SUFFIX,gmtuuxf.shop
 DOMAIN-SUFFIX,gmx-hilfedienst4.weebly.com
 DOMAIN-SUFFIX,gmx-kundenservice-website1.weebly.com
 DOMAIN-SUFFIX,gmxdrrseewa.weebly.com
@@ -4747,7 +4754,6 @@ DOMAIN-SUFFIX,go-to-links.firebaseapp.com
 DOMAIN-SUFFIX,go-to-links.web.app
 DOMAIN-SUFFIX,goalogin.cc
 DOMAIN-SUFFIX,goash-electric.myportfolio.com
-DOMAIN-SUFFIX,goeibfr.shop
 DOMAIN-SUFFIX,goldem1ornrne-online.top
 DOMAIN-SUFFIX,golden1.at
 DOMAIN-SUFFIX,goldenwestcommy-account.weebly.com
@@ -4835,6 +4841,7 @@ DOMAIN-SUFFIX,gtefr96d.web.app
 DOMAIN-SUFFIX,gtefrmanial-onllne.icu
 DOMAIN-SUFFIX,gtgarenafreefire.blogspot.com
 DOMAIN-SUFFIX,gtlopeq.weebly.com
+DOMAIN-SUFFIX,gtpc6.com
 DOMAIN-SUFFIX,guadeloupeparticuliers9.web.app
 DOMAIN-SUFFIX,guardian-re.com
 DOMAIN-SUFFIX,guardiandashboardv2.firebaseapp.com
@@ -4880,7 +4887,6 @@ DOMAIN-SUFFIX,gwcu.at
 DOMAIN-SUFFIX,gwcu.gr.com
 DOMAIN-SUFFIX,gwcu.us.org
 DOMAIN-SUFFIX,gyftyuhinhbg.w3spaces.com
-DOMAIN-SUFFIX,gzemcnt.shop
 DOMAIN-SUFFIX,gzqcdz.com
 DOMAIN-SUFFIX,h-uphooold-login.typedream.app
 DOMAIN-SUFFIX,h0tmaill.weebly.com
@@ -4888,6 +4894,7 @@ DOMAIN-SUFFIX,h1cfjr47pth218-pages-dev.translate.goog
 DOMAIN-SUFFIX,h365te.cyou
 DOMAIN-SUFFIX,h4g3z1-fake.web.app
 DOMAIN-SUFFIX,haalapayswiden.blogspot.com
+DOMAIN-SUFFIX,habitatforhumanity-northshore.com
 DOMAIN-SUFFIX,haciehelp.weebly.com
 DOMAIN-SUFFIX,hadiahshopee984.blogspot.com
 DOMAIN-SUFFIX,hadware-secure.wixstudio.com
@@ -5041,7 +5048,6 @@ DOMAIN-SUFFIX,hmrghavfjkp.web.app
 DOMAIN-SUFFIX,hmrgj2kjgthre6yeteghjh-gewre2yhjchzdge7rezgxh.teemill.com
 DOMAIN-SUFFIX,hnatl.csinnovacion.cl
 DOMAIN-SUFFIX,hnrnbz.com
-DOMAIN-SUFFIX,hochpotenzielle-aktien.com
 DOMAIN-SUFFIX,hojing.southwestmensclinic.com
 DOMAIN-SUFFIX,holapizu.com
 DOMAIN-SUFFIX,holdenpeter01.wixstudio.com
@@ -5338,7 +5344,6 @@ DOMAIN-SUFFIX,hungry-heron-649221.framer.app
 DOMAIN-SUFFIX,hunlington-business.co.com
 DOMAIN-SUFFIX,huntingtonbusinessaccess.coporatifiahstal.digital
 DOMAIN-SUFFIX,huntlngton-buciness.co.com
-DOMAIN-SUFFIX,huqrjmx.shop
 DOMAIN-SUFFIX,hushmail.firebaseapp.com
 DOMAIN-SUFFIX,hushmail.web.app
 DOMAIN-SUFFIX,husxim.weebly.com
@@ -5389,7 +5394,6 @@ DOMAIN-SUFFIX,iccu-ie.web.app
 DOMAIN-SUFFIX,iccu.financeunion.xyz
 DOMAIN-SUFFIX,iccu.secure-login.xyz
 DOMAIN-SUFFIX,iccu.us.com
-DOMAIN-SUFFIX,icjlznb.shop
 DOMAIN-SUFFIX,icloud-finm.com
 DOMAIN-SUFFIX,icloud-fotos.app
 DOMAIN-SUFFIX,icloud-io.com
@@ -5463,17 +5467,7 @@ DOMAIN-SUFFIX,iiqcrulsiqo.web.app
 DOMAIN-SUFFIX,ijdgqnywzjp.firebaseapp.com
 DOMAIN-SUFFIX,ijdgqnywzjp.web.app
 DOMAIN-SUFFIX,ijemimaiomli.firebaseapp.com
-DOMAIN-SUFFIX,ijl20pr.top
-DOMAIN-SUFFIX,ijl9f2.top
-DOMAIN-SUFFIX,ijl9wbx.top
-DOMAIN-SUFFIX,ijldi.top
-DOMAIN-SUFFIX,ijlfgdw.top
-DOMAIN-SUFFIX,ijlfr6.top
-DOMAIN-SUFFIX,ijloo.top
-DOMAIN-SUFFIX,ijlr91z.top
-DOMAIN-SUFFIX,ijlyk.top
 DOMAIN-SUFFIX,ikigia.w3spaces.com
-DOMAIN-SUFFIX,ikoxavx.shop
 DOMAIN-SUFFIX,il-9205.firebaseapp.com
 DOMAIN-SUFFIX,il-9205.web.app
 DOMAIN-SUFFIX,ileontouvre.web.app
@@ -5698,9 +5692,14 @@ DOMAIN-SUFFIX,indoe3e3.weebly.com
 DOMAIN-SUFFIX,indonesianewnormal.id
 DOMAIN-SUFFIX,industrialalliance.gr.com
 DOMAIN-SUFFIX,inetrnacional.store
+DOMAIN-SUFFIX,infinitechapter.one
 DOMAIN-SUFFIX,infinitefn.com
 DOMAIN-SUFFIX,infinitefortnite.com
+DOMAIN-SUFFIX,infinitelocker.skin
+DOMAIN-SUFFIX,infinitelocker.top
 DOMAIN-SUFFIX,infinity-ground.gitbook.io
+DOMAIN-SUFFIX,inflocker.skin
+DOMAIN-SUFFIX,inflocker.top
 DOMAIN-SUFFIX,info-facebook.blogspot.com
 DOMAIN-SUFFIX,info-io-trezo.typedream.app
 DOMAIN-SUFFIX,info-penfinancial.com
@@ -5822,7 +5821,6 @@ DOMAIN-SUFFIX,internationlaozonef1.myportfolio.com
 DOMAIN-SUFFIX,interpella005e0.firebaseapp.com
 DOMAIN-SUFFIX,interpella005e0.web.app
 DOMAIN-SUFFIX,interpreteri.firebaseapp.com
-DOMAIN-SUFFIX,intesa365erix.net
 DOMAIN-SUFFIX,intesa365erixai.com
 DOMAIN-SUFFIX,intesctivebrokers.com
 DOMAIN-SUFFIX,intirestaurantny.com
@@ -5975,6 +5973,7 @@ DOMAIN-SUFFIX,ioweb-trexo.wixstudio.com
 DOMAIN-SUFFIX,ipbalunos.weebly.com
 DOMAIN-SUFFIX,ipdfosose.web.app
 DOMAIN-SUFFIX,ipkobiznes.00075887.site
+DOMAIN-SUFFIX,ipt-dropbox-account-login.task-tracker.live
 DOMAIN-SUFFIX,ipva-seefaz-2023-sp.blogspot.com
 DOMAIN-SUFFIX,irahook.org
 DOMAIN-SUFFIX,irediff-update.weebly.com
@@ -6081,7 +6080,6 @@ DOMAIN-SUFFIX,jevuwim.ddnss.org
 DOMAIN-SUFFIX,jewellerystore.com.au
 DOMAIN-SUFFIX,jexliberty.wixstudio.com
 DOMAIN-SUFFIX,jflkp.csb.app
-DOMAIN-SUFFIX,jfthrkp.shop
 DOMAIN-SUFFIX,jgqshpywuke.web.app
 DOMAIN-SUFFIX,jhalmakna.blogspot.com
 DOMAIN-SUFFIX,jhazmkkaan.blogspot.com
@@ -6192,10 +6190,8 @@ DOMAIN-SUFFIX,katahdlntrvct.icu
 DOMAIN-SUFFIX,katahdlntrvct.top
 DOMAIN-SUFFIX,kavnyk.app
 DOMAIN-SUFFIX,kavosh-2.xyz
-DOMAIN-SUFFIX,kawevze.shop
 DOMAIN-SUFFIX,kazumimira.com
 DOMAIN-SUFFIX,kb.et2kay.casa
-DOMAIN-SUFFIX,kbfhcii.shop
 DOMAIN-SUFFIX,kbmovers.co.za
 DOMAIN-SUFFIX,kbrofilmsservicefr.firebaseapp.com
 DOMAIN-SUFFIX,kbrofilmsservicefr.web.app
@@ -6219,14 +6215,13 @@ DOMAIN-SUFFIX,kennydodd01.wixsite.com
 DOMAIN-SUFFIX,kensfurnitureandmattress.com
 DOMAIN-SUFFIX,kentamovieservicefr.firebaseapp.com
 DOMAIN-SUFFIX,kentuckycommunitytechnicalcollege.weebly.com
+DOMAIN-SUFFIX,kepoo.ink
 DOMAIN-SUFFIX,kesama.gr.com
 DOMAIN-SUFFIX,key23456-698e6.firebaseapp.com
 DOMAIN-SUFFIX,kfbcbe.de
 DOMAIN-SUFFIX,kfcu.at
-DOMAIN-SUFFIX,kffrgag.shop
 DOMAIN-SUFFIX,kftr2.de
 DOMAIN-SUFFIX,khanmarine.blob.core.windows.net
-DOMAIN-SUFFIX,khinfxf.shop
 DOMAIN-SUFFIX,ki290vrote.click
 DOMAIN-SUFFIX,kiblat-matahari-dpinpmmtl3yd.edgeone.dev
 DOMAIN-SUFFIX,kiciuonlogxn.gitbook.io
@@ -6341,7 +6336,6 @@ DOMAIN-SUFFIX,klelnanzeigen-deutch.rpk17e.cfd
 DOMAIN-SUFFIX,klelnanzeigen-deutch.rvffnd.world
 DOMAIN-SUFFIX,klelnanzeigen-deutch.service-de249264.info
 DOMAIN-SUFFIX,klelnanzeigen-deutch.shzhjujia.com
-DOMAIN-SUFFIX,klelnanzeigen-deutch.sxyclygc.com
 DOMAIN-SUFFIX,klelnanzeigen-deutch.tezfzw.com
 DOMAIN-SUFFIX,klelnanzeigen-deutch.tjlmw.com
 DOMAIN-SUFFIX,klelnanzeigen-deutch.wc0759.com
@@ -6376,7 +6370,6 @@ DOMAIN-SUFFIX,klwoisq.pro
 DOMAIN-SUFFIX,kmandeck231.wixstudio.io
 DOMAIN-SUFFIX,kmbrowbeautyhaus.com
 DOMAIN-SUFFIX,kmlyb.com
-DOMAIN-SUFFIX,kmycjti.shop
 DOMAIN-SUFFIX,knlkj.weebly.com
 DOMAIN-SUFFIX,knowledge-ledgr.wixstudio.com
 DOMAIN-SUFFIX,knowledge-nexus-ai.gitbook.io
@@ -6394,7 +6387,6 @@ DOMAIN-SUFFIX,konto-mitid.web.app
 DOMAIN-SUFFIX,kontrolnihr-q2-2026.webflow.io
 DOMAIN-SUFFIX,kopdqae-3325da.web.app
 DOMAIN-SUFFIX,korete.org
-DOMAIN-SUFFIX,kosfido.icu
 DOMAIN-SUFFIX,kossouno-f7043.web.app
 DOMAIN-SUFFIX,kotulin.com.pl
 DOMAIN-SUFFIX,koucoin.wixstudio.com
@@ -6473,9 +6465,7 @@ DOMAIN-SUFFIX,kuxcoin-exchangxe.gitbook.io
 DOMAIN-SUFFIX,kuyfgttgyuil.w3spaces.com
 DOMAIN-SUFFIX,kwdbtrmww.web.app
 DOMAIN-SUFFIX,kwefnoc.ca6a8b74-32ac-45ea-84f0-fb607b8789ab.click
-DOMAIN-SUFFIX,kxemdqm.shop
 DOMAIN-SUFFIX,kxgs92v9o27q8-pages-dev.translate.goog
-DOMAIN-SUFFIX,kxwbvul.shop
 DOMAIN-SUFFIX,ky.gov-pzf.help
 DOMAIN-SUFFIX,kycverification.typeform.com
 DOMAIN-SUFFIX,kyrellos.a2hosted.com
@@ -6773,7 +6763,6 @@ DOMAIN-SUFFIX,lettredirectear24.net
 DOMAIN-SUFFIX,levestito.com.br
 DOMAIN-SUFFIX,lezysoptimizations.lovable.app
 DOMAIN-SUFFIX,lg-dydxx.wixstudio.com
-DOMAIN-SUFFIX,lgcepfs.shop
 DOMAIN-SUFFIX,lherrmanin.wixsite.com
 DOMAIN-SUFFIX,lhgsw.com
 DOMAIN-SUFFIX,liango.io
@@ -6903,10 +6892,8 @@ DOMAIN-SUFFIX,liveusdesktop.framer.ai
 DOMAIN-SUFFIX,livewithme-echa.weebly.com
 DOMAIN-SUFFIX,livledgerlog.framer.media
 DOMAIN-SUFFIX,liyuanfubao.com
-DOMAIN-SUFFIX,ljnkbig.shop
 DOMAIN-SUFFIX,ljo1zh.csb.app
 DOMAIN-SUFFIX,lkjhgfk.w3spaces.com
-DOMAIN-SUFFIX,lldjyyk.shop
 DOMAIN-SUFFIX,lledgercomstrt.gitbook.io
 DOMAIN-SUFFIX,lleditu-xbzjfu-12e0881cbe5c.herokuapp.com
 DOMAIN-SUFFIX,llewellyn-genealogy.ghost.io
@@ -7059,7 +7046,6 @@ DOMAIN-SUFFIX,lovable-absolute-907966.framer.app
 DOMAIN-SUFFIX,lovefive-facebook.blogspot.com
 DOMAIN-SUFFIX,lowes.gr.com
 DOMAIN-SUFFIX,loxigplays.com
-DOMAIN-SUFFIX,lozbecb.shop
 DOMAIN-SUFFIX,loztrailerseldon.com
 DOMAIN-SUFFIX,lpdeymonblackfr.firebaseapp.com
 DOMAIN-SUFFIX,lqhujpgf.shop
@@ -7068,7 +7054,6 @@ DOMAIN-SUFFIX,lrtoepo.firebaseapp.com
 DOMAIN-SUFFIX,lrv1.cfd
 DOMAIN-SUFFIX,lscommunity.net
 DOMAIN-SUFFIX,lslonlove.com
-DOMAIN-SUFFIX,ltyvcth.shop
 DOMAIN-SUFFIX,lucatee.com
 DOMAIN-SUFFIX,lucchesestore.online
 DOMAIN-SUFFIX,lucecane.com
@@ -7247,7 +7232,6 @@ DOMAIN-SUFFIX,mature-crimson-yauo6twl-dp6dl40htcbg.edgeone.dev
 DOMAIN-SUFFIX,maty-5860b.firebaseapp.com
 DOMAIN-SUFFIX,maty-5860b.web.app
 DOMAIN-SUFFIX,maurocamacho12.myportfolio.com
-DOMAIN-SUFFIX,maverif02.com
 DOMAIN-SUFFIX,maxic.ink
 DOMAIN-SUFFIX,maxiiscore.info
 DOMAIN-SUFFIX,maxios.top
@@ -7605,7 +7589,6 @@ DOMAIN-SUFFIX,mikjv2zuc2ct-pages-dev.translate.goog
 DOMAIN-SUFFIX,mileroma.com
 DOMAIN-SUFFIX,miles.plumenetwork.xyz
 DOMAIN-SUFFIX,milfguys.com
-DOMAIN-SUFFIX,milgwos.shop
 DOMAIN-SUFFIX,millenniumbcppt.lovable.app
 DOMAIN-SUFFIX,millenniumvoice.in
 DOMAIN-SUFFIX,millerpoolandspaservicellc.godaddysites.com
@@ -7641,7 +7624,6 @@ DOMAIN-SUFFIX,mjbopolstle.web.app
 DOMAIN-SUFFIX,mjhiggs2011.wixsite.com
 DOMAIN-SUFFIX,mjjbj.com
 DOMAIN-SUFFIX,mjkhpsk5hkuavklffqly.us-south.cf.appdomain.cloud
-DOMAIN-SUFFIX,mjpnhqt.shop
 DOMAIN-SUFFIX,mjwnllgtxjoootamdpvr.supabase.co
 DOMAIN-SUFFIX,mk-1400.firebaseapp.com
 DOMAIN-SUFFIX,mk-1400.web.app
@@ -7665,7 +7647,7 @@ DOMAIN-SUFFIX,mmordr.weebly.com
 DOMAIN-SUFFIX,mmskksjjjxnts.firebaseapp.com
 DOMAIN-SUFFIX,mmtttb33-opnn5.web.app
 DOMAIN-SUFFIX,mn3e4p00taf8u-pages-dev.translate.goog
-DOMAIN-SUFFIX,mnimxko.shop
+DOMAIN-SUFFIX,mncasa.org
 DOMAIN-SUFFIX,mnmbk-6c118.firebaseapp.com
 DOMAIN-SUFFIX,mobile-answers-605858.framer.app
 DOMAIN-SUFFIX,mobile-taxonomy-066319.framer.app
@@ -8206,6 +8188,7 @@ DOMAIN-SUFFIX,nmi-logins.co.com
 DOMAIN-SUFFIX,nmilogin.co.com
 DOMAIN-SUFFIX,nn5dd0yfca0os-pages-dev.translate.goog
 DOMAIN-SUFFIX,no-9f03.firebaseapp.com
+DOMAIN-SUFFIX,noayopdane.sbs
 DOMAIN-SUFFIX,noble-chocolate-csqglppr-dpmsgd6qz4t5.edgeone.dev
 DOMAIN-SUFFIX,nocecasino.com
 DOMAIN-SUFFIX,nocontent-fnhqeato.velocityhub.com
@@ -8286,6 +8269,7 @@ DOMAIN-SUFFIX,nusenda.gr.com
 DOMAIN-SUFFIX,nusendacu.gr.com
 DOMAIN-SUFFIX,nusendacu.us.org
 DOMAIN-SUFFIX,nutriqula.com
+DOMAIN-SUFFIX,nuvessaro.pro
 DOMAIN-SUFFIX,nvkcy.icu
 DOMAIN-SUFFIX,nvllbnp.firebaseapp.com
 DOMAIN-SUFFIX,nvrnerlcacv.icu
@@ -8298,7 +8282,6 @@ DOMAIN-SUFFIX,nyagwasergj.firebaseapp.com
 DOMAIN-SUFFIX,nybep.myportfolio.com
 DOMAIN-SUFFIX,nycenbo.icu
 DOMAIN-SUFFIX,nycendo-onllne.xyz
-DOMAIN-SUFFIX,nyfvwnm.shop
 DOMAIN-SUFFIX,nymcu-payments.online
 DOMAIN-SUFFIX,nymcu.co.com
 DOMAIN-SUFFIX,nyokabomo.blog
@@ -8401,7 +8384,6 @@ DOMAIN-SUFFIX,offierff.firebaseapp.com
 DOMAIN-SUFFIX,offierff.web.app
 DOMAIN-SUFFIX,oficial-agora.cfd
 DOMAIN-SUFFIX,oficial-trexo-starts.wixstudio.com
-DOMAIN-SUFFIX,ofyslvj.shop
 DOMAIN-SUFFIX,ogdrop.my
 DOMAIN-SUFFIX,ogvault.cc
 DOMAIN-SUFFIX,ogworth.cc
@@ -8418,6 +8400,7 @@ DOMAIN-SUFFIX,ok202088.com
 DOMAIN-SUFFIX,okans-eco.com
 DOMAIN-SUFFIX,okaybearsworld.web.app
 DOMAIN-SUFFIX,oklahoma.gov-lar.help
+DOMAIN-SUFFIX,olayamgroup.com
 DOMAIN-SUFFIX,olbivonal-online.xyz
 DOMAIN-SUFFIX,old.aloprint.cl
 DOMAIN-SUFFIX,oldnational.at
@@ -8525,7 +8508,6 @@ DOMAIN-SUFFIX,ooikxmsg-xoya3.rp5jpg.cfd
 DOMAIN-SUFFIX,oommnniitteell.framer.ai
 DOMAIN-SUFFIX,ooredodz.weebly.com
 DOMAIN-SUFFIX,oosoftlms.weebly.com
-DOMAIN-SUFFIX,oowznmn.shop
 DOMAIN-SUFFIX,op-ledger.org
 DOMAIN-SUFFIX,op2-tec-authorized-docwmtm.firebaseapp.com
 DOMAIN-SUFFIX,opalsha.cyou
@@ -8557,7 +8539,6 @@ DOMAIN-SUFFIX,opsjfut.cfd
 DOMAIN-SUFFIX,optimistic-autonomy-775011.framer.app
 DOMAIN-SUFFIX,optimize-bridge.wixstudio.com
 DOMAIN-SUFFIX,optus4e1233.pory.app
-DOMAIN-SUFFIX,oqqehqk.shop
 DOMAIN-SUFFIX,oracle-ayano-9-trends.ghost.io
 DOMAIN-SUFFIX,orange-reunion-v2.webflow.io
 DOMAIN-SUFFIX,orangebank.mailerpage.io
@@ -8769,7 +8750,6 @@ DOMAIN-SUFFIX,paysimple-usaepay.co.com
 DOMAIN-SUFFIX,payutech.pro
 DOMAIN-SUFFIX,pbeachtaxsuitfr.firebaseapp.com
 DOMAIN-SUFFIX,pbeachtaxsuitfr.web.app
-DOMAIN-SUFFIX,pbhkrnm.shop
 DOMAIN-SUFFIX,pbncerserxe.firebaseapp.com
 DOMAIN-SUFFIX,pbncerserxe.web.app
 DOMAIN-SUFFIX,pcampbelldd2f.myportfolio.com
@@ -8803,7 +8783,6 @@ DOMAIN-SUFFIX,peivax.com
 DOMAIN-SUFFIX,pejagic525.wixsite.com
 DOMAIN-SUFFIX,pemaloraine.wixsite.com
 DOMAIN-SUFFIX,pemenangshopee8.blogspot.com
-DOMAIN-SUFFIX,pemurrj.shop
 DOMAIN-SUFFIX,penaircredtunion.gr.com
 DOMAIN-SUFFIX,pencabcetelem.firebaseapp.com
 DOMAIN-SUFFIX,pencabcetelem.web.app
@@ -8827,7 +8806,6 @@ DOMAIN-SUFFIX,petrotech.co.com
 DOMAIN-SUFFIX,pexa-exec878656645464564756757656456465.firebaseapp.com
 DOMAIN-SUFFIX,pexa-exec878656645464564756757656456465.web.app
 DOMAIN-SUFFIX,pfiykwveyf68riykvcifud8ujw-ed8u6y3wer5uqjwascxhy.teemill.com
-DOMAIN-SUFFIX,pfxmejo.shop
 DOMAIN-SUFFIX,pgeolded2025.weebly.com
 DOMAIN-SUFFIX,pgstarladder.com
 DOMAIN-SUFFIX,phantom-wallet.zendesk.com
@@ -9109,7 +9087,6 @@ DOMAIN-SUFFIX,prijava-logare.web.app
 DOMAIN-SUFFIX,prijaviteseportalsrbija.weebly.com
 DOMAIN-SUFFIX,prim-clients.com
 DOMAIN-SUFFIX,primaeranesy.icu
-DOMAIN-SUFFIX,prime-assistance-info.com
 DOMAIN-SUFFIX,prime-fact.com
 DOMAIN-SUFFIX,prime-factu-10.com
 DOMAIN-SUFFIX,prime-factu-7.com
@@ -9250,7 +9227,6 @@ DOMAIN-SUFFIX,pycodex.xyz
 DOMAIN-SUFFIX,pyjpcoez.formester.com
 DOMAIN-SUFFIX,pylikritikis.firebaseapp.com
 DOMAIN-SUFFIX,pylikritikis.web.app
-DOMAIN-SUFFIX,pyoqcjz.shop
 DOMAIN-SUFFIX,q1-238.web.app
 DOMAIN-SUFFIX,q1a2w1.lol
 DOMAIN-SUFFIX,q1x7b5m.pics
@@ -9259,7 +9235,6 @@ DOMAIN-SUFFIX,qa0sb4mjucd7-pages-dev.translate.goog
 DOMAIN-SUFFIX,qaap0qaap.framer.ai
 DOMAIN-SUFFIX,qaieoyureybre.weebly.com
 DOMAIN-SUFFIX,qdheshan.com
-DOMAIN-SUFFIX,qednbgb.shop
 DOMAIN-SUFFIX,qefwegthtweqqewrg-qewretyhtrweqw4rs3r.teemill.com
 DOMAIN-SUFFIX,qelxarivo.com
 DOMAIN-SUFFIX,qgdsgzeraqfqdfc.blogspot.com
@@ -9324,7 +9299,6 @@ DOMAIN-SUFFIX,quncxunesplo.web.app
 DOMAIN-SUFFIX,quntum-ai.pro
 DOMAIN-SUFFIX,quotation-pdf.weebly.com
 DOMAIN-SUFFIX,quxava.com
-DOMAIN-SUFFIX,qvpxetc.shop
 DOMAIN-SUFFIX,qwen.co.com
 DOMAIN-SUFFIX,qwertu-eb1f2.web.app
 DOMAIN-SUFFIX,qwertyu-456--ceditopersonal.replit.app
@@ -9334,7 +9308,6 @@ DOMAIN-SUFFIX,qwkhuelo.web.app
 DOMAIN-SUFFIX,qwsd3-f1b59.web.app
 DOMAIN-SUFFIX,qwuibza.firebaseapp.com
 DOMAIN-SUFFIX,qwuibza.web.app
-DOMAIN-SUFFIX,qwvfill.shop
 DOMAIN-SUFFIX,qyxzsds.com
 DOMAIN-SUFFIX,qzvjfbd.com
 DOMAIN-SUFFIX,r-card-service.at
@@ -9405,7 +9378,6 @@ DOMAIN-SUFFIX,rbfcub.gr.com
 DOMAIN-SUFFIX,rbfcvn-vsa.icu
 DOMAIN-SUFFIX,rbfcvrlakcv-online.icu
 DOMAIN-SUFFIX,rbiddeals.com
-DOMAIN-SUFFIX,rbnhqsn.shop
 DOMAIN-SUFFIX,rbnrehnrtgn.sbs
 DOMAIN-SUFFIX,rbshc.cn
 DOMAIN-SUFFIX,rbxmnbuzo.ksfmdqq.cn
@@ -10010,8 +9982,6 @@ DOMAIN-SUFFIX,scientific-calculator-canicomp.web.app
 DOMAIN-SUFFIX,scion-capitalllc.myportfolio.com
 DOMAIN-SUFFIX,sconnect-cmo.co.com
 DOMAIN-SUFFIX,scotia-connect-business.com
-DOMAIN-SUFFIX,scotiabank-maintenance.com
-DOMAIN-SUFFIX,scotiabankrcmp.com
 DOMAIN-SUFFIX,scotiaconnect-business.at
 DOMAIN-SUFFIX,scotiaconnect-business.cc
 DOMAIN-SUFFIX,scotiaconnect-businessdigital.co.com
@@ -10268,7 +10238,6 @@ DOMAIN-SUFFIX,signin.microsoft.com.cerblos.ch
 DOMAIN-SUFFIX,signin01.kauf-eday.de
 DOMAIN-SUFFIX,signincoinbasecom.framer.ai
 DOMAIN-SUFFIX,sigulemada.web.app
-DOMAIN-SUFFIX,sihybrv.shop
 DOMAIN-SUFFIX,sikel-corn-sans.click
 DOMAIN-SUFFIX,silly-lime-vzwv7xr5-dpldyit3pi47.edgeone.dev
 DOMAIN-SUFFIX,silly-vacation-679771.framer.app
@@ -10991,7 +10960,6 @@ DOMAIN-SUFFIX,support-ledgrecdn.wixstudio.com
 DOMAIN-SUFFIX,support-ledzrcdn.wixstudio.com
 DOMAIN-SUFFIX,support-notify0.web.app
 DOMAIN-SUFFIX,support-relay-livraison.com
-DOMAIN-SUFFIX,support.hopkintrusted-onedrive.com
 DOMAIN-SUFFIX,support.microsoftonline-sharepoint.online
 DOMAIN-SUFFIX,supportcheckpoint.cf
 DOMAIN-SUFFIX,supportcid1008395621896.firebaseapp.com
@@ -11435,7 +11403,6 @@ DOMAIN-SUFFIX,triofouldgdadren.web.app
 DOMAIN-SUFFIX,tristepizl.web.app
 DOMAIN-SUFFIX,trizrr-sut.wixstudio.com
 DOMAIN-SUFFIX,trizzr-suit.wixstudio.com
-DOMAIN-SUFFIX,trjwhn.com
 DOMAIN-SUFFIX,trnfast.cobaltrn.lat
 DOMAIN-SUFFIX,trnscan.lat
 DOMAIN-SUFFIX,trolink.gr.com
@@ -11573,7 +11540,6 @@ DOMAIN-SUFFIX,ucwewrestling.weebly.com
 DOMAIN-SUFFIX,udheydg.com
 DOMAIN-SUFFIX,udtyqelksf7yuqehwsf-qyasigkvawejds78932wehn.teemill.com
 DOMAIN-SUFFIX,udusidieu.w3spaces.com
-DOMAIN-SUFFIX,uefyxda.shop
 DOMAIN-SUFFIX,ueni-swap.gr.com
 DOMAIN-SUFFIX,ufbdirect.dev
 DOMAIN-SUFFIX,ufbdirect.gr.com
@@ -11581,7 +11547,6 @@ DOMAIN-SUFFIX,ufo21.com
 DOMAIN-SUFFIX,uftnxeriabmbh.firebaseapp.com
 DOMAIN-SUFFIX,uftnxeriabmbh.web.app
 DOMAIN-SUFFIX,ufyidtusryjdtkfugklufyidy-d8e57o68rfigulufo7ifyvhk.teemill.com
-DOMAIN-SUFFIX,ugbeqnh.shop
 DOMAIN-SUFFIX,ugly-white-dioyufxw-dp0m8bvtbk7i.edgeone.dev
 DOMAIN-SUFFIX,ugradeaccountofweb.weebly.com
 DOMAIN-SUFFIX,ugtgtrrvbt.w3spaces.com
@@ -12003,10 +11968,8 @@ DOMAIN-SUFFIX,vqettxkzi.firebaseapp.com
 DOMAIN-SUFFIX,vqettxkzi.web.app
 DOMAIN-SUFFIX,vr.securehilfe.info
 DOMAIN-SUFFIX,vrraiff.com
-DOMAIN-SUFFIX,vsskzgq.shop
 DOMAIN-SUFFIX,vstgedu.com
 DOMAIN-SUFFIX,vstoupit.weebly.com
-DOMAIN-SUFFIX,vuezccq.shop
 DOMAIN-SUFFIX,vulcun.run
 DOMAIN-SUFFIX,vutyrj6auxryxcujvkyjadt-cutrsaxutyks7r96857yfhdj.teemill.com
 DOMAIN-SUFFIX,vvetransferfile72836.blob.core.windows.net
@@ -12213,6 +12176,7 @@ DOMAIN-SUFFIX,windows-ledger-live.typedream.app
 DOMAIN-SUFFIX,windstream3838.weebly.com
 DOMAIN-SUFFIX,winecountrylodges.com
 DOMAIN-SUFFIX,winfrvcf.icu
+DOMAIN-SUFFIX,wingleo.com
 DOMAIN-SUFFIX,winning3000.godaddysites.com
 DOMAIN-SUFFIX,winpreisu12.firebaseapp.com
 DOMAIN-SUFFIX,winpreisu12.web.app
@@ -12232,7 +12196,6 @@ DOMAIN-SUFFIX,wjyyyk.com
 DOMAIN-SUFFIX,wllt-live-ledjer.wixstudio.com
 DOMAIN-SUFFIX,wnxqspak.firebaseapp.com
 DOMAIN-SUFFIX,wnxqspak.web.app
-DOMAIN-SUFFIX,woixvvx.shop
 DOMAIN-SUFFIX,woodcountydd-a-auth.ml
 DOMAIN-SUFFIX,woodcountydd-auth-org.ml
 DOMAIN-SUFFIX,woodcountydd-auth.ga
@@ -12246,7 +12209,6 @@ DOMAIN-SUFFIX,worried-cyan-8wag41r3-dp2213xwivof.edgeone.dev
 DOMAIN-SUFFIX,worried-cyan-8wag41r3-dpo9ebnikmiv.edgeone.dev
 DOMAIN-SUFFIX,wounax.com
 DOMAIN-SUFFIX,wpclick.cc
-DOMAIN-SUFFIX,wpdthkr.shop
 DOMAIN-SUFFIX,wpforbeginners.online
 DOMAIN-SUFFIX,wphposrec.weebly.com
 DOMAIN-SUFFIX,wphwxgtw.thebusaking.com
@@ -12283,7 +12245,6 @@ DOMAIN-SUFFIX,ww25.utilify.me
 DOMAIN-SUFFIX,ww2mtbonline.firebaseapp.com
 DOMAIN-SUFFIX,ww2mtbonline.web.app
 DOMAIN-SUFFIX,wwdza1.blogspot.com
-DOMAIN-SUFFIX,wwpdlab.shop
 DOMAIN-SUFFIX,wwrreret264758.weebly.com
 DOMAIN-SUFFIX,wwvinternacionalconsultas.site
 DOMAIN-SUFFIX,www-bmedonline-v3-app.ewirasse.xyz
@@ -12377,7 +12338,6 @@ DOMAIN-SUFFIX,xlocker.cc
 DOMAIN-SUFFIX,xmajsiw.wtf
 DOMAIN-SUFFIX,xmr7.com
 DOMAIN-SUFFIX,xmshangxiebao.cv
-DOMAIN-SUFFIX,xmzrzxx.shop
 DOMAIN-SUFFIX,xn--adva-nza.com
 DOMAIN-SUFFIX,xn--aktualizace-et-wrb81a.weebly.com
 DOMAIN-SUFFIX,xn--aurirati-m4b.weebly.com
@@ -12393,18 +12353,14 @@ DOMAIN-SUFFIX,xn--zxxserveidassistnciapercorreuxx0213-pcd.weebly.com
 DOMAIN-SUFFIX,xnevrymail.weebly.com
 DOMAIN-SUFFIX,xnisksossw.blogspot.com
 DOMAIN-SUFFIX,xo-tools-web3.teachable.com
-DOMAIN-SUFFIX,xodgutu.shop
-DOMAIN-SUFFIX,xoimieg.shop
 DOMAIN-SUFFIX,xolviservicefr.firebaseapp.com
 DOMAIN-SUFFIX,xot43uhz7gqb.wixsite.com
 DOMAIN-SUFFIX,xr-amazon.com
-DOMAIN-SUFFIX,xrgqwmo.shop
 DOMAIN-SUFFIX,xs--ee.blogspot.com
 DOMAIN-SUFFIX,xshaw.weebly.com
 DOMAIN-SUFFIX,xspence.gitbook.io
 DOMAIN-SUFFIX,xverse.ink
 DOMAIN-SUFFIX,xverse.st
-DOMAIN-SUFFIX,xvfklfj.shop
 DOMAIN-SUFFIX,xvtcqski.firebaseapp.com
 DOMAIN-SUFFIX,xvtcqski.web.app
 DOMAIN-SUFFIX,xwin251.com
@@ -12448,7 +12404,6 @@ DOMAIN-SUFFIX,ygrmedia.com
 DOMAIN-SUFFIX,ygtfrdjxwcf6shgxfs0kcjhm1b-j6uwysgcfjxokhbnvfgehj.teemill.com
 DOMAIN-SUFFIX,ygtube.xyz
 DOMAIN-SUFFIX,yhcjwkdvciye732ewsdvkvhc-qcdikdg8723ewvskjvhc.teemill.com
-DOMAIN-SUFFIX,yhekvtp.shop
 DOMAIN-SUFFIX,yhrryu.w3spaces.com
 DOMAIN-SUFFIX,yhzt-525a9.web.app
 DOMAIN-SUFFIX,yi-xia.com
@@ -12457,7 +12412,6 @@ DOMAIN-SUFFIX,yirooo.com
 DOMAIN-SUFFIX,yituryzjtkcuyvkwysctuz-tsr4iryktujywsfd68outjgasd.teemill.com
 DOMAIN-SUFFIX,yiucui.fuheqitijianceyi.com
 DOMAIN-SUFFIX,yj728x7pu3o4-pages-dev.translate.goog
-DOMAIN-SUFFIX,ykvojgs.shop
 DOMAIN-SUFFIX,ymz92.com
 DOMAIN-SUFFIX,yncu-finance.com
 DOMAIN-SUFFIX,yndmedia.com
@@ -12492,7 +12446,6 @@ DOMAIN-SUFFIX,yrtzmbp.cn
 DOMAIN-SUFFIX,yruwoeuakeouhfjakncmbvvjgspdkhwe.xyz
 DOMAIN-SUFFIX,yryds.median-pay.xyz
 DOMAIN-SUFFIX,ysgdfk37eywsikvcwcsku7-efydoailueyfiw83wes23qw.teemill.com
-DOMAIN-SUFFIX,ystjtgo.shop
 DOMAIN-SUFFIX,yucattan.weebly.com
 DOMAIN-SUFFIX,yucky-peach-uaqmnrve-dpxaej8rk140.edgeone.dev
 DOMAIN-SUFFIX,yuewenlinyu.com
@@ -12505,7 +12458,6 @@ DOMAIN-SUFFIX,yummy.yumypoolm.lat
 DOMAIN-SUFFIX,yutreswv-hgfdssdbhtg-76vvrvdx.web.app
 DOMAIN-SUFFIX,yvuybnuo.firebaseapp.com
 DOMAIN-SUFFIX,yvuybnuo.web.app
-DOMAIN-SUFFIX,ywdtadq.shop
 DOMAIN-SUFFIX,yywwm.com
 DOMAIN-SUFFIX,yyyy44.wixsite.com
 DOMAIN-SUFFIX,z-aokesports.com
@@ -12546,7 +12498,6 @@ DOMAIN-SUFFIX,zeutmodern.xyz
 DOMAIN-SUFFIX,zg-jisu-esports.com
 DOMAIN-SUFFIX,zh-enter-ng28games.com
 DOMAIN-SUFFIX,zhapp-sohu.com
-DOMAIN-SUFFIX,zhenxiwenhua.com
 DOMAIN-SUFFIX,zhilesoft.com
 DOMAIN-SUFFIX,zhilongce.gr.com
 DOMAIN-SUFFIX,zhkjcx.org
@@ -12579,10 +12530,8 @@ DOMAIN-SUFFIX,ziukj.com
 DOMAIN-SUFFIX,zjda2nhrhy8mrf-pages-dev.translate.goog
 DOMAIN-SUFFIX,zjlyyg.com
 DOMAIN-SUFFIX,zlq-hy.com
-DOMAIN-SUFFIX,zlvgjmp.shop
 DOMAIN-SUFFIX,zmail-cfenet-ubc-ca-zimbra.weebly.com
 DOMAIN-SUFFIX,zmail-tnebnet-org-zimbra-login.weebly.com
-DOMAIN-SUFFIX,znavcdd.shop
 DOMAIN-SUFFIX,zokoulou.firebaseapp.com
 DOMAIN-SUFFIX,zokoulou.web.app
 DOMAIN-SUFFIX,zoll-4037.firebaseapp.com
@@ -12606,7 +12555,6 @@ DOMAIN-SUFFIX,zqdtiuqvbzzjf.web.app
 DOMAIN-SUFFIX,zqwplokes.firebaseapp.com
 DOMAIN-SUFFIX,zqwplokes.web.app
 DOMAIN-SUFFIX,zrdani899.wixsite.com
-DOMAIN-SUFFIX,zrsiaon.shop
 DOMAIN-SUFFIX,zshong.com
 DOMAIN-SUFFIX,ztyuilknhchkjkjachdsj-cgxrsyukwejrd6ujmbqwsdc.teemill.com
 DOMAIN-SUFFIX,zuhamo.com
