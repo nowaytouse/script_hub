@@ -1,4 +1,6 @@
 PROCESS-NAME,/Applications/Thunder.app/
 PROCESS-NAME,/Applications/Transmission.app/
 PROCESS-NAME,/Applications/DDNet.app/
+# The upstream client is DDNet; Steam and custom installs need not live in /Applications.
+PROCESS-NAME,DDNet
 PROCESS-NAME,/Applications/evol.app/
