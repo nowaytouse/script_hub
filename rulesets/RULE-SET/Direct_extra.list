@@ -1,7 +1,7 @@
 # Ruleset: Direct_extra
 # Policy: USER-DEFINED
-# Description: Current typed ruleset; policy selected by consumer
-# Rules: 55
+# Description: Rust-merged canonical ruleset
+# Rules: 56
 PROCESS-NAME,"Logi Options Daemon"
 PROCESS-NAME,"Logi Options"
 PROCESS-NAME,"WebTorrent Helper"
@@ -12,6 +12,7 @@ PROCESS-NAME,/Applications/evol.app/
 PROCESS-NAME,BaiduNetdisk_mac
 PROCESS-NAME,BitComet
 PROCESS-NAME,ClashX
+PROCESS-NAME,DDNet
 PROCESS-NAME,DownloadService
 PROCESS-NAME,Folx
 PROCESS-NAME,LocalSend
