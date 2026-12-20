@@ -46,6 +46,50 @@ test('Lite only removes Cainiao account banners, never package or login data', (
     assert.equal(run(script, '{"banner":', mine).body, undefined);
 });
 
+test('Lite launch handlers keep unrelated fields and skip unexpected layouts', () => {
+    const script = new Script(read('lite/startup.js'));
+    const family = 'https://fmapp.chinafamilymart.com.cn/api/app/market/start/ad';
+    const dmall = 'https://cmsapi.dmall.com/app/home/homepageStartUpPic';
+    const payload = {code:'200', data:{relayDisplayUrl:'ad', welcomePage:[{onlineTime:1,offlineTime:9}], keep:1}};
+    const body = JSON.stringify(payload);
+    for (const [url, slot] of [[family,{relayDisplayUrl:''}], [dmall,{welcomePage:[]}]]) {
+        const out = run(script, body, url+'?v=2');
+        assert.deepEqual(JSON.parse(out.body), {code:'200',data:{...payload.data,...slot}});
+        assert.equal(run(script, out.body, url).body, undefined);
+        assert.equal(run(script, body, url+'Other').parses, 0);
+        assert.equal(run(script, body, url+'/account').parses, 0);
+        for (const invalid of ['{}', '<html>', body.replace('"keep":1','"keep":9007199254740993')]) {
+            assert.equal(run(script, invalid, url).parses, 0);
+        }
+    }
+    assert.equal(run(script, body.replace('200','401'), family).body, undefined);
+    assert.equal(run(script, body.replace('onlineTime','unknown'), dmall).body, undefined);
+});
+
+test('Lite promotions skip login, order, ride and unrelated fields', () => {
+    const script = new Script(read('lite/promotions.js'));
+    for (const [url, wrap, ads] of [
+        ['https://conf.diditaxi.com.cn/homepage/v1/other/fast?x=1',
+            data => ({data:{order_cards:data,disorder_cards:{riding_code_card:3}}}), {marketing_card:1,super_banner_card:2}],
+        ['https://res.xiaojukeji.com/resapi/activity/mget?x=1',
+            data => ({data}), {mult_home_banner:[1]}],
+        ['https://common.diditaxi.com.cn/common/v5/usercenter/layout',
+            data => ({data:{instances:data}}), {center_marketing_card:1}],
+        ['https://api.pinduoduo.com/api/alexa/homepage/hub?x=1',
+            data => ({result:{dy_module:data,icon_set:[1]}}), {irregular_banner_dy:1}],
+    ]) {
+        const keep = {id:7, order:{name:'item'},center_member_card:true};
+        const body = JSON.stringify(wrap({...keep,...ads}));
+        const out = run(script, body, url);
+        assert.deepEqual(JSON.parse(out.body), wrap(keep));
+        assert.deepEqual(run(script,out.body,url), {body:undefined,parses:0,writes:0});
+        assert.equal(run(script,JSON.stringify({other:ads}),url).writes, 0);
+        assert.equal(run(script,body.replace('"id":7','"id":9007199254740993'),url).parses, 0);
+        assert.equal(run(script,body.slice(0,-1),url).body, undefined);
+        assert.equal(run(script,body,new URL('/login',url).href).parses, 0);
+    }
+});
+
 test('PROMAX leaves clean response bytes alone and completes once on malformed input', async () => {
     const cases = [
         ['github_com_6a936c_Amap_remove_ads.js', 'm5.amap.com/ws/valueadded/alimama/splash_screen?',
@@ -186,7 +230,8 @@ test('Lawson only wakes the reviewed handler on its five effective endpoints', (
         for (const mirror of ['', 'github']) {
             const name = '🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).'+ext;
             const entries = readFileSync(join(root,'modules',client,'head_expanse',mirror,name),'utf8')
-                .split(/\r?\n/).filter(line => line.includes('script-path=') && line.endsWith('/'+file));
+                .split(/\r?\n/).filter(line => line.includes('script-path=') && line.endsWith('/'+file)
+                    && !line.includes("'{{{HubMode}}}'=='Lite'"));
             const rules = client === 'surge'
                 ? entries.filter(line => line.includes(mirror ? 'raw.githubusercontent.com/' : 'cdn.jsdelivr.net/gh/'))
                 : entries;

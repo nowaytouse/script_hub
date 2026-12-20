@@ -363,6 +363,8 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 .eq(region_codes)
         );
         let split_routes = [
+            ("JP", "🇯🇵 Japan"),
+            ("SocialMedia", "🇺🇸 United States"),
             ("StreamJP", "🇯🇵 Japan"),
             ("NSFW", "🇯🇵 Japan"),
             ("Pixiv", "🇯🇵 Japan"),

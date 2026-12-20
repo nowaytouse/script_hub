@@ -435,6 +435,12 @@ DOMAIN,fpinit.itunes.apple.com
 DOMAIN,xp.itunes-apple.com.akadns.net
 DOMAIN,mobile.events.data.microsoft.com
 
+# Misskey.io sessions, mail links and media. Do not exempt every instance.
+DOMAIN,misskey.io
+DOMAIN,email.misskey.io
+DOMAIN,media.misskeyusercontent.jp
+# Verification widgets, not all of Cloudflare.
+DOMAIN,challenges.cloudflare.com
 # CAPTCHA dependencies: https://docs.hcaptcha.com/#content-security-policy-settings
 DOMAIN-SUFFIX,hcaptcha.com
 # https://docs.geetest.com/onelogin/deploy/server/

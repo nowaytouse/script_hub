@@ -107,7 +107,7 @@ fn supported(name: &str) -> bool {
     }
 }
 
-fn valid_name(name: &str) -> bool {
+pub(super) fn valid_name(name: &str) -> bool {
     name.len() <= 253
         && name.split('.').all(|label| {
             !label.is_empty()
@@ -540,8 +540,8 @@ mod tests {
         )
         .unwrap();
         assert!(flclash.contains("*.node.daacc.org = server:https://next.daacc.org/v2/query"));
-        assert!(flclash.contains("/Apple.list = server:https://dns.alidns.com/dns-query"));
-        assert!(!flclash.contains("DirectDoH") && !flclash.contains("*.qq.com ="));
+        assert!(flclash.contains("*.apple.com = server:https://dns.alidns.com/dns-query"));
+        assert!(flclash.contains("DirectDoH") && !flclash.contains("RULE-SET:"));
         for (dir, ext) in [("surge", "sgmodule"), ("shadowrocket", "module")] {
             for prefix in ["", "github/"] {
                 let path = format!("modules/{dir}/head_expanse/{prefix}🌟 AdBlock Helper .{ext}");

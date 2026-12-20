@@ -5,6 +5,37 @@ const JSON: &str =
     r#" data-type=text data="{}" status-code=200 header="Content-Type:application/json""#;
 const SCRIPTS: &str =
     "https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/";
+const BODY_REWRITE: &str = "github_com_3c8396_body-rewrite.js";
+const STARTUP: &str = "raw_githubusercontent_com_889c4b_startup.js";
+const END: &str = r"(?:[/?]|$)";
+
+// A general rewrite is eligible only while Full still deletes these exact promotions.
+fn promotion(pattern: &str, argument: &str) -> Option<&'static str> {
+    let (name, slots): (_, &[&str]) = match pattern {
+        r"^https://conf\.diditaxi\.com\.cn/homepage/v1/other/fast\?" => (
+            "DiDi home",
+            &[
+                "data.order_cards.marketing_card",
+                "data.order_cards.super_banner_card",
+            ],
+        ),
+        r"^https://res\.xiaojukeji\.com/resapi/activity/mget\?" => {
+            ("DiDi banner", &["data.mult_home_banner"])
+        }
+        r"^https://common\.diditaxi\.com\.cn/common/v5/usercenter/layout$" => {
+            ("DiDi profile", &["data.instances.center_marketing_card"])
+        }
+        r"^https://api\.pinduoduo\.com/api/alexa/homepage/hub\?" => {
+            ("Pinduoduo home", &["result.dy_module.irregular_banner_dy"])
+        }
+        _ => return None,
+    };
+    let decoded = percent_encoding::percent_decode_str(argument)
+        .decode_utf8()
+        .ok()?;
+    let [(action, fields)]: [(String, Vec<String>); 1] = serde_json::from_str(&decoded).ok()?;
+    (action == "json-del" && slots.iter().all(|s| fields.iter().any(|f| f == s))).then_some(name)
+}
 
 fn script(line: &str) -> Option<String> {
     let url = crate::promax::script_resources::script_resource_url(line)?;
@@ -14,7 +45,17 @@ fn script(line: &str) -> Option<String> {
         )
     })?;
     let fields = crate::smart_cleanup::split_script_parameters(line.split_once('=')?.1.trim());
-    if !fields.contains(&"type=http-response") {
+    if !fields.contains(&"type=http-response")
+        || !fields
+            .iter()
+            .any(|f| matches!(*f, "requires-body=true" | "requires-body=1"))
+        || fields.iter().any(|f| f.starts_with("binary-body-mode="))
+    {
+        return None;
+    }
+    let mut arguments = fields.iter().filter_map(|f| f.strip_prefix("argument="));
+    let argument = arguments.next();
+    if arguments.next().is_some() || argument.is_some() != (file == BODY_REWRITE) {
         return None;
     }
     let pattern = fields
@@ -25,35 +66,50 @@ fn script(line: &str) -> Option<String> {
         (
             "github_com_aa7488_Cainiao_remove_ads.js",
             r"^https://cn-acs\.m\.cainiao\.com/gw/mtop\.cainiao\.app\.mine\.main\.cn",
-        ) => ("Cainiao", "lite/cainiao.js", r"(?:[/?]|$)"),
+        ) => ("Cainiao", "lite/cainiao.js", END),
         (
             "github_com_aa7488_Cainiao_remove_ads.js",
             r"^https://cn-acs\.m\.cainiao\.com/gw/mtop\.cainiao\.app\.e2e\.engine\.page\.fetch\.cn",
-        ) => ("Cainiao v2", "lite/cainiao.js", r"(?:[/?]|$)"),
+        ) => ("Cainiao v2", "lite/cainiao.js", END),
+        (BODY_REWRITE, _) => (promotion(pattern, argument?)?, "lite/promotions.js", ""),
+        (STARTUP, r"^https?://fmapp\.chinafamilymart\.com\.cn/api/app/market/start/ad") => {
+            ("FamilyMart launch", "lite/startup.js", r"(?:\?|$)")
+        }
+        (STARTUP, r"^https?://cmsapi\.dmall\.com/app/home/homepageStartUpPic") => {
+            ("Dmall launch", "lite/startup.js", r"(?:\?|$)")
+        }
+        (
+            "raw_githubusercontent_com_eac411_lawson.js",
+            r"^https://lawsonapi\.yorentown\.com/portal/app/globalLaunch/listAdvert\?",
+        ) => ("Lawson launch", file, ""),
+        (
+            "raw_githubusercontent_com_677fdb_EMS.js",
+            r"^https://ump\.ems\.com\.cn/new-generation-extend/redis/pageInfoByChannel",
+        ) => ("EMS", file, END),
+        (
+            "raw_githubusercontent_com_6fc47b_dianyinglieshou.js",
+            r"^https://app-v1\.ecoliving168\.com/api/v1/movie/index_recommend\?",
+        ) => ("Movie Hunter", file, ""),
+        (
+            "raw_githubusercontent_com_74ce7e_MStand.js",
+            r"^https://api\.prod\.dj\.mstand\.cn/scrm/mini/app/index/info",
+        ) => ("M Stand", file, r"(?:\?|$)"),
+        (
+            "raw_githubusercontent_com_d9bf0b_Chayanyuese.js",
+            r"^https://miniapp\.sexytea2013\.com/cms/slot/queryByCodes\?codes=INDEX_TOP_BANNER",
+        ) => ("Sexy Tea", file, r"(?:&|$)"),
         (
             "raw_githubusercontent_com_624a43_FamilyMart.js",
             r"^https://minifm\.maxxipoint\.com/banner/list",
-        ) => (
-            "FamilyMart",
-            "raw_githubusercontent_com_624a43_FamilyMart.js",
-            r"(?:[/?]|$)",
-        ),
+        ) => ("FamilyMart", file, END),
         (
             "raw_githubusercontent_com_17662b_CoCo.js",
             r"^https://coco-com\.e\.verystar\.net/v1/home/info",
-        ) => (
-            "CoCo",
-            "raw_githubusercontent_com_17662b_CoCo.js",
-            r"(?:[/?]|$)",
-        ),
+        ) => ("CoCo", file, END),
         (
             "raw_githubusercontent_com_b80858_Qingju.js",
             r"^https://htwkop\.xiaojukeji\.com/gateway\?api=hm\.fa\.homeConfig",
-        ) => (
-            "Qingju",
-            "raw_githubusercontent_com_b80858_Qingju.js",
-            r"(?:&|$)",
-        ),
+        ) => ("Qingju", file, r"(?:&|$)"),
         _ => return None,
     };
     Some(format!(
@@ -162,6 +218,30 @@ fn lite_retires_the_hook_and_host_together() {
         fixture.replace("cloud.189.cn", "other.189.cn"),
         fixture.replace("/splash/", "/new/"),
         fixture.replace("[MITM]", "[MITM]\n[Other]"),
+    ] {
+        assert!(rows(&changed).is_empty());
+    }
+}
+
+#[test]
+fn lite_does_not_keep_retired_or_unreviewed_rewrite_fields() {
+    let fixture = format!(
+        "[Script]\nBanner = type=http-response,pattern=^https://res\\.xiaojukeji\\.com/resapi/activity/mget\\?,script-path={SCRIPTS}{BODY_REWRITE},requires-body=1,argument=%5B%5B%22json-del%22%2C%5B%22data.mult_home_banner%22%5D%5D%5D\n[MITM]\nhostname = %APPEND% res.xiaojukeji.com\n"
+    );
+    let selected = rows(&fixture);
+    assert_eq!(selected.len(), 2);
+    assert!(
+        selected
+            .iter()
+            .any(|(_, line)| line.contains("lite/promotions.js") && !line.contains("argument="))
+    );
+    for changed in [
+        fixture.replace("data.mult_home_banner", "data.other"),
+        fixture.replace("json-del", "json-replace"),
+        fixture.replace("requires-body=1", "requires-body=0"),
+        fixture.replace("argument=", "argument=extra,argument="),
+        fixture.replace("mget", "mgetAll"),
+        fixture.replace(BODY_REWRITE, "other.js"),
     ] {
         assert!(rows(&changed).is_empty());
     }

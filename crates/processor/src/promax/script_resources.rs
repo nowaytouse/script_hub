@@ -262,6 +262,31 @@ fn simple_response_pattern(line: &str) -> Option<&str> {
     (kind && body && path).then_some(pattern).flatten()
 }
 
+pub(super) fn huifu_matcher(line: &str) -> Option<String> {
+    if !line.contains("/huifu-ads.js")
+        || !matches!(
+            script_resource_url(line)?,
+            "https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/huifu-ads.js"
+                | "https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/scripts/huifu-ads.js"
+        )
+    {
+        return None;
+    }
+    let pattern = simple_response_pattern(
+        line.strip_suffix(", timeout=60")
+            .or_else(|| line.strip_suffix(",timeout=60"))
+            .unwrap_or(line),
+    )?
+    .replace(r"\/", "/");
+    match pattern.as_str() {
+        r"^https://saas-ad\.cloudpnr\.com/huifuad-base-api/api/tactics/ad" => {
+            Some(format!("{pattern}$"))
+        }
+        r"^https://mcsp\.cloudpnr\.com/api/miniapp/popular/T_MINIAPP$" => Some(pattern),
+        _ => None,
+    }
+}
+
 fn pure_mlxx_pattern(pattern: &str) -> bool {
     matches!(
         pattern,
@@ -302,6 +327,52 @@ pub fn normalize_script_line(line: &str) -> String {
         return line.to_string();
     };
     let url = &line[start..end];
+    // Wool and the extracted list differ only in their optional trailing timeout.
+    if matches!(
+        url.rsplit('/').next(),
+        Some(
+            "xiaotucc.js"
+                | "huifutianxia_ads.js"
+                | "raw_githubusercontent_com_153077_AlittleTea_T3.js"
+        )
+    ) && let Some(pattern) = simple_response_pattern(
+        line.strip_suffix(", timeout=60")
+            .or_else(|| line.strip_suffix(",timeout=60"))
+            .unwrap_or(line),
+    ) {
+        let normalized = pattern.replace(r"\/", "/");
+        let local = match (url, normalized.as_str()) {
+            (
+                "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/xiaotucc.js"
+                | "https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/xiaotucc.js",
+                r"^https?://mapi\.xiaotucc\.com/(mall/main|main_page/index/getActivity)",
+            ) => Some((
+                r"^https?://mapi\.xiaotucc\.com/main_page/index/getActivity(?:\?|$)",
+                "xiaotucc-ads.js",
+            )),
+            (
+                "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/huifutianxia_ads.js"
+                | "https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/huifutianxia_ads.js",
+                r"^https://saas-ad\.cloudpnr\.com/huifuad-base-api/api/tactics/ad"
+                | r"^https://mcsp\.cloudpnr\.com/api/miniapp/popular/T_MINIAPP$",
+            ) => Some((normalized.as_str(), "huifu-ads.js")),
+            (
+                "https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/raw_githubusercontent_com_153077_AlittleTea_T3.js"
+                | "https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/scripts/raw_githubusercontent_com_153077_AlittleTea_T3.js",
+                r"^https://passenger\.t3go\.cn/(solution\-|common\-)?(passenger\-)?(activity\-|app\-)?api/notoken/(trip/)?api/(home/|common/)?(v[1-3]/)?(ad/getNegativescreen|solution/passenger/open/getHomeMenu|leftmenu|getHomeInfoGlobal)",
+            ) => Some((
+                r"^https://passenger\.t3go\.cn/(solution\-|common\-)?(passenger\-)?(activity\-|app\-)?api/notoken/(trip/)?api/(home/|common/)?(v[1-3]/)?ad/getNegativescreen(?:\?|$)",
+                "t3-ads.js",
+            )),
+            _ => None,
+        };
+        if let Some((target, file)) = local {
+            let asset = format!(
+                "https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/{file}"
+            );
+            return replace_pattern_and_url(line, pattern, target, start, end, &asset);
+        }
+    }
     if retired_wyres_url(url) {
         if url.contains(['?', '#']) {
             return line.to_owned();
@@ -460,6 +531,28 @@ mod tests {
         script_resource_url, validate_script_body,
     };
     use std::collections::BTreeSet;
+
+    #[test]
+    fn mini_scripts_do_not_consume_store_or_navigation_responses() {
+        let t3 = r"t = type=http-response, pattern=^https://passenger\.t3go\.cn/(solution\-|common\-)?(passenger\-)?(activity\-|app\-)?api/notoken/(trip/)?api/(home/|common/)?(v[1-3]/)?(ad/getNegativescreen|solution/passenger/open/getHomeMenu|leftmenu|getHomeInfoGlobal), script-path=https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/scripts/raw_githubusercontent_com_153077_AlittleTea_T3.js, requires-body=true";
+        let x = r"x = type=http-response,pattern=^https?://mapi\.xiaotucc\.com/(mall/main|main_page/index/getActivity),requires-body=1,script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/xiaotucc.js";
+        for (input, file, excluded) in [
+            (t3, "t3-ads.js", "leftmenu"),
+            (x, "xiaotucc-ads.js", "mall/main"),
+        ] {
+            let output = normalize_script_line(input);
+            assert!(output.contains(file) && !output.contains(excluded));
+            assert_eq!(normalize_script_line(&output), output);
+            for suffix in [", timeout=60", ",timeout=60"] {
+                assert_eq!(
+                    normalize_script_line(&format!("{input}{suffix}")),
+                    format!("{output}{suffix}")
+                );
+            }
+            let changed = input.replace("pattern=^", "pattern=^other");
+            assert_eq!(normalize_script_line(&changed), changed);
+        }
+    }
 
     #[test]
     fn retired_wyres_only_projects_the_plain_json_ad_routes() {

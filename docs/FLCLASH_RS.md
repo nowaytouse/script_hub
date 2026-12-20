@@ -6,6 +6,16 @@ Surge Helper uses %INSERT% for system, encrypted DNS and game exclusions. PROMAX
 
 [English](FLCLASH_RS.md) · [简体中文](FLCLASH_RS.zh-CN.md)
 
+## Helper DNS
+
+**Unified** defaults to 18Bit. **Vendor** sends Alibaba, Tencent and 360 to their own resolvers. Apple stays on AliDNS. Resolver bootstrap and local exceptions take priority.
+
+- Surge: set `DNSMode` in Helper. Paste a complete HTTPS URL into `DirectDoH` to change the default.
+- FlClash RS and Shadowrocket: activate **one** Helper only. The existing link is Unified. For Vendor, use the [RS](../modules/flclash-rs/head_expanse/github/🌟%20AdBlock%20Helper%20%28Vendor%29.sgmodule) or [Shadowrocket](../modules/shadowrocket/head_expanse/github/🌟%20AdBlock%20Helper%20%28Vendor%29.module) file. RS accepts `DirectDoH`; Shadowrocket uses 18Bit. Literal hosts cover Apple, the three vendors and selected common services, not the entire mainland feed.
+- Full DNS feeds: merge one [Mihomo](../rulesets/AdBlockHelper/Mihomo) or [sing-box](../rulesets/AdBlockHelper/SingBox) Unified/Vendor fragment into your profile. Append the providers and servers, keep your default resolver, and place the DNS rules before any catch-all. Do not replace the whole profile.
+
+## Import
+
 In Script Hub, open **Modules → Surge + FlClash RS** and use the **FlClash RS** button to copy a
 `.sgmodule` link. In FlClash RS, import it under **MITM → Modules → Add**.
 Review the effective and ignored entries and confirm that the rule sets

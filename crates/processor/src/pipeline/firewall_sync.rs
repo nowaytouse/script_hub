@@ -1,6 +1,9 @@
 use super::helper_hosts::crush_cloud;
 use super::source_registry::VENDORS;
+mod native;
+mod portable;
 use once_cell::sync::Lazy;
+use portable::Zones;
 use regex::Regex;
 use std::collections::{BTreeSet, HashSet};
 use std::fs;
@@ -405,13 +408,11 @@ const ENCRYPTED_DNS_MITM_EXCLUSIONS: &[&str] = &[
     "doh.libredns.gr",
 ];
 
-pub(super) const HELPER_SURGE_FILE: &str = "🌟 AdBlock Helper .sgmodule";
+pub(crate) const HELPER_SURGE_FILE: &str = "🌟 AdBlock Helper .sgmodule";
 pub(crate) const SYSTEM_SET: &str = "rulesets/AdBlockHelper/LocalDNS.list";
 const SYSTEM_SET_KEY: &str = "RULE-SET:https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlockHelper/LocalDNS.list";
 const SYSTEM_SET_RAW_KEY: &str = "RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/LocalDNS.list";
 
-const APPLE_SET_KEY: &str = "RULE-SET:https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/RULE-SET/Apple.list";
-const APPLE_SET_RAW_KEY: &str = "RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/RULE-SET/Apple.list";
 const DNS_CDN: &str =
     "RULE-SET:https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlockHelper/";
 const DNS_RAW: &str = "RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/";
@@ -434,8 +435,18 @@ const APPLE_DNS_ZONES: &[&str] = &[
 const ALIDNS_RESOLVER: &str = "server:https://dns.alidns.com/dns-query";
 
 pub(crate) fn is_apple_alidns_binding(host: &str, resolver: &str) -> bool {
+    let zone = host.strip_prefix("*.").unwrap_or(host);
     resolver == ALIDNS_RESOLVER
-        && APPLE_DNS_ZONES.contains(&host.strip_prefix("*.").unwrap_or(host))
+        && (APPLE_DNS_ZONES.contains(&zone)
+            || host == "*.apple"
+            || matches!(
+                zone,
+                "apple-cloudkit.com"
+                    | "apple-dns.net"
+                    | "apple-livephotoskit.com"
+                    | "apzones.com"
+                    | "icloud-content.com"
+            ))
 }
 
 pub(crate) fn is_helper_set_binding(key: &str, value: &str) -> bool {
@@ -443,7 +454,6 @@ pub(crate) fn is_helper_set_binding(key: &str, value: &str) -> bool {
     matches!(
         (key, value),
         (SYSTEM_SET_KEY | SYSTEM_SET_RAW_KEY, "server:system")
-            | (APPLE_SET_KEY | APPLE_SET_RAW_KEY, ALIDNS_RESOLVER)
     ) || key
         .strip_prefix(DNS_CDN)
         .or_else(|| key.strip_prefix(DNS_RAW))
@@ -496,12 +506,25 @@ enum HelperTarget {
     FlClash,
 }
 
-const HELPER_OUTPUTS: &[(&str, &str, HelperTarget)] = &[
-    ("surge/head_expanse", HELPER_SURGE_FILE, HelperTarget::Surge),
+pub(crate) const VENDOR_RS: &str = "🌟 AdBlock Helper (Vendor).sgmodule";
+const HELPER_OUTPUTS: &[(&str, &str, HelperTarget, bool)] = &[
+    (
+        "surge/head_expanse",
+        HELPER_SURGE_FILE,
+        HelperTarget::Surge,
+        false,
+    ),
     (
         "shadowrocket/head_expanse",
         "🌟 AdBlock Helper .module",
         HelperTarget::Shadowrocket,
+        false,
+    ),
+    (
+        "shadowrocket/head_expanse",
+        "🌟 AdBlock Helper (Vendor).module",
+        HelperTarget::Shadowrocket,
+        true,
     ),
 ];
 
@@ -522,7 +545,7 @@ fn helper_sections(
 ) -> (Vec<String>, Vec<String>) {
     let shadowrocket = target == HelperTarget::Shadowrocket;
     let mut hosts = Vec::new();
-    if !shadowrocket {
+    if target == HelperTarget::Surge {
         hosts.push(format!("{SYSTEM_SET_KEY} = server:system"));
     }
     // FlClash RS reads literal Host keys from its generated variant.
@@ -537,17 +560,14 @@ fn helper_sections(
             .map(|(host, addresses)| format!("{host} = {addresses}")),
     );
     hosts.push(format!("{BIT18_DOH_HOST} = {ALIDNS_RESOLVER}"));
-    if target == HelperTarget::Surge {
-        // Other custom URLs use Surge's native [Host] encrypted-DNS bootstrap exemption.
-        hosts.push(format!("dns.nextdns.io = {ALIDNS_RESOLVER}"));
-        // AliDNS itself has literal addresses above. Never ask a vendor to bootstrap itself.
-        for host in VENDORS
-            .iter()
-            .map(|v| v.doh)
-            .filter(|&h| h != ALIDNS_DOH_HOST)
-        {
-            hosts.push(format!("{host} = {ALIDNS_RESOLVER}"));
-        }
+    hosts.push(format!("dns.nextdns.io = {ALIDNS_RESOLVER}"));
+    // AliDNS itself has literal addresses above. Never ask a vendor to bootstrap itself.
+    for host in VENDORS
+        .iter()
+        .map(|v| v.doh)
+        .filter(|&h| h != ALIDNS_DOH_HOST)
+    {
+        hosts.push(format!("{host} = {ALIDNS_RESOLVER}"));
     }
     for zone in APPLE_DNS_ZONES {
         hosts.push(format!("{zone} = {ALIDNS_RESOLVER}"));
@@ -561,10 +581,9 @@ fn helper_sections(
     ));
 
     let mut exclusions = crate::promax::safety::apple_mitm_exclusions();
-    if target == HelperTarget::Surge {
-        exclusions.push("-dns.nextdns.io".into());
-    }
+    exclusions.push("-dns.nextdns.io".into());
     exclusions.extend(crate::promax::safety::game_mitm_exclusions());
+    exclusions.extend(crate::promax::safety::login_mitm_exclusions());
     exclusions.extend(
         ENCRYPTED_DNS_MITM_EXCLUSIONS
             .iter()
@@ -584,19 +603,32 @@ fn render_helper(
     version: &str,
     upstream_hosts: &[String],
     split: &crush_cloud::Mapping,
+    zones: &Zones,
+    vendor: bool,
 ) -> String {
     let shadowrocket = target == HelperTarget::Shadowrocket;
-    let (hosts, exclusions) = helper_sections(target, upstream_hosts, split);
+    let (mut hosts, exclusions) = helper_sections(target, upstream_hosts, split);
+    let mode = if vendor { "Vendor" } else { "Unified" };
+    let name = if target == HelperTarget::Surge {
+        "🌟 AdBlock Helper".to_owned()
+    } else {
+        zones.append(target, vendor, &mut hosts);
+        format!("🌟 AdBlock Helper · {mode}")
+    };
     let prefix = if shadowrocket { "[🚀SR] " } else { "" };
     let dns_description = match target {
-        HelperTarget::Shadowrocket => "Apple 与 iCloud 常用域名使用 AliDNS DoH。",
-        HelperTarget::FlClash => "Apple.list 中的域名使用 AliDNS DoH。",
+        _ if vendor => {
+            "Vendor：Apple 用 AliDNS；阿里、腾讯、360 使用各自 DNS，常用国内站点用 18Bit。与 Unified 二选一。"
+        }
+        HelperTarget::Shadowrocket | HelperTarget::FlClash => {
+            "Unified：Apple 用 AliDNS；三家厂商及常用国内站点默认用 18Bit。与 Vendor 二选一。"
+        }
         HelperTarget::Surge => {
             "Apple 固定使用 AliDNS。国内清单默认统一使用 18Bit，可自定义 DoH 或按厂商解析。"
         }
     };
     let mut output = vec![
-        "#!name=🌟 AdBlock Helper".to_string(),
+        format!("#!name={name}"),
         format!(
             "#!desc={prefix}保留全局 DNS 与分流。局域网名称及本地反查区交给系统 DNS，为常用 DoH 提供双栈引导地址；*.node.daacc.org 使用 Crush Cloud DoH，*.silverleafglow.com 使用 AshNet DoH。{dns_description}"
         ),
@@ -620,6 +652,10 @@ fn render_helper(
             )
             .into(),
         );
+    }
+    if target == HelperTarget::FlClash {
+        output.push(format!(r#"#!arguments=DirectDoH:"{DEFAULT_DOH}""#));
+        output.push("#!arguments-desc=DirectDoH：填写完整 HTTPS 地址。切换 Unified / Vendor 请更换模块，不要同时启用。".into());
     }
     output.extend([String::new(), "[Host]".to_string()]);
     if !upstream_hosts.is_empty() {
@@ -654,8 +690,7 @@ fn render_helper(
             }
             output.extend(direct(&format!("{DNS_CDN}ChinaDNS.list"), ""));
         }
-        HelperTarget::FlClash => output.push(format!("{APPLE_SET_KEY} = {ALIDNS_RESOLVER}")),
-        HelperTarget::Shadowrocket => {}
+        HelperTarget::FlClash | HelperTarget::Shadowrocket => {}
     }
     output.extend([
         String::new(),
@@ -666,22 +701,25 @@ fn render_helper(
     crate::url_rewriter::module_variant(&output.join("\n"), true)
 }
 
-pub(super) fn flclash_helper(root: &Path, source: String) -> Result<String, String> {
-    // Partial exports can contain a standalone Helper with no managed DNS settings.
-    if !source.contains("#!arguments=DNSMode:") {
-        return Ok(source);
-    }
+pub(super) fn flclash_helpers(root: &Path, source: &str) -> Result<[String; 2], String> {
     let version = source
         .lines()
         .find_map(|line| line.strip_prefix("#!version="))
         .ok_or("missing Helper version")?;
-    let content = render_helper(
-        HelperTarget::FlClash,
-        version,
-        &super::helper_hosts::load(root)?,
-        &crush_cloud::load(root)?,
-    );
-    Ok(crate::url_rewriter::github_variant(&content).into_owned())
+    let zones = Zones::load(root)?;
+    let hosts = super::helper_hosts::load(root)?;
+    let split = crush_cloud::load(root)?;
+    Ok([false, true].map(|vendor| {
+        let content = render_helper(
+            HelperTarget::FlClash,
+            version,
+            &hosts,
+            &split,
+            &zones,
+            vendor,
+        );
+        crate::url_rewriter::github_variant(&content).into_owned()
+    }))
 }
 
 fn render_alidns(shadowrocket: bool, version: &str) -> String {
@@ -710,14 +748,15 @@ fn dns_modules<'a>(
     version: &'a str,
     upstream_hosts: &'a [String],
     split: &'a crush_cloud::Mapping,
+    zones: &'a Zones,
 ) -> impl Iterator<Item = (&'static str, &'static str, String)> + 'a {
     HELPER_OUTPUTS
         .iter()
-        .map(move |&(dir, file, target)| {
+        .map(move |&(dir, file, target, vendor)| {
             (
                 dir,
                 file,
-                render_helper(target, version, upstream_hosts, split),
+                render_helper(target, version, upstream_hosts, split, zones, vendor),
             )
         })
         .chain(
@@ -736,7 +775,8 @@ fn render_firewall(shadowrocket: bool, version: &str) -> String {
     )
 }
 
-pub fn refresh_security_modules(root: &Path, version: &str) -> Result<usize, String> {
+pub(super) fn refresh_dns_modules(root: &Path, version: &str) -> Result<usize, String> {
+    native::sync(root, true)?;
     let modules = root.join("modules");
     let upstream_hosts = super::helper_hosts::load(root)?;
     let split = crush_cloud::load(root)?;
@@ -745,8 +785,25 @@ pub fn refresh_security_modules(root: &Path, version: &str) -> Result<usize, Str
     if !crate::safe_write_file_internal(&set_path, &render_system_set(&upstream_hosts), true) {
         return Err(format!("failed to refresh {SYSTEM_SET}"));
     }
-    let helpers = dns_modules(version, &upstream_hosts, &split)
-        .map(|(dir, file, content)| (modules.join(dir).join(file), content));
+    let zones = Zones::load(root)?;
+    let mut written = 0;
+    for (dir, file, content) in dns_modules(version, &upstream_hosts, &split, &zones) {
+        let dir = modules.join(dir);
+        fs::create_dir_all(dir.join("github")).map_err(|e| e.to_string())?;
+        for path in [dir.join(file), dir.join("github").join(file)] {
+            let published = crate::url_rewriter::publication_variant(&path, &content)?;
+            if !crate::safe_write_file_internal(&path, &published, true) {
+                return Err(format!("failed to refresh {}", path.display()));
+            }
+        }
+        written += 1;
+    }
+    Ok(written)
+}
+
+pub fn refresh_security_modules(root: &Path, version: &str) -> Result<usize, String> {
+    let modules = root.join("modules");
+    let mut written = refresh_dns_modules(root, version)?;
     let firewalls = [
         (
             modules.join("surge/head_expanse").join(FIREWALL_SURGE_FILE),
@@ -757,8 +814,7 @@ pub fn refresh_security_modules(root: &Path, version: &str) -> Result<usize, Str
             render_firewall(true, version),
         ),
     ];
-    let mut written = 0;
-    for (path, content) in helpers.chain(firewalls) {
+    for (path, content) in firewalls {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).map_err(|error| error.to_string())?;
         }
@@ -785,6 +841,7 @@ fn helper_dns_settings(content: &str) -> Vec<&str> {
 }
 
 pub(crate) fn validate_published_helpers(root: &Path) -> Result<(), String> {
+    native::sync(root, false)?;
     let upstream_hosts = super::helper_hosts::load(root)?;
     let split = crush_cloud::load(root)?;
     let set = crate::filesystem::read_public_bounded(root, &root.join(SYSTEM_SET), 256 * 1024)?;
@@ -793,7 +850,8 @@ pub(crate) fn validate_published_helpers(root: &Path) -> Result<(), String> {
             "DNS helper ruleset differs from validated generation: {SYSTEM_SET}"
         ));
     }
-    for (dir, file, expected) in dns_modules("", &upstream_hosts, &split) {
+    let zones = Zones::load(root)?;
+    for (dir, file, expected) in dns_modules("", &upstream_hosts, &split, &zones) {
         let dir = root.join("modules").join(dir);
         let mirror = crate::url_rewriter::github_variant(&expected);
         for (path, body) in [
@@ -856,7 +914,7 @@ mod tests {
         super::super::helper_hosts::seed_test_snapshots(&root);
         super::refresh_security_modules(&root, "test").unwrap();
         let split = super::crush_cloud::load(&root).unwrap();
-        for (dir, file, _) in super::dns_modules("test", &[], &split) {
+        for (dir, file, _) in super::dns_modules("test", &[], &split, &super::Zones::default()) {
             let dir = root.join("modules").join(dir);
             fs::create_dir_all(dir.join("github")).unwrap();
             let content = fs::read_to_string(dir.join(file)).unwrap();
@@ -872,7 +930,7 @@ mod tests {
         fs::write(&rules, format!("{original}DOMAIN-SUFFIX,example.com\n")).unwrap();
         assert!(super::validate_published_helpers(&root).is_err());
         fs::write(&rules, original).unwrap();
-        for (dir, file, _) in super::dns_modules("test", &[], &split) {
+        for (dir, file, _) in super::dns_modules("test", &[], &split, &super::Zones::default()) {
             let dir = root.join("modules").join(dir);
             for path in [dir.join(file), dir.join("github").join(file)] {
                 let original = fs::read_to_string(&path).unwrap();
@@ -1012,6 +1070,8 @@ mod tests {
                     "router.asus.com".into(),
                 ],
                 &split,
+                &super::Zones::default(),
+                false,
             );
             assert!(!module.contains("[General]"));
             assert!(!module.contains("use-local-host-item-for-proxy"));
@@ -1023,13 +1083,10 @@ mod tests {
                     .lines()
                     .filter(|line| line.starts_with(super::SYSTEM_SET_KEY))
                     .count(),
-                usize::from(!shadowrocket)
+                usize::from(surge)
             );
             let mut names = HashSet::new();
-            assert_eq!(
-                hosts.contains(super::APPLE_SET_KEY),
-                target == HelperTarget::FlClash
-            );
+            assert_eq!(hosts.contains("RULE-SET:"), surge);
             assert_eq!(
                 module.contains(
                     r#"#!arguments=DNSMode:Unified,DirectDoH:"https://doh.18bit.cn/dns-query""#
@@ -1049,12 +1106,11 @@ mod tests {
                     assert!(super::is_helper_set_binding(host, mapping));
                     continue;
                 }
-                if surge && matches!(host, "doh.pub" | "doh.360.cn" | "dns.nextdns.io") {
+                if matches!(host, "doh.pub" | "doh.360.cn" | "dns.nextdns.io") {
                     assert_eq!(mapping, super::ALIDNS_RESOLVER);
                     continue;
                 }
                 if host == super::BIT18_DOH_HOST
-                    || host == super::APPLE_SET_KEY
                     || super::APPLE_DNS_ZONES.contains(&host.trim_start_matches("*."))
                 {
                     assert_eq!(mapping, super::ALIDNS_RESOLVER);
@@ -1162,7 +1218,10 @@ mod tests {
             }
             assert!(excluded.contains("-yichuan.hongtizi.com"));
             assert!(excluded.contains("-dns.alidns.com"));
-            assert_eq!(excluded.contains("-dns.nextdns.io"), surge);
+            assert!(excluded.contains("-dns.nextdns.io"));
+            assert!(
+                excluded.contains("-misskey.io") && excluded.contains("-challenges.cloudflare.com")
+            );
             assert!(names.contains("doh.18bit.cn"));
             assert!(excluded.contains("-doh.18bit.cn"));
             assert!(excluded.contains("-cloudflare-dns.com"));
@@ -1188,7 +1247,7 @@ mod tests {
                 assert!(excluded.contains(format!("-{host}").as_str()));
                 assert_eq!(
                     names.contains(host),
-                    surge && matches!(host, "doh.pub" | "doh.360.cn")
+                    matches!(host, "doh.pub" | "doh.360.cn")
                 );
             }
             assert!(!module.contains("[Rule]"));
@@ -1204,7 +1263,14 @@ mod tests {
             "[Host]\n*.node.daacc.org = server:https://fixture.daacc.org/dns-query",
         )
         .unwrap();
-        let module = render_helper(HelperTarget::Surge, "test", &[], &split);
+        let module = render_helper(
+            HelperTarget::Surge,
+            "test",
+            &[],
+            &split,
+            &super::Zones::default(),
+            false,
+        );
         let valid = regex::Regex::new(super::DOH_URL).unwrap();
         for (body, prefix) in [
             (module.clone(), super::DNS_CDN),

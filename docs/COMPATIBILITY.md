@@ -12,7 +12,7 @@ an artifact passing repository checks is not a device runtime test.
 | Target | Artifact and boundary |
 | --- | --- |
 | Shadowrocket | Use the Shadowrocket-specific modules and compatible rule lists. Module conversion is not a guarantee that every upstream script, rewrite or MITM behavior is equivalent. |
-| Surge / FlClash RS | Use the same Surge `.sgmodule` links from the Script Hub module catalog. PROMAX references shared external rulesets. FlClash RS exposes the effective and ignored entries after import. See the [shared module guide](FLCLASH_RS.md). |
+| Surge / FlClash RS | Use the link for your client. FlClash RS has separate exports. See the [module and DNS guide](FLCLASH_RS.md). |
 | Mihomo / FlClash routing | Generated providers use `rulesets/Mihomo/NAME.yaml` or `rulesets/AdBlock/Mihomo/NAME.yaml`; configure `behavior: classical` and `format: yaml`. `_supported.yaml` has omissions or adaptations, counted in its header. Use the provider, not a Surge or Shadowrocket module. |
 | sing-box | Use the generated `.srs` rule sets, not a Surge or Shadowrocket module. Support targets the latest version. Files marked `_supported` contain only the supported subset, not an equivalent complete ruleset. |
 

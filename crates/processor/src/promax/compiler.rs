@@ -1273,6 +1273,8 @@ impl AdBlockManager {
         self.mitm_hosts
             .extend(crate::promax::safety::game_mitm_exclusions());
         self.mitm_hosts
+            .extend(crate::promax::safety::login_mitm_exclusions());
+        self.mitm_hosts
             .retain(|host| host.starts_with('-') || !crate::mitm_manager::is_restricted(host));
         let normalized =
             crate::smart_cleanup::merge_mitm_hosts_pub(&[crate::smart_cleanup::ModuleSectionPub {
@@ -1316,6 +1318,18 @@ impl AdBlockManager {
         // Surge runs only the first matching script per HTTP event; retain that priority.
         let scripts = self.sections.get_mut("Script").unwrap();
         *scripts = crate::smart_cleanup::dedupe_section_lines_pub("Script", scripts);
+        // The old sequential jq deletes shift array indices a second time.
+        let handled: Vec<_> = scripts
+            .iter()
+            .filter_map(|s| super::script_resources::huifu_matcher(s))
+            .collect();
+        if !handled.is_empty() {
+            self.sections.get_mut("Body Rewrite").unwrap().retain(|line| {
+                let Some((pattern, filter)) = line.strip_prefix("http-response-jq ").and_then(|s| s.split_once(' ')) else { return true };
+                !matches!(filter, r#"'delpaths([["data"]])'"# | r#"'(delpaths([["data",0]])) | (delpaths([["data",1]])) | (delpaths([["data",2]]))'"#)
+                    || !handled.contains(&pattern.replace(r"\/", "/"))
+            });
+        }
     }
 
     fn extract_from_text(

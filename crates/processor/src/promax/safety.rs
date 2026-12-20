@@ -348,6 +348,16 @@ pub(crate) fn is_reviewed_exact_privacy_domain(rule: &SurgeRule) -> bool {
                 .any(|(host, _source)| *host == rule.payload.as_str()))
 }
 
+pub(crate) fn login_mitm_exclusions() -> impl Iterator<Item = String> {
+    [
+        "misskey.io",
+        "email.misskey.io",
+        "challenges.cloudflare.com",
+    ]
+    .into_iter()
+    .map(|host| format!("-{host}"))
+}
+
 // Routing through Gaming_Play or DIRECT does not opt a service out of TLS interception.
 pub(crate) fn game_mitm_exclusions() -> impl Iterator<Item = String> {
     [

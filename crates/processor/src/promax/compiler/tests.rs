@@ -1751,6 +1751,10 @@ fn captcha_dependency_hosts_remain_available_without_allowing_geetest_siblings()
         "a.hcaptcha.com",
         "newassets.hcaptcha.com",
         "onepass.geetest.com",
+        "misskey.io",
+        "email.misskey.io",
+        "media.misskeyusercontent.jp",
+        "challenges.cloudflare.com",
     ] {
         for category in ["Advertising", "ThreatIntel_Ultimate"] {
             for kind in ["DOMAIN", "DOMAIN-SUFFIX"] {
@@ -1764,6 +1768,9 @@ fn captcha_dependency_hosts_remain_available_without_allowing_geetest_siblings()
         "DOMAIN-SUFFIX,doubleclick.net",
         "DOMAIN-SUFFIX,log.geetest.com",
         "DOMAIN,onepass.geetest.com.attacker.test",
+        "DOMAIN,misskey.io.attacker.test",
+        "DOMAIN,ads.misskey.io",
+        "DOMAIN,challenges.cloudflare.com.attacker.test",
     ] {
         manager.add_rule_line(rule, "REJECT", "Advertising");
         assert!(
@@ -2170,6 +2177,20 @@ fn mobile_runtime_keeps_features_but_avoids_unneeded_mitm_and_exclusion_reorderi
             .iter()
             .all(|host| !host.starts_with('-'))
     );
+}
+
+#[test]
+fn huifu_script_replaces_only_its_own_legacy_body_rewrite() {
+    let mut manager = AdBlockManager::new(std::env::temp_dir());
+    let jq = r#"http-response-jq ^https:\/\/mcsp\.cloudpnr\.com\/api\/miniapp\/popular\/T_MINIAPP$ 'delpaths([["data"]])'"#;
+    let unrelated = jq.replace("data", "other");
+    manager.add_section_line("Body Rewrite", jq);
+    manager.optimize_runtime_sections();
+    assert_eq!(manager.sections["Body Rewrite"], [jq]);
+    manager.add_section_line("Body Rewrite", &unrelated);
+    manager.add_section_line("Script", r"huifu = type=http-response,pattern=^https://mcsp\.cloudpnr\.com/api/miniapp/popular/T_MINIAPP$,requires-body=1,script-path=https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/huifu-ads.js");
+    manager.optimize_runtime_sections();
+    assert_eq!(manager.sections["Body Rewrite"], [unrelated]);
 }
 
 #[test]

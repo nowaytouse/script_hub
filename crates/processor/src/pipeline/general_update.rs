@@ -1061,7 +1061,11 @@ pub(crate) fn refresh_helper_dns(root: &Path) -> Result<(), String> {
     let mut batch = downloader().download_many(plan.dns.keys());
     plan.check_shared(&mut batch.contents);
     super::helper_hosts::steering::refresh(root, &plan.dns, &batch.contents)?;
-    super::helper_hosts::steering::validate(root)
+    super::helper_hosts::steering::validate(root)?;
+    let version = crate::publication_now().strftime("%Y.%m.%d").to_string();
+    super::firewall_sync::refresh_dns_modules(root, &version)?;
+    super::functional_update::flclash_helpers_only(root)?;
+    super::firewall_sync::validate_published_helpers(root)
 }
 
 pub fn run_general_updates(root: &Path) -> Vec<String> {
@@ -3014,13 +3018,28 @@ mod tests {
     }
 
     #[test]
-    fn jp_regional_web_entry_preserves_the_shared_pinterest_image_boundary() {
+    fn jp_regional_web_entries_distinguish_dedicated_and_shared_media() {
         let root = consolidation_fixture();
         let manual = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../rulesets/Sources/custom/JP_manual.list");
         fs::copy(manual, root.join("rulesets/Sources/custom/JP_manual.list")).unwrap();
+        fs::write(
+            root.join("rulesets/RULE-SET/CDN.list"),
+            "DOMAIN-SUFFIX,misskeyusercontent.jp\nDOMAIN,media.misskeyusercontent.jp\nDOMAIN-SUFFIX,pinimg.com\n",
+        )
+        .unwrap();
         super::consolidate_rulesets(&root).unwrap();
+        super::enforce_jp_ownership(&root).unwrap();
         let jp = read_rules(&root.join("rulesets/RULE-SET/JP.list")).unwrap();
+        let proxy = read_rules(&root.join("rulesets/RULE-SET/GlobalProxy.list")).unwrap();
+        assert!(jp.contains("DOMAIN-SUFFIX,misskey.io"));
+        assert!(jp.contains("DOMAIN-SUFFIX,misskeyusercontent.jp"));
+        assert!(
+            !proxy
+                .iter()
+                .any(|rule| rule.ends_with("misskeyusercontent.jp"))
+        );
+        assert!(proxy.contains("DOMAIN-SUFFIX,pinimg.com"));
         assert!(jp.contains("DOMAIN,jp.pinterest.com"));
         assert!(jp.contains("DOMAIN-SUFFIX,pinterest.jp"));
         assert!(jp.contains("DOMAIN-SUFFIX,elegra.ph"));
@@ -3034,6 +3053,8 @@ mod tests {
             assert!(jp.contains(&format!("DOMAIN-SUFFIX,{host}")));
         }
         for unrelated in [
+            "DOMAIN-SUFFIX,jp",
+            "DOMAIN-KEYWORD,misskey",
             "DOMAIN-SUFFIX,pinterest.com",
             "DOMAIN-SUFFIX,pinimg.com",
             "DOMAIN,i.pinimg.com",

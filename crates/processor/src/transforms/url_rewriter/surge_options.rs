@@ -337,10 +337,31 @@ mod tests {
             for hook in lite.lines().filter(|l| l.contains("script-path=")) {
                 assert!(hook.starts_with("Lite ") && hook.contains("max-size=131072,"));
                 assert_eq!(hook.contains("cdn.jsdelivr.net/"), cdn);
-                assert!(lite_hooks.insert(hook.split_once("pattern=").unwrap().1));
+                let pattern = hook
+                    .split_once("pattern=")
+                    .unwrap()
+                    .1
+                    .split_once(',')
+                    .unwrap()
+                    .0;
+                assert!(
+                    lite_hooks.insert(pattern),
+                    "duplicate Lite endpoint: {pattern}"
+                );
             }
-            assert_eq!(lite_hooks.len(), 5);
-            assert!(lite.contains("scripts/lite/cainiao.js"));
+            let selected = lite::rows(&full);
+            let hooks: Vec<_> = selected
+                .iter()
+                .filter(|(section, _)| *section == "[Script]")
+                .collect();
+            assert_eq!(lite_hooks.len(), hooks.len());
+            assert!(
+                hooks.len() >= 10,
+                "unexpected loss of reviewed Lite endpoints"
+            );
+            for (_, hook) in hooks {
+                assert!(lite.contains(&module_variant(hook, cdn)));
+            }
             assert!(lite.contains(" _ reject\n") && lite.contains(" data-type=text "));
             assert!(lite.contains(r"http-response-jq ^https://app\.bilibili\.com/x/v2/splash/"));
             let hosts = lite
@@ -348,7 +369,11 @@ mod tests {
                 .find_map(|l| l.strip_prefix("hostname = %APPEND% "))
                 .unwrap();
             assert!(!hosts.contains(['*', '?']) && !hosts.contains("apple.com"));
-            assert_eq!(hosts.split(", ").count(), 14);
+            let allowed = selected
+                .iter()
+                .find(|(section, _)| *section == "[MITM]")
+                .unwrap();
+            assert_eq!(allowed.1, format!("hostname = %APPEND% {hosts}\n"));
             assert!(
                 lite.contains("[Rule]")
                     && lite.contains("[IP Rewrite]")

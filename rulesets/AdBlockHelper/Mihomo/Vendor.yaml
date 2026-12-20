@@ -1,0 +1,38 @@
+rule-providers:
+  hub-AppleDNS:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/AppleDNS.list
+    interval: 86400
+  hub-AlibabaDNS:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/AlibabaDNS.list
+    interval: 86400
+  hub-TencentDNS:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/TencentDNS.list
+    interval: 86400
+  hub-360DNS:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/360DNS.list
+    interval: 86400
+  hub-ChinaDNS:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/ChinaDNS.list
+    interval: 86400
+dns:
+  nameserver-policy:
+    'rule-set:hub-AppleDNS': 'https://dns.alidns.com/dns-query'
+    'rule-set:hub-AlibabaDNS': 'https://dns.alidns.com/dns-query'
+    'rule-set:hub-TencentDNS': 'https://doh.pub/dns-query'
+    'rule-set:hub-360DNS': 'https://doh.360.cn/dns-query'
+    'rule-set:hub-ChinaDNS': 'https://doh.18bit.cn/dns-query'

@@ -1,0 +1,122 @@
+{
+  "dns": {
+    "rules": [
+      {
+        "action": "route",
+        "rule_set": [
+          "hub-AppleDNS"
+        ],
+        "server": "hub-dns.alidns.com"
+      },
+      {
+        "action": "route",
+        "rule_set": [
+          "hub-AlibabaDNS"
+        ],
+        "server": "hub-dns.alidns.com"
+      },
+      {
+        "action": "route",
+        "rule_set": [
+          "hub-TencentDNS"
+        ],
+        "server": "hub-doh.pub"
+      },
+      {
+        "action": "route",
+        "rule_set": [
+          "hub-360DNS"
+        ],
+        "server": "hub-doh.360.cn"
+      },
+      {
+        "action": "route",
+        "rule_set": [
+          "hub-ChinaDNS"
+        ],
+        "server": "hub-doh.18bit.cn"
+      }
+    ],
+    "servers": [
+      {
+        "predefined": {
+          "dns.alidns.com": [
+            "223.5.5.5",
+            "223.6.6.6",
+            "2400:3200::1",
+            "2400:3200:baba::1"
+          ]
+        },
+        "tag": "hub-bootstrap",
+        "type": "hosts"
+      },
+      {
+        "domain_resolver": "hub-bootstrap",
+        "path": "/dns-query",
+        "server": "dns.alidns.com",
+        "tag": "hub-dns.alidns.com",
+        "type": "https"
+      },
+      {
+        "domain_resolver": "hub-dns.alidns.com",
+        "path": "/dns-query",
+        "server": "doh.pub",
+        "tag": "hub-doh.pub",
+        "type": "https"
+      },
+      {
+        "domain_resolver": "hub-dns.alidns.com",
+        "path": "/dns-query",
+        "server": "doh.360.cn",
+        "tag": "hub-doh.360.cn",
+        "type": "https"
+      },
+      {
+        "domain_resolver": "hub-dns.alidns.com",
+        "path": "/dns-query",
+        "server": "doh.18bit.cn",
+        "tag": "hub-doh.18bit.cn",
+        "type": "https"
+      }
+    ]
+  },
+  "route": {
+    "rule_set": [
+      {
+        "format": "source",
+        "tag": "hub-AppleDNS",
+        "type": "remote",
+        "update_interval": "1d",
+        "url": "https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/SingBox/AppleDNS.json"
+      },
+      {
+        "format": "source",
+        "tag": "hub-AlibabaDNS",
+        "type": "remote",
+        "update_interval": "1d",
+        "url": "https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/SingBox/AlibabaDNS.json"
+      },
+      {
+        "format": "source",
+        "tag": "hub-TencentDNS",
+        "type": "remote",
+        "update_interval": "1d",
+        "url": "https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/SingBox/TencentDNS.json"
+      },
+      {
+        "format": "source",
+        "tag": "hub-360DNS",
+        "type": "remote",
+        "update_interval": "1d",
+        "url": "https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/SingBox/360DNS.json"
+      },
+      {
+        "format": "source",
+        "tag": "hub-ChinaDNS",
+        "type": "remote",
+        "update_interval": "1d",
+        "url": "https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/SingBox/ChinaDNS.json"
+      }
+    ]
+  }
+}

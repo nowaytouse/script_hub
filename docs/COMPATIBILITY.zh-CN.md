@@ -9,7 +9,7 @@
 | 目标 | 产物与边界 |
 | --- | --- |
 | Shadowrocket | 使用 Shadowrocket 专用模块和兼容规则列表。模块转换不保证上游脚本、重写或 MITM 行为逐项等价。 |
-| Surge / FlClash RS | 共用 Script Hub 模块目录中的 Surge `.sgmodule` 链接。PROMAX 引用共用外部规则集，FlClash RS 导入后可查看有效和忽略的条目。详见[共用模块指南](FLCLASH_RS.zh-CN.md)。 |
+| Surge / FlClash RS | 分别使用对应客户端的专用链接。详见[模块与 DNS 指南](FLCLASH_RS.zh-CN.md)。 |
 | Mihomo / FlClash 路由 | 生成的规则提供器位于 `rulesets/Mihomo/NAME.yaml` 或 `rulesets/AdBlock/Mihomo/NAME.yaml`；设置 `behavior: classical` 和 `format: yaml`。`_supported.yaml` 包含遗漏或适配，数量见文件头。应使用规则提供器，而非 Surge 或 Shadowrocket 模块。 |
 | sing-box | 使用生成的 `.srs` 规则集，不要使用 Surge 或 Shadowrocket 模块。支持目标为最新版。带 `_supported` 的文件仅包含支持的子集，不是完整规则集的等价版本。 |
 

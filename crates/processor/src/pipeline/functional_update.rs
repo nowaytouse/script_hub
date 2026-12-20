@@ -1369,6 +1369,14 @@ fn flclash_module(content: &str, excluded: &std::collections::BTreeSet<String>) 
 }
 
 pub fn flclash_variants(root: &Path, write: bool) -> Result<(), String> {
+    render_flclash(root, write, false)
+}
+
+pub(super) fn flclash_helpers_only(root: &Path) -> Result<(), String> {
+    render_flclash(root, true, true)
+}
+
+fn render_flclash(root: &Path, write: bool, helpers_only: bool) -> Result<(), String> {
     let source = root.join("modules/surge");
     if !source.is_dir() {
         return Ok(());
@@ -1376,12 +1384,14 @@ pub fn flclash_variants(root: &Path, write: bool) -> Result<(), String> {
     let mut modules = Vec::new();
     // Also protect partial exports where the Helper isn't present.
     let mut excluded: std::collections::BTreeSet<_> = crate::promax::safety::game_mitm_exclusions()
+        .chain(crate::promax::safety::login_mitm_exclusions())
         .map(|host| host_tail(&host[1..]))
         .collect();
     for entry in walkdir::WalkDir::new(&source) {
         let entry = entry.map_err(|e| e.to_string())?;
         let path = entry.path();
         if !entry.file_type().is_file()
+            || (helpers_only && !path.ends_with(super::firewall_sync::HELPER_SURGE_FILE))
             || path.extension().is_none_or(|ext| ext != "sgmodule")
             || path
                 .parent()
@@ -1393,8 +1403,17 @@ pub fn flclash_variants(root: &Path, write: bool) -> Result<(), String> {
         let content = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
         let content =
             crate::url_rewriter::surge_options::project(&content, false, false).into_owned();
-        let content = if path.ends_with(super::firewall_sync::HELPER_SURGE_FILE) {
-            super::firewall_sync::flclash_helper(root, content)?
+        let relative = path.strip_prefix(&source).map_err(|e| e.to_string())?;
+        let target = root.join("modules/flclash-rs").join(relative);
+        let content = if path.ends_with(super::firewall_sync::HELPER_SURGE_FILE)
+            && content.contains("#!arguments=DNSMode:")
+        {
+            let [unified, vendor] = super::firewall_sync::flclash_helpers(root, &content)?;
+            modules.push((
+                target.with_file_name(super::firewall_sync::VENDOR_RS),
+                vendor,
+            ));
+            unified
         } else {
             content
         };
@@ -1403,8 +1422,7 @@ pub fn flclash_variants(root: &Path, write: bool) -> Result<(), String> {
                 excluded.insert(host_tail(exclusion));
             }
         }
-        let relative = path.strip_prefix(&source).map_err(|e| e.to_string())?;
-        modules.push((root.join("modules/flclash-rs").join(relative), content));
+        modules.push((target, content));
     }
     let mut expected = std::collections::BTreeSet::new();
     for (target, content) in modules {

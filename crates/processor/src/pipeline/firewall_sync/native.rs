@@ -1,0 +1,170 @@
+//! Native DNS fragments: no traffic rules, default resolver or route overrides.
+use super::{ALIDNS_DOH_BOOTSTRAP, ALIDNS_DOH_HOST, BIT18_DOH_HOST, DNS_RAW, VENDORS};
+use crate::filesystem::{read_public, replace_file};
+use serde_json::{Value, json};
+use std::{collections::HashMap, fs, path::Path};
+
+fn feeds(vendor: bool) -> impl Iterator<Item = (&'static str, &'static str)> {
+    [("AppleDNS.list", ALIDNS_DOH_HOST)]
+        .into_iter()
+        .chain(
+            VENDORS
+                .iter()
+                .map(move |v| (v.file, if vendor { v.doh } else { BIT18_DOH_HOST })),
+        )
+        .chain([("ChinaDNS.list", BIT18_DOH_HOST)])
+}
+
+fn source(text: &str) -> Result<String, String> {
+    let mut groups = HashMap::<String, Vec<String>>::new();
+    for line in text
+        .lines()
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+    {
+        let (key, host) = match line.split_once(',') {
+            Some(("DOMAIN", host)) => ("domain", host),
+            Some(("DOMAIN-SUFFIX", host)) => ("domain_suffix", host),
+            _ => return Err("non-domain Helper input".into()),
+        };
+        if !crate::pipeline::helper_hosts::valid_name(host)
+            || host.parse::<std::net::IpAddr>().is_ok()
+        {
+            return Err("invalid Helper domain".into());
+        }
+        groups.entry(key.into()).or_default().push(host.into());
+    }
+    if groups.is_empty() {
+        return Err("empty Helper source".into());
+    }
+    crate::pipeline::srs_generator::render_source(groups)
+        .and_then(|s| serde_json::from_str::<Value>(&s))
+        .and_then(|v| serde_json::to_string_pretty(&v))
+        .map_err(|e| e.to_string())
+}
+
+fn profiles(vendor: bool) -> (String, Value) {
+    let base = DNS_RAW.trim_start_matches("RULE-SET:");
+    let mut providers = String::from("rule-providers:\n");
+    let mut policy = String::from("dns:\n  nameserver-policy:\n");
+    let mut sets = Vec::new();
+    let mut rules = Vec::new();
+    let mut servers = vec![json!({
+        "type":"hosts", "tag":"hub-bootstrap",
+        "predefined":{(ALIDNS_DOH_HOST):ALIDNS_DOH_BOOTSTRAP.split(", ").collect::<Vec<_>>()}
+    })];
+    for (file, host) in feeds(vendor) {
+        let name = file.trim_end_matches(".list");
+        let tag = format!("hub-{name}");
+        let resolver = format!("hub-{host}");
+        providers.push_str(&format!("  {tag}:\n    type: http\n    behavior: classical\n    format: text\n    url: {base}{file}\n    interval: 86400\n"));
+        policy.push_str(&format!(
+            "    'rule-set:{tag}': 'https://{host}/dns-query'\n"
+        ));
+        if !servers.iter().any(|s| s["tag"] == resolver) {
+            let bootstrap = if host == ALIDNS_DOH_HOST {
+                "hub-bootstrap".into()
+            } else {
+                format!("hub-{ALIDNS_DOH_HOST}")
+            };
+            servers.push(json!({"type":"https","tag":resolver,"server":host,"path":"/dns-query","domain_resolver":bootstrap}));
+        }
+        sets.push(json!({"type":"remote","tag":tag,"format":"source","url":format!("{base}SingBox/{name}.json"),"update_interval":"1d"}));
+        rules.push(json!({"rule_set":[tag],"action":"route","server":resolver}));
+    }
+    (
+        providers + policy.as_str(),
+        json!({"dns":{"servers":servers,"rules":rules},"route":{"rule_set":sets}}),
+    )
+}
+
+pub(super) fn sync(root: &Path, write: bool) -> Result<(), String> {
+    let dir = root.join("rulesets/AdBlockHelper");
+    // A partial module export may have only LocalDNS, but never a subset of the five feeds.
+    #[cfg(test)]
+    if feeds(false).all(|(file, _)| !dir.join(file).exists()) {
+        return Ok(());
+    }
+    let mut files = Vec::new();
+    for (file, _) in feeds(false) {
+        let input = read_public(root, &dir.join(file))?;
+        files.push((
+            format!("SingBox/{}.json", file.trim_end_matches(".list")),
+            source(&input)?,
+        ));
+    }
+    for (name, vendor) in [("Unified", false), ("Vendor", true)] {
+        let (yaml, json) = profiles(vendor);
+        files.push((format!("Mihomo/{name}.yaml"), yaml));
+        files.push((
+            format!("SingBox/{name}.json"),
+            serde_json::to_string_pretty(&json).map_err(|e| e.to_string())?,
+        ));
+    }
+    for (file, mut content) in files {
+        let path = dir.join(file);
+        if !content.ends_with('\n') {
+            content.push('\n');
+        }
+        if !write || path.symlink_metadata().is_ok() {
+            if read_public(root, &path)? == content {
+                continue;
+            }
+            if !write {
+                return Err(format!("stale native Helper output: {}", path.display()));
+            }
+        }
+        let parent = path.parent().unwrap();
+        if !parent.exists() {
+            fs::create_dir(parent).map_err(|e| e.to_string())?;
+        }
+        if !parent.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+            return Err(format!(
+                "invalid Helper output directory: {}",
+                parent.display()
+            ));
+        }
+        replace_file(&path, content.as_bytes()).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn native_dns_preserves_scope_and_never_sets_a_fallback() {
+        for vendor in [false, true] {
+            let (yaml, config) = profiles(vendor);
+            assert!(config["route"]["rules"].is_null() && config["dns"]["final"].is_null());
+            assert!(!yaml.contains("\n  nameserver:") && !yaml.contains("\nrules:"));
+            for (i, (file, host)) in feeds(vendor).enumerate() {
+                let tag = format!("hub-{}", file.trim_end_matches(".list"));
+                assert!(yaml.contains(&format!("'rule-set:{tag}': 'https://{host}/dns-query'")));
+                assert_eq!(config["route"]["rule_set"][i]["tag"], tag);
+                assert_eq!(config["dns"]["rules"][i]["rule_set"][0], tag);
+                assert_eq!(config["dns"]["rules"][i]["server"], format!("hub-{host}"));
+            }
+            assert_eq!(yaml.contains("https://doh.pub/"), vendor);
+            assert_eq!(yaml.contains("https://doh.360.cn/"), vendor);
+            assert_eq!(
+                config["dns"]["servers"][1]["domain_resolver"],
+                "hub-bootstrap"
+            );
+        }
+        let input = "DOMAIN,one.example.com\nDOMAIN-SUFFIX,suffix.example.com";
+        let result: Value = serde_json::from_str(&source(input).unwrap()).unwrap();
+        assert_eq!(
+            result["rules"],
+            json!([{"domain":["one.example.com"]},{"domain_suffix":["suffix.example.com"]}])
+        );
+        for invalid in [
+            "# empty",
+            "DOMAIN,bad,REJECT",
+            "DOMAIN,192.0.2.1",
+            "IP-CIDR,192.0.2.0/24",
+        ] {
+            assert!(source(invalid).is_err());
+        }
+    }
+}

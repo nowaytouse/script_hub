@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- **Misskey:** Route the media domain with JP. Protect the login, email and challenge hosts without exempting unrelated services.
+- **PROMAX:** Lite adds bounded launch and promotion handlers. Full refreshes more reviewed response scripts and avoids a second deletion pass on Huifu responses.
+- **DNS:** Choose one Unified or Vendor Helper in FlClash RS and Shadowrocket. Mihomo and sing-box have [native DNS fragments](docs/FLCLASH_RS.md) backed by the same feeds.
+
 - **Surge modules:** Set `HubSource` to `Raw` (default) or `CDN` for switchable GitHub files without changing subscriptions. jsDelivr can lag or reject large files. Release assets stay on their official URLs.
 - **PROMAX:** `HubMode=Lite` retains the firewall, selected launch-ad rewrites, local responses and small response scripts. It adds only the exact MITM hosts those rules need. `Full` remains the default. Both profiles follow upstream changes; Lite skips unrecognized endpoints.
 - **Surge Helper:** Paste one HTTPS URL into `DirectDoH`, e.g. `https://dns.nextdns.io/YOUR_ID`. Replace any saved hostname with the full URL; the old path field is gone. Unsupported input uses the default `https://doh.18bit.cn/dns-query`.

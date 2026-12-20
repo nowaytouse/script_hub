@@ -375,9 +375,20 @@ impl Hub {
             .flex_wrap()
             .when(self.module_platform == ModulePlatform::Surge, |row| {
                 let key = ("copy-flclash", single.unwrap_or(usize::MAX));
+                let vendor = single.and_then(|index| {
+                    self.module_catalog()
+                        .modules
+                        .get(index)?
+                        .flclash_vendor_url()
+                });
+                let label = if vendor.is_some() {
+                    "FlClash RS · Unified"
+                } else {
+                    "FlClash RS"
+                };
                 row.child(
                     self.copy_feedback
-                        .button(key, self.preferences.language, "FlClash RS", palette, false)
+                        .button(key, self.preferences.language, label, palette, false)
                         .on_click(cx.listener(move |hub, _, _, cx| {
                             let selected = single.map(|index| BTreeSet::from([index]));
                             let links = selected_module_urls(
@@ -396,6 +407,23 @@ impl Hub {
                             }
                         })),
                 )
+                .when_some(vendor, |row, url| {
+                    let key = ("copy-flclash-vendor", key.1);
+                    row.child(
+                        self.copy_feedback
+                            .button(
+                                key,
+                                self.preferences.language,
+                                "FlClash RS · Vendor",
+                                palette,
+                                false,
+                            )
+                            .on_click(cx.listener(move |hub, _, _, cx| {
+                                hub.copy(url.clone(), cx);
+                                hub.copy_feedback.mark(key, cx);
+                            })),
+                    )
+                })
             })
             .children(actions.map(|(key, label, github)| {
                 self.copy_feedback

@@ -211,7 +211,7 @@ jobs:
     - name: Validate generated modules
       id: generated_validation
       run: |
-        node --test .github/scripts/response-scripts.test.cjs
+        node --test .github/scripts/response-scripts.test.cjs .github/scripts/full-response.test.cjs
         cargo run --locked --manifest-path crates/processor/Cargo.toml --bin validate -- --root "$GITHUB_WORKSPACE"
         cargo run --locked --manifest-path crates/processor/Cargo.toml --bin validate -- --script-resources "$GITHUB_WORKSPACE" --rotation "$GITHUB_RUN_NUMBER"
 

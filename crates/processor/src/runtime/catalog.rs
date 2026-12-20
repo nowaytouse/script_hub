@@ -32,6 +32,16 @@ pub struct ModuleItem {
 }
 
 impl ModuleItem {
+    pub fn flclash_vendor_url(&self) -> Option<String> {
+        use crate::pipeline::firewall_sync::{HELPER_SURGE_FILE, VENDOR_RS};
+        (self.filename == HELPER_SURGE_FILE).then(|| {
+            subscription_url(
+                &format!("modules/flclash-rs/head_expanse/github/{VENDOR_RS}"),
+                true,
+            )
+        })
+    }
+
     pub fn matches(&self, query: &str, category: &str) -> bool {
         (category.is_empty() || self.category == category)
             && [&self.name, &self.desc, &self.category, &self.author]
@@ -284,6 +294,32 @@ pub fn select_root(explicit: Option<PathBuf>, saved: &str, discovered: PathBuf) 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_surge_helper_offers_a_second_flclash_link() {
+        for platform in [ModulePlatform::Surge, ModulePlatform::Shadowrocket] {
+            let catalog = Catalog::bundled(platform);
+            let urls: Vec<_> = catalog
+                .modules
+                .iter()
+                .filter_map(ModuleItem::flclash_vendor_url)
+                .collect();
+            assert_eq!(urls.len(), usize::from(platform == ModulePlatform::Surge));
+            for url in urls {
+                let decoded = percent_encoding::percent_decode_str(&url)
+                    .decode_utf8()
+                    .unwrap();
+                let path = decoded.split_once("/master/").unwrap().1;
+                assert!(path.starts_with("modules/flclash-rs/"));
+                assert!(
+                    Path::new(env!("CARGO_MANIFEST_DIR"))
+                        .join("../..")
+                        .join(path)
+                        .is_file()
+                );
+            }
+        }
+    }
 
     #[test]
     fn subscription_paths_encode_components_without_losing_separators() {
