@@ -21,6 +21,10 @@ pub(crate) const MMDB_URL: &str =
 pub(crate) const ASN_URL: &str =
     "https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/GeoData/ASN.mmdb";
 
+pub(crate) fn refresh_databases(root: &Path) -> Result<(), String> {
+    release::refresh(root).map(|_| ())
+}
+
 pub(crate) fn refresh_or_keep_countries(root: &Path) -> Result<(), String> {
     let bytes = release::refresh(root)?;
     let countries: Vec<String> = COUNTRIES.iter().map(|code| (*code).to_owned()).collect();

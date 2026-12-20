@@ -20,13 +20,13 @@ tTUa!Acdb7!vhUpSUD1Rl9g*^bm@S#Xahrj1TK72KrA!TMty$lhh6zl1aIbOvAODzM#N2SxzG53iEgVR
 
 ## 手动分流
 
-重新导入一次新版模板。在策略面板的 **🧭 Games / Services / Regions** 选择出口，选第一项可恢复默认。把 **🧭 Epic Web** 切到 **🧭 Epic**，两者就会跟随同一个选择。地区站点优先于全球域名。
+首次导入新版模板。在 **🧭 Games / Services** 选择出口，首项是默认值。Epic、Steam 可分别调整商店和下载；Apple、Microsoft、GitHub 各有独立选择。地区和流媒体继续自动分流。
 
 保留原有地区组名。三处 `#!include` 引用[同一份文件](../rulesets/Surge/ManualRouting.dconf)，不要把它当完整配置导入。首次使用请允许下载。Surge 主程序运行时才会自动更新，最短间隔 24 小时。要取消关联，删除这三行和空的 `[Ruleset *]` 段头。
 
-**FlClash RS：**把 Hub YAML 作为普通文件配置导入。在「覆写脚本」里通过 URL 添加 [Manual Routing.js](https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/FlClash/ManualRouting.js)，绑定这份配置，开启「资源」自动更新。手动刷新一次，确认策略面板出现 **🧭 PC Game Delivery**。保留原地区组名和登录例外。「自定义配置」不会运行脚本，每份普通配置只能绑定一个。脚本能读取配置，只绑定可信地址；解除绑定即可恢复本地组。
+**FlClash RS：**把 Hub YAML 作为普通文件配置导入。在「覆写脚本」里通过 URL 添加 [Manual Routing.js](https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/FlClash/ManualRouting.js)，绑定这份配置，开启「资源」自动更新。手动刷新一次，确认策略面板出现 **🧭 Steam Delivery**，不再有 **🧭 Riot**。保留原地区组名和登录例外。「自定义配置」不会运行脚本，每份普通配置只能绑定一个。脚本能读取配置，只绑定可信地址；解除绑定即可恢复本地组。
 
-**小火箭和 sing-box** 保留已有手动组，仅更新[域名清单](../rulesets/Manual/)。Steam 和主机游戏下载默认直连。
+**Shadowrocket 和 sing-box：**重新导出一次即可获得含七个手动组的最终模板，无需绑定 B。模板和专用产物已冻结，仍引用的共享清单会继续更新。
 
 ## 修改并使用
 

@@ -566,9 +566,6 @@ pub fn copy_github_variants(root_dir: &str) -> Result<(), String> {
         modules_dir.join("surge").join("amplify_nexus"),
         modules_dir.join("surge").join("head_expanse"),
         modules_dir.join("surge").join("narrow_pierce"),
-        modules_dir.join("shadowrocket").join("amplify_nexus"),
-        modules_dir.join("shadowrocket").join("head_expanse"),
-        modules_dir.join("shadowrocket").join("narrow_pierce"),
         rulesets_dir.join("RULE-SET"),
         rulesets_dir.join("AdBlock"),
     ];
@@ -684,6 +681,12 @@ pub fn run_url_rewrites(directory: &str) -> i32 {
             }
         };
         let entry_path = entry.path();
+        if entry_path
+            .components()
+            .any(|part| part.as_os_str() == "shadowrocket")
+        {
+            continue;
+        }
 
         if entry.file_type().is_dir() {
             continue;
@@ -1097,6 +1100,23 @@ mod tests {
         let error = copy_github_variants(root.to_str().unwrap()).unwrap_err();
         assert!(error.contains("line 1") && !error.contains("secret"));
         assert_eq!(fs::read(&raw).unwrap(), previous);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn shadowrocket_mirrors_and_sources_are_left_untouched() {
+        let root = std::env::temp_dir().join(format!("frozen-shadowrocket-{}", std::process::id()));
+        let dir = root.join("modules/shadowrocket/head_expanse");
+        fs::create_dir_all(dir.join("github")).unwrap();
+        let source = dir.join("Example.module");
+        let mirror = dir.join("github/Example.module");
+        let content = "https://raw.githubusercontent.com/owner/repo/main/a.js\n";
+        fs::write(&source, content).unwrap();
+        fs::write(&mirror, "frozen mirror\n").unwrap();
+        copy_github_variants(root.to_str().unwrap()).unwrap();
+        assert_eq!(run_url_rewrites(root.join("modules").to_str().unwrap()), 0);
+        assert_eq!(fs::read_to_string(source).unwrap(), content);
+        assert_eq!(fs::read_to_string(mirror).unwrap(), "frozen mirror\n");
         fs::remove_dir_all(root).unwrap();
     }
 

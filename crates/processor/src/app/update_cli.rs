@@ -317,9 +317,11 @@ fn run(
                 failures.join(", ")
             );
         }
-        if singbox.is_some_and(Path::is_file) {
-            emit_stage(Stage::Geo);
+        emit_stage(Stage::Geo);
+        if singbox.is_some() {
             rust_processor::pipeline::geo_rulesets::refresh_or_keep_countries(root)?;
+        } else {
+            rust_processor::pipeline::geo_rulesets::refresh_databases(root)?;
         }
     }
 
@@ -370,10 +372,6 @@ fn run(
     {
         return Err("MITM cleanup failed".to_string());
     }
-    emit_stage(Stage::Shadowrocket);
-    let converted = rust_processor::functional_update::sync_shadowrocket_variants(root)?;
-    println!("[INFO] synchronized {converted} Shadowrocket module variant(s)");
-
     emit_stage(Stage::Security);
     let publication_version = rust_processor::publication_now()
         .strftime("%Y.%m.%d")
@@ -383,10 +381,8 @@ fn run(
     println!("[INFO] refreshed {refreshed} DNS/Apple/firewall helper module(s)");
 
     let ports_source = root.join("rulesets/Sources/conf/SurgeConf_DirectPorts.list");
-    let firewall_modules = [
-        modules.join("surge/head_expanse/🔥 Firewall Port Blocker 🛡️🚫.sgmodule"),
-        modules.join("shadowrocket/head_expanse/🔥 Firewall Port Blocker 🛡️🚫.module"),
-    ];
+    let firewall_modules =
+        [modules.join("surge/head_expanse/🔥 Firewall Port Blocker 🛡️🚫.sgmodule")];
     let firewall_refs: Vec<&str> = firewall_modules
         .iter()
         .filter(|path| path.is_file())
@@ -807,7 +803,11 @@ mod tests {
                 .unwrap()
                 .join("github")
                 .join(path.file_name().unwrap());
-            assert_eq!(std::fs::read(mirror).unwrap(), contents);
+            if relative.starts_with("modules/shadowrocket/") {
+                assert!(!mirror.exists(), "must not generate a frozen mirror");
+            } else {
+                assert_eq!(std::fs::read(mirror).unwrap(), contents);
+            }
         }
         std::fs::remove_dir_all(root).unwrap();
     }

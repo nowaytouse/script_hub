@@ -13,6 +13,7 @@ PRODUCTS = {
     "rulesets/Sources/dns/": "DNS sources and mappings",
     "rulesets/Sources/compiled/geoip/": "GeoIP inputs",
     "modules/surge/": "Surge modules",
+    "modules/flclash-rs/": "FlClash modules",
     "modules/shadowrocket/": "Shadowrocket modules",
     "modules/source/": "Module sources and scripts",
     "rulesets/AdBlock/": "AdBlock",
@@ -29,6 +30,14 @@ PRODUCTS = {
     "dns/": "DNS",
 }
 SCOPES = {"tree": "Modules, rulesets and DNS", "geosite": "GeoSite release", "desktop": "Desktop packages"}
+FROZEN_PATHS = [
+    ":(exclude)modules/shadowrocket/**",
+    ":(exclude)rulesets/SingBox/**",
+    ":(exclude)rulesets/AdBlockHelper/SingBox/**",
+    ":(exclude,glob)rulesets/Manual/*.json",
+    ":(exclude,glob)rulesets/**/*.srs",
+    ":(exclude)rulesets/Sources/compiled/geoip/**",
+]
 
 
 def git(*args):
@@ -91,7 +100,7 @@ def tree_report():
         roots.append("dns")
     if git("diff", "--cached", "--name-only", "-z"):
         raise SystemExit("unexpected staged files before generation publication")
-    git("add", "-A", "--", *roots)
+    git("add", "-A", "--", *roots, *FROZEN_PATHS)
     paths = git("diff", "--cached", "--no-renames", "--name-only", "-z").decode("utf-8", "surrogateescape").split("\0")[:-1]
     counts = summarize_paths(paths)
     total = sum(counts.values())

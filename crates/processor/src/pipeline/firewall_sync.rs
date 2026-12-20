@@ -752,6 +752,7 @@ fn dns_modules<'a>(
 ) -> impl Iterator<Item = (&'static str, &'static str, String)> + 'a {
     HELPER_OUTPUTS
         .iter()
+        .filter(|(_, _, target, _)| *target != HelperTarget::Shadowrocket)
         .map(move |&(dir, file, target, vendor)| {
             (
                 dir,
@@ -762,6 +763,7 @@ fn dns_modules<'a>(
         .chain(
             ALIDNS_OUTPUTS
                 .iter()
+                .filter(|(_, _, shadowrocket)| !shadowrocket)
                 .map(move |&(dir, file, shadowrocket)| {
                     (dir, file, render_alidns(shadowrocket, version))
                 }),
@@ -804,16 +806,10 @@ pub(super) fn refresh_dns_modules(root: &Path, version: &str) -> Result<usize, S
 pub fn refresh_security_modules(root: &Path, version: &str) -> Result<usize, String> {
     let modules = root.join("modules");
     let mut written = refresh_dns_modules(root, version)?;
-    let firewalls = [
-        (
-            modules.join("surge/head_expanse").join(FIREWALL_SURGE_FILE),
-            render_firewall(false, version),
-        ),
-        (
-            modules.join("shadowrocket/head_expanse/🔥 Firewall Port Blocker 🛡️🚫.module"),
-            render_firewall(true, version),
-        ),
-    ];
+    let firewalls = [(
+        modules.join("surge/head_expanse").join(FIREWALL_SURGE_FILE),
+        render_firewall(false, version),
+    )];
     for (path, content) in firewalls {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).map_err(|error| error.to_string())?;

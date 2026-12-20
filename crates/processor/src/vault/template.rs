@@ -26,6 +26,14 @@ pub(crate) fn unlock_for_display(
     if bytes == include_bytes!("../../assets/templates.vault") {
         for template in &vault.library().templates {
             links::validate_urls(&template.content)?;
+            if template.client == Client::Shadowrocket {
+                let (_, tail) = template
+                    .content
+                    .split_once("[Rule]\n")
+                    .ok_or(VaultError::Format)?;
+                let rules = tail.split("\n[").next().ok_or(VaultError::Format)?;
+                validate_shadowrocket_policies(&template.content, rules.trim())?;
+            }
         }
         let surge = vault
             .library_mut()
@@ -34,25 +42,9 @@ pub(crate) fn unlock_for_display(
             .find(|template| template.client == Client::Surge)
             .ok_or(VaultError::Format)?;
         link_manual_routing(&mut surge.content)?;
-        let (derived, shadowrocket_rules) = derived::project(&sanitized_surge(surge)?, true)?;
-        for template in &mut vault.library_mut().templates {
-            if template.client == Client::Shadowrocket {
-                append_groups(&mut template.content, &manual_routing::client_groups())?;
-                validate_shadowrocket_policies(&template.content, &shadowrocket_rules)?;
-                let (_, section) = template
-                    .content
-                    .split_once("\n[Rule]\n")
-                    .ok_or(VaultError::Format)?;
-                let start = template.content.len() - section.len();
-                let end = section
-                    .find("\n[")
-                    .map_or(template.content.len(), |offset| start + offset + 1);
-                template
-                    .content
-                    .replace_range(start..end, &format!("{shadowrocket_rules}\n"));
-            }
-        }
-        vault.library_mut().templates.extend(derived);
+        // Shadowrocket and sing-box are authenticated release snapshots, not live projections.
+        let flclash = derived::bundled_flclash(&sanitized_surge(surge)?)?;
+        vault.library_mut().templates.push(flclash);
         vault.validate_for_storage()?;
     }
     Ok(vault)

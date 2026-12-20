@@ -20,13 +20,13 @@ For Surge or Shadowrocket, refresh the BiliBili + YouTube bundle if installed. I
 
 ## Manual routing
 
-Import the updated sample once. In **Policies → 🧭 Games / Services / Regions**, choose an exit. The first option restores the default. Select **🧭 Epic** inside **🧭 Epic Web** to make both follow one choice. Regional storefronts take precedence over global domains.
+Choose an exit under **🧭 Games / Services**. The first option is the default. Epic and Steam separate delivery from web traffic. Apple, Microsoft and GitHub have independent selectors. Regions and streaming services follow the automatic rules.
 
 Keep the original region group names. The three `#!include` lines load [one linked file](../rulesets/Surge/ManualRouting.dconf), not a standalone profile. Allow the first download. Surge checks for updates while open, at most once per day automatically. Remove all three lines and the empty `[Ruleset *]` header to detach.
 
-**FlClash RS:** import the Hub YAML as a regular file profile. Add [Manual Routing.js](https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/FlClash/ManualRouting.js) by URL under override scripts, bind it to that profile and enable resource auto-update. Update the script once and look for **🧭 PC Game Delivery**. Keep the region names and sign-in rules. The Custom profile type skips scripts. Each profile has one script slot; only bind a trusted URL, as the script receives the configuration. Unbind to return to the local groups.
+**FlClash RS:** import the Hub YAML as a regular file profile. Add [Manual Routing.js](https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/FlClash/ManualRouting.js) by URL under override scripts, bind it to that profile and enable resource auto-update. Update the script once and look for **🧭 Steam Delivery** without **🧭 Riot**. Keep the region names and sign-in rules. The Custom profile type skips scripts. Each profile has one script slot; only bind a trusted URL, as the script receives the configuration. Unbind to return to the local groups.
 
-**Shadowrocket and sing-box** keep the existing selectors and refresh [domains](../rulesets/Manual/) only. Steam and console downloads default to DIRECT.
+**Shadowrocket and sing-box:** export once for the final seven-selector snapshot. No B file is required. Templates and client-specific artifacts are frozen; shared lists still update.
 
 ## Make it yours
 

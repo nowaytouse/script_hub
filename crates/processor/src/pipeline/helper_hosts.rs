@@ -542,7 +542,7 @@ mod tests {
         assert!(flclash.contains("*.node.daacc.org = server:https://next.daacc.org/v2/query"));
         assert!(flclash.contains("*.apple.com = server:https://dns.alidns.com/dns-query"));
         assert!(flclash.contains("DirectDoH") && !flclash.contains("RULE-SET:"));
-        for (dir, ext) in [("surge", "sgmodule"), ("shadowrocket", "module")] {
+        for (dir, ext) in [("surge", "sgmodule")] {
             for prefix in ["", "github/"] {
                 let path = format!("modules/{dir}/head_expanse/{prefix}🌟 AdBlock Helper .{ext}");
                 let body = fs::read_to_string(root.join(path)).unwrap();
@@ -703,10 +703,8 @@ DOMAIN,routerlogin.net.example.org
         let version = "live-test";
         let written = crate::firewall_sync::refresh_security_modules(&root, version).unwrap();
         let source = repository.join("rulesets/Sources/conf/SurgeConf_DirectPorts.list");
-        let targets = [
-            root.join("modules/surge/head_expanse/🔥 Firewall Port Blocker 🛡️🚫.sgmodule"),
-            root.join("modules/shadowrocket/head_expanse/🔥 Firewall Port Blocker 🛡️🚫.module"),
-        ];
+        let targets =
+            [root.join("modules/surge/head_expanse/🔥 Firewall Port Blocker 🛡️🚫.sgmodule")];
         let target_names: Vec<_> = targets.iter().map(|path| path.to_str().unwrap()).collect();
         crate::firewall_sync::sync_ports(source.to_str().unwrap(), &target_names, true, version);
         crate::url_rewriter::copy_github_variants(root.to_str().unwrap()).unwrap();

@@ -1847,12 +1847,39 @@ impl AdBlockManager {
     }
 
     fn prune_legacy_and_stale_rulesets(&self, stale_shards: &[PathBuf]) -> Result<(), String> {
+        let mut frozen = String::new();
+        let frozen_dir = self.root_dir.join("modules/shadowrocket");
+        if frozen_dir.exists() {
+            for entry in walkdir::WalkDir::new(&frozen_dir) {
+                let entry = entry.map_err(|error| error.to_string())?;
+                if entry.file_type().is_symlink() {
+                    return Err(format!(
+                        "unexpected symlink in frozen modules: {}",
+                        entry.path().display()
+                    ));
+                }
+                if entry.file_type().is_file()
+                    && entry.path().extension().is_some_and(|ext| ext == "module")
+                {
+                    frozen.push_str(
+                        &fs::read_to_string(entry.path()).map_err(|error| error.to_string())?,
+                    );
+                    frozen.push('\n');
+                }
+            }
+        }
         let mut retired = stale_shards.to_vec();
         retired.extend([
             self.root_dir.join("rulesets/RULE-SET/AdBlock.list"),
             self.root_dir.join("rulesets/RULE-SET/github/AdBlock.list"),
         ]);
         for path in retired {
+            if path
+                .file_name()
+                .is_some_and(|name| frozen.contains(&name.to_string_lossy().to_string()))
+            {
+                continue;
+            }
             let parent = path.parent().ok_or_else(|| {
                 format!("retired PROMAX artifact has no parent: {}", path.display())
             })?;
@@ -3291,9 +3318,7 @@ impl AdBlockManager {
                 .collect();
             artifacts.append(&mut self.split_artifacts);
 
-            println!(
-                "\x1b[0;32m[INFO]\x1b[0m Rendering PROMAX Surge and Shadowrocket artifacts..."
-            );
+            println!("\x1b[0;32m[INFO]\x1b[0m Rendering PROMAX Surge artifacts...");
             let surge_cdn =
                 match self.generate_module_with_artifacts(&generated_rulesets, &artifacts, "cdn") {
                     Ok(module) => module,
@@ -3313,32 +3338,7 @@ impl AdBlockManager {
                     return false;
                 }
             };
-            let shadowrocket_cdn =
-                match crate::promax::artifact::shadowrocket_variant(&self.root_dir, &surge_cdn) {
-                    Ok(artifact) => artifact,
-                    Err(error) => {
-                        println!(
-                            "\x1b[0;31m[ERROR]\x1b[0m Shadowrocket conversion failed: {error}"
-                        );
-                        return false;
-                    }
-                };
-            let shadowrocket_github = match crate::promax::artifact::shadowrocket_variant(
-                &self.root_dir,
-                &surge_github,
-            ) {
-                Ok(artifact) => artifact,
-                Err(error) => {
-                    println!("\x1b[0;31m[ERROR]\x1b[0m Shadowrocket conversion failed: {error}");
-                    return false;
-                }
-            };
-            artifacts.extend([
-                surge_cdn,
-                surge_github,
-                shadowrocket_cdn,
-                shadowrocket_github,
-            ]);
+            artifacts.extend([surge_cdn, surge_github]);
             let stale_shards = match self.stale_ruleset_shard_paths(&generated_rulesets) {
                 Ok(paths) => paths,
                 Err(error) => {

@@ -4,11 +4,8 @@
 
 ## Unreleased
 
-- **FlClash RS:** Bind the [remote override](rulesets/FlClash/ManualRouting.js) to follow Surge's linked selectors. Added seven game services, three streaming services and a separate direct PC download group. Shadowrocket and sing-box retain their existing groups.
-
-- **Manual routing:** Share service selectors across four profiles. Separate game downloads from stores, preserve sign-in exceptions and check automatic routes on refresh. Fix Windows checkout of the linked Surge profile.
-
-- **Surge:** The bundled profile now links [Manual Routing](rulesets/Surge/ManualRouting.dconf). Change service, game and regional exits in Surge's policy view without editing the main profile.
+- **Manual routing:** [Surge](rulesets/Surge/ManualRouting.dconf) and [FlClash RS](rulesets/FlClash/ManualRouting.js) keep seven selectors for Epic, Steam, Apple, Microsoft and GitHub. Return other services to automatic routing. Keep Steam downloads separate from game servers and sign-in exceptions ahead of service overrides.
+- **Profiles:** Shadowrocket and sing-box ship a final merged snapshot. Automatic publication now targets Surge, FlClash RS and shared feeds.
 
 - **Regions:** Local storefronts, public services and streaming editions now follow their regional lists. Shared infrastructure stays separate. Added mainland media and international transport and postal services.
 - **Misskey:** Route the media domain with JP. Protect the login, email and challenge hosts without exempting unrelated services.

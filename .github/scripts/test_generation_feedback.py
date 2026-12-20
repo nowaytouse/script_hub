@@ -83,6 +83,28 @@ class GenerationFeedbackTest(unittest.TestCase):
         self.assertEqual(self.latest("%T"), tree)
         self.report("receipt", SCOPE="desktop", RESULT="unrecognized", ok=False)
 
+    def test_frozen_outputs_are_excluded_but_shared_outputs_publish(self):
+        frozen = ("modules/shadowrocket/a.module", "rulesets/SingBox/a.srs",
+                  "rulesets/AdBlockHelper/SingBox/a.json", "rulesets/Manual/a.json",
+                  "rulesets/AdBlock/a_Singbox.srs", "rulesets/Sources/compiled/geoip/GeoIP_CN.list")
+        for name in frozen:
+            path = self.repo / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("original\n")
+        self.git("add", ".")
+        self.git("commit", "-m", "frozen baseline")
+        self.git("push", "origin", "master")
+        for name in frozen:
+            (self.repo / name).write_text("changed\n")
+        (self.repo / "rulesets/Manual/new.json").write_text("new\n")
+        (self.repo / frozen[1]).unlink()
+        (self.repo / "rulesets/RULE-SET/base.list").write_text("updated\n")
+        self.report("tree")
+        for name in frozen:
+            self.assertEqual(self.git("show", f"master:{name}", cwd=self.remote), "original")
+        self.assertEqual(self.git("show", "master:rulesets/RULE-SET/base.list", cwd=self.remote), "updated")
+        self.assertNotIn("rulesets/Manual/new.json", self.git("ls-tree", "-r", "--name-only", "master", cwd=self.remote))
+
     def test_no_change_report_preserves_concurrently_published_content(self):
         other = self.root / "other"
         self.git("clone", self.remote, other, cwd=self.root)

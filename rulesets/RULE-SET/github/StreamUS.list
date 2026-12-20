@@ -1,7 +1,7 @@
 # Ruleset: StreamUS
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 295
+# Rules: 296
 DOMAIN,cbsi.live.ott.irdeto.com
 DOMAIN,cbsplaylistserver.aws.syncbak.com
 DOMAIN,cbsservice.aws.syncbak.com
@@ -45,6 +45,8 @@ DOMAIN-SUFFIX,abcnews.com
 DOMAIN-SUFFIX,abcnews.edgesuite.net
 DOMAIN-SUFFIX,adobedtm.com
 DOMAIN-SUFFIX,adventuresbydisney.com
+DOMAIN-SUFFIX,aiv-cdn.net
+DOMAIN-SUFFIX,amazonvideo.com
 DOMAIN-SUFFIX,assetshuluimcom-a.akamaihd.net
 DOMAIN-SUFFIX,babble.com
 DOMAIN-SUFFIX,babyzone.com
@@ -156,8 +158,6 @@ DOMAIN-SUFFIX,espn.hb.omtrdc.net
 DOMAIN-SUFFIX,espn.net
 DOMAIN-SUFFIX,espncdn.com
 DOMAIN-SUFFIX,espnqa.com
-DOMAIN-SUFFIX,execute-api.ap-southeast-1.amazonaws.com
-DOMAIN-SUFFIX,execute-api.us-east-1.amazonaws.com
 DOMAIN-SUFFIX,ext-twitch.tv
 DOMAIN-SUFFIX,findyourlimits.com
 DOMAIN-SUFFIX,forthethrone.com
@@ -265,6 +265,7 @@ DOMAIN-SUFFIX,players.brightcove.net
 DOMAIN-SUFFIX,playmation.com
 DOMAIN-SUFFIX,pluto.tv
 DOMAIN-SUFFIX,pplusstatic.com
+DOMAIN-SUFFIX,primevideo.com
 DOMAIN-SUFFIX,prod.hjholdings.tv
 DOMAIN-SUFFIX,registerhulu.com
 DOMAIN-SUFFIX,shopdisney.com

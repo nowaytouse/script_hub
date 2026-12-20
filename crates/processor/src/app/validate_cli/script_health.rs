@@ -38,7 +38,7 @@ fn baseline(root: &Path) -> Result<BTreeSet<String>, String> {
             "HEAD",
             "--",
             "modules/surge/*.sgmodule",
-            "modules/shadowrocket/*.module",
+            "modules/flclash-rs/*.sgmodule",
         ])
         .output()
         .map_err(|error| format!("cannot inspect published script baseline: {error}"))?;
@@ -126,7 +126,7 @@ fn reachable(mut probe: impl FnMut() -> Option<u16>) -> Result<bool, Option<u16>
 
 pub(super) fn check(root: &Path, rotation: Option<u64>) -> Result<(), String> {
     let mut resources = BTreeSet::new();
-    for platform in ["surge", "shadowrocket"] {
+    for platform in ["surge", "flclash-rs"] {
         let dir = root.join("modules").join(platform);
         super::require_publication_directory(root, &dir)?;
         for entry in walkdir::WalkDir::new(dir) {

@@ -191,7 +191,7 @@ fn bundled_manual_selectors_match_the_linked_profile_and_precede_broad_rules() {
     .unwrap();
     assert!(render(Client::FlClash).contains("/rulesets/FlClash/ManualRouting.js"));
     let base: Vec<_> = crate::general_update::manual_routing::names().collect();
-    assert_eq!(base.len(), 37);
+    assert_eq!(base.len(), 7);
     let groups: Vec<_> = linked
         .lines()
         .filter_map(|l| l.split_once(" = select, "))
@@ -208,12 +208,11 @@ fn bundled_manual_selectors_match_the_linked_profile_and_precede_broad_rules() {
     let mihomo_rules = mihomo["rules"].as_array().unwrap();
     let sing_rules = sing["route"]["rules"].as_array().unwrap();
     // The offline updater's domain precedence must follow the real unlocked template.
-    let automatic: Vec<_> = shadow_rules
+    let automatic: Vec<_> = mihomo_rules
         .iter()
         .filter_map(|row| {
-            let (_, tail) = row.split_once("/rulesets/RULE-SET/")?;
-            let (stem, policy) = tail.rsplit('/').next()?.split_once(".list,")?;
-            (!stem.ends_with("_extra") && !stem.ends_with("_ip"))
+            let (stem, policy) = row.as_str()?.strip_prefix("RULE-SET,")?.split_once(',')?;
+            (!stem.starts_with("HubManual") && !stem.ends_with("_extra") && !stem.ends_with("_ip"))
                 .then(|| (stem, policy.split(',').next().unwrap()))
         })
         .collect();
@@ -302,7 +301,14 @@ fn bundled_manual_selectors_match_the_linked_profile_and_precede_broad_rules() {
         let list = format!("{MANUAL_BASE}{tag}.list");
         let source = format!("{MANUAL_BASE}{tag}.json");
         manual_file(&list);
-        manual_file(&source);
+        let frozen: serde_json::Value =
+            serde_json::from_slice(&fs::read(manual_file(&source)).unwrap()).unwrap();
+        assert_eq!(frozen["version"], 3);
+        assert!(
+            frozen["rules"]
+                .as_array()
+                .is_some_and(|rules| !rules.is_empty())
+        );
 
         let row = shadow
             .lines()
@@ -426,7 +432,8 @@ fn bundled_dns_passes_native_cores() {
                     let updated = apply(&yaml);
                     assert_eq!(updated["proxy-providers"], yaml["proxy-providers"]);
                     assert_eq!(updated["dns"], yaml["dns"]);
-                    assert!(updated["rule-providers"]["HubManualPCGameDelivery"].is_object());
+                    assert!(updated["rule-providers"]["HubManualSteamDelivery"].is_object());
+                    assert!(updated["rule-providers"].get("HubManualRiot").is_none());
                     assert_eq!(updated, apply(&updated));
                     yaml = updated;
                 }

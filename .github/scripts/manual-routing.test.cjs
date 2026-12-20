@@ -45,6 +45,29 @@ test("B mirrors Surge choices and domains; applying twice keeps A private and st
   }
 });
 
+test("upgrading an old A retires only complete Hub triples, not private groups", () => {
+  const a = apply(profile());
+  const tag = "HubManualHuluUS";
+  const name = "🧭 Hulu US";
+  a["proxy-groups"].push({ name, type: "select", proxies: exits });
+  const local = { name: "🧭 Riot", type: "select", proxies: ["fixture"] };
+  a["proxy-groups"].push(local);
+  a["rule-providers"][tag] = { ...a["rule-providers"].HubManualSteam,
+    url: a["rule-providers"].HubManualSteam.url.replace("Steam.list", "HuluUS.list") };
+  a.rules.splice(3, 0, "RULE-SET," + tag + "," + name);
+  const b = apply(a);
+  assert.deepEqual(apply(b), b);
+  assert.equal(b["proxy-groups"].some(g => g.name === name), false);
+  assert.deepEqual(b["proxy-groups"].find(g => g.name === local.name), local);
+  assert.equal(b["rule-providers"][tag], undefined);
+  assert.ok(!b.rules.some(r => r.includes(tag)));
+  local.proxies.push(name);
+  assert.throws(() => apply(a), /retired/);
+  local.proxies.pop();
+  a.rules.unshift("DOMAIN,custom.invalid," + name);
+  assert.throws(() => apply(a), /retired/);
+});
+
 test("incompatible profiles fail without replacing exits or nodes", () => {
   for (const breakProfile of [
     a => a["proxy-groups"].shift(),

@@ -2245,6 +2245,13 @@ fn published_current_shards_prune_only_catalogued_stale_and_legacy_rulesets() {
     fs::write(&stale_other, "old stale rules\n").unwrap();
     fs::write(&stale_ip, "old stale IP rules\n").unwrap();
     fs::write(&stale_extra, "old stale extra rules\n").unwrap();
+    let frozen = root.join("modules/shadowrocket/head_expanse/frozen.module");
+    fs::create_dir_all(frozen.parent().unwrap()).unwrap();
+    fs::write(
+        &frozen,
+        "RULE-SET,https://example.test/AdBlock_Other.list,REJECT\n",
+    )
+    .unwrap();
     let unknown = root.join("rulesets/AdBlock/AdBlock_Unknown.list");
     fs::write(&unknown, "keep unknown file\n").unwrap();
     let legacy = root.join("rulesets/RULE-SET/AdBlock.list");
@@ -2263,7 +2270,7 @@ fn published_current_shards_prune_only_catalogued_stale_and_legacy_rulesets() {
     manager.prune_legacy_and_stale_rulesets(&stale).unwrap();
     assert_eq!(fs::read_to_string(&live.target).unwrap(), live.content);
     assert!(!stale_tif.exists());
-    assert!(!stale_other.exists());
+    assert!(stale_other.exists());
     assert!(!stale_ip.exists());
     assert!(!stale_extra.exists());
     assert!(!legacy.exists());
@@ -3124,9 +3131,8 @@ hostname = split-ad.fixture.test, protected0.example
     let products = [
         "modules/surge/head_expanse/🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).sgmodule",
         "modules/surge/head_expanse/github/🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).sgmodule",
-        "modules/shadowrocket/head_expanse/🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).module",
-        "modules/shadowrocket/head_expanse/github/🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).module",
     ];
+    assert!(!root.join("modules/shadowrocket").exists());
     for product in &products {
         let content = fs::read_to_string(root.join(product)).unwrap();
         assert!(content.contains("scripts.fixture.test/remove.js"));

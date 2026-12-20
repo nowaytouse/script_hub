@@ -211,12 +211,6 @@ pub fn retire_ruleset_inputs(root: &Path) -> Result<usize, String> {
                     Err(e) => return Err(format!("cannot retire {}: {e}", path.display())),
                 }
             }
-            let path = root.join(format!("rulesets/SingBox/{name}{suffix}_Singbox.srs"));
-            match fs::remove_file(&path) {
-                Ok(()) => removed += 1,
-                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-                Err(e) => return Err(format!("cannot retire {}: {e}", path.display())),
-            }
         }
     }
     let adblock = root.join("rulesets/AdBlock");
@@ -1035,8 +1029,14 @@ fn process_manifest(
         .map(String::from)
         .into()
     } else if manifest.name == "StreamUS" {
-        // The shared Hulu feed carries the official Japan domain as well.
-        vec!["hulu.jp".to_string()]
+        // Hulu Japan and shared AWS API gateways are not US streaming services.
+        [
+            "hulu.jp",
+            "execute-api.ap-southeast-1.amazonaws.com",
+            "execute-api.us-east-1.amazonaws.com",
+        ]
+        .map(String::from)
+        .into()
     } else {
         Vec::new()
     };
@@ -3158,7 +3158,7 @@ mod tests {
             &manifest,
             &HashMap::from([(
                 url.into(),
-                "DOMAIN-SUFFIX,hulu.com\nDOMAIN-SUFFIX,hulu.jp\n".into(),
+                "DOMAIN-SUFFIX,hulu.com\nDOMAIN-SUFFIX,hulu.jp\nDOMAIN-SUFFIX,execute-api.us-east-1.amazonaws.com\n".into(),
             )]),
         )
         .unwrap();
@@ -3953,6 +3953,9 @@ mod tests {
             ("MO", ["www.tdm.com.mo", "www.macaucabletv.com"]),
             ("TW", ["www.ftv.com.tw", "www.pts.org.tw"]),
             ("StreamUS", ["pluto.tv", "tubitv.com"]),
+            ("StreamUS", ["www.primevideo.com", "amazonvideo.com"]),
+            ("StreamUS", ["aiv-cdn.net", "hulu.com"]),
+            ("Gaming_Web", ["riotgames.com", "leagueoflegends.com"]),
         ] {
             let service = boundary(name);
             for host in hosts {

@@ -2,7 +2,9 @@
 use super::{ALIDNS_DOH_BOOTSTRAP, ALIDNS_DOH_HOST, BIT18_DOH_HOST, DNS_RAW, VENDORS};
 use crate::filesystem::{read_public, replace_file};
 use serde_json::{Value, json};
-use std::{collections::HashMap, fs, path::Path};
+#[cfg(test)]
+use std::collections::HashMap;
+use std::{fs, path::Path};
 
 fn feeds(vendor: bool) -> impl Iterator<Item = (&'static str, &'static str)> {
     [("AppleDNS.list", ALIDNS_DOH_HOST)]
@@ -15,12 +17,14 @@ fn feeds(vendor: bool) -> impl Iterator<Item = (&'static str, &'static str)> {
         .chain([("ChinaDNS.list", BIT18_DOH_HOST)])
 }
 
+#[cfg(test)]
 fn render(mut value: Value) -> Result<String, serde_json::Error> {
     // The desktop feature unifies serde_json with preserve_order; keep array priority intact.
     value.sort_all_objects();
     serde_json::to_string_pretty(&value)
 }
 
+#[cfg(test)]
 fn source(text: &str) -> Result<String, String> {
     let mut groups = HashMap::<String, Vec<String>>::new();
     for line in text
@@ -91,20 +95,35 @@ pub(super) fn sync(root: &Path, write: bool) -> Result<(), String> {
         return Ok(());
     }
     let mut files = Vec::new();
-    for (file, _) in feeds(false) {
-        let input = read_public(root, &dir.join(file))?;
-        files.push((
-            format!("SingBox/{}.json", file.trim_end_matches(".list")),
-            source(&input)?,
-        ));
+    if !write {
+        for name in [
+            "AppleDNS",
+            "AlibabaDNS",
+            "TencentDNS",
+            "360DNS",
+            "ChinaDNS",
+            "Unified",
+            "Vendor",
+        ] {
+            let path = dir.join("SingBox").join(format!("{name}.json"));
+            let content = read_public(root, &path)?;
+            let value: Value = serde_json::from_str(&content)
+                .map_err(|e| format!("invalid {}: {e}", path.display()))?;
+            if !value.is_object()
+                || (matches!(name, "Unified" | "Vendor")
+                    && (!value["dns"].is_object() || !value["route"].is_object()))
+                || (!matches!(name, "Unified" | "Vendor") && !value["rules"].is_array())
+            {
+                return Err(format!(
+                    "invalid native Helper structure: {}",
+                    path.display()
+                ));
+            }
+        }
     }
     for (name, vendor) in [("Unified", false), ("Vendor", true)] {
-        let (yaml, json) = profiles(vendor);
+        let (yaml, _) = profiles(vendor);
         files.push((format!("Mihomo/{name}.yaml"), yaml));
-        files.push((
-            format!("SingBox/{name}.json"),
-            render(json).map_err(|e| e.to_string())?,
-        ));
     }
     for (file, mut content) in files {
         let path = dir.join(file);

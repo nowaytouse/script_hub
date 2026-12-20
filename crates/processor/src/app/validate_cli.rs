@@ -119,13 +119,7 @@ fn report_walkdir_error(error: walkdir::Error, errors: &mut usize) {
 }
 
 fn validate_retired_outputs(root: &Path) -> Result<(), String> {
-    for retired in [
-        "modules/flclash",
-        "modules/loon",
-        "modules/helper",
-        "modules/shadowrocket/head_expanse/🛡️ PROMAX AdBlock Helper (DNS & Firewall).module",
-        "modules/shadowrocket/head_expanse/github/🛡️ PROMAX AdBlock Helper (DNS & Firewall).module",
-    ] {
+    for retired in ["modules/flclash", "modules/loon", "modules/helper"] {
         let path = root.join(retired);
         match std::fs::symlink_metadata(&path) {
             Ok(_) => return Err(format!("retired output must not be published: {retired}")),
@@ -165,16 +159,13 @@ fn validate_tree(root: &Path) -> Result<(usize, usize), String> {
     if country_inputs
         .try_exists()
         .map_err(|error| error.to_string())?
-        || root.join("rulesets/SingBox/GeoIP_CN_Singbox.srs").is_file()
-        || root.join("rulesets/SingBox/GeoIP_TW_Singbox.srs").is_file()
     {
         require_publication_directory(root, &country_inputs)?;
         require_publication_directory(root, &root.join("rulesets/GeoData"))?;
         rust_processor::pipeline::geo_rulesets::validate_databases(root)?;
         for country in rust_processor::pipeline::geo_rulesets::COUNTRIES {
             let source = country_inputs.join(format!("GeoIP_{country}.list"));
-            let compiled = root.join(format!("rulesets/SingBox/GeoIP_{country}_Singbox.srs"));
-            if !source.is_file() || !compiled.is_file() {
+            if !source.is_file() {
                 return Err(format!("Incomplete ipgeo country ruleset for {country}"));
             }
         }
@@ -183,7 +174,6 @@ fn validate_tree(root: &Path) -> Result<(usize, usize), String> {
     for directory in module_dirs.iter().chain(&ruleset_dirs) {
         require_publication_directory(root, directory)?;
     }
-    rust_processor::functional_update::validate_shadowrocket_conversions(root)?;
     let port_source = root.join("rulesets/Sources/conf/SurgeConf_DirectPorts.list");
     require_publication_directory(root, &root.join("rulesets/Sources/conf"))?;
     for product in rust_processor::promax::published_products() {
@@ -215,7 +205,9 @@ fn validate_tree(root: &Path) -> Result<(usize, usize), String> {
                 .unwrap_or_default();
             if matches!(extension, "sgmodule" | "module") {
                 let dir = path.parent().unwrap();
-                if dir.ends_with("github") {
+                if path.starts_with(modules_root.join("shadowrocket")) {
+                    // Frozen variants are validated independently below.
+                } else if dir.ends_with("github") {
                     let base = dir.parent().unwrap().join(entry.file_name());
                     if !base.is_file() {
                         return Err(format!("orphan GitHub module: {}", path.display()));

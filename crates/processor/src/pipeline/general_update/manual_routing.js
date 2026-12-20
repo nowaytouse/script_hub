@@ -17,6 +17,21 @@ function main(config) {
   const exits = new Set([...existing.keys(), ...names, "DIRECT"]);
   const bindings = new Map();
   const generated = [];
+  // An older local export may still carry removed selectors. Only retire a
+  // complete Hub-owned triple, never a lookalike group or another provider.
+  const retired = new Set();
+  for (const group of groups) {
+    if (group.type !== "select" || !group.name.startsWith("🧭 ") || names.has(group.name)) continue;
+    const tag = "HubManual" + group.name.slice(3).replace(/ /g, "");
+    const source = providers[tag];
+    if (!source || source.url !== base + tag + ".list" || source.type !== "http" ||
+        source.behavior !== "classical" || source.format !== "text") continue;
+    const binding = "RULE-SET," + tag + "," + group.name;
+    if (!bound.has(binding)) continue;
+    retired.add(group.name);
+    bindings.set(tag, binding);
+    delete providers[tag];
+  }
   for (const [name, tag, choices] of routes) {
     const url = base + tag + ".list";
     const binding = "RULE-SET," + tag + "," + name;
@@ -31,9 +46,16 @@ function main(config) {
     bindings.set(tag, binding);
   }
 
+  const retained = groups.filter(group => !names.has(group.name) && !retired.has(group.name));
+  if (retained.some(group => (group.proxies || []).some(exit => retired.has(exit))))
+    throw Error("Local group still references a retired Hub selector");
   const kept = rules.filter(rule => {
     const [kind, tag] = rule.split(",", 2);
-    if (kind !== "RULE-SET" || !bindings.has(tag)) return true;
+    if (kind !== "RULE-SET" || !bindings.has(tag)) {
+      if (rule.split(",").some(part => retired.has(part.trim())))
+        throw Error("Local rule still references a retired Hub selector");
+      return true;
+    }
     if (bindings.get(tag) !== rule) throw Error("Conflicting route: " + tag);
     return false;
   });
@@ -45,10 +67,10 @@ function main(config) {
   if (!["Profile_Exceptions", "Microsoft_direct"].every(tag => before(tag) >= 0 && before(tag) < at) ||
       kept.slice(0, at).some(rule => /^(MATCH|FINAL),/.test(rule)))
     throw Error("Expected Hub sign-in exceptions before Apple");
-  kept.splice(at, 0, ...bindings.values());
+  kept.splice(at, 0, ...routes.map(([, tag]) => bindings.get(tag)));
   return {
     ...config,
-    "proxy-groups": groups.filter(group => !names.has(group.name)).concat(generated),
+    "proxy-groups": retained.concat(generated),
     "rule-providers": providers,
     rules: kept
   };

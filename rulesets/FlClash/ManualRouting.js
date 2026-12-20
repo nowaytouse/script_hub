@@ -1,53 +1,12 @@
 // Script Hub · FlClash RS remote override. Generated; attach to a regular Hub YAML profile.
 function main(config) {
   const routes = [
-    ["🧭 Japan Sites","HubManualJapanSites",["🇯🇵 Japan","🇺🇸 United States","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Hong Kong","HubManualHongKong",["⛵ HK-MO-TW","🇺🇸 United States","🇯🇵 Japan","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Macao","HubManualMacao",["⛵ HK-MO-TW","🇺🇸 United States","🇯🇵 Japan","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Taiwan","HubManualTaiwan",["⛵ HK-MO-TW","🇺🇸 United States","🇯🇵 Japan","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 PC Game Delivery","HubManualPCGameDelivery",["DIRECT","🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
     ["🧭 Epic","HubManualEpic",["DIRECT","🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
     ["🧭 Epic Web","HubManualEpicWeb",["🇺🇸 United States","🧭 Epic","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
     ["🧭 Steam Delivery","HubManualSteamDelivery",["DIRECT","🧭 Steam","🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Console Delivery","HubManualConsoleDelivery",["DIRECT","🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
     ["🧭 Steam","HubManualSteam",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 PlayStation","HubManualPlayStation",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Nintendo","HubManualNintendo",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
     ["🧭 Apple","HubManualApple",["DIRECT","🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
     ["🧭 Microsoft","HubManualMicrosoft",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Amazon","HubManualAmazon",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 PayPal","HubManualPayPal",["DIRECT","🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Pinterest","HubManualPinterest",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Google","HubManualGoogle",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 YouTube","HubManualYouTube",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Bilibili","HubManualBilibili",["DIRECT","🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Netflix","HubManualNetflix",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Spotify","HubManualSpotify",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 OpenAI","HubManualOpenAI",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Anthropic","HubManualAnthropic",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Grok","HubManualGrok",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 X","HubManualX",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Perplexity","HubManualPerplexity",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Twitch","HubManualTwitch",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Disney","HubManualDisney",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Pixiv","HubManualPixiv",["🇯🇵 Japan","🇺🇸 United States","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Xbox","HubManualXbox",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Discord","HubManualDiscord",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Telegram","HubManualTelegram",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 WhatsApp","HubManualWhatsApp",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Proton","HubManualProton",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Reddit","HubManualReddit",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Misskey","HubManualMisskey",["🇯🇵 Japan","🇺🇸 United States","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Blizzard","HubManualBlizzard",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Riot","HubManualRiot",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 EA","HubManualEA",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Minecraft","HubManualMinecraft",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Ubisoft","HubManualUbisoft",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 GOG","HubManualGOG",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Wargaming","HubManualWargaming",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Hulu US","HubManualHuluUS",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 HBO Max","HubManualHBOMax",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 Prime Video","HubManualPrimeVideo",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
     ["🧭 GitHub","HubManualGitHub",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]]
   ];
   const base = "https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/Manual/";
@@ -64,6 +23,21 @@ function main(config) {
   const exits = new Set([...existing.keys(), ...names, "DIRECT"]);
   const bindings = new Map();
   const generated = [];
+  // An older local export may still carry removed selectors. Only retire a
+  // complete Hub-owned triple, never a lookalike group or another provider.
+  const retired = new Set();
+  for (const group of groups) {
+    if (group.type !== "select" || !group.name.startsWith("🧭 ") || names.has(group.name)) continue;
+    const tag = "HubManual" + group.name.slice(3).replace(/ /g, "");
+    const source = providers[tag];
+    if (!source || source.url !== base + tag + ".list" || source.type !== "http" ||
+        source.behavior !== "classical" || source.format !== "text") continue;
+    const binding = "RULE-SET," + tag + "," + group.name;
+    if (!bound.has(binding)) continue;
+    retired.add(group.name);
+    bindings.set(tag, binding);
+    delete providers[tag];
+  }
   for (const [name, tag, choices] of routes) {
     const url = base + tag + ".list";
     const binding = "RULE-SET," + tag + "," + name;
@@ -78,9 +52,16 @@ function main(config) {
     bindings.set(tag, binding);
   }
 
+  const retained = groups.filter(group => !names.has(group.name) && !retired.has(group.name));
+  if (retained.some(group => (group.proxies || []).some(exit => retired.has(exit))))
+    throw Error("Local group still references a retired Hub selector");
   const kept = rules.filter(rule => {
     const [kind, tag] = rule.split(",", 2);
-    if (kind !== "RULE-SET" || !bindings.has(tag)) return true;
+    if (kind !== "RULE-SET" || !bindings.has(tag)) {
+      if (rule.split(",").some(part => retired.has(part.trim())))
+        throw Error("Local rule still references a retired Hub selector");
+      return true;
+    }
     if (bindings.get(tag) !== rule) throw Error("Conflicting route: " + tag);
     return false;
   });
@@ -92,10 +73,10 @@ function main(config) {
   if (!["Profile_Exceptions", "Microsoft_direct"].every(tag => before(tag) >= 0 && before(tag) < at) ||
       kept.slice(0, at).some(rule => /^(MATCH|FINAL),/.test(rule)))
     throw Error("Expected Hub sign-in exceptions before Apple");
-  kept.splice(at, 0, ...bindings.values());
+  kept.splice(at, 0, ...routes.map(([, tag]) => bindings.get(tag)));
   return {
     ...config,
-    "proxy-groups": groups.filter(group => !names.has(group.name)).concat(generated),
+    "proxy-groups": retained.concat(generated),
     "rule-providers": providers,
     rules: kept
   };

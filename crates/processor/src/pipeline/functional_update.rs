@@ -483,19 +483,6 @@ fn publish_bundle(
             kind: ArtifactKind::Surge,
         }];
         if request.op == "devtools_merge" {
-            let relative = Path::new(DEVTOOLS_OUTPUT)
-                .strip_prefix("modules/surge")
-                .expect("constant Surge path");
-            artifacts.push(GeneratedArtifact {
-                target: root
-                    .join("modules/shadowrocket")
-                    .join(relative)
-                    .with_extension("module"),
-                content: crate::promax::artifact::convert_surge_to_shadowrocket(
-                    &artifacts[0].content,
-                ),
-                kind: ArtifactKind::Shadowrocket,
-            });
             let mirrors: Vec<_> = artifacts
                 .iter()
                 .map(|artifact| GeneratedArtifact {
@@ -739,9 +726,11 @@ const BILI_PANE_UPSTREAM_HOSTS: &str = r"(?:biliverse\.github\.io|app\.bilibili\
 const BILI_PANE_UPSTREAM_PATTERN: &str =
     r"^https:\/\/(?:biliverse\.github\.io|app\.bilibili\.com)\/api\/ADBlock(?:\?.*)?$";
 
-fn bilibili_adblock_panes(surge: &str, shadowrocket: &str) -> Result<[SourceInput; 2], String> {
+fn bilibili_adblock_panes(
+    surge: &str,
+    shadowrocket: Option<&str>,
+) -> Result<(SourceInput, Option<SourceInput>), String> {
     let surge_meta = crate::merge_bundles::module_metadata_pub(surge);
-    let rocket_meta = crate::merge_bundles::module_metadata_pub(shadowrocket);
     let version = surge_meta
         .get("version")
         .filter(|version| {
@@ -752,8 +741,11 @@ fn bilibili_adblock_panes(surge: &str, shadowrocket: &str) -> Result<[SourceInpu
                     .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
         })
         .ok_or_else(|| "ADBlock source has no recognized release version".to_string())?;
-    if rocket_meta.get("version") != Some(version) {
-        return Err("Biliverse ADBlock client releases do not match".into());
+    if let Some(shadowrocket) = shadowrocket {
+        let rocket_meta = crate::merge_bundles::module_metadata_pub(shadowrocket);
+        if rocket_meta.get("version") != Some(version) {
+            return Err("Biliverse ADBlock client releases do not match".into());
+        }
     }
 
     let asset = format!("https://github.com/Biliverse/ADBlock/releases/download/v{version}");
@@ -787,22 +779,26 @@ fn bilibili_adblock_panes(surge: &str, shadowrocket: &str) -> Result<[SourceInpu
             content: format!("{section}\n{line}\n[MITM]\nhostname = %APPEND% app.bilibili.com\n"),
         })
     };
-    Ok([
+    Ok((
         pane(surge, "[Map Local]", &surge_pane, BILI_ADBLOCK_SURGE_URL)?,
-        pane(
-            shadowrocket,
-            "[Script]",
-            &rocket_pane,
-            BILI_ADBLOCK_SHADOWROCKET.url,
-        )?,
-    ])
+        shadowrocket
+            .map(|content| {
+                pane(
+                    content,
+                    "[Script]",
+                    &rocket_pane,
+                    BILI_ADBLOCK_SHADOWROCKET.url,
+                )
+            })
+            .transpose()?,
+    ))
 }
 
 fn publish_video_sources(
     root: &Path,
     mut bilibili: Vec<SourceInput>,
     youtube: SourceInput,
-    [surge_pane, rocket_pane]: [SourceInput; 2],
+    (surge_pane, rocket_pane): (SourceInput, Option<SourceInput>),
 ) -> Result<(), String> {
     for source in &mut bilibili {
         if source.label == "Enhanced" {
@@ -886,11 +882,13 @@ fn publish_video_sources(
         if !process_merge_bundle(&feature) {
             return Err("cannot build the combined video module".into());
         }
-        feature.sources.pop();
-        feature.sources.push(rocket_pane);
-        feature.output_path = rocket_path.to_string_lossy().into_owned();
-        if !process_merge_bundle(&feature) {
-            return Err("cannot build the Shadowrocket video module".into());
+        if let Some(rocket_pane) = rocket_pane {
+            feature.sources.pop();
+            feature.sources.push(rocket_pane);
+            feature.output_path = rocket_path.to_string_lossy().into_owned();
+            if !process_merge_bundle(&feature) {
+                return Err("cannot build the Shadowrocket video module".into());
+            }
         }
         let functional = |path: &Path| {
             read_staged_bundle(path).map(|content| {
@@ -900,39 +898,40 @@ fn publish_video_sources(
         };
         let combined = functional(&combined_path)?;
         crate::merge_bundles::verify_video_defaults(&combined)?;
-        let rocket =
-            crate::promax::artifact::convert_surge_to_shadowrocket(&functional(&rocket_path)?);
-        crate::merge_bundles::verify_video_defaults(&rocket)?;
-        if !combined.contains(r"\/api\/ADBlock")
-            || !rocket.contains("PreferencePanes.Config.ADBlock")
-        {
+        if !combined.contains(r"\/api\/ADBlock") {
             return Err("ADBlock pane was lost while generating the video modules".into());
         }
-        publish_generated_artifacts(
-            root,
-            &[
-                GeneratedArtifact {
-                    target: root.join(VIDEO_OUTPUT),
-                    content: combined,
-                    kind: ArtifactKind::Surge,
-                },
-                GeneratedArtifact {
-                    target: root.join(VIDEO_SHADOWROCKET_OUTPUT),
-                    content: rocket,
-                    kind: ArtifactKind::Shadowrocket,
-                },
-                GeneratedArtifact {
-                    target: root.join(BILIBILI_BUILD_SOURCE),
-                    content: functional(&bili_path)?,
-                    kind: ArtifactKind::Surge,
-                },
-                GeneratedArtifact {
-                    target: root.join(YOUTUBE_BUILD_SOURCE),
-                    content: read_staged_bundle(&ads_path)?,
-                    kind: ArtifactKind::Surge,
-                },
-            ],
-        )
+        let mut artifacts = vec![
+            GeneratedArtifact {
+                target: root.join(VIDEO_OUTPUT),
+                content: combined,
+                kind: ArtifactKind::Surge,
+            },
+            GeneratedArtifact {
+                target: root.join(BILIBILI_BUILD_SOURCE),
+                content: functional(&bili_path)?,
+                kind: ArtifactKind::Surge,
+            },
+            GeneratedArtifact {
+                target: root.join(YOUTUBE_BUILD_SOURCE),
+                content: read_staged_bundle(&ads_path)?,
+                kind: ArtifactKind::Surge,
+            },
+        ];
+        if rocket_path.exists() {
+            let rocket =
+                crate::promax::artifact::convert_surge_to_shadowrocket(&functional(&rocket_path)?);
+            crate::merge_bundles::verify_video_defaults(&rocket)?;
+            if !rocket.contains("PreferencePanes.Config.ADBlock") {
+                return Err("Shadowrocket ADBlock pane was lost".into());
+            }
+            artifacts.push(GeneratedArtifact {
+                target: root.join(VIDEO_SHADOWROCKET_OUTPUT),
+                content: rocket,
+                kind: ArtifactKind::Shadowrocket,
+            });
+        }
+        publish_generated_artifacts(root, &artifacts)
     })
 }
 
@@ -945,10 +944,7 @@ fn merge_video(root: &Path, downloader: &Downloader) -> Result<(), String> {
         root.join("modules/source/local").join(BILI_ADBLOCK_FILE),
     )
     .map_err(|error| format!("cannot read the Biliverse ADBlock source snapshot: {error}"))?;
-    let rocket_adblock = fetch_sources(downloader, &[BILI_ADBLOCK_SHADOWROCKET])?
-        .pop()
-        .ok_or_else(|| "Shadowrocket ADBlock source unavailable".to_string())?;
-    let panes = bilibili_adblock_panes(&surge_adblock, &rocket_adblock.content)?;
+    let panes = bilibili_adblock_panes(&surge_adblock, None)?;
     publish_video_sources(root, bilibili, youtube, panes)
 }
 
@@ -1136,6 +1132,12 @@ fn publish_apple_shadowrocket(root: &Path, sources: &[SourceInput]) -> Result<()
     )
 }
 
+/// Explicitly refresh the legacy Shadowrocket Apple modules.
+pub fn refresh_shadowrocket_apple(root: &Path) -> Result<(), String> {
+    fetch_sources(&downloader(), APPLE_SHADOWROCKET)
+        .and_then(|sources| publish_apple_shadowrocket(root, &sources))
+}
+
 fn merge_subtitles(root: &Path, downloader: &Downloader) -> Result<(), String> {
     merge(
         root,
@@ -1213,12 +1215,6 @@ pub fn run_functional_updates(root: &Path) -> Vec<String> {
     run_step(
         "Apple",
         fetch_sources(&downloader, APPLE).and_then(|sources| publish_apple_surge(root, sources)),
-        &mut failures,
-    );
-    run_step(
-        "Apple for Shadowrocket",
-        fetch_sources(&downloader, APPLE_SHADOWROCKET)
-            .and_then(|sources| publish_apple_shadowrocket(root, &sources)),
         &mut failures,
     );
     run_step(
@@ -1565,6 +1561,12 @@ mod tests {
 
     #[test]
     fn video_pane_rejects_mismatched_versions_and_unreviewed_endpoints() {
+        assert!(
+            super::bilibili_adblock_panes(ADBLOCK_SURGE_FIXTURE, None)
+                .unwrap()
+                .1
+                .is_none()
+        );
         let broken_rocket = [
             ADBLOCK_SHADOWROCKET_FIXTURE.replacen("version = 0.7.5", "version = 0.7.6", 1),
             ADBLOCK_SHADOWROCKET_FIXTURE.replace("https://github.com/", "https://example.test/"),
@@ -1572,14 +1574,15 @@ mod tests {
             ADBLOCK_SHADOWROCKET_FIXTURE.replace("[Script]", "[Rule]"),
         ];
         for broken in broken_rocket {
-            assert!(super::bilibili_adblock_panes(ADBLOCK_SURGE_FIXTURE, &broken).is_err());
+            assert!(super::bilibili_adblock_panes(ADBLOCK_SURGE_FIXTURE, Some(&broken)).is_err());
         }
         let broken_surge = ADBLOCK_SURGE_FIXTURE.replace(
             "X-PreferencePanes-Version:0.7.5",
             "X-PreferencePanes-Version:0.7.4",
         );
         assert!(
-            super::bilibili_adblock_panes(&broken_surge, ADBLOCK_SHADOWROCKET_FIXTURE).is_err()
+            super::bilibili_adblock_panes(&broken_surge, Some(ADBLOCK_SHADOWROCKET_FIXTURE))
+                .is_err()
         );
     }
 
@@ -1725,7 +1728,7 @@ mod tests {
                 "YT Video = type=http-request,pattern=^https://.+\\.googlevideo\\.com/,script-path=https://example.test/video.js\n",
                 "[MITM]\nhostname = %APPEND% *.googlevideo.com, youtubei.googleapis.com\n",
             )),
-            super::bilibili_adblock_panes(ADBLOCK_SURGE_FIXTURE, ADBLOCK_SHADOWROCKET_FIXTURE)
+            super::bilibili_adblock_panes(ADBLOCK_SURGE_FIXTURE, Some(ADBLOCK_SHADOWROCKET_FIXTURE))
                 .unwrap(),
         ).unwrap();
         let combined = std::fs::read_to_string(root.join(super::VIDEO_OUTPUT)).unwrap();
@@ -2449,17 +2452,15 @@ mod tests {
         assert_ne!(before, changed);
         super::refresh_local_source(&hub, super::core_tools::HUB.1, Ok(&changed)).unwrap();
         publish_devtools_sources(&root, panels(), Vec::new()).unwrap();
-        for (client, ext) in [("surge", "sgmodule"), ("shadowrocket", "module")] {
-            for mirror in ["", "github/"] {
-                let file = root.join(format!(
-                    "modules/{client}/amplify_nexus/{mirror}🧰 Script Hub 配套工具合集.{ext}"
-                ));
-                let content = std::fs::read_to_string(file).unwrap();
-                let content =
-                    crate::url_rewriter::surge_options::project(&content, mirror.is_empty(), false);
-                assert_eq!(content.matches("upstream-edit\\/").count(), 1);
-                assert!(!content.contains("($|edit\\/"));
-            }
+        for mirror in ["", "github/"] {
+            let file = root.join(format!(
+                "modules/surge/amplify_nexus/{mirror}🧰 Script Hub 配套工具合集.sgmodule"
+            ));
+            let content = std::fs::read_to_string(file).unwrap();
+            let content =
+                crate::url_rewriter::surge_options::project(&content, mirror.is_empty(), false);
+            assert_eq!(content.matches("upstream-edit\\/").count(), 1);
+            assert!(!content.contains("($|edit\\/"));
         }
         let wrong_origin = changed.replace("raw.githubusercontent.com/", "other.example/");
         assert!(

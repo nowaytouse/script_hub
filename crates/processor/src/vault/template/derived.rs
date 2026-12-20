@@ -641,10 +641,11 @@ pub(super) fn derive(surge: &Template) -> Result<Vec<Template>, VaultError> {
     Ok(project(surge, false)?.0)
 }
 
-pub(super) fn project(
-    surge: &Template,
-    bundled: bool,
-) -> Result<(Vec<Template>, String), VaultError> {
+pub(super) fn bundled_flclash(surge: &Template) -> Result<Template, VaultError> {
+    project(surge, true)?.0.pop().ok_or(VaultError::Format)
+}
+
+fn project(surge: &Template, bundled: bool) -> Result<(Vec<Template>, String), VaultError> {
     if surge.client != Client::Surge {
         return Err(VaultError::Format);
     }
@@ -846,9 +847,10 @@ pub(super) fn project(
     let mut sing_rules = vec![json!({"inbound":"local","port":53,"action":"hijack-dns"})];
     let mut sing_providers = BTreeMap::new();
     let mut manual_providers = Vec::new();
-    let uses_bundled_country = general
-        .get("geoip-maxmind-url")
-        .is_some_and(|source| source.trim_matches('"') == MMDB_URL);
+    let uses_bundled_country = !bundled
+        && general
+            .get("geoip-maxmind-url")
+            .is_some_and(|source| source.trim_matches('"') == MMDB_URL);
     let mut sing_adblock_at = None;
     let mut final_policy = None;
     let mut shadowrocket = String::new();
@@ -949,7 +951,9 @@ pub(super) fn project(
                         let list = format!("{RAW}Manual/{tag}.list");
                         let source = format!("{RAW}Manual/{tag}.json");
                         links::validate_url(&list)?;
-                        links::validate_url(&source)?;
+                        if !bundled {
+                            links::validate_url(&source)?;
+                        }
                         shadowrocket.push_str(&format!("RULE-SET,{list},{group}\n"));
                         yaml_providers.insert(tag.clone(), json!({
                             "type":"http", "behavior":"classical", "format":"text", "url":list, "interval":86400
@@ -972,7 +976,7 @@ pub(super) fn project(
                     let options = if no_resolve { ",no-resolve" } else { "" };
                     yaml_rules.push(format!("RULE-SET,{stem},{policy}{options}"));
                 }
-                if let Some(url) = provider_url(stem, true)? {
+                if !bundled && let Some(url) = provider_url(stem, true)? {
                     sing_providers.insert(
                         stem,
                         json!({
@@ -1040,12 +1044,7 @@ pub(super) fn project(
     if linked && manual_providers.is_empty() {
         return Err(VaultError::Format);
     }
-    let sing_adblock_at = sing_adblock_at.unwrap_or(sing_rules.len());
-    add_native_sing_adblock(&mut sing_rules, &mut sing_providers, sing_adblock_at)?;
     yaml_rules.push(format!("MATCH,{final_policy}"));
-    if final_policy == "REJECT" {
-        sing_rules.push(json!({"action":"reject"}));
-    }
     let endpoints = doh_endpoints(&general)?;
     let dns = derived_dns(&general, &endpoints)?;
     let ipv6 = dns["ipv6"].as_bool().ok_or(VaultError::Format)?;
@@ -1059,7 +1058,6 @@ pub(super) fn project(
             (host.to_owned(), json!(addresses))
         })
         .collect::<Map<_, _>>();
-    let sing_dns = sing_dns(&endpoints, &hosts)?;
     let mut yaml = json!({
         "mode":"rule", "allow-lan":false, "ipv6":ipv6, "dns":dns, "hosts":hosts,
         "unified-delay":true, "tcp-concurrent":true, "geodata-loader":"memconservative",
@@ -1067,19 +1065,6 @@ pub(super) fn project(
         "rule-providers":yaml_providers, "rules":yaml_rules
     });
     inherit_geoip(&general, &mut yaml)?;
-    let sing = json!({
-        "dns":sing_dns,
-        "inbounds":[{"type":"mixed", "tag":"local", "listen":"127.0.0.1", "listen_port":7890}],
-        "outbounds":outbounds,
-        "http_clients":[{"tag":DOWNLOAD_CLIENT, "detour":"direct"}],
-        "route":{
-            "rules":sing_rules,
-            "rule_set":sing_providers.into_values().chain(manual_providers).collect::<Vec<_>>(),
-            "final":if final_policy == "REJECT" { LOCAL_PROXY } else { sing_policy(final_policy) },
-            "default_http_client":DOWNLOAD_CLIENT,
-            "default_domain_resolver":"doh-1",
-        }
-    });
     let mut yaml_content = String::from(
         "# Derived from the current bundled Surge profile; group/rule order and subscription slots follow that source.\n# DNS is a portable HTTPS-only profile baseline; no system DNS settings are changed.\n# Encrypted DNS follows Surge's DIRECT default unless the source explicitly enables encrypted-dns-follow-outbound-mode.\n",
     );
@@ -1106,13 +1091,37 @@ pub(super) fn project(
         }
     }
     yaml_content.push_str(&serde_saphyr::to_string(&yaml).map_err(|_| VaultError::Format)?);
+    let flclash = Template {
+        name: "FlClash-Surge.yaml".into(),
+        client: Client::FlClash,
+        content: yaml_content,
+    };
+    if bundled {
+        return Ok((vec![flclash], shadowrocket));
+    }
+
+    let sing_adblock_at = sing_adblock_at.unwrap_or(sing_rules.len());
+    add_native_sing_adblock(&mut sing_rules, &mut sing_providers, sing_adblock_at)?;
+    if final_policy == "REJECT" {
+        sing_rules.push(json!({"action":"reject"}));
+    }
+    let sing_dns = sing_dns(&endpoints, &hosts)?;
+    let sing = json!({
+        "dns":sing_dns,
+        "inbounds":[{"type":"mixed", "tag":"local", "listen":"127.0.0.1", "listen_port":7890}],
+        "outbounds":outbounds,
+        "http_clients":[{"tag":DOWNLOAD_CLIENT, "detour":"direct"}],
+        "route":{
+            "rules":sing_rules,
+            "rule_set":sing_providers.into_values().chain(manual_providers).collect::<Vec<_>>(),
+            "final":if final_policy == "REJECT" { LOCAL_PROXY } else { sing_policy(final_policy) },
+            "default_http_client":DOWNLOAD_CLIENT,
+            "default_domain_resolver":"doh-1",
+        }
+    });
     Ok((
         vec![
-            Template {
-                name: "FlClash-Surge.yaml".into(),
-                client: Client::FlClash,
-                content: yaml_content,
-            },
+            flclash,
             Template {
                 name: "sing-box.json".into(),
                 client: Client::SingBox,
