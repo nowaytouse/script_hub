@@ -2056,7 +2056,7 @@ fn read_apple_alias_rules(root: &Path) -> Result<BTreeSet<String>, String> {
     Ok(rules)
 }
 
-fn read_apple_source_domain_rules(root: &Path) -> Result<BTreeSet<String>, String> {
+pub(super) fn read_apple_source_domain_rules(root: &Path) -> Result<BTreeSet<String>, String> {
     let mut rules = read_apple_manual_domain_rules(root)?;
     rules.extend(read_apple_alias_rules(root)?);
     Ok(rules)

@@ -26,6 +26,7 @@ fn identity(url: &str) -> String {
 pub(crate) struct Vendor {
     pub source: &'static str,
     pub file: &'static str,
+    pub doh: &'static str,
     pub minimum: usize,
     pub core: &'static [&'static str],
 }
@@ -35,6 +36,7 @@ pub(crate) const VENDORS: &[Vendor] = &[
     Vendor {
         source: "alibaba.list",
         file: "AlibabaDNS.list",
+        doh: super::firewall_sync::ALIDNS_DOH_HOST,
         minimum: 150,
         core: &[
             "alibaba.com",
@@ -51,6 +53,7 @@ pub(crate) const VENDORS: &[Vendor] = &[
     Vendor {
         source: "tencent.list",
         file: "TencentDNS.list",
+        doh: "doh.pub",
         minimum: 250,
         core: &[
             "gtimg.com",
@@ -66,6 +69,7 @@ pub(crate) const VENDORS: &[Vendor] = &[
     Vendor {
         source: "qihoo360.list",
         file: "360DNS.list",
+        doh: "doh.360.cn",
         minimum: 45,
         core: &["360.cn", "360safe.com", "qihu.com", "qihoo.com"],
     },
@@ -77,6 +81,7 @@ pub(crate) enum FeedUse {
     Routing,
     Apple,
     Mainland,
+    MainlandOnly,
     Dnsmasq,
     Vendor(&'static Vendor),
 }
@@ -97,6 +102,13 @@ impl FeedUse {
                     .trim()
                     .strip_prefix(super::general_update::CLASSICAL_GEOSITE)
                 {
+                    // No verified public vendor resolver: keep domestic names on the common DoH.
+                    if matches!(
+                        name,
+                        "baidu.list" | "bytedance.list" | "huawei.list" | "jd.list"
+                    ) {
+                        return Ok(Self::MainlandOnly);
+                    }
                     return VENDORS
                         .iter()
                         .find(|v| v.source == name)
@@ -116,7 +128,7 @@ impl FeedUse {
     }
 
     pub(crate) fn routes(self) -> bool {
-        !matches!(self, Self::Dnsmasq | Self::Vendor(_))
+        !matches!(self, Self::Dnsmasq | Self::MainlandOnly | Self::Vendor(_))
     }
 
     pub(crate) fn label(self) -> String {
@@ -124,7 +136,7 @@ impl FeedUse {
             Self::Routing => String::new(),
             Self::Apple => " + AppleDNS".into(),
             Self::Mainland => " + ChinaDNS".into(),
-            Self::Dnsmasq => " → ChinaDNS".into(),
+            Self::Dnsmasq | Self::MainlandOnly => " → ChinaDNS".into(),
             Self::Vendor(v) => format!(" → {}", v.file.trim_end_matches(".list")),
         }
     }

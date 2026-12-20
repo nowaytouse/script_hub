@@ -4,9 +4,9 @@
 
 ## Unreleased
 
-- **Helper DNS:** Alibaba, Tencent and 360 now track reviewed GeoSite feeds against mainland DNS data. Refresh these lists from Manage Sources without unlocking a template or installing sing-box, or run `update --root . --dns-only --execute`. Publishing remains a separate review step.
+- **Surge Helper:** `DNSMode=18Bit` (default) applies the configured `DirectDoH` to mainland and vendor lists. Set `DNSMode=Vendor` to use AliDNS for Alibaba, DNSPod for Tencent and 360 DoH for 360 instead. Apple services always use AliDNS. Resolver bootstraps and local devices take priority.
+- **Helper DNS:** Refresh reviewed GeoSite and mainland feeds from Manage Sources without unlocking a template or installing sing-box, or run `update --root . --dns-only --execute`. Publishing remains a separate review step.
 - **Upstreams:** Template refresh and Surge Helper now share one download plan. In Apple and Direct manifests, plain sources feed routing, `|dns` shares selected domains, and `|dns-only` imports dnsmasq names for ChinaDNS alone.
-- **Surge Helper:** DNS-only lists keep Apple and Alibaba on AliDNS, Tencent on DNSPod and 360 on its own DoH. ChinaDNS uses 18Bit independently of routing. Set the module's `DirectDoH` to `dns.alidns.com` during an outage, then restore `doh.18bit.cn`.
 
 - **Encrypted DNS:** Windows exports add narrow AliDNS, DNSPod and 360 fallbacks ahead of MATCH or FINAL. Earlier rules take precedence. Refresh the Direct IP provider and re-export existing profiles.
 - **HTTPS exclusions:** Helper and PROMAX protect Hypergryph, Gryphline and game integrity endpoints. FlClash RS filters overlapping host patterns even on partial exports. Review manual or third-party wildcard entries separately.

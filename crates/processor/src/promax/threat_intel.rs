@@ -67,7 +67,7 @@ fn regression(pair: &[DropFeed; 2], floor: [i64; 2]) -> Option<String> {
         })
 }
 
-fn daily_pair(root: &Path, now: Timestamp, mut floor: [i64; 2]) -> Result<Refresh, String> {
+fn daily_pair(root: &Path, now: Timestamp, floor: [i64; 2]) -> Result<Refresh, String> {
     let dir = root.join(CACHE);
     for parent in [root.join(".cache"), dir.clone()] {
         match fs::create_dir(&parent) {
@@ -96,8 +96,23 @@ fn daily_pair(root: &Path, now: Timestamp, mut floor: [i64; 2]) -> Result<Refres
     if !lock.metadata().map_err(|e| e.to_string())?.is_file() {
         return Err("invalid DROP cache lock".into());
     }
-    lock.try_lock()
-        .map_err(|_| "another DROP refresh holds the cache lock")?;
+    lock.try_lock().map_err(|error| match error {
+        fs::TryLockError::WouldBlock => "another DROP refresh holds the cache lock".to_owned(),
+        fs::TryLockError::Error(e) => format!("cannot acquire DROP cache lock: {e}"),
+    })?;
+    // A concurrently spawned child can briefly keep a duplicate descriptor open on Unix.
+    let result = refresh_locked(root, &dir, now, floor);
+    lock.unlock()
+        .map_err(|e| format!("cannot release DROP cache lock: {e}"))?;
+    result
+}
+
+fn refresh_locked(
+    root: &Path,
+    dir: &Path,
+    now: Timestamp,
+    mut floor: [i64; 2],
+) -> Result<Refresh, String> {
     let cache = dir.join("snapshot.json");
     let has_cache = cache.try_exists().map_err(|e| e.to_string())?;
     if has_cache {
@@ -472,6 +487,12 @@ mod tests {
         fs::create_dir_all(&cache).unwrap();
         // A failed cache validation must not make a real request in this fixture.
         fs::write(cache.join("last-attempt"), now.as_second().to_string()).unwrap();
+        let other = fs::File::create(cache.join("refresh.lock")).unwrap();
+        other.try_lock().unwrap();
+        assert!(
+            matches!(daily_pair(&root, now, [0; 2]), Err(e) if e.contains("another DROP refresh"))
+        );
+        other.unlock().unwrap();
         let store = |v4: &[&str], v6: String, changed: i64| {
             let pair = Snapshot {
                 retrieved: now.as_second(),

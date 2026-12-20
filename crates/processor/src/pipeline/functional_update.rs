@@ -1573,7 +1573,8 @@ mod tests {
                 }
                 let used = content
                     .lines()
-                    .filter(|line| !line.trim_start().starts_with('#'))
+                    .map(str::trim_start)
+                    .filter(|line| !line.starts_with('#') || line.starts_with("#!REQUIREMENT "))
                     .flat_map(|line| tokens.captures_iter(line))
                     .map(|captures| captures.get(1).unwrap().as_str())
                     .collect::<std::collections::BTreeSet<_>>();

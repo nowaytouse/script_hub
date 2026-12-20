@@ -1,6 +1,7 @@
 use super::{valid_name, write_snapshot};
 use crate::filesystem::read_public;
 use crate::pipeline::source_registry::{FeedUse, VENDORS, Vendor};
+use crate::pipeline::{firewall_sync, general_update};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
@@ -58,7 +59,19 @@ fn shared_rules(input: &str, usage: FeedUse) -> Result<BTreeSet<String>, String>
     let rules: BTreeSet<_> = data(input)
         .filter(|line| {
             domain(line).is_some_and(|host| {
-                public(host) && (usage == FeedUse::Apple || host.ends_with(".cn"))
+                public(host)
+                    && match usage {
+                        FeedUse::Apple => true,
+                        FeedUse::Mainland => host.ends_with(".cn"),
+                        FeedUse::MainlandOnly => {
+                            host.ends_with(".cn")
+                                && vendor_zone(host)
+                                && !["-test", "staging", "cozetest", "feishu-pre", "cloud", "cdn"]
+                                    .iter()
+                                    .any(|s| host.contains(s))
+                        }
+                        _ => false,
+                    }
             })
         })
         .map(str::to_owned)
@@ -73,18 +86,74 @@ fn dedicated(
     root: &Path,
     mut apple: BTreeSet<String>,
 ) -> Result<(String, HashSet<String>), String> {
-    let input = read_public(root, &root.join(APPLE_MAPPING))?;
-    let mut reserved = HashSet::new();
-    let baseline = data(&input)
-        .filter(|line| domain(line).is_some_and(|host| public(host) || host == "apple"))
-        .map(str::to_owned)
-        .collect::<BTreeSet<_>>();
+    // Import exact CDN aliases and regional storefronts, not third-party brand registrations.
+    let mapping = read_public(root, &root.join(APPLE_MAPPING))?;
+    let baseline = general_update::read_apple_source_domain_rules(root)?;
     if !baseline.contains("DOMAIN-SUFFIX,apple.com")
         || !baseline.contains("DOMAIN-SUFFIX,icloud.com")
     {
         return Err("incomplete Apple DNS source".into());
     }
     apple.extend(baseline);
+    apple.extend(
+        data(&mapping)
+            .filter(|rule| {
+                rule.strip_prefix("DOMAIN-SUFFIX,").is_some_and(|host| {
+                    matches!(
+                        host.split_once('.'),
+                        Some(("apple" | "icloud" | "itunes", _))
+                    ) && psl::domain_str(host) == Some(host)
+                })
+            })
+            .map(str::to_owned),
+    );
+    apple.extend(
+        [
+            "apple",
+            "apple.cn",
+            "apple.com.cn",
+            "icloud.cn",
+            "icloud.com.cn",
+            "apple-livephotoskit.com",
+            "appleid.com",
+            "apple-pay.com",
+            "facetime.net",
+            "icloud-sandbox.com",
+            "apzones.com",
+            "applemusic.com",
+            "musickit.net",
+            "iwork.com",
+            "mac.com",
+            "shazam.com",
+            "apple-dns.cn",
+            "apple-dns.com",
+            "apple-dns.com.cn",
+            "apple-maps.cn",
+            "appleschoolcontent.com",
+            "axm-usercontent-apple.com",
+        ]
+        .map(|host| format!("DOMAIN-SUFFIX,{host}")),
+    );
+    apple.extend(
+        [
+            "notary-submissions-prod.s3-accelerate.amazonaws.com",
+            "notary-submissions-prod.s3.us-west-2.amazonaws.com",
+            "appldnld.apple.com.edgesuite.net",
+        ]
+        .map(|host| format!("DOMAIN,{host}")),
+    );
+    if !["aaplimg.com", "cdn-apple.com", "apple-dns.net", "me.com"]
+        .iter()
+        .all(|host| apple.contains(&format!("DOMAIN-SUFFIX,{host}")))
+    {
+        return Err("incomplete Apple service feed".into());
+    }
+    let local = super::load(root)?;
+    let mut reserved: HashSet<_> = firewall_sync::system_hosts(false, &local)
+        .into_iter()
+        .filter(|name| public(name))
+        .map(str::to_owned)
+        .collect();
     for rule in &apple {
         let host = domain(rule)
             .filter(|host| public(host) || *host == "apple")
@@ -93,17 +162,20 @@ fn dedicated(
     }
     reserved.extend(
         [
-            "doh.pub",
             "18bit.cn",
-            "dns.alidns.com",
+            "dns.pub",
             "silverleafglow.com",
             "daacc.org",
             "hongtizi.com",
         ]
         .map(str::to_owned),
     );
+    reserved.extend(VENDORS.iter().map(|v| v.doh.to_owned()));
     Ok((
-        render(&format!("DNS_Global_Apple + {SHARED}"), apple),
+        render(
+            &format!("Apple services + reviewed CDN aliases + {SHARED}"),
+            apple,
+        ),
         reserved,
     ))
 }
@@ -153,15 +225,14 @@ fn vendor_rules(vendor: &Vendor, input: &str, mainland: &BTreeSet<String>) -> BT
 
 fn check_vendor(vendor: &Vendor, text: &str, reserved: &mut HashSet<String>) -> Result<(), String> {
     let mut count = 0;
+    let mut core_count = 0;
     let mut previous = "";
     for line in data(text) {
         let host = line
             .strip_prefix("DOMAIN-SUFFIX,")
             .ok_or("expected vendor suffix")?;
-        if host <= previous
-            || !(vendor.core.contains(&host) || vendor_zone(host))
-            || covered(host, reserved)
-        {
+        let core = vendor.core.contains(&host);
+        if host <= previous || !(core || vendor_zone(host)) || covered(host, reserved) {
             return Err(format!(
                 "invalid or conflicting entry in {}: {host}",
                 vendor.file
@@ -170,8 +241,9 @@ fn check_vendor(vendor: &Vendor, text: &str, reserved: &mut HashSet<String>) -> 
         reserved.insert(host.to_owned());
         previous = host;
         count += 1;
+        core_count += usize::from(core);
     }
-    if count < vendor.minimum || !vendor.core.iter().all(|host| reserved.contains(*host)) {
+    if count < vendor.minimum || core_count != vendor.core.len() {
         return Err(format!("incomplete vendor DNS list: {}", vendor.file));
     }
     Ok(())
@@ -194,7 +266,9 @@ fn convert(input: &str, mut domains: BTreeSet<String>) -> Result<BTreeSet<String
 fn china_dns(mut domains: BTreeSet<String>, reserved: &HashSet<String>) -> String {
     domains.retain(|line| domain(line).is_some_and(|host| !covered(host, reserved)));
     render(
-        &format!("felixonmars/dnsmasq-china-list (WTFPL-2.0) + {SHARED}"),
+        &format!(
+            "felixonmars/dnsmasq-china-list (WTFPL-2.0) + MetaCubeX/meta-rules-dat (GPL-3.0) + {SHARED}"
+        ),
         domains,
     )
 }
@@ -234,7 +308,9 @@ pub(crate) fn refresh(
             .ok_or_else(|| format!("missing DNS input: {}", crate::redact_url(url)))?;
         match usage {
             FeedUse::Apple => apple.extend(shared_rules(input, usage)?),
-            FeedUse::Mainland => mainland.extend(shared_rules(input, usage)?),
+            FeedUse::Mainland | FeedUse::MainlandOnly => {
+                mainland.extend(shared_rules(input, usage)?)
+            }
             FeedUse::Vendor(v) if vendors.insert(v.file, input).is_none() => (),
             FeedUse::Dnsmasq if dnsmasq.is_none() => dnsmasq = Some(input),
             _ => return Err("invalid or duplicate DNS input".into()),
@@ -289,6 +365,7 @@ mod tests {
         let vendor = Vendor {
             source: "example.list",
             file: "VendorDNS.list",
+            doh: "resolver.example.org",
             minimum: 2,
             core: &["owned.cn"],
         };
@@ -313,6 +390,61 @@ mod tests {
         assert!(!next.contains("DOMAIN-SUFFIX,app.cn"));
         assert!(!china_dns(mainland, &reserved).contains("app.cn"));
         assert!(check_vendor(&vendor, "DOMAIN-SUFFIX,owned.cn", &mut HashSet::new()).is_err());
+    }
+
+    #[test]
+    fn mainland_supplements_keep_domestic_service_names_only() {
+        let names = "DOMAIN-SUFFIX,jd.com.cn\nDOMAIN-SUFFIX,bytedance.cn\nDOMAIN-SUFFIX,global.com\nDOMAIN-SUFFIX,sharedcloud.cn\nDOMAIN-SUFFIX,foo.cdn.cn\nDOMAIN-SUFFIX,foo-test.cn\nDOMAIN-SUFFIX,corp-dns.cn\nDOMAIN-SUFFIX,co.uk\nDOMAIN-SUFFIX,cn\nIP-CIDR,17.0.0.0/8";
+        assert_eq!(
+            shared_rules(names, FeedUse::MainlandOnly).unwrap(),
+            BTreeSet::from([
+                "DOMAIN-SUFFIX,bytedance.cn".into(),
+                "DOMAIN-SUFFIX,jd.com.cn".into()
+            ])
+        );
+        assert!(!FeedUse::MainlandOnly.routes());
+    }
+
+    #[test]
+    fn service_dns_preserves_apple_aliases_and_reserves_device_and_resolver_names() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let services = ["aaplimg.com", "cdn-apple.com", "apple-dns.net", "me.com"]
+            .map(|host| format!("DOMAIN-SUFFIX,{host}"))
+            .into_iter()
+            .collect();
+        let (apple, reserved) = dedicated(&root, services).unwrap();
+        for required in [
+            "DOMAIN-SUFFIX,apple.com",
+            "DOMAIN-SUFFIX,icloud.com.cn",
+            "DOMAIN-SUFFIX,apple.co.jp",
+            "DOMAIN-SUFFIX,applemusic.com",
+            "DOMAIN,apple.com.edgesuite.net",
+        ] {
+            assert!(data(&apple).any(|row| row == required), "{required}");
+        }
+        for unrelated in [
+            "airport.brussels",
+            "bestshoesale2014.net",
+            "apple.comscoreresearch.com",
+            "edgesuite.net",
+        ] {
+            assert!(!covered(unrelated, &reserved), "{unrelated}");
+        }
+        for host in [
+            "miwifi.com",
+            "www.miwifi.com",
+            "leike.cc",
+            "tendawifi.com",
+            "doh.360.cn",
+            "doh.pub",
+            "dns.pub",
+            "dns.alidns.com",
+            "doh.18bit.cn",
+        ] {
+            assert!(covered(host, &reserved), "{host}");
+        }
+        assert!(!covered("notmiwifi.com", &reserved));
+        assert!(dedicated(&root, BTreeSet::new()).is_err());
     }
 
     #[test]
