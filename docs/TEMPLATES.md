@@ -18,6 +18,12 @@ Unlock the current built-in library and export a new copy. Compare it with your 
 
 For Surge or Shadowrocket, refresh the BiliBili + YouTube bundle if installed. Its HKG, MAC and TWN policies must match `⛵ HK-MO-TW` exactly, including the emoji. If you renamed the group, set all three to your own group name.
 
+## Surge · Manual Routing
+
+Import the updated sample once. In **Policies → 🧭 Games / Services / Regions**, choose an exit. The first option restores the default. Select **🧭 Epic** inside **🧭 Epic Web** to make both follow one choice. Regional storefronts take precedence over global domains.
+
+Keep the original region group names. The three `#!include` lines load [one linked file](../rulesets/Surge/ManualRouting.dconf), not a standalone profile. Allow the first download. Surge checks for updates while open, at most once per day automatically. Remove all three lines and the empty `[Ruleset *]` header to detach.
+
 ## Make it yours
 
 The FlClash entry is `FlClash-Surge.yaml`, generated from the unlocked bundled Surge source. It keeps source group/rule order, compatible members, subscription slots, probe settings and encrypted DNS. The public template contains no real nodes or subscription URLs and adds no extra advertising rule providers. Surge `smart` is approximated by `url-test` with provider health checks; unsupported settings are noted in the projection. Custom/private libraries are not silently replaced.

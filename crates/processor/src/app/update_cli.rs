@@ -235,6 +235,7 @@ pub(crate) fn finish_rulesets(
     rust_processor::promax::reconcile_audit(root, true)?;
     if sync_mirrors || root.join("rulesets/AdBlock/catalog.json").is_file() {
         emit_stage(Stage::Mirrors);
+        crate::general_update::manual_routing::sync(root, true)?;
         rust_processor::url_rewriter::copy_github_variants(&root.to_string_lossy())?;
         rust_processor::functional_update::flclash_variants(root, true)?;
     }

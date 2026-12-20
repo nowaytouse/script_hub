@@ -9,6 +9,7 @@ mod source_refs;
 pub use source_refs::{TemplateRuleReferences, final_ruleset_references};
 
 use super::{Client, MAX_TEMPLATE_BYTES, MAX_TEMPLATES, Template, UnlockedVault, VaultError};
+use crate::general_update::manual_routing;
 use regex::Regex;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -34,6 +35,9 @@ pub(crate) fn unlock_for_display(
             .ok_or(VaultError::Format)?;
         let (derived, shadowrocket_rules) = derived::project(&sanitized_surge(surge)?, true)?;
         for template in &mut vault.library_mut().templates {
+            if template.client == Client::Surge {
+                link_manual_routing(&mut template.content)?;
+            }
             if template.client == Client::Shadowrocket {
                 validate_shadowrocket_policies(&template.content, &shadowrocket_rules)?;
                 let (_, section) = template
@@ -53,6 +57,30 @@ pub(crate) fn unlock_for_display(
         vault.validate_for_storage()?;
     }
     Ok(vault)
+}
+
+// Only the authenticated bundled Surge profile opts into the public linked sections.
+fn link_manual_routing(profile: &mut String) -> Result<(), VaultError> {
+    links::validate_url(manual_routing::URL)?;
+    let include = format!("#!include {}\n", manual_routing::URL);
+    if profile.contains("#!include") || profile.contains("[Ruleset *]") {
+        return Err(VaultError::Format);
+    }
+    let (_, groups) = profile
+        .split_once("[Proxy Group]\n")
+        .ok_or(VaultError::Format)?;
+    let end = groups.find("\n[").ok_or(VaultError::Format)?;
+    profile.insert_str(profile.len() - groups.len() + end + 1, &include);
+    let (_, rules) = profile.split_once("[Rule]\n").ok_or(VaultError::Format)?;
+    let first = rules
+        .split("\n[")
+        .next()
+        .unwrap_or_default()
+        .find("RULE-SET,Direct,DIRECT,")
+        .ok_or(VaultError::Format)?;
+    profile.insert_str(profile.len() - rules.len() + first, &include);
+    profile.push_str(&format!("\n[Ruleset *]\n{include}"));
+    Ok(())
 }
 
 fn validate_shadowrocket_policies(profile: &str, rules: &str) -> Result<(), VaultError> {
@@ -261,6 +289,8 @@ pub fn sanitize(template: &Template) -> Result<Template, VaultError> {
             // Preserve this exact reviewed public resource note, while keeping
             // arbitrary URLs and possible subscriptions out of comments.
             if matches!(trimmed, GEOIP_MANUAL_NOTE | ASN_MANUAL_NOTE)
+                || template.client == Client::Surge
+                    && trimmed.strip_prefix("#!include ") == Some(manual_routing::URL)
                 || !URLS.is_match(line) && !contains_credentials(line)
             {
                 checked_push(&mut output, raw)?;

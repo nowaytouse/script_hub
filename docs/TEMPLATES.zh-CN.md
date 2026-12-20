@@ -18,6 +18,12 @@ tTUa!Acdb7!vhUpSUD1Rl9g*^bm@S#Xahrj1TK72KrA!TMty$lhh6zl1aIbOvAODzM#N2SxzG53iEgVR
 
 如果在 Surge 或小火箭中安装了 BiliBili + YouTube 增强合集，请同步刷新模块。HKG、MAC、TWN 三项策略名应与 `⛵ HK-MO-TW` 完全一致，包括表情符号。如果你改过组名，请把这三项都改成自己的组名。
 
+## Surge · 手动分流
+
+重新导入一次新版模板。在策略面板的 **🧭 Games / Services / Regions** 选择出口，选第一项可恢复默认。把 **🧭 Epic Web** 切到 **🧭 Epic**，两者就会跟随同一个选择。地区站点优先于全球域名。
+
+保留原有地区组名。三处 `#!include` 引用[同一份文件](../rulesets/Surge/ManualRouting.dconf)，不要把它当完整配置导入。首次使用请允许下载。Surge 主程序运行时才会自动更新，最短间隔 24 小时。要取消关联，删除这三行和空的 `[Ruleset *]` 段头。
+
 ## 修改并使用
 
 FlClash 条目为 `FlClash-Surge.yaml`，解锁后从当前内置 Surge 源模板生成。继承分组与规则顺序、可表示的成员、订阅槽位、测速和加密 DNS。公开模板不含真实节点或订阅地址，也不额外添加广告规则提供方。Surge `smart` 以带 provider 健康检查的 `url-test` 近似，未能表示的设置在派生说明中标明。私用／自定义库不会被静默替换。

@@ -40,6 +40,45 @@ pub(super) fn documented_sample_password(document: &str) -> &str {
 }
 
 #[test]
+#[ignore = "set SCRIPT_HUB_SURGE_BIN to the offline surge-cli parser"]
+fn bundled_manual_routing_passes_native_parser() {
+    use crate::general_update::manual_routing::{FILE, URL};
+    let cli = std::env::var_os("SCRIPT_HUB_SURGE_BIN").unwrap();
+    let pw = documented_sample_password(include_str!("../../../../docs/TEMPLATES.md"));
+    let vault =
+        template::unlock_for_display(include_bytes!("../../assets/templates.vault"), pw).unwrap();
+    let surge = vault
+        .library()
+        .templates
+        .iter()
+        .find(|t| t.client == Client::Surge)
+        .unwrap();
+    let subscriptions = template::subscription_slots(surge)
+        .into_iter()
+        .map(|key| (key, "https://example.invalid/subscription".to_owned()))
+        .collect();
+    let rendered = template::render(surge, &subscriptions).unwrap();
+    // --check only resolves downloaded profiles. Substitute the identical local artifact.
+    let temp = TestDirectory::new();
+    let linked = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .join(FILE);
+    fs::copy(linked, temp.0.join("ManualRouting.dconf")).unwrap();
+    let path = temp.0.join("A.conf");
+    let local = rendered.replace(URL, "ManualRouting.dconf");
+    write_private(&path, local.as_bytes(), false).unwrap();
+    let result = std::process::Command::new(cli)
+        .arg("--check")
+        .arg(path)
+        .output()
+        .unwrap();
+    assert!(
+        result.status.success(),
+        "Surge rejected the linked public profile"
+    );
+}
+
+#[test]
 #[ignore = "set SCRIPT_HUB_SURGE_BIN to Contents/Applications/surge-cli, not the GUI binary"]
 fn bundled_throughput_section_passes_native_parser() {
     let cli =
@@ -340,6 +379,29 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             .collect::<std::collections::BTreeMap<_, _>>();
         let rendered = template::render(template, &subscriptions)
             .expect("The public encrypted sample has invalid subscription slots");
+        let include = format!("#!include {}", crate::general_update::manual_routing::URL);
+        assert_eq!(
+            rendered.matches(&include).count(),
+            if template.client == Client::Surge {
+                3
+            } else {
+                0
+            }
+        );
+        if template.client == Client::Surge {
+            assert!(rendered.contains(&format!("{include}\nRULE-SET,Direct,DIRECT,")));
+            assert!(rendered.contains(&format!("[Ruleset *]\n{include}")));
+            assert!(
+                rendered
+                    .split_once("[Proxy Group]")
+                    .unwrap()
+                    .1
+                    .split("\n[")
+                    .next()
+                    .unwrap()
+                    .contains(&include)
+            );
+        }
         assert!(!rendered.contains("/Microsoft_extra.list"));
         assert!(!rendered.contains("/GitHub.list"));
         assert!(!rendered.contains("/Microsoft.list"));

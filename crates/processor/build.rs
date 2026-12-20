@@ -19,7 +19,7 @@ fn collect_template_artifacts(
         } else if kind.is_file()
             && matches!(
                 path.extension().and_then(|ext| ext.to_str()),
-                Some("list" | "yaml" | "srs" | "mmdb")
+                Some("list" | "yaml" | "srs" | "mmdb" | "dconf")
             )
             && entry.metadata()?.len() != 0
         {
@@ -50,6 +50,7 @@ fn write_template_artifacts(output: &Path) -> io::Result<()> {
         "rulesets/SingBox",
         "rulesets/AdBlock",
         "rulesets/GeoData",
+        "rulesets/Surge",
     ] {
         let directory = root.join(relative);
         println!("cargo:rerun-if-changed={}", directory.display());
