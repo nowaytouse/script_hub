@@ -7,7 +7,6 @@ const RAW: &str = "'{{{HubSource}}}'!='CDN'";
 const CDN: &str = "'{{{HubSource}}}'=='CDN'";
 const FULL: &str = "'{{{HubMode}}}'!='Lite'";
 const REQUIRE: &str = "#!REQUIREMENT \"";
-const SUFFIX: &str = " //!REQUIREMENT \"";
 const ARGS: &str = "#!arguments=HubSource:Raw";
 const MODE: &str = ",HubMode:Full";
 const DESC: &str = "#!arguments-desc=HubSource: Raw (default) or CDN (jsDelivr). CDN updates may lag and large files may be unavailable. Only internal GitHub resources change.";
@@ -27,14 +26,7 @@ pub(crate) fn conditional(line: &str) -> Option<(&str, &str)> {
 }
 
 fn guard(out: &mut String, line: &str, channel: &str, full: bool) {
-    // Surge strips the outer quotes of a prefixed, quoted Map Local line.
-    let quoted = line.starts_with('"');
-    if quoted {
-        out.push_str(line.trim_end_matches('\n'));
-        out.push_str(SUFFIX);
-    } else {
-        out.push_str(REQUIRE);
-    }
+    out.push_str(REQUIRE);
     out.push_str(channel);
     if full {
         if !channel.is_empty() {
@@ -49,13 +41,16 @@ fn guard(out: &mut String, line: &str, channel: &str, full: bool) {
         out.push(')');
         body = rule;
     }
-    if quoted {
+    out.push_str("\" ");
+    // Surge removes a pair of outer quotes after a line requirement. Protect
+    // both the quoted pattern and the final quoted Map Local parameter.
+    let item = body.trim_end_matches('\n');
+    if item.starts_with('"') && item.ends_with('"') {
         out.push('"');
-        if line.ends_with('\n') {
-            out.push('\n');
-        }
+        out.push_str(item);
+        out.push('"');
+        out.push_str(&body[item.len()..]);
     } else {
-        out.push_str("\" ");
         out.push_str(body);
     }
 }
@@ -160,11 +155,7 @@ pub(crate) fn project(text: &str, cdn: bool, lite: bool) -> Cow<'_, str> {
             }
             continue;
         }
-        let suffix = line
-            .trim_end_matches('\n')
-            .rsplit_once(SUFFIX)
-            .and_then(|(body, expr)| Some((expr.strip_suffix('"')?, body)));
-        let Some((mut cond, rule)) = suffix.or_else(|| conditional(line)) else {
+        let Some((mut cond, rule)) = conditional(line) else {
             output.push_str(line);
             continue;
         };
@@ -180,20 +171,22 @@ pub(crate) fn project(text: &str, cdn: bool, lite: bool) -> Cow<'_, str> {
             }
             cond = rest.strip_prefix(" AND ").unwrap_or(rest);
         }
-        if cond.is_empty() {
-            output.push_str(rule);
-            if suffix.is_some() && line.ends_with('\n') {
-                output.push('\n');
-            }
-        } else if let Some(original) = cond.strip_prefix('(').and_then(|s| s.strip_suffix(')'))
+        if let Some(original) = cond.strip_prefix('(').and_then(|s| s.strip_suffix(')'))
             && (line.contains("{{{HubSource}}}") || line.contains("{{{HubMode}}}"))
         {
             output.push_str(REQUIRE);
             output.push_str(original);
             output.push_str("\" ");
-            output.push_str(rule);
-        } else {
+        } else if !cond.is_empty() {
             output.push_str(line);
+            continue;
+        }
+        let item = rule.trim_end_matches('\n');
+        if item.starts_with("\"\"") && item.ends_with("\"\"") {
+            output.push_str(&item[1..item.len() - 1]);
+            output.push_str(&rule[item.len()..]);
+        } else {
+            output.push_str(rule);
         }
     }
     Cow::Owned(output)
@@ -220,13 +213,36 @@ mod tests {
     }
 
     #[test]
+    fn quoted_map_local_has_one_leading_guard_and_survives_projection() {
+        let path = Path::new(crate::promax::SURGE_PROMAX_PATH);
+        let base = "#!name=PROMAX\n[Map Local]\n\"^https://example[.]org/ad\" data=\"https://cdn.jsdelivr.net/gh/org/repo@main/body.txt\"\n";
+        let text = publication_variant(path, base).unwrap();
+        let rows: Vec<_> = text
+            .lines()
+            .skip_while(|l| *l != "[Map Local]")
+            .skip(1)
+            .collect();
+        assert_eq!(rows.len(), 2);
+        for row in rows {
+            let (expr, item) = conditional(row).unwrap();
+            assert!(expr.contains(FULL));
+            assert!(item.starts_with("\"\"^https:") && item.ends_with("txt\"\""));
+        }
+        assert_eq!(project(&text, true, false), base);
+        assert_eq!(project(&text, false, false), module_variant(base, false));
+        for cdn in [false, true] {
+            assert!(!project(&text, cdn, true).contains("data="));
+        }
+    }
+
+    #[test]
     fn published_lite_keeps_the_firewall_but_no_http_hooks() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../..")
             .join(crate::promax::SURGE_PROMAX_PATH);
         let text = std::fs::read_to_string(&path).unwrap();
         assert!(text.contains("#!arguments=HubSource:Raw,HubMode:Full"));
-        assert!(text.contains(" //!REQUIREMENT \""));
+        assert!(!text.contains(" //!REQUIREMENT "));
         for cdn in [false, true] {
             let full = project(&text, cdn, false);
             let lite = project(&text, cdn, true);
