@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Regions:** Local storefronts, public services and streaming editions now follow their regional lists. Shared infrastructure stays separate. Added mainland media and international transport and postal services.
 - **Misskey:** Route the media domain with JP. Protect the login, email and challenge hosts without exempting unrelated services.
 - **PROMAX:** Lite adds bounded launch and promotion handlers. Full refreshes more reviewed response scripts and avoids a second deletion pass on Huifu responses.
 - **DNS:** Choose one Unified or Vendor Helper in FlClash RS and Shadowrocket. Mihomo and sing-box have [native DNS fragments](docs/FLCLASH_RS.md) backed by the same feeds.

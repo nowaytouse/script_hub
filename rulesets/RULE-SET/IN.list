@@ -1,10 +1,13 @@
 # Ruleset: IN
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 10
+# Rules: 18
+DOMAIN-SUFFIX,aboutamazon.in
 DOMAIN-SUFFIX,amazon.in
+DOMAIN-SUFFIX,amazonpay.in
 DOMAIN-SUFFIX,delhimetrorail.com
 DOMAIN-SUFFIX,digilocker.gov.in
+DOMAIN-SUFFIX,ebay.in
 DOMAIN-SUFFIX,flipkart.com
 DOMAIN-SUFFIX,india.gov.in
 DOMAIN-SUFFIX,indianrailways.gov.in
@@ -12,3 +15,8 @@ DOMAIN-SUFFIX,indiapost.gov.in
 DOMAIN-SUFFIX,irctc.co.in
 DOMAIN-SUFFIX,meesho.com
 DOMAIN-SUFFIX,myntra.com
+DOMAIN-SUFFIX,pinterest.co.in
+DOMAIN-SUFFIX,pinterest.in
+DOMAIN-SUFFIX,shopee.in
+DOMAIN-SUFFIX,yahoo.co.in
+DOMAIN-SUFFIX,yahoo.in

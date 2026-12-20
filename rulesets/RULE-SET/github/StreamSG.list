@@ -1,6 +1,8 @@
 # Ruleset: StreamSG
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 2
+# Rules: 4
 DOMAIN-SUFFIX,channelnewsasia.com
+DOMAIN-SUFFIX,disney.sg
+DOMAIN-SUFFIX,hbogoasia.sg
 DOMAIN-SUFFIX,mewatch.sg

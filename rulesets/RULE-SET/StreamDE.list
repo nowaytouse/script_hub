@@ -1,10 +1,12 @@
 # Ruleset: StreamDE
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 10
+# Rules: 12
 DOMAIN-SUFFIX,ard.de
 DOMAIN-SUFFIX,ardmediathek.de
 DOMAIN-SUFFIX,daserste.de
+DOMAIN-SUFFIX,disney.de
+DOMAIN-SUFFIX,disneymagicmoments.de
 DOMAIN-SUFFIX,kika.de
 DOMAIN-SUFFIX,mdr.de
 DOMAIN-SUFFIX,ndr.de

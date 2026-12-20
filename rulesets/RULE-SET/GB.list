@@ -1,17 +1,22 @@
 # Ruleset: GB
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 13
+# Rules: 18
 DOMAIN,www.gov.scot
 DOMAIN,www.gov.uk
 DOMAIN,www.gov.wales
 DOMAIN,www.nhs.uk
+DOMAIN-SUFFIX,aboutamazon.co.uk
 DOMAIN-SUFFIX,amazon.co.uk
 DOMAIN-SUFFIX,argos.co.uk
+DOMAIN-SUFFIX,ebay.co.uk
 DOMAIN-SUFFIX,gwr.com
 DOMAIN-SUFFIX,johnlewis.com
 DOMAIN-SUFFIX,lner.co.uk
 DOMAIN-SUFFIX,nationalrail.co.uk
+DOMAIN-SUFFIX,pinterest.co.uk
+DOMAIN-SUFFIX,pinterest.uk
 DOMAIN-SUFFIX,postoffice.co.uk
 DOMAIN-SUFFIX,royalmail.com
 DOMAIN-SUFFIX,tfl.gov.uk
+DOMAIN-SUFFIX,yahoo.co.uk

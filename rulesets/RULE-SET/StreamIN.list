@@ -1,8 +1,10 @@
 # Ruleset: StreamIN
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 4
+# Rules: 6
 DOMAIN-SUFFIX,aajtak.in
+DOMAIN-SUFFIX,discoveryplus.in
+DOMAIN-SUFFIX,disney.in
 DOMAIN-SUFFIX,indiatoday.in
 DOMAIN-SUFFIX,jiohotstar.com
 DOMAIN-SUFFIX,ndtv.com

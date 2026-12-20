@@ -1,6 +1,7 @@
 # Ruleset: StreamNL
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 2
+# Rules: 3
+DOMAIN-SUFFIX,disney.nl
 DOMAIN-SUFFIX,npo.nl
 DOMAIN-SUFFIX,rtl.nl

@@ -1,7 +1,7 @@
 # Ruleset: CDN
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 3705
+# Rules: 3708
 DOMAIN,3dna.nationbuilder.com
 DOMAIN,a-tiles.locationiq.com
 DOMAIN,a.deviantart.net
@@ -384,6 +384,7 @@ DOMAIN,c6.patreon.com
 DOMAIN,c7.patreon.com
 DOMAIN,c8.patreon.com
 DOMAIN,ca.nfs.pub
+DOMAIN,cacerts.digicert.com
 DOMAIN,cacerts.rapidssl.com
 DOMAIN,cache-05.filehippo.net
 DOMAIN,cache.armorgames.com
@@ -1047,6 +1048,7 @@ DOMAIN,creative.eizzih.com
 DOMAIN,creator-image.javhd.com
 DOMAIN,crl.usertrust.com
 DOMAIN,crl.verisign.com
+DOMAIN,crl3.digicert.com
 DOMAIN,crossborder-integration.global-e.com
 DOMAIN,crt.sectigo.com
 DOMAIN,crt.usertrust.com
@@ -1894,6 +1896,7 @@ DOMAIN,object.innei.in
 DOMAIN,objects.g0v.social
 DOMAIN,objects.hit.moe
 DOMAIN,ocsp.comodoca.com
+DOMAIN,ocsp.digicert.com
 DOMAIN,ocsp.sectigo.com
 DOMAIN,ocsp.usertrust.com
 DOMAIN,ohttp-relay1.fastly-edge.com

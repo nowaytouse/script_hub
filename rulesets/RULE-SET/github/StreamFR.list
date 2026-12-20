@@ -1,7 +1,9 @@
 # Ruleset: StreamFR
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 4
+# Rules: 6
+DOMAIN-SUFFIX,disney.fr
+DOMAIN-SUFFIX,disneymagicmoments.fr
 DOMAIN-SUFFIX,france.tv
 DOMAIN-SUFFIX,france24.com
 DOMAIN-SUFFIX,m6.fr

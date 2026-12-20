@@ -1,7 +1,8 @@
 # Ruleset: StreamKR
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 17
+# Rules: 18
+DOMAIN-SUFFIX,disney.co.kr
 DOMAIN-SUFFIX,ebs.co.kr
 DOMAIN-SUFFIX,ichannela.com
 DOMAIN-SUFFIX,imbc.com

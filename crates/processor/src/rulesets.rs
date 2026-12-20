@@ -103,7 +103,10 @@ fn validate_rule_value(rule_type: &str, value: &str) -> bool {
     match rule_type {
         "DOMAIN" | "DOMAIN-SUFFIX" => {
             let val = value.trim_start_matches('.');
-            val.parse::<IpAddr>().is_err() && (val.contains('.') || val.len() > 2)
+            !val.eq_ignore_ascii_case("http")
+                && !val.eq_ignore_ascii_case("https")
+                && val.parse::<IpAddr>().is_err()
+                && (val.contains('.') || val.len() > 2)
         }
         "DOMAIN-KEYWORD" => {
             if value.len() < 2 {

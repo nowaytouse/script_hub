@@ -10,6 +10,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+mod regions;
 mod reviewed;
 mod service_ownership;
 
@@ -103,9 +104,9 @@ const INTERNAL_RULESETS: &[&str] = &[
     "Binance",
 ];
 
-// Regional ownership must survive deduplication against the combined Gaming input.
+// Preserve regional ownership before the general deduplication pass.
 fn compiled_input(name: &str) -> bool {
-    name == "MainlandGaming" || INTERNAL_RULESETS.contains(&name)
+    matches!(name, "MainlandGaming" | "RegionalServices") || INTERNAL_RULESETS.contains(&name)
 }
 
 fn input_path(root: &Path, name: &str, suffix: &str) -> PathBuf {
@@ -847,7 +848,9 @@ fn remote_content(
             if !first_source {
                 output.push('\n');
             }
-            if let Some(file) = url.strip_prefix(reviewed::CACHE) {
+            if category == "RegionalServices" {
+                output.push_str(&regions::project(content)?);
+            } else if let Some(file) = url.strip_prefix(reviewed::CACHE) {
                 output.push_str(&reviewed::packages(category, file, content)?);
             } else if url == reviewed::CHANNELS {
                 output.push_str(&reviewed::stations(category, content)?);
@@ -1021,6 +1024,15 @@ fn process_manifest(
         ["uk-live", "uk", "co.uk", "dotmetrics.net"]
             .map(String::from)
             .into()
+    } else if manifest.name == "StreamTW" {
+        ["digicert.com", "gvt1.com"].map(String::from).into()
+    } else if manifest.name == "StreamHK" {
+        [
+            "mobileanalytics.us-east-1.amazonaws.com",
+            "cognito-identity.us-east-1.amazonaws.com",
+        ]
+        .map(String::from)
+        .into()
     } else if manifest.name == "StreamUS" {
         // The shared Hulu feed carries the official Japan domain as well.
         vec!["hulu.jp".to_string()]
@@ -1274,6 +1286,16 @@ fn template_contributors_for(
         } else if category != "Microsoft_direct" {
             result.warnings.push(format!("{category} has no general source manifest; it may be generated or maintained separately."));
         }
+    }
+    if let Some(shared) = plan.routes.iter().find(|m| m.name == "RegionalServices")
+        && regions::groups(root)?.contains_key(base)
+    {
+        let sources = shared
+            .remote_urls
+            .iter()
+            .map(|url| crate::redact_url(url))
+            .collect::<Vec<_>>();
+        result.warnings.push(format!("Read-only regional inputs: RegionalServices_manual.list and {}. Shared across regions; only reviewed hosts apply.", sources.join(", ")));
     }
     match base {
         "Microsoft_direct" => result.warnings.push(format!("Read-only generated exact sign-in hosts (service_ownership.rs): {}", service_ownership::MICROSOFT_SIGN_IN_HOSTS.join(", "))),
@@ -1545,6 +1567,7 @@ pub fn consolidate_rulesets(root: &Path) -> Result<(), String> {
         }
         outputs.push((target.to_string(), domains));
     }
+    let regional = regions::plan(root, &mut outputs)?;
     // Read every dependency before changing any target: a missing leaf must not
     // publish an incomplete union or replace the previous good subscription.
     for (name, rules) in outputs {
@@ -1557,6 +1580,9 @@ pub fn consolidate_rulesets(root: &Path) -> Result<(), String> {
             local_paths: &[],
             remote_content: &rules.into_iter().collect::<Vec<_>>().join("\n"),
         })?;
+    }
+    for (name, rules) in regional {
+        write_rules(&directory.join(format!("{name}.list")), &name, &rules)?;
     }
     Ok(())
 }
@@ -1572,9 +1598,17 @@ fn validate_consolidated_rulesets(root: &Path) -> Result<Vec<String>, String> {
         return Ok(Vec::new());
     }
     let mut errors = Vec::new();
+    for (owner, expected) in regions::groups(root)? {
+        let output = read_rules(&directory.join(format!("{owner}.list")))?;
+        let published = RuleBoundary::from_rules(&output);
+        if let Some(rule) = expected.iter().find(|rule| !published.covers(rule)) {
+            errors.push(format!("{owner} missing regional service: {rule}"));
+        }
+    }
     // GlobalProxy is a fallback: a domain removed because a published owner or
     // AdBlock fully covers it still satisfies the consolidated input contract.
-    let proxy_specialized = proxy_specialized_boundary(&directory)?;
+    let direct = read_optional_rules(&directory.join("Direct.list"))?;
+    let proxy_specialized = proxy_specialized_boundary(&directory, &direct)?;
     let extra_owners = published_extra_owners(&directory)?;
     let direct_extra = read_optional_rules(&directory.join("Direct_extra.list"))?;
     if !direct_extra.is_disjoint(&read_optional_rules(
@@ -1639,9 +1673,9 @@ fn write_rules(path: &Path, name: &str, rules: &BTreeSet<String>) -> Result<(), 
     }
     let description = match name {
         "JP" => "Explicit Japan-oriented destinations; streaming, Pixiv and NSFW are separate",
-        "HK" => "Hong Kong streaming services",
-        "MO" => "Macao streaming services",
-        "TW" => "Taiwan streaming services",
+        "HK" => "Hong Kong services",
+        "MO" => "Macao services",
+        "TW" => "Taiwan services",
         "Gaming_Download" => "Game packages and patches",
         "Gaming_Play" => "Game networking and matchmaking",
         "Gaming_Web" => {
@@ -2135,6 +2169,12 @@ fn speedtest_boundary(root: &Path) -> Result<(RuleBoundary, RuleBoundary), Strin
                 let value = line.strip_prefix("- ").ok_or_else(|| {
                     format!("invalid speedtest rule at {}:{}", path.display(), index + 1)
                 })?;
+                // Some speedtest mirrors include a URL scheme as a bare hostname.
+                if value.eq_ignore_ascii_case("DOMAIN,http")
+                    || value.eq_ignore_ascii_case("DOMAIN,https")
+                {
+                    continue;
+                }
                 let rule = crate::normalize_rule(value).ok_or_else(|| {
                     format!("invalid speedtest rule at {}:{}", path.display(), index + 1)
                 })?;
@@ -2207,8 +2247,23 @@ pub(super) fn compact_domains(rules: &mut BTreeSet<String>) {
 
 // Only published domain categories own proxy traffic here. Retired internal
 // inputs, IP/extra companions and broad fallback categories are not owners.
-fn proxy_specialized_boundary(directory: &Path) -> Result<RuleBoundary, String> {
+fn proxy_specialized_boundary(
+    directory: &Path,
+    direct: &BTreeSet<String>,
+) -> Result<RuleBoundary, String> {
     let mut boundary = RuleBoundary::default();
+    // A CDN feed may also carry CA endpoints. Only prune them under an actual Direct owner.
+    for domain in [
+        "digicert.com",
+        "comodoca.com",
+        "sectigo.com",
+        "verisign.com",
+    ] {
+        let suffix = format!("DOMAIN-SUFFIX,{domain}");
+        if direct.contains(&suffix) {
+            boundary.insert(&suffix);
+        }
+    }
     for entry in fs::read_dir(directory).map_err(|error| error.to_string())? {
         let path = entry.map_err(|error| error.to_string())?.path();
         if path.extension().and_then(|value| value.to_str()) != Some("list") {
@@ -2381,7 +2436,7 @@ pub fn validate_category_boundaries(root: &Path) -> Result<Vec<String>, String> 
             "GlobalProxy contains {proxy_adblock} AdBlock-covered rule(s)"
         ));
     }
-    let specialized = proxy_specialized_boundary(&directory)?;
+    let specialized = proxy_specialized_boundary(&directory, &direct)?;
     let proxy_specialized = coverage_count(&proxy, &specialized);
     if proxy_specialized > 0 {
         errors.push(format!(
@@ -2558,12 +2613,29 @@ pub fn enforce_category_boundaries(root: &Path) -> Result<(usize, usize, usize, 
     direct.retain(|rule| !international_speedtest.covers(rule) || china_speedtest.covers(rule));
     proxy.extend(migrated_speedtests.iter().cloned());
     let removed_adblock_from_proxy = remove_covered(&mut proxy, &adblock);
-    let specialized = proxy_specialized_boundary(&directory)?;
+    let specialized = proxy_specialized_boundary(&directory, &direct)?;
     let removed_specialized_from_proxy = remove_covered(&mut proxy, &specialized);
     let proxy_before = proxy.len();
     proxy.retain(|rule| !direct.contains(rule));
     let removed_direct_from_proxy = proxy_before - proxy.len();
+    let before_keywords = proxy.len();
+    // A substring match would reclaim regional stores and even unrelated hostnames.
+    proxy.retain(|rule| {
+        !matches!(
+            rule.as_str(),
+            "DOMAIN-KEYWORD,amazon"
+                | "DOMAIN-KEYWORD,pinterest"
+                | "DOMAIN-KEYWORD,hbogoasia"
+                | "DOMAIN-KEYWORD,abema"
+                | "DOMAIN-KEYWORD,uk-live"
+        )
+    });
+    let removed_keywords = before_keywords - proxy.len();
+    if removed_keywords > 0 {
+        println!("[INFO] removed {removed_keywords} regional keyword overlaps from GlobalProxy");
+    }
     let removed_from_proxy = removed_apple_from_proxy
+        + removed_keywords
         + removed_direct_from_proxy
         + removed_adblock_from_proxy
         + removed_specialized_from_proxy;
@@ -4089,7 +4161,7 @@ mod tests {
         fs::create_dir_all(root.join("rulesets/AdBlock")).unwrap();
         fs::write(
             links.join("Kelee_SpeedtestInternational_local.yaml"),
-            "# International\npayload:\n  - DOMAIN,foreign.test\n  - DOMAIN,shared.test\n  - DOMAIN,child.cdn.test\n",
+            "# International\npayload:\n  - DOMAIN,http\n  - DOMAIN,foreign.test\n  - DOMAIN,shared.test\n  - DOMAIN,child.cdn.test\n",
         ).unwrap();
         fs::write(
             links.join("Kelee_SpeedtestChina_local.yaml"),

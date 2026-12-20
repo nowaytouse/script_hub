@@ -1,6 +1,11 @@
 # Ruleset: MO
 # Policy: USER-DEFINED
 # Description: Current consolidated subscription; policy selected by consumer
-# Rules: 2
+# Rules: 7
+DOMAIN,time.smg.gov.mo
+DOMAIN-SUFFIX,dst.gov.mo
+DOMAIN-SUFFIX,gastronomy.gov.mo
+DOMAIN-SUFFIX,macaotourism.gov.mo
 DOMAIN-SUFFIX,macaucabletv.com
 DOMAIN-SUFFIX,tdm.com.mo
+DOMAIN-SUFFIX,www.gov.mo
