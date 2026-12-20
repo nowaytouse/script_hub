@@ -1,10 +1,10 @@
-#!name=🚫 Universal Ad-Blocking Rules (PROMAX) - [2026-12-20]
-#!desc=按用途分片(24片) + 应用内去广告(Port Reject=77, IP Rewrite=1469, URL Rewrite=543, Map Local=1245, Script=268, Body Rewrite=88, MITM=780); 索引 rulesets/AdBlock/catalog.json
+#!name=🚫 Universal Ad-Blocking Rules (PROMAX) - [2026-12-21]
+#!desc=按用途分片(25片) + 应用内去广告(Port Reject=77, IP Rewrite=1469, URL Rewrite=543, Map Local=1245, Script=268, Body Rewrite=88, MITM=780); 索引 rulesets/AdBlock/catalog.json
 #!author=ScriptHub-Automated
 #!icon=https://cdn.jsdelivr.net/gh/luestr/IconResource@main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Firewall, Dependency, HTTPDNS, Script
-#!date=2026-12-20 21:37:52
+#!date=2026-12-21 01:30:41
 #!requirement=CORE_VERSION>=6010000
 #!arguments=HubSource:Raw,HubMode:Full
 #!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。\nHubMode: Full（默认，全部功能）或 Lite（基础拦截和精选去广告，仍需 MITM）。
@@ -1551,6 +1551,8 @@ RULE-SET,Script Hub PROMAX IP pre-match 04,REJECT,no-resolve,pre-matching
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_ThreatIntel_TIF_01.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 #!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_ThreatIntel_TIF_02.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_ThreatIntel_TIF_02.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
+#!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_ThreatIntel_TIF_03.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
+#!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_ThreatIntel_TIF_03.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 # ── 威胁情报·补充 · 恶意软件、诈骗网站与仿冒登录域名 ──
 #!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_ThreatIntel.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_ThreatIntel.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
