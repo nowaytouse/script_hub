@@ -22,6 +22,55 @@ fn identity(url: &str) -> String {
     url.to_owned()
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct Vendor {
+    pub source: &'static str,
+    pub file: &'static str,
+    pub minimum: usize,
+    pub core: &'static [&'static str],
+}
+
+// Local exceptions are inputs, not the previous output: obsolete feed rows can expire.
+pub(crate) const VENDORS: &[Vendor] = &[
+    Vendor {
+        source: "alibaba.list",
+        file: "AlibabaDNS.list",
+        minimum: 150,
+        core: &[
+            "alibaba.com",
+            "alicdn.com",
+            "alidns.com",
+            "alipay.com",
+            "alipayobjects.com",
+            "aliyun.com",
+            "taobao.com",
+            "tmall.com",
+            "ele.me",
+        ],
+    },
+    Vendor {
+        source: "tencent.list",
+        file: "TencentDNS.list",
+        minimum: 250,
+        core: &[
+            "gtimg.com",
+            "qlogo.cn",
+            "qpic.cn",
+            "qq.com",
+            "tencent.com",
+            "tenpay.com",
+            "wechat.com",
+            "weixin.com",
+        ],
+    },
+    Vendor {
+        source: "qihoo360.list",
+        file: "360DNS.list",
+        minimum: 45,
+        core: &["360.cn", "360safe.com", "qihu.com", "qihoo.com"],
+    },
+];
+
 /// Only reviewed feeds can affect DNS. An unannotated source is never a DNS input.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum FeedUse {
@@ -29,6 +78,7 @@ pub(crate) enum FeedUse {
     Apple,
     Mainland,
     Dnsmasq,
+    Vendor(&'static Vendor),
 }
 
 impl FeedUse {
@@ -42,7 +92,22 @@ impl FeedUse {
         match (category, tag.trim()) {
             ("Apple", "dns") if url.starts_with("https://") => Ok(Self::Apple),
             ("Direct", "dns") if url.starts_with("https://") => Ok(Self::Mainland),
-            ("Direct", "dns-only") if url.starts_with("https://") => Ok(Self::Dnsmasq),
+            ("Direct", "dns-only") if url.starts_with("https://") => {
+                if let Some(name) = url
+                    .trim()
+                    .strip_prefix(super::general_update::CLASSICAL_GEOSITE)
+                {
+                    return VENDORS
+                        .iter()
+                        .find(|v| v.source == name)
+                        .map(Self::Vendor)
+                        .ok_or("unreviewed DNS vendor feed");
+                }
+                if !url.trim().ends_with(".conf") {
+                    return Err("expected a dnsmasq .conf or reviewed DNS vendor feed");
+                }
+                Ok(Self::Dnsmasq)
+            }
             (_, tag) if tag.starts_with("dns") || matches!(category, "Apple" | "Direct") => {
                 Err("invalid DNS source annotation or non-HTTPS input")
             }
@@ -50,12 +115,17 @@ impl FeedUse {
         }
     }
 
-    pub(crate) fn label(self) -> &'static str {
+    pub(crate) fn routes(self) -> bool {
+        !matches!(self, Self::Dnsmasq | Self::Vendor(_))
+    }
+
+    pub(crate) fn label(self) -> String {
         match self {
-            Self::Routing => "",
-            Self::Apple => " + AppleDNS",
-            Self::Mainland => " + ChinaDNS",
-            Self::Dnsmasq => " → ChinaDNS",
+            Self::Routing => String::new(),
+            Self::Apple => " + AppleDNS".into(),
+            Self::Mainland => " + ChinaDNS".into(),
+            Self::Dnsmasq => " → ChinaDNS".into(),
+            Self::Vendor(v) => format!(" → {}", v.file.trim_end_matches(".list")),
         }
     }
 }
@@ -194,6 +264,18 @@ pub fn check(root: &Path, search: Option<&str>) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn vendor_feeds_are_registered_once_and_never_route() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let entries = load(&root).unwrap();
+        for vendor in VENDORS {
+            let usage = FeedUse::Vendor(vendor);
+            assert!(!usage.routes());
+            assert_eq!(entries.iter().filter(|row| row.usage == usage).count(), 1);
+        }
+        assert!(FeedUse::parse("Direct", "https://example.org/unreviewed.list|dns-only").is_err());
+    }
 
     #[cfg(feature = "gui")]
     #[test]

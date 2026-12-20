@@ -524,7 +524,7 @@ fn discover_plan(root: &Path) -> Result<UpdatePlan, String> {
                         "{name}_sources.list:{number}: invalid or repeated DNS input"
                     ));
                 }
-                if usage != FeedUse::Dnsmasq {
+                if usage.routes() {
                     remote_urls.insert(source.to_string());
                 }
             } else {
@@ -558,7 +558,7 @@ fn downloader() -> Downloader {
     })
 }
 
-const CLASSICAL_GEOSITE: &str =
+pub(super) const CLASSICAL_GEOSITE: &str =
     "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/";
 const V2FLY_GEOSITE: &str =
     "https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/";
@@ -1050,6 +1050,18 @@ fn process_manifest(
         remote_content: &remote_content,
     })
     .map_err(|error| format!("Rust ruleset merge failed for {}: {error}", manifest.name))
+}
+
+pub(crate) fn refresh_helper_dns(root: &Path) -> Result<(), String> {
+    let plan = discover_plan(root)?;
+    if plan.dns.is_empty() {
+        return Err("no registered DNS sources".into());
+    }
+    println!("[INFO] refreshing {} Helper DNS feeds", plan.dns.len());
+    let mut batch = downloader().download_many(plan.dns.keys());
+    plan.check_shared(&mut batch.contents);
+    super::helper_hosts::steering::refresh(root, &plan.dns, &batch.contents)?;
+    super::helper_hosts::steering::validate(root)
 }
 
 pub fn run_general_updates(root: &Path) -> Vec<String> {

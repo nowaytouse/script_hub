@@ -423,6 +423,7 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
     let mut classify_only = false;
     let mut rewrites_only = false;
     let mut geo_only = false;
+    let mut dns_only = false;
     let mut ipgeo_only = false;
     let mut tools_only = false;
     let mut scripts_only = false;
@@ -439,13 +440,14 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
             "--classify-only" => classify_only = true,
             "--rewrites-only" => rewrites_only = true,
             "--geo-only" => geo_only = true,
+            "--dns-only" => dns_only = true,
             "--ipgeo-only" => ipgeo_only = true,
             "--tools-only" => tools_only = true,
             "--scripts-only" => scripts_only = true,
             "--strict-upstream" => strict_upstream = true,
             "--help" | "-h" => {
                 println!(
-                    "Usage: update --root <repository> [--execute|--unattended] [--strict-upstream] [--singbox <path>] [--quick|--gaming-only|--adblock-only|--exports-only|--classify-only|--rewrites-only|--geo-only|--ipgeo-only|--tools-only|--scripts-only]"
+                    "Usage: update --root <repository> [--execute|--unattended] [--strict-upstream] [--singbox <path>] [--quick|--gaming-only|--adblock-only|--exports-only|--classify-only|--rewrites-only|--geo-only|--dns-only|--ipgeo-only|--tools-only|--scripts-only]"
                 );
                 return ExitCode::SUCCESS;
             }
@@ -464,6 +466,7 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
         classify_only,
         rewrites_only,
         geo_only,
+        dns_only,
         ipgeo_only,
         tools_only,
         scripts_only,
@@ -522,6 +525,7 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
         (scripts_only, "response scripts", Stage::Scripts),
         (tools_only, "tools", Stage::Tools),
         (geo_only, "geo", Stage::Geo),
+        (dns_only, "Helper DNS", Stage::General),
         (ipgeo_only, "country and ASN databases", Stage::Geo),
         (rewrites_only, "rewrites", Stage::Rewrites),
         (exports_only, "client exports", Stage::Providers),
@@ -534,7 +538,12 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
     .find_map(|(enabled, mode, stage)| enabled.then_some((mode, stage)))
     .unwrap_or(("project update", Stage::Prepare));
     emit_stage(stage);
-    let result = if scripts_only && !execute {
+    let result = if dns_only && execute {
+        rust_processor::general_update::refresh_helper_dns(&root)
+    } else if dns_only {
+        println!("[INFO] dry run: Helper DNS refresh skipped");
+        Ok(())
+    } else if scripts_only && !execute {
         println!("[INFO] dry run: script refresh skipped");
         Ok(())
     } else if scripts_only {
@@ -646,6 +655,7 @@ mod tests {
             "--classify-only",
             "--rewrites-only",
             "--geo-only",
+            "--dns-only",
             "--ipgeo-only",
             "--tools-only",
         ] {
@@ -810,6 +820,7 @@ mod tests {
             "--classify-only",
             "--rewrites-only",
             "--geo-only",
+            "--dns-only",
             "--ipgeo-only",
             "--tools-only",
         ];

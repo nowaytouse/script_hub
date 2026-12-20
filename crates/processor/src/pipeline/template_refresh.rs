@@ -227,6 +227,14 @@ pub fn internal_command() -> Option<std::process::ExitCode> {
 }
 
 /// Refresh locally and return the exact staged Git tree to review.
+#[cfg(feature = "gui")]
+pub(crate) fn refresh_dns(root: &Path) -> Result<String, String> {
+    refresh_with(root, &[], |work| {
+        super::source_registry::check(work, None)?;
+        super::general_update::refresh_helper_dns(work)
+    })
+}
+
 pub fn refresh(root: &Path, singbox: &Path, allowed: &[String]) -> Result<String, String> {
     let singbox = &std::fs::canonicalize(singbox).map_err(|e| format!("invalid sing-box: {e}"))?;
     if !singbox.is_file() {

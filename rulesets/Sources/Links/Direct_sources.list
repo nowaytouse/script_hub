@@ -1,6 +1,9 @@
 # Plain rows: routing only. |dns: also extract reviewed .cn domains for ChinaDNS.
-# |dns-only: dnsmasq domains for ChinaDNS, never routing or resolver addresses.
+# |dns-only: DNS names only. Vendor lists intersect the mainland feed before ChinaDNS.
 https://raw.githubusercontent.com/felixonmars/dnsmasq-china-list/master/accelerated-domains.china.conf|dns-only
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/alibaba.list|dns-only
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/tencent.list|dns-only
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/qihoo360.list|dns-only
 
 # ========== China Direct (Domestic Domains) ==========
 # Local Manual Rules (Curated)

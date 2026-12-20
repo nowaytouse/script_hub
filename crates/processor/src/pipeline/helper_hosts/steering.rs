@@ -1,6 +1,6 @@
 use super::{valid_name, write_snapshot};
 use crate::filesystem::read_public;
-use crate::pipeline::source_registry::FeedUse;
+use crate::pipeline::source_registry::{FeedUse, VENDORS, Vendor};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
@@ -91,21 +91,6 @@ fn dedicated(
             .ok_or("unexpected AppleDNS rule")?;
         reserved.insert(host.to_owned());
     }
-    for file in ["AlibabaDNS.list", "TencentDNS.list", "360DNS.list"] {
-        let input = read_public(root, &root.join("rulesets/AdBlockHelper").join(file))?;
-        if data(&input).next().is_none() {
-            return Err(format!("empty {file}"));
-        }
-        for line in data(&input) {
-            let host = line
-                .strip_prefix("DOMAIN-SUFFIX,")
-                .filter(|h| public(h))
-                .ok_or_else(|| format!("expected a DNS suffix in {file}"))?;
-            if !reserved.insert(host.to_owned()) {
-                return Err(format!("duplicate DNS zone in {file}: {host}"));
-            }
-        }
-    }
     reserved.extend(
         [
             "doh.pub",
@@ -123,38 +108,95 @@ fn dedicated(
     ))
 }
 
-fn covered(mut host: &str, zones: &HashSet<String>) -> bool {
-    loop {
-        if zones.contains(host) {
-            return true;
-        }
-        let Some((_, parent)) = host.split_once('.') else {
-            return false;
-        };
-        host = parent;
-    }
+fn covered(host: &str, zones: &HashSet<String>) -> bool {
+    crate::dns_name::ancestors(host).any(|zone| zones.contains(zone))
 }
 
-fn convert(
-    input: &str,
-    reserved: &HashSet<String>,
-    mut domains: BTreeSet<String>,
-) -> Result<String, String> {
-    domains.retain(|line| domain(line).is_some_and(|host| !covered(host, reserved)));
+fn vendor_zone(host: &str) -> bool {
+    // Keep only registrable domestic service zones, not resolver or multi-tenant namespaces.
+    public(host)
+        && psl::domain_str(host) == Some(host)
+        && matches!(host.rsplit('.').next(), Some("cn" | "com" | "net" | "org"))
+        && !host.contains("dns")
+        && !matches!(
+            host,
+            "myqcloud.com"
+                | "my-qcloud.com"
+                | "aliyuncs.com"
+                | "qcloudapps.com"
+                | "cloudbase.net"
+                | "tcloudbase.net"
+                | "tcloudbaseapp.com"
+                | "wxcloudrun.com"
+                | "alicloudapi.com"
+                | "cdngslb.com"
+                | "qcloudcos.com"
+                | "qcloudcdn.com"
+        )
+}
+
+fn vendor_rules(vendor: &Vendor, input: &str, mainland: &BTreeSet<String>) -> BTreeSet<String> {
+    let mut rules: BTreeSet<_> = data(input)
+        .filter(|line| {
+            line.strip_prefix("DOMAIN-SUFFIX,").is_some_and(vendor_zone) && mainland.contains(*line)
+        })
+        .map(str::to_owned)
+        .collect();
+    rules.extend(
+        vendor
+            .core
+            .iter()
+            .map(|host| format!("DOMAIN-SUFFIX,{host}")),
+    );
+    rules
+}
+
+fn check_vendor(vendor: &Vendor, text: &str, reserved: &mut HashSet<String>) -> Result<(), String> {
+    let mut count = 0;
+    let mut previous = "";
+    for line in data(text) {
+        let host = line
+            .strip_prefix("DOMAIN-SUFFIX,")
+            .ok_or("expected vendor suffix")?;
+        if host <= previous
+            || !(vendor.core.contains(&host) || vendor_zone(host))
+            || covered(host, reserved)
+        {
+            return Err(format!(
+                "invalid or conflicting entry in {}: {host}",
+                vendor.file
+            ));
+        }
+        reserved.insert(host.to_owned());
+        previous = host;
+        count += 1;
+    }
+    if count < vendor.minimum || !vendor.core.iter().all(|host| reserved.contains(*host)) {
+        return Err(format!("incomplete vendor DNS list: {}", vendor.file));
+    }
+    Ok(())
+}
+
+fn convert(input: &str, mut domains: BTreeSet<String>) -> Result<BTreeSet<String>, String> {
     for line in data(input) {
         let host = line
             .strip_prefix("server=/")
             .and_then(|s| s.strip_suffix("/114.114.114.114"))
             .filter(|h| valid_name(h))
             .ok_or("unexpected dnsmasq source format")?;
-        if public(host) && !covered(host, reserved) {
+        if public(host) {
             domains.insert(format!("DOMAIN-SUFFIX,{host}"));
         }
     }
-    Ok(render(
+    Ok(domains)
+}
+
+fn china_dns(mut domains: BTreeSet<String>, reserved: &HashSet<String>) -> String {
+    domains.retain(|line| domain(line).is_some_and(|host| !covered(host, reserved)));
+    render(
         &format!("felixonmars/dnsmasq-china-list (WTFPL-2.0) + {SHARED}"),
         domains,
-    ))
+    )
 }
 
 fn check_china(text: &str, reserved: &HashSet<String>) -> Result<(), String> {
@@ -185,6 +227,7 @@ pub(crate) fn refresh(
     let mut apple = BTreeSet::new();
     let mut mainland = BTreeSet::new();
     let mut dnsmasq = None;
+    let mut vendors = BTreeMap::new();
     for (url, &usage) in feeds {
         let input = downloads
             .get(url)
@@ -192,22 +235,47 @@ pub(crate) fn refresh(
         match usage {
             FeedUse::Apple => apple.extend(shared_rules(input, usage)?),
             FeedUse::Mainland => mainland.extend(shared_rules(input, usage)?),
+            FeedUse::Vendor(v) if vendors.insert(v.file, input).is_none() => (),
             FeedUse::Dnsmasq if dnsmasq.is_none() => dnsmasq = Some(input),
             _ => return Err("invalid or duplicate DNS input".into()),
         }
     }
-    let (apple, reserved) = dedicated(root, apple)?;
-    let china = convert(dnsmasq.ok_or("missing dnsmasq feed")?, &reserved, mainland)?;
+    let (apple, mut reserved) = dedicated(root, apple)?;
+    let mainland = convert(dnsmasq.ok_or("missing dnsmasq feed")?, mainland)?;
+    let mut outputs = Vec::new();
+    for vendor in VENDORS {
+        let input = vendors
+            .get(vendor.file)
+            .ok_or_else(|| format!("missing vendor source: {}", vendor.source))?;
+        let rules = vendor_rules(vendor, input, &mainland);
+        let text = render(
+            &format!(
+                "MetaCubeX/meta-rules-dat (GPL-3.0) {} + mainland DNS overlap and reviewed roots",
+                vendor.source
+            ),
+            rules,
+        );
+        check_vendor(vendor, &text, &mut reserved)?;
+        outputs.push((vendor.file, text));
+    }
+    let china = china_dns(mainland, &reserved);
     check_china(&china, &reserved)?;
+    for (file, text) in outputs {
+        write_snapshot(root, &format!("rulesets/AdBlockHelper/{file}"), &text)?;
+    }
     write_snapshot(root, APPLE, &apple)?;
     write_snapshot(root, CHINA, &china)
 }
 
 pub(crate) fn validate(root: &Path) -> Result<(), String> {
     let published = read_public(root, &root.join(APPLE))?;
-    let (apple, reserved) = dedicated(root, data(&published).map(str::to_owned).collect())?;
+    let (apple, mut reserved) = dedicated(root, data(&published).map(str::to_owned).collect())?;
     if published != apple {
         return Err("stale AppleDNS list".into());
+    }
+    for vendor in VENDORS {
+        let text = read_public(root, &root.join("rulesets/AdBlockHelper").join(vendor.file))?;
+        check_vendor(vendor, &text, &mut reserved)?;
     }
     check_china(&read_public(root, &root.join(CHINA))?, &reserved)
 }
@@ -215,6 +283,37 @@ pub(crate) fn validate(root: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn vendor_sources_move_only_confirmed_zones_and_allow_them_to_expire() {
+        let vendor = Vendor {
+            source: "example.list",
+            file: "VendorDNS.list",
+            minimum: 2,
+            core: &["owned.cn"],
+        };
+        let candidates = "DOMAIN-SUFFIX,app.cn\nDOMAIN-SUFFIX,api.app.cn\nDOMAIN-SUFFIX,shared.co.uk\nDOMAIN-SUFFIX,other.com\nDOMAIN-SUFFIX,cloudbase.net\nDOMAIN-SUFFIX,cn\nDOMAIN-SUFFIX,host.lan\nDOMAIN-SUFFIX,foo.org";
+        let mainland = data(candidates).map(str::to_owned).collect();
+        let feed = format!("{candidates}\nDOMAIN-SUFFIX,overseas.com")
+            .replace("DOMAIN-SUFFIX,other.com", "DOMAIN,other.com")
+            .replace("DOMAIN-SUFFIX,foo.org", "DOMAIN-SUFFIX,foo.org,REJECT");
+        let approved = vendor_rules(&vendor, &feed, &mainland);
+        assert_eq!(
+            approved,
+            BTreeSet::from([
+                "DOMAIN-SUFFIX,app.cn".into(),
+                "DOMAIN-SUFFIX,owned.cn".into()
+            ])
+        );
+        let mut reserved = HashSet::new();
+        let rendered = render("test", approved);
+        check_vendor(&vendor, &rendered, &mut reserved).unwrap();
+        assert!(check_vendor(&vendor, &rendered, &mut reserved).is_err());
+        let next = vendor_rules(&vendor, "DOMAIN-SUFFIX,other.com", &mainland);
+        assert!(!next.contains("DOMAIN-SUFFIX,app.cn"));
+        assert!(!china_dns(mainland, &reserved).contains("app.cn"));
+        assert!(check_vendor(&vendor, "DOMAIN-SUFFIX,owned.cn", &mut HashSet::new()).is_err());
+    }
 
     #[test]
     fn shared_domains_preserve_exact_scope_without_inheriting_route_options() {
@@ -245,15 +344,15 @@ mod tests {
         let zones = HashSet::from(["qq.com".to_owned()]);
         let result = convert(
             &format!("{input}\n#server=/disabled.com/114.114.114.114"),
-            &zones,
             BTreeSet::new(),
         )
         .unwrap();
+        let result = china_dns(result, &zones);
         assert_eq!(
             data(&result).collect::<Vec<_>>(),
             ["DOMAIN-SUFFIX,jd.com", "DOMAIN-SUFFIX,notqq.com"]
         );
         assert!(check_china(&result, &zones).is_err());
-        assert!(convert("PROCESS-NAME,agent", &zones, BTreeSet::new()).is_err());
+        assert!(convert("PROCESS-NAME,agent", BTreeSet::new()).is_err());
     }
 }

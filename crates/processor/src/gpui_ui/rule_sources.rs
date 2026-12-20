@@ -18,18 +18,47 @@ fn editable_url(url: &str) -> bool {
             .any(|b| matches!(b, b'?' | b'#' | b'@' | b'%' | b'\\' | b' '))
 }
 
+fn checked_engine(path: &std::path::Path) -> Option<PathBuf> {
+    let executable = crate::relay::engine::resolve_selected_engine(path).ok()?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if executable.metadata().ok()?.permissions().mode() & 0o111 == 0 {
+            return None;
+        }
+    }
+    Some(executable)
+}
+
 fn resolve_singbox(value: &str) -> Option<PathBuf> {
     let value = value.trim();
-    let value = if value.is_empty() { "sing-box" } else { value };
-    let path = std::path::Path::new(value);
-    if path.is_absolute() || path.components().count() > 1 {
-        return path.canonicalize().ok().filter(|path| path.is_file());
+    if !(matches!(value, "" | "sing-box") || cfg!(windows) && value == "sing-box.exe") {
+        return checked_engine(std::path::Path::new(value));
     }
-    std::env::var_os("PATH").and_then(|paths| {
-        std::env::split_paths(&paths)
-            .map(|directory| directory.join(path))
-            .find_map(|candidate| candidate.canonicalize().ok().filter(|path| path.is_file()))
-    })
+    // Finder has a minimal PATH. Don't search the working directory or arbitrary user folders.
+    #[cfg(target_os = "macos")]
+    {
+        ["/opt/homebrew", "/usr/local"]
+            .into_iter()
+            .find_map(|prefix| {
+                let prefix = std::path::Path::new(prefix);
+                let engine = checked_engine(&prefix.join("bin/sing-box"))?;
+                (engine.starts_with(prefix.join("Cellar/sing-box"))
+                    && engine.ends_with("bin/sing-box"))
+                .then_some(engine)
+            })
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let name = if cfg!(windows) {
+            "sing-box.exe"
+        } else {
+            "sing-box"
+        };
+        std::env::split_paths(&std::env::var_os("PATH")?)
+            .filter(|directory| directory.is_absolute())
+            .find_map(|directory| checked_engine(&directory.join(name)))
+    }
 }
 
 fn needs_external_review(diff: &str) -> bool {
@@ -62,6 +91,11 @@ fn ensure_clean_manifest(root: &std::path::Path, path: &std::path::Path) -> Resu
     Ok(())
 }
 
+enum Refresh {
+    Dns,
+    All(PathBuf),
+}
+
 pub(super) struct RuleSources {
     root: Option<PathBuf>,
     language: Language,
@@ -85,7 +119,7 @@ pub(super) struct RuleSources {
     generation: u64,
     reviewed_tree: Option<String>,
     review: Option<String>,
-    confirm_refresh: bool,
+    pending_refresh: Option<Refresh>,
     confirm_publish: bool,
     external_review: bool,
     edited_paths: BTreeSet<PathBuf>,
@@ -135,7 +169,7 @@ impl RuleSources {
             generation: 0,
             reviewed_tree: None,
             review: None,
-            confirm_refresh: false,
+            pending_refresh: None,
             confirm_publish: false,
             external_review: false,
             edited_paths: BTreeSet::new(),
@@ -159,7 +193,7 @@ impl RuleSources {
             self.pending = None;
             self.reviewed_tree = None;
             self.review = None;
-            self.confirm_refresh = false;
+            self.pending_refresh = None;
             self.confirm_publish = false;
             self.external_review = false;
             self.edited_paths.clear();
@@ -309,7 +343,7 @@ impl RuleSources {
                         )))
                         .child(div().truncate().text_color(p.muted).child(url.clone())),
                 );
-            if entry.usage != source_registry::FeedUse::Dnsmasq
+            if entry.usage.routes()
                 && let Some(name) = self.names.iter().find(|name| {
                     general_update::template_categories(name)
                         .1
@@ -629,24 +663,37 @@ impl RuleSources {
         let Some(root) = self.root.clone() else {
             return;
         };
-        if self.busy || !self.confirm_refresh || self.names.is_empty() {
+        if self.busy {
             return;
         }
-        let Some(singbox) = resolve_singbox(self.singbox.read(cx).value()) else {
+        let Some(refresh) = self.pending_refresh.take() else {
+            return;
+        };
+        if let Refresh::All(shown) = &refresh
+            && (self.names.is_empty()
+                || resolve_singbox(self.singbox.read(cx).value()).as_ref() != Some(shown))
+        {
             self.message = Some(text(self.language, Text::RuleSourcesUi02).into());
             cx.notify();
             return;
         };
-        self.confirm_refresh = false;
+        self.message = None;
         self.busy = true;
         self.reviewed_tree = None;
         self.review = None;
         self.external_review = false;
+        self.confirm_publish = false;
         let generation = self.generation;
         let names = self.names.clone();
+        let dns_only = matches!(refresh, Refresh::Dns);
         let task = cx.background_executor().spawn(async move {
-            let allowed = general_update::template_manifest_paths(&root, &names)?;
-            let tree = crate::pipeline::template_refresh::refresh(&root, &singbox, &allowed)?;
+            let tree = match refresh {
+                Refresh::Dns => crate::pipeline::template_refresh::refresh_dns(&root)?,
+                Refresh::All(singbox) => {
+                    let allowed = general_update::template_manifest_paths(&root, &names)?;
+                    crate::pipeline::template_refresh::refresh(&root, &singbox, &allowed)?
+                }
+            };
             let diff = crate::pipeline::template_refresh::review(&root, &tree)?;
             Ok::<_, String>((tree, diff))
         });
@@ -658,8 +705,13 @@ impl RuleSources {
                     match result {
                         Ok((tree, diff)) => {
                             view.reload_registry(cx);
-                            view.reviewed_tree = Some(tree);
-                            view.review = Some(diff);
+                            if dns_only && diff.is_empty() {
+                                view.message =
+                                    Some(text(view.language, Text::RuleDnsCurrent).into());
+                            } else {
+                                view.reviewed_tree = Some(tree);
+                                view.review = Some(diff);
+                            }
                         }
                         Err(error) => view.message = Some(error),
                     }
@@ -768,9 +820,10 @@ impl Render for RuleSources {
         if let Some(message) = &self.message {
             body = body.child(message.clone());
         }
-        if !self.names.is_empty() {
-            body = body.child(self.filter.clone());
+        if self.names.is_empty() {
+            return self.refresh_actions(body, palette, cx);
         }
+        body = body.child(self.filter.clone());
         let query = self.filter.read(cx).value().trim().to_lowercase();
         body = body.child(
             div()
@@ -910,9 +963,9 @@ impl Render for RuleSources {
                         ),
                 );
         }
-        body = body
-            .child(text(self.language, Text::RuleSourcesUi12))
-            .child(
+        body = body.child(text(self.language, Text::RuleSourcesUi12));
+        if !self.edited_paths.is_empty() && self.source_review.is_none() && !self.busy {
+            body = body.child(
                 button(
                     "review-source-changes",
                     text(self.language, Text::RuleSourcesUi13),
@@ -921,6 +974,7 @@ impl Render for RuleSources {
                 )
                 .on_click(cx.listener(|view, _, _, cx| view.review_sources(cx))),
             );
+        }
         if let Some((id, diff)) = &self.source_review {
             body = body
                 .child(format!(
@@ -973,26 +1027,63 @@ impl Render for RuleSources {
                     })),
                 );
         }
-        let singbox_status = resolve_singbox(self.singbox.read(cx).value())
-            .map(|p| p.display().to_string())
-            .unwrap_or_else(|| text(self.language, Text::RuleSourcesUi17).to_string());
-        body = body.child(format!("sing-box: {singbox_status}")).child(
+        self.refresh_actions(body, palette, cx)
+    }
+}
+
+impl RuleSources {
+    fn refresh_actions(
+        &self,
+        mut body: gpui::Div,
+        palette: Palette,
+        cx: &mut Context<Self>,
+    ) -> gpui::Div {
+        if self.busy {
+            return body;
+        }
+        body = body.child(
             button(
-                "refresh-rule-sources",
-                text(self.language, Text::RuleSourcesUi18),
+                "refresh-dns",
+                text(self.language, Text::RuleDnsRefresh),
                 palette,
                 false,
             )
             .on_click(cx.listener(|view, _, _, cx| {
-                if !view.busy {
-                    view.confirm_refresh = true;
-                    cx.notify();
-                }
+                view.message = None;
+                view.pending_refresh = Some(Refresh::Dns);
+                cx.notify();
             })),
         );
-        if self.confirm_refresh {
+        if !self.names.is_empty() {
+            body = body.child(
+                button(
+                    "refresh-rule-sources",
+                    text(self.language, Text::RuleSourcesUi18),
+                    palette,
+                    false,
+                )
+                .on_click(cx.listener(|view, _, _, cx| {
+                    if !view.busy {
+                        view.pending_refresh =
+                            resolve_singbox(view.singbox.read(cx).value()).map(Refresh::All);
+                        view.message = view.pending_refresh.is_none().then(|| {
+                            format!("sing-box: {}", text(view.language, Text::RuleSourcesUi17))
+                        });
+                        cx.notify();
+                    }
+                })),
+            );
+        }
+        if let Some(refresh) = &self.pending_refresh {
+            let prompt = match refresh {
+                Refresh::Dns => Text::RuleDnsConfirm,
+                Refresh::All(engine) => {
+                    body = body.child(format!("sing-box: {}", engine.display()));
+                    Text::RuleSourcesUi19
+                }
+            };
             body = body
-                .child(text(self.language, Text::RuleSourcesUi19))
+                .child(text(self.language, prompt))
                 .child(
                     button(
                         "confirm-rule-refresh",
@@ -1010,7 +1101,7 @@ impl Render for RuleSources {
                         false,
                     )
                     .on_click(cx.listener(|view, _, _, cx| {
-                        view.confirm_refresh = false;
+                        view.pending_refresh = None;
                         cx.notify();
                     })),
                 );
@@ -1135,5 +1226,8 @@ mod tests {
             executable.canonicalize().ok()
         );
         assert!(resolve_singbox("/not-a-real-script-hub-test/sing-box").is_none());
+        assert!(resolve_singbox("./sing-box").is_none());
+        assert!(resolve_singbox("../sing-box").is_none());
+        assert!(resolve_singbox("not-an-explicit-engine").is_none());
     }
 }
