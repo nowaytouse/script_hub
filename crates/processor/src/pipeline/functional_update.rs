@@ -1342,6 +1342,8 @@ pub fn flclash_variants(root: &Path, write: bool) -> Result<(), String> {
             continue;
         }
         let content = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+        let content =
+            crate::url_rewriter::surge_options::project(&content, false, false).into_owned();
         let content = if path.ends_with(super::firewall_sync::HELPER_SURGE_FILE) {
             super::firewall_sync::flclash_helper(root, content)?
         } else {
@@ -2294,7 +2296,9 @@ mod tests {
 
         publish_devtools_sources(&root, panels(), Vec::new()).unwrap();
 
-        let restored = std::fs::read_to_string(output).unwrap();
+        let publication = std::fs::read_to_string(output).unwrap();
+        let restored =
+            crate::url_rewriter::surge_options::project(&publication, true, false).into_owned();
         assert!(!restored.contains("#!script-hub-custom-sources="));
         assert!(restored.contains("Sub-Store Core"));
         let shadowrocket = crate::promax::artifact::convert_surge_to_shadowrocket(&restored);
@@ -2349,7 +2353,7 @@ mod tests {
         }));
         assert!(!restored.contains(custom_rule));
         assert!(restored.contains("https://cdn.jsdelivr.net/gh/example/repo@main/panel.js"));
-        let dated = restored
+        let dated = publication
             .lines()
             .map(|line| {
                 if line.starts_with("#!date=") {
@@ -2384,6 +2388,8 @@ mod tests {
                     "modules/{client}/amplify_nexus/{mirror}🧰 Script Hub 配套工具合集.{ext}"
                 ));
                 let content = std::fs::read_to_string(file).unwrap();
+                let content =
+                    crate::url_rewriter::surge_options::project(&content, mirror.is_empty(), false);
                 assert_eq!(content.matches("upstream-edit\\/").count(), 1);
                 assert!(!content.contains("($|edit\\/"));
             }

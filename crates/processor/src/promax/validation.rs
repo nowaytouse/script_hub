@@ -27,6 +27,25 @@ const SECTIONS: &[&str] = &[
 ];
 
 pub fn validate_surge_module(content: &str) -> Vec<ValidationError> {
+    if content.contains("#!arguments=HubSource:Raw") {
+        let mut errors = Vec::new();
+        let modes = if content.contains("{{{HubMode}}}") {
+            &[false, true][..]
+        } else {
+            &[false][..]
+        };
+        for cdn in [false, true] {
+            for &lite in modes {
+                let plain = crate::url_rewriter::surge_options::project(content, cdn, lite);
+                errors.extend(validate_surge_body(&plain));
+            }
+        }
+        return errors;
+    }
+    validate_surge_body(content)
+}
+
+fn validate_surge_body(content: &str) -> Vec<ValidationError> {
     match super::inline::expand(content) {
         Ok(expanded) => validate_module(expanded.as_deref().unwrap_or(content), true),
         Err(message) => vec![error(1, "invalid-promax-inline-ruleset", message)],

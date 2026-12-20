@@ -51,7 +51,12 @@ fn netease_split_projects_only_reviewed_ad_routes_from_the_vendored_module() {
         if !product.path.contains("PROMAX (Kali-style)") {
             continue;
         }
-        let published = reviewed(&content);
+        let channel = crate::url_rewriter::surge_options::project(
+            &content,
+            !product.path.contains("/github/"),
+            false,
+        );
+        let published = reviewed(&channel);
         assert_eq!(published.len(), 3);
         assert!(
             published
@@ -71,6 +76,7 @@ fn published_promax_covers_representative_ad_probes_without_blocking_services() 
     // AdBlock Tester also exercises Yandex Direct: https://adblock-tester.com/
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let module = fs::read_to_string(root.join("modules/surge/head_expanse/🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).sgmodule")).unwrap();
+    let module = crate::url_rewriter::surge_options::project(&module, true, false).into_owned();
     let mut rules = module.clone();
     let mut shards = 0;
     for line in module.lines().filter(|line| line.starts_with("RULE-SET,")) {
@@ -456,6 +462,8 @@ fn published_promax_keeps_one_ip_fallback_and_only_externalizes_attributed_drop(
     for mirror in ["", "github/"] {
         let path = root.join(format!("modules/surge/head_expanse/{mirror}🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).sgmodule"));
         let content = fs::read_to_string(path).unwrap();
+        let content =
+            crate::url_rewriter::surge_options::project(&content, mirror.is_empty(), false);
         let expanded = crate::promax::inline::expand(&content).unwrap().unwrap();
         for port_rule in &ports {
             assert_eq!(
@@ -2422,7 +2430,10 @@ fn offline_layout_migration_preserves_catalog_metadata_and_module_policy() {
     assert!(new_files.contains("rulesets/AdBlock/AdBlock_Advertising_other_extra.list"));
     for path in module_paths {
         let module = fs::read_to_string(root.join(path)).unwrap();
-        assert_eq!(module.matches("RULE-SET,").count(), 3);
+        for cdn in [true, false] {
+            let resolved = crate::url_rewriter::surge_options::project(&module, cdn, false);
+            assert_eq!(resolved.matches("RULE-SET,").count(), 3);
+        }
         assert!(
             module.contains(
                 ",REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve"

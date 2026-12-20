@@ -526,6 +526,8 @@ static SHADOWROCKET_IP_REWRITE_SUMMARY: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"IP Rewrite=\d+(?:, )?").unwrap());
 
 pub fn convert_surge_to_shadowrocket(content: &str) -> String {
+    let plain = crate::url_rewriter::surge_options::project(content, true, false);
+    let content = plain.as_ref();
     let expanded = match super::inline::expand(content) {
         Ok(expanded) => expanded,
         // Keep invalid references visible so publication cannot silently discard rules.

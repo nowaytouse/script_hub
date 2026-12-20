@@ -12,7 +12,10 @@ fn collect(content: &str, resources: &mut BTreeSet<String>) {
             in_scripts = line.eq_ignore_ascii_case("[script]");
         } else if in_scripts
             && !line.starts_with([';', '/'])
-            && let Some(url) = script_resource_url(line)
+            && let Some(url) = script_resource_url(
+                crate::url_rewriter::surge_options::conditional(line)
+                    .map_or(line, |(_, body)| body),
+            )
         {
             resources.insert(url.to_owned());
         }

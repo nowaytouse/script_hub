@@ -3762,6 +3762,11 @@ pub fn migrate_published_rule_layout(root: &Path) -> Result<(), String> {
         ensure_migration_target_inside_root(&root, &target)?;
         let content = fs::read_to_string(&target)
             .map_err(|error| format!("cannot read PROMAX module {relative}: {error}"))?;
+        let content = crate::url_rewriter::surge_options::project(
+            &content,
+            !relative.contains("/github/"),
+            false,
+        );
         let migrated = rewrite_module_rule_sets(&content, &old_categories, &new_paths)?;
         let kind = match target.extension().and_then(|extension| extension.to_str()) {
             Some("sgmodule") => crate::promax::artifact::ArtifactKind::Surge,

@@ -297,7 +297,9 @@ pub(crate) fn apply_module_argument_defaults(
 }
 
 pub(crate) fn verify_video_defaults(content: &str) -> Result<(), String> {
-    let (meta, sections) = parse_module(content);
+    let (meta, sections) = parse_module(&crate::url_rewriter::surge_options::project(
+        content, false, false,
+    ));
     let args = meta
         .get("arguments")
         .ok_or("video bundle has no argument defaults")?;
@@ -345,7 +347,9 @@ fn bind_panel_dns(line: &str) -> String {
 }
 
 pub(crate) fn verify_tool_defaults(content: &str) -> Result<(), String> {
-    let (meta, sections) = parse_module(content);
+    let (meta, sections) = parse_module(&crate::url_rewriter::surge_options::project(
+        content, false, false,
+    ));
     let args = meta
         .get("arguments")
         .ok_or("tools bundle has no argument defaults")?;

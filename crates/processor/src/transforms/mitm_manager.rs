@@ -68,9 +68,11 @@ pub(crate) fn cleaned_mitm_content(content: &str) -> Option<String> {
     let mut modified = false;
 
     for line in content.lines() {
-        let stripped = line.trim();
+        let rule =
+            super::url_rewriter::surge_options::conditional(line).map_or(line, |(_, rule)| rule);
+        let stripped = rule.trim();
         if stripped.starts_with("hostname") && !stripped.starts_with("hostname-disabled") {
-            let Some((prefix, val_part)) = line.split_once('=') else {
+            let Some((prefix, val_part)) = rule.split_once('=') else {
                 final_content.push_str(line);
                 final_content.push('\n');
                 continue;
@@ -114,6 +116,7 @@ pub(crate) fn cleaned_mitm_content(content: &str) -> Option<String> {
             } else {
                 format!("{}= {}", prefix, tag_with_space.trim_end())
             };
+            final_content.push_str(&line[..line.len() - rule.len()]);
             final_content.push_str(&formatted_line);
         } else {
             final_content.push_str(line);

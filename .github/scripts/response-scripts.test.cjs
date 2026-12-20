@@ -164,8 +164,15 @@ test('Lawson only wakes the reviewed handler on its five effective endpoints', (
     for (const [client, ext] of [['surge','sgmodule'],['shadowrocket','module']]) {
         for (const mirror of ['', 'github']) {
             const name = '🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).'+ext;
-            const rules = readFileSync(join(root,'modules',client,'head_expanse',mirror,name),'utf8')
+            const entries = readFileSync(join(root,'modules',client,'head_expanse',mirror,name),'utf8')
                 .split(/\r?\n/).filter(line => line.includes('script-path=') && line.endsWith('/'+file));
+            const rules = client === 'surge'
+                ? entries.filter(line => line.includes(mirror ? 'raw.githubusercontent.com/' : 'cdn.jsdelivr.net/gh/'))
+                : entries;
+            if (client === 'surge') {
+                assert.equal(entries.length, 4);
+                assert.ok(entries.every(line => line.includes("'{{{HubMode}}}'!='Lite'")));
+            }
             assert.equal(rules.length, 2);
             const patterns = rules.map(line => new RegExp(line.match(/pattern=([^,]+)/)[1]));
             for (const [path] of cases) assert.equal(patterns.filter(rx => rx.test(base+path+'a=1')).length, 1);

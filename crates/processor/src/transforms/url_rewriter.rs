@@ -5,6 +5,8 @@ use std::fs;
 use std::path::Path;
 use walkdir::WalkDir;
 
+pub(crate) mod surge_options;
+
 static EXPLICIT_CDN_REF_REGEX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r#"(?i)https://cdn\.jsdelivr\.net/gh/([^/]+)/([^/@]+)@refs/(?:heads|tags)/([^/]+)/"#)
         .unwrap()
@@ -375,7 +377,7 @@ fn is_github_source(path: &Path) -> bool {
 }
 
 pub(crate) fn github_variant(content: &str) -> std::borrow::Cow<'_, str> {
-    module_variant(content, false).into()
+    module_variant(&surge_options::project(content, false, false), false).into()
 }
 
 pub(crate) fn module_variant(content: &str, cdn: bool) -> String {
@@ -471,6 +473,17 @@ fn resources(content: &str) -> impl Iterator<Item = (usize, &str)> {
 }
 
 pub(crate) fn validate_channel(path: &Path, content: &str) -> Result<(), String> {
+    if surge_options::applies(path) {
+        let plain = surge_options::project(content, !is_github_source(path), false);
+        if publication_variant(path, &plain)? != content {
+            return Err("missing or inconsistent Surge resource options".into());
+        }
+        return Ok(());
+    }
+    check_origin(path, content)
+}
+
+fn check_origin(path: &Path, content: &str) -> Result<(), String> {
     let origin = if is_github_source(path) {
         "https://raw.githubusercontent.com/"
     } else {
@@ -485,14 +498,19 @@ pub(crate) fn validate_channel(path: &Path, content: &str) -> Result<(), String>
 }
 
 pub(crate) fn same_module_resources(cdn: &str, raw: &str) -> bool {
+    let raw = surge_options::project(raw, false, false);
     resources(&github_variant(cdn))
         .map(|(_, url)| url)
-        .eq(resources(raw).map(|(_, url)| url))
+        .eq(resources(&raw).map(|(_, url)| url))
 }
 
 pub(crate) fn publication_variant(path: &Path, content: &str) -> Result<String, String> {
-    let body = module_variant(content, !is_github_source(path));
-    validate_channel(path, &body).map_err(|error| format!("{}: {error}", path.display()))?;
+    let plain = surge_options::project(content, false, false);
+    let body = module_variant(&plain, !is_github_source(path));
+    check_origin(path, &body).map_err(|error| format!("{}: {error}", path.display()))?;
+    if surge_options::applies(path) {
+        return surge_options::render(path, &body);
+    }
     Ok(body)
 }
 
@@ -711,7 +729,17 @@ pub fn run_url_rewrites(directory: &str) -> i32 {
             .is_some_and(|ext| ext == "sgmodule" || ext == "module")
         {
             let github = is_github_source(entry_path);
-            new_content = rewrite_module(&new_content, !github, !github);
+            let plain = surge_options::project(&new_content, !github, false);
+            new_content = rewrite_module(&plain, !github, !github);
+            if surge_options::applies(entry_path) {
+                new_content = match publication_variant(entry_path, &new_content) {
+                    Ok(body) => body,
+                    Err(error) => {
+                        eprintln!("[ERROR] {error}");
+                        return -1;
+                    }
+                };
+            }
         } else if entry_path.extension().is_some_and(|ext| ext == "list")
             || is_github_source(entry_path)
         {
@@ -1049,7 +1077,7 @@ mod tests {
                 assert!(body.contains(&format!(
                     "  ^https://example.org/   {prefix}{name}.html 302\n"
                 )));
-                assert_eq!(super::module_variant(&body, path == &cdn), body);
+                assert_eq!(super::publication_variant(path, &body).unwrap(), body);
                 super::validate_channel(path, &body).unwrap();
             }
         }

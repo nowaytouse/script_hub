@@ -288,6 +288,11 @@ pub fn validate_publication(root: &Path) -> Result<(), String> {
     validate_listing(&text, &safety)?;
     for product in super::published_products() {
         let module = crate::filesystem::read_public(root, &root.join(product.path))?;
+        let module = crate::url_rewriter::surge_options::project(
+            &module,
+            !product.path.contains("/github/"),
+            false,
+        );
         let base = BASES[usize::from(product.path.contains("/github/"))];
         let expected = match product.kind {
             super::ProductKind::Surge => binding(base),

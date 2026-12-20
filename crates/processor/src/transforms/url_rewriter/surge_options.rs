@@ -1,0 +1,262 @@
+//! Keep Surge-only choices out of the canonical modules consumed by other clients.
+use super::{is_github_source, module_variant};
+use std::borrow::Cow;
+use std::path::Path;
+
+const RAW: &str = "'{{{HubSource}}}'!='CDN'";
+const CDN: &str = "'{{{HubSource}}}'=='CDN'";
+const FULL: &str = "'{{{HubMode}}}'!='Lite'";
+const REQUIRE: &str = "#!REQUIREMENT \"";
+const SUFFIX: &str = " //!REQUIREMENT \"";
+const ARGS: &str = "#!arguments=HubSource:Raw";
+const MODE: &str = ",HubMode:Full";
+const DESC: &str = "#!arguments-desc=HubSource: Raw (default) or CDN (jsDelivr). CDN updates may lag and large files may be unavailable. Only internal GitHub resources change.";
+const LITE: &str = r"\nHubMode: Full (default) or Lite. Lite keeps DNS/domain, IP and firewall rules without scripts, HTTP processing or added MITM hosts.";
+
+pub(super) fn applies(path: &Path) -> bool {
+    path.extension().is_some_and(|ext| ext == "sgmodule")
+        && path.ancestors().any(|p| p.ends_with("modules/surge"))
+}
+
+fn is_promax(path: &Path) -> bool {
+    path.file_name() == Path::new(crate::promax::SURGE_PROMAX_PATH).file_name()
+}
+
+pub(crate) fn conditional(line: &str) -> Option<(&str, &str)> {
+    line.strip_prefix(REQUIRE)?.split_once("\" ")
+}
+
+fn guard(out: &mut String, line: &str, channel: &str, full: bool) {
+    // Surge strips the outer quotes of a prefixed, quoted Map Local line.
+    let quoted = line.starts_with('"');
+    if quoted {
+        out.push_str(line.trim_end_matches('\n'));
+        out.push_str(SUFFIX);
+    } else {
+        out.push_str(REQUIRE);
+    }
+    out.push_str(channel);
+    if full {
+        if !channel.is_empty() {
+            out.push_str(" AND ");
+        }
+        out.push_str(FULL);
+    }
+    let mut body = line;
+    if let Some((condition, rule)) = conditional(line) {
+        out.push_str(" AND (");
+        out.push_str(condition);
+        out.push(')');
+        body = rule;
+    }
+    if quoted {
+        out.push('"');
+        if line.ends_with('\n') {
+            out.push('\n');
+        }
+    } else {
+        out.push_str("\" ");
+        out.push_str(body);
+    }
+}
+
+// 'base' is already normalized to the publication path. Only executable URLs
+// switch channels. Icons, provenance, release assets and match regexes stay put.
+pub(super) fn render(path: &Path, base: &str) -> Result<String, String> {
+    let promax = is_promax(path);
+    let github = is_github_source(path);
+    let other = module_variant(base, github);
+    let mut body = String::with_capacity(base.len());
+    let mut full = false;
+    let mut switched = false;
+    for (line, alt) in base.split_inclusive('\n').zip(other.split_inclusive('\n')) {
+        let text = line.trim();
+        let section = text.starts_with('[') && text.ends_with(']');
+        if section {
+            full = promax
+                && matches!(
+                    text,
+                    "[URL Rewrite]"
+                        | "[Map Local]"
+                        | "[Script]"
+                        | "[Header Rewrite]"
+                        | "[Body Rewrite]"
+                        | "[MITM]"
+                );
+        }
+        if text.is_empty()
+            || section
+            || text.starts_with(';')
+            || text.starts_with("//")
+            || text.starts_with('#') && !text.starts_with("#!REQUIREMENT ")
+        {
+            body.push_str(line);
+        } else if line != alt {
+            if (text.starts_with("#!REQUIREMENT ") && conditional(line).is_none())
+                || line.contains("//!REQUIREMENT")
+            {
+                return Err("unsupported nested Surge resource condition".into());
+            }
+            let (raw, cdn) = if github { (line, alt) } else { (alt, line) };
+            guard(&mut body, raw, RAW, full);
+            if !raw.ends_with('\n') {
+                body.push('\n');
+            }
+            guard(&mut body, cdn, CDN, full);
+            switched = true;
+        } else if full {
+            guard(&mut body, line, "", true);
+        } else {
+            body.push_str(line);
+        }
+    }
+    if !switched {
+        if promax {
+            return Err("PROMAX has no switchable rule subscriptions".into());
+        }
+        return Ok(base.to_owned());
+    }
+    let mut headers = String::new();
+    for (key, value, extra, delimiter) in [
+        ("#!arguments=", ARGS, MODE, ","),
+        ("#!arguments-desc=", DESC, LITE, r"\n"),
+    ] {
+        let prefix = format!("{value}{}", if promax { extra } else { "" });
+        if body.lines().any(|line| line.starts_with(key)) {
+            body = body.replacen(key, &format!("{prefix}{delimiter}"), 1);
+        } else {
+            headers.push_str(&prefix);
+            headers.push('\n');
+        }
+    }
+    let index = body
+        .split_inclusive('\n')
+        .take_while(|s| s.starts_with("#!"))
+        .map(str::len)
+        .sum();
+    body.insert_str(index, &headers);
+    Ok(body)
+}
+
+// Decode only the prefixes we own. Other conditions (e.g. DNSMode) survive
+// unchanged. Round-tripping the complete publication catches missing branches.
+pub(crate) fn project(text: &str, cdn: bool, lite: bool) -> Cow<'_, str> {
+    if !text.contains(ARGS) {
+        return Cow::Borrowed(text);
+    }
+    let mut output = String::with_capacity(text.len());
+    for line in text.split_inclusive('\n') {
+        if let Some(args) = line.strip_prefix(ARGS) {
+            if let Some(rest) = args.strip_prefix(MODE).unwrap_or(args).strip_prefix(',') {
+                output.push_str("#!arguments=");
+                output.push_str(rest);
+            }
+            continue;
+        }
+        if let Some(desc) = line.strip_prefix(DESC) {
+            if let Some(rest) = desc.strip_prefix(LITE).unwrap_or(desc).strip_prefix(r"\n") {
+                output.push_str("#!arguments-desc=");
+                output.push_str(rest);
+            }
+            continue;
+        }
+        let suffix = line
+            .trim_end_matches('\n')
+            .rsplit_once(SUFFIX)
+            .and_then(|(body, expr)| Some((expr.strip_suffix('"')?, body)));
+        let Some((mut cond, rule)) = suffix.or_else(|| conditional(line)) else {
+            output.push_str(line);
+            continue;
+        };
+        if cond.starts_with(if cdn { RAW } else { CDN }) {
+            continue;
+        }
+        if let Some(rest) = cond.strip_prefix(if cdn { CDN } else { RAW }) {
+            cond = rest.strip_prefix(" AND ").unwrap_or(rest);
+        }
+        if let Some(rest) = cond.strip_prefix(FULL) {
+            if lite {
+                continue;
+            }
+            cond = rest.strip_prefix(" AND ").unwrap_or(rest);
+        }
+        if cond.is_empty() {
+            output.push_str(rule);
+            if suffix.is_some() && line.ends_with('\n') {
+                output.push('\n');
+            }
+        } else if let Some(original) = cond.strip_prefix('(').and_then(|s| s.strip_suffix(')'))
+            && (line.contains("{{{HubSource}}}") || line.contains("{{{HubMode}}}"))
+        {
+            output.push_str(REQUIRE);
+            output.push_str(original);
+            output.push_str("\" ");
+            output.push_str(rule);
+        } else {
+            output.push_str(line);
+        }
+    }
+    Cow::Owned(output)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::url_rewriter::{publication_variant, validate_channel};
+
+    #[test]
+    fn choices_preserve_existing_requirements_and_detect_branch_drift() {
+        let path = Path::new("modules/surge/head_expanse/github/sample.sgmodule");
+        let original = concat!(
+            "#!name=sample\n#!arguments=DNSMode:18Bit\n#!arguments-desc=Original\n\n[Host]\n",
+            "#!REQUIREMENT \"'{{{DNSMode}}}'=='Vendor'\" RULE-SET:https://raw.githubusercontent.com/org/repo/main/domains.list = server:system\n",
+        );
+        let text = publication_variant(path, original).unwrap();
+        assert!(text.contains("#!arguments=HubSource:Raw,DNSMode:18Bit"));
+        assert_eq!(project(&text, false, false), original);
+        assert_eq!(project(&text, true, false), module_variant(original, true));
+        assert_eq!(publication_variant(path, &text).unwrap(), text);
+        assert!(validate_channel(path, &text.replace("repo@main", "repo@dev")).is_err());
+    }
+
+    #[test]
+    fn published_lite_keeps_the_firewall_but_no_http_hooks() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join(crate::promax::SURGE_PROMAX_PATH);
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.contains("#!arguments=HubSource:Raw,HubMode:Full"));
+        assert!(text.contains(" //!REQUIREMENT \""));
+        for cdn in [false, true] {
+            let full = project(&text, cdn, false);
+            let lite = project(&text, cdn, true);
+            assert!(!lite.contains("{{{Hub"));
+            assert!(!full.contains("{{{Hub"));
+            assert!(full.contains("script-path=") && full.contains("hostname = %APPEND%"));
+            let mut core = false;
+            let mut sections = Vec::new();
+            for line in lite.lines().map(str::trim) {
+                if line.starts_with('[') && line.ends_with(']') {
+                    core =
+                        matches!(line, "[Rule]" | "[IP Rewrite]") || line.starts_with("[Ruleset ");
+                    if core {
+                        sections.push(line);
+                    }
+                } else if !line.is_empty() && !line.starts_with('#') {
+                    assert!(core, "Lite still processes HTTP: {line}");
+                }
+            }
+            assert!(sections.contains(&"[Rule]") && sections.contains(&"[IP Rewrite]"));
+            assert!(sections.iter().any(|s| s.contains("Firewall ports")));
+            assert!(lite.contains("RULE-SET,https://"));
+            assert_eq!(
+                lite.split_once("[URL Rewrite]").unwrap().0,
+                full.split_once("[URL Rewrite]").unwrap().0
+            );
+            assert_eq!(
+                lite.split_once("[Ruleset ").unwrap().1,
+                full.split_once("[Ruleset ").unwrap().1
+            );
+        }
+    }
+}
