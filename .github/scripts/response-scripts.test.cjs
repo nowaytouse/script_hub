@@ -25,6 +25,41 @@ function run(script, body, operation = 'HomeTimeline', headers = {}) {
     return { body: result.body, parses, writes };
 }
 
+test('PROMAX leaves clean response bytes alone and completes once on malformed input', async () => {
+    const cases = [
+        ['github_com_6a936c_Amap_remove_ads.js', 'm5.amap.com/ws/valueadded/alimama/splash_screen?',
+            {data: {ad: [{set: {setting: {display_time: 7}}, creative: [{}]}]}},
+            {data: {ad: [{set: {setting: {display_time: 0}}, creative: [{start_time: 3818332800, end_time: 3818419199}]}]}}],
+        ['github_com_aa7488_Cainiao_remove_ads.js', 'cn-acs.m.cainiao.com/gw/mtop.cainiao.app.mine.main.cn',
+            {data: {banner: 'ad', keep: true}}, {data: {keep: true}}],
+        ['github_com_3c8396_body-rewrite.js', 'api.pinduoduo.com/search?',
+            {expansion: 'ad', keep: true}, {keep: true}, [['json-del', ['expansion']]]],
+        ['github_com_3c8396_body-rewrite.js', 'example.test/',
+            {slots: [0, 1]}, {slots: [0]}, [['json-del', ['slots[1]']]]],
+    ];
+    for (const [name, host, input, expected, args] of cases) {
+        const script = new Script(read(name));
+        const clean = '{"id":9007199254740993, "data":{"payload":"' + 'x'.repeat(262144) + '"}}';
+        for (const body of [clean, '', 'not JSON', JSON.stringify(input), JSON.stringify(expected)]) {
+            const changed = body === JSON.stringify(input);
+            let calls = 0, writes = 0, logs = 0, result;
+            script.runInNewContext({
+                $request: {url: 'https://' + host}, $response: {body, status: 200, headers: {}},
+                $argument: encodeURIComponent(JSON.stringify(args)),
+                $done(value) { calls++; result = value; },
+                $notification: {post() {}}, console: {log() { logs++; }},
+                JSON: {parse: JSON.parse, stringify(value) { writes++; return JSON.stringify(value); }}
+            }, {timeout: 1000});
+            await new Promise(resolve => setImmediate(resolve));
+            assert.equal(calls, 1, name);
+            assert.equal(writes, Number(changed), name + ' bytes=' + body.length);
+            if (body !== 'not JSON') assert.equal(logs, 0, name);
+            if (changed) assert.deepEqual(JSON.parse(result.body), expected);
+            else assert.equal(result.body, undefined, name);
+        }
+    }
+});
+
 test('NetEase rewrites only identified JSON ad fields and never touches encrypted or account routes', () => {
     const script = new Script(read('netease-promax-ads.js'));
     const base = 'https://interface3.music.163.com/api/';

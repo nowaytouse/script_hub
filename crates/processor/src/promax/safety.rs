@@ -348,6 +348,20 @@ pub(crate) fn is_reviewed_exact_privacy_domain(rule: &SurgeRule) -> bool {
                 .any(|(host, _source)| *host == rule.payload.as_str()))
 }
 
+// Routing through Gaming_Play or DIRECT does not opt a service out of TLS interception.
+pub(crate) fn game_mitm_exclusions() -> impl Iterator<Item = String> {
+    [
+        "hypergryph.com",
+        "hypergryph.net",
+        "gryphline.com",
+        "anticheatexpert.com",
+        "battleye.com",
+        "easyanticheat.net",
+    ]
+    .into_iter()
+    .flat_map(|zone| [format!("-{zone}"), format!("-*.{zone}")])
+}
+
 pub fn apple_mitm_exclusions() -> Vec<String> {
     let mut exclusions: Vec<String> = APPLE_CRITICAL_EXACT
         .iter()

@@ -160,6 +160,17 @@ mod tests {
     use super::*;
 
     #[test]
+    fn rolling_sources_cannot_replace_local_response_handlers() {
+        for filename in [
+            "github_com_6a936c_Amap_remove_ads.js",
+            "github_com_aa7488_Cainiao_remove_ads.js",
+            "github_com_3c8396_body-rewrite.js",
+        ] {
+            assert!(!RECIPES.iter().any(|recipe| recipe.filename == filename));
+        }
+    }
+
+    #[test]
     fn reviewed_programs_accept_line_endings_but_reject_changed_logic() {
         for recipe in RECIPES {
             if let Behavior::Reviewed { source, .. } = recipe.behavior {

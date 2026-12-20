@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+- **Encrypted DNS:** Windows exports add narrow AliDNS, DNSPod and 360 fallbacks ahead of MATCH or FINAL. Earlier rules take precedence. Refresh the Direct IP provider and re-export existing profiles.
+- **HTTPS exclusions:** Helper and PROMAX protect Hypergryph, Gryphline and game integrity endpoints. FlClash RS filters overlapping host patterns even on partial exports. Review manual or third-party wildcard entries separately.
+- **PROMAX:** The local Amap, Cainiao and JSON body rewrite handlers leave clean responses untouched, preserving large IDs and original formatting.
+- **Surge editor:** Changes summarizes inserted, removed and edited sections without showing values or custom section names.
+
 - **Routing:** Keep Epic and DDNet first-party traffic direct through game classification. Include AliDNS IPv4 and IPv6 addresses in the direct IP provider. Protect Douyin payment resources from broad ad blocking.
 - **Modules:** Use the FlClash RS button to replace shared Surge subscriptions. Its generated modules omit MITM exclusions and conflicting host patterns. Surge keeps the original exclusions.
 - **Private templates:** In the Surge editor, select MITM or MTProto to find the section or insert commented settings. Apply and save to persist changes.

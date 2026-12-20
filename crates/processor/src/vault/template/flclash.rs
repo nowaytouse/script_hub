@@ -731,34 +731,53 @@ fn guard_windows_dns(root: &mut Value) -> Result<(), VaultError> {
     for flag in ["enable", "auto-route", "strict-route"] {
         tun.insert(flag.into(), true.into());
     }
-    // Windows applications may open DoT directly, bypassing the port 53 hijack.
-    // Keep explicit policy decisions ahead of this fallback.
+    // Native encrypted DNS bypasses the port 53 hijack. Match only the reviewed
+    // direct services, after explicit policy decisions and before the catch-all.
     let rules = root
         .get_mut("rules")
         .and_then(Value::as_array_mut)
         .ok_or(VaultError::Format)?;
     let mut at = rules
         .iter()
-        .position(|v| v.as_str().is_some_and(|s| s.starts_with("MATCH,")))
+        .position(|v| {
+            v.as_str().is_some_and(|s| {
+                let kind = s.split(',').next().unwrap_or_default().trim();
+                kind.eq_ignore_ascii_case("MATCH") || kind.eq_ignore_ascii_case("FINAL")
+            })
+        })
         .unwrap_or(rules.len());
-    for resolver in ALI_V4.into_iter().chain(ALI_V6) {
-        let address = resolver
-            .split('/')
-            .nth(2)
-            .ok_or(VaultError::Format)?
-            .trim_matches(['[', ']']);
+    let mut insert = |port, matcher: String| {
+        let rule = Value::String(format!("AND,((DST-PORT,{port}),({matcher})),DIRECT"));
+        if !rules[..at].contains(&rule) {
+            rules.insert(at, rule);
+            at += 1;
+        }
+    };
+    // https://cloud.tencent.com/document/product/302/110786
+    // Keep doh.pub and dot.pub dynamically resolved.
+    for address in crate::pipeline::firewall_sync::ALIDNS_DOH_BOOTSTRAP
+        .split(", ")
+        .chain(["119.29.29.29", "2402:4e00::", "2402:4e00:1::"])
+        .chain(["101.226.4.6", "218.30.118.6"])
+    {
         let (kind, bits) = if address.contains(':') {
             ("IP-CIDR6", 128)
         } else {
             ("IP-CIDR", 32)
         };
-        let rule = Value::String(format!(
-            "AND,((DST-PORT,853),({kind},{address}/{bits},no-resolve)),DIRECT"
-        ));
-        if !rules[..at].contains(&rule) {
-            rules.insert(at, rule);
-            at += 1;
+        for port in [853, 443] {
+            insert(port, format!("{kind},{address}/{bits},no-resolve"));
         }
+    }
+    for (host, port) in [
+        ("dns.alidns.com", 443),
+        ("dns.alidns.com", 853),
+        ("doh.pub", 443),
+        ("dot.pub", 853),
+        ("doh.360.cn", 443),
+        ("dot.360.cn", 853),
+    ] {
+        insert(port, format!("DOMAIN,{host}"));
     }
     Ok(())
 }

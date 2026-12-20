@@ -2,6 +2,8 @@
 
 请替换已有的 Surge 链接。专用模块会移除排除项和跨模块可能覆盖排除项的主机模式，部分宽泛的 HTTPS 重写将不再生效。
 
+Surge 的 Helper 用 %INSERT% 优先排除系统、加密 DNS 和游戏服务。PROMAX 另有独立的排除表。FlClash RS 导出时会跨模块过滤可能覆盖这些服务的主机模式。请同时检查其他订阅和手动加入的通配符，导出器无法移除外部配置中的匹配。路由到 DIRECT 或 Gaming_Play 不会关闭 HTTPS 解密。 [Concord hostname matching](https://github.com/concord-net/concord/blob/597a1daa411e65fbe7f4f1d2610ea8c276a20956/crates/mitm/src/hostlist.rs#L443-L471)
+
 [English](FLCLASH_RS.md) · [简体中文](FLCLASH_RS.zh-CN.md)
 
 在 Script Hub 的**模块 → Surge + FlClash RS**选择 **FlClash RS** 复制专用 `.sgmodule` 链接，再从 FlClash RS 的 **MITM → 模块 → 添加**导入。启用前检查生效和忽略的条目，确认规则集已下载。需要 HTTPS 重写时，按客户端流程信任证书并审核脚本权限。

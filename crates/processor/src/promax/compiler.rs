@@ -1271,6 +1271,8 @@ impl AdBlockManager {
         self.mitm_hosts
             .extend(crate::promax::safety::apple_mitm_exclusions());
         self.mitm_hosts
+            .extend(crate::promax::safety::game_mitm_exclusions());
+        self.mitm_hosts
             .retain(|host| host.starts_with('-') || !crate::mitm_manager::is_restricted(host));
         let normalized =
             crate::smart_cleanup::merge_mitm_hosts_pub(&[crate::smart_cleanup::ModuleSectionPub {

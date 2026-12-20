@@ -1252,10 +1252,14 @@ fn mitm_hosts(line: &str) -> Option<impl Iterator<Item = &str>> {
         return None;
     }
     let value = value.trim();
-    let hosts = value
-        .strip_prefix("%INSERT%")
-        .or_else(|| value.strip_prefix("%APPEND%"))
-        .unwrap_or(value);
+    let hosts = match value.get(..8) {
+        Some(mark)
+            if mark.eq_ignore_ascii_case("%INSERT%") || mark.eq_ignore_ascii_case("%APPEND%") =>
+        {
+            &value[8..]
+        }
+        _ => value,
+    };
     Some(
         hosts
             .split(',')
@@ -1279,6 +1283,7 @@ fn host_tail(host: &str) -> String {
 
 fn flclash_module(content: &str, excluded: &std::collections::BTreeSet<String>) -> String {
     let mut output = String::new();
+    let mut retained = 0;
     for line in content.split_inclusive('\n') {
         let Some(hosts) = mitm_hosts(line) else {
             output.push_str(line);
@@ -1295,9 +1300,20 @@ fn flclash_module(content: &str, excluded: &std::collections::BTreeSet<String>) 
             })
             .collect::<Vec<_>>();
         if !hosts.is_empty() {
+            retained += hosts.len();
             output.push_str("hostname = %APPEND% ");
             output.push_str(&hosts.join(", "));
             output.push('\n');
+        }
+    }
+    if let Some(position) = output.find("#!desc=")
+        && let Some(header) = output[position..].lines().next()
+        && let Some((prefix, suffix)) = header.split_once("MITM=")
+    {
+        let digits = suffix.bytes().take_while(u8::is_ascii_digit).count();
+        if digits > 0 {
+            let start = position + prefix.len() + "MITM=".len();
+            output.replace_range(start..start + digits, &retained.to_string());
         }
     }
     output
@@ -1309,7 +1325,10 @@ pub fn flclash_variants(root: &Path, write: bool) -> Result<(), String> {
         return Ok(());
     }
     let mut modules = Vec::new();
-    let mut excluded = std::collections::BTreeSet::new();
+    // Also protect partial exports where the Helper isn't present.
+    let mut excluded: std::collections::BTreeSet<_> = crate::promax::safety::game_mitm_exclusions()
+        .map(|host| host_tail(&host[1..]))
+        .collect();
     for entry in walkdir::WalkDir::new(&source) {
         let entry = entry.map_err(|e| e.to_string())?;
         let path = entry.path();
@@ -1368,13 +1387,13 @@ fn flclash_never_intercepts_negative_hosts_or_overlapping_globs() {
     let exclusions = ["login.example.org", ".private.test"]
         .map(String::from)
         .into();
-    let source = "[MITM]\nhostname = %INSERT% -login.example.org, *.example.org, api.private.test:443, allowed.test\n";
+    let source = "#!desc=(MITM=4)\n[MITM]\nhostname = %INSERT% -login.example.org, *.example.org, api.private.test:443, allowed.test\n";
     assert_eq!(
         flclash_module(source, &exclusions),
-        "[MITM]\nhostname = %APPEND% allowed.test\n"
+        "#!desc=(MITM=1)\n[MITM]\nhostname = %APPEND% allowed.test\n"
     );
     assert_eq!(
-        flclash_module("hostname = %INSERT% -dns.alidns.com\n", &exclusions),
+        flclash_module("hostname = %insert% -dns.alidns.com\n", &exclusions),
         ""
     );
 }
@@ -1688,6 +1707,23 @@ mod tests {
     use crate::promax::source::{DownloadBatch, DownloadFailure};
     use std::collections::HashMap;
     use std::path::{Path, PathBuf};
+
+    #[test]
+    fn flclash_never_requires_helper_to_protect_game_hosts() {
+        let root = temporary_root("flclash-exclusions");
+        let dir = root.join("modules/surge/test/github");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("test.sgmodule"), "[MITM]\nhostname = %APPEND% *.com, anticheatexpert.com, test.anticheatexpert.com:443, *.hypergryph.net, ok.test\n").unwrap();
+        super::flclash_variants(&root, true).unwrap();
+        let out = root.join("modules/flclash-rs/test/github/test.sgmodule");
+        assert_eq!(
+            std::fs::read_to_string(&out).unwrap(),
+            "[MITM]\nhostname = %APPEND% ok.test\n"
+        );
+        std::fs::write(out, "[MITM]\nhostname = *.hypergryph.com\n").unwrap();
+        assert!(super::flclash_variants(&root, false).is_err());
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     fn temporary_root(label: &str) -> PathBuf {
         let timestamp = std::time::SystemTime::now()

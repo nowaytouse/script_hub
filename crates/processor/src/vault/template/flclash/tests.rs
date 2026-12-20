@@ -79,13 +79,30 @@ fn windows_dns_opt_in_preserves_source_and_round_trips_the_local_profile() {
         normal.0["dns"]["nameserver-policy"]["example.test"]
     );
     let rules = effective.0["rules"].as_array().unwrap();
-    assert_eq!(rules.len(), 6);
+    assert_eq!(rules.len(), 26);
     assert_eq!(rules[0], normal.0["rules"][0]);
     assert_eq!(
         rules[1],
         "AND,((DST-PORT,853),(IP-CIDR,223.5.5.5/32,no-resolve)),DIRECT"
     );
-    assert_eq!(rules[5], "MATCH,PROXY");
+    assert_eq!(rules.last().unwrap(), "MATCH,PROXY");
+    for needle in [
+        "AND,((DST-PORT,443),(IP-CIDR6,2402:4e00:1::/128,no-resolve)),DIRECT",
+        "AND,((DST-PORT,853),(DOMAIN,dot.pub)),DIRECT",
+        "AND,((DST-PORT,443),(DOMAIN,doh.pub)),DIRECT",
+        "AND,((DST-PORT,853),(DOMAIN,dot.360.cn)),DIRECT",
+    ] {
+        assert!(rules.iter().any(|v| v == needle));
+    }
+    let direct = include_str!("../../../../../../rulesets/Sources/custom/custom_direct.list");
+    for rule in &rules[1..rules.len() - 1] {
+        let (_, matcher) = rule.as_str().unwrap().split_once("),(").unwrap();
+        assert!(
+            direct
+                .lines()
+                .any(|line| Some(line) == matcher.strip_suffix(")),DIRECT"))
+        );
+    }
     for key in ["ipv6", "proxy-groups", "proxy-providers", "rule-providers"] {
         assert_eq!(effective.0[key], normal.0[key], "{key}");
     }

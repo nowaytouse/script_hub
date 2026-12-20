@@ -394,6 +394,9 @@ const ENCRYPTED_DNS_MITM_EXCLUSIONS: &[&str] = &[
     // DNSPod's provider hostnames are resolved dynamically as recommended by its operator.
     "doh.pub",
     "dot.pub",
+    "dns.pub",
+    "doh.360.cn",
+    "dot.360.cn",
     // Old Helper profiles may still select these endpoints; exempt them without adding resolvers.
     "adblock.dns.mullvad.net",
     "dns.digitale-gesellschaft.ch",
@@ -494,7 +497,7 @@ fn helper_sections(
     if !shadowrocket {
         hosts.push(format!("{SYSTEM_SET_KEY} = server:system"));
     }
-    // FlClash RS shares the Surge module and reads literal Host keys.
+    // FlClash RS reads literal Host keys from its generated variant.
     hosts.extend(
         system_hosts(shadowrocket, upstream_hosts)
             .into_iter()
@@ -518,6 +521,7 @@ fn helper_sections(
     ));
 
     let mut exclusions = crate::promax::safety::apple_mitm_exclusions();
+    exclusions.extend(crate::promax::safety::game_mitm_exclusions());
     exclusions.extend(
         ENCRYPTED_DNS_MITM_EXCLUSIONS
             .iter()
@@ -1009,6 +1013,9 @@ mod tests {
                 .split(", ")
                 .collect();
             assert!(excluded.contains("-account.apple.com"));
+            for host in crate::promax::safety::game_mitm_exclusions() {
+                assert!(excluded.contains(host.as_str()), "missing {host}");
+            }
             assert!(excluded.contains("-yichuan.hongtizi.com"));
             assert!(excluded.contains("-dns.alidns.com"));
             assert!(names.contains("doh.18bit.cn"));
@@ -1023,6 +1030,9 @@ mod tests {
             for host in [
                 "doh.pub",
                 "dot.pub",
+                "dns.pub",
+                "doh.360.cn",
+                "dot.360.cn",
                 "adblock.dns.mullvad.net",
                 "dns.digitale-gesellschaft.ch",
                 "doh.applied-privacy.net",

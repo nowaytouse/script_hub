@@ -3,81 +3,99 @@
 */
 // 2026-03-09 08:15
 
-const url = $request.url;
-if (!$response.body) $done({});
-let obj = JSON.parse($response.body);
+let changed = false;
+function remove(parent, key) {
+  if (parent && Object.prototype.hasOwnProperty.call(parent, key)) {
+    delete parent[key];
+    changed = true;
+  }
+}
+function keep(parent, key, items) {
+  if (items.length !== parent[key].length) {
+    parent[key] = items;
+    changed = true;
+  }
+}
+function setField(parent, key, value) {
+  if (parent[key] !== value) {
+    parent[key] = value;
+    changed = true;
+  }
+}
+
+function rewrite(url, obj) {
 
 if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
   if (obj?.data?.common_data?.bus_plan_bottom_event?.data?.length > 0) {
     // 公交出行 底部卡路里数值
-    obj.data.common_data.bus_plan_bottom_event.data = [];
+    setField(obj.data.common_data.bus_plan_bottom_event, "data", []);
   }
   // 公交出行 底部营商推广
   if (obj?.data?.common_data?.bus_plan_bottom_tips?.data?.length > 0) {
-    obj.data.common_data.bus_plan_bottom_tips.data = [];
+    setField(obj.data.common_data.bus_plan_bottom_tips, "data", []);
   }
   if (obj?.data?.common_data?.bus_plan_segment_event?.data?.length > 0) {
     // 公交出行 中转站 卡路里数值
-    obj.data.common_data.bus_plan_segment_event.data = [];
+    setField(obj.data.common_data.bus_plan_segment_event, "data", []);
   }
   // 导航选择路线页面 左上角动图
   if (obj?.data?.front_end?.assistant?.length > 0) {
-    obj.data.front_end.assistant = [];
+    setField(obj.data.front_end, "assistant", []);
   }
 } else if (url.includes("/boss/car/order/content_info")) {
   // 打车页面
   if (obj?.data?.lubanData?.benefitsCard?.dataList?.length > 0) {
     // 打车权益
-    obj.data.lubanData.benefitsCard.dataList = [];
+    setField(obj.data.lubanData.benefitsCard, "dataList", []);
   }
   if (obj?.data?.lubanData?.popup?.dataList?.length > 0) {
     // 优惠弹窗
-    obj.data.lubanData.popup.dataList = [];
+    setField(obj.data.lubanData.popup, "dataList", []);
   }
   if (obj?.data?.lubanData?.skin?.dataList?.length > 0) {
     // oss营销皮肤
-    obj.data.lubanData.skin.dataList = [];
+    setField(obj.data.lubanData.skin, "dataList", []);
   }
   if (obj?.data?.matrixData?.c3DiversionCard?.dataList?.length > 0) {
     // 打车订单附近景点推荐列表
-    obj.data.matrixData.c3DiversionCard.dataList = [];
+    setField(obj.data.matrixData.c3DiversionCard, "dataList", []);
   }
   if (obj?.data?.matrixData?.DiversionCard?.dataList?.length > 0) {
     // 打车订单附近景点推荐列表
-    obj.data.matrixData.DiversionCard.dataList = [];
+    setField(obj.data.matrixData.DiversionCard, "dataList", []);
   }
 } else if (url.includes("/boss/order_web/friendly_information")) {
   // 打车页面
   const items = ["banners", "carouselTips", "integratedBanners", "integratedTips", "skins", "skinAndTips", "tips"];
   if (obj?.data?.["105"]) {
     for (let i of items) {
-      delete obj.data["105"][i];
+      remove(obj.data["105"], i);
     }
   }
 } else if (url.includes("/bus/plan/integrate")) {
   // 公交列表
   if (obj?.data?.banner_lists?.data?.length > 0) {
     // 公交列表 顶部滚动横图
-    obj.data.banner_lists.data = [];
+    setField(obj.data.banner_lists, "data", []);
   }
   if (obj?.data?.banner_lists?.tips?.length > 0) {
-    obj.data.banner_lists.tips = [];
+    setField(obj.data.banner_lists, "tips", []);
   }
   if (obj?.data?.mixed_plans?.data?.taxiPlans?.length > 0) {
     // 公交列表 推广打车出行
-    obj.data.mixed_plans.data.taxiPlans = [];
+    setField(obj.data.mixed_plans.data, "taxiPlans", []);
   }
 } else if (url.includes("/c3frontend/af-hotel/page/main")) {
   // 酒店/民宿 景区门票 火车/飞机
   if (obj?.data?.modules) {
     if (obj?.data?.modules?.CouponPortalCard) {
-      delete obj.data.modules.CouponPortalCard; // 横幅推广
+      remove(obj.data.modules, "CouponPortalCard"); // 横幅推广
     }
     if (obj?.data?.modules?.CouponWidget) {
-      delete obj.data.modules.CouponWidget; // 右下角活动悬浮窗
+      remove(obj.data.modules, "CouponWidget"); // 右下角活动悬浮窗
     }
     if (obj?.data?.modules?.recommended_list) {
-      delete obj.data.modules.recommended_list; // 高德建议
+      remove(obj.data.modules, "recommended_list"); // 高德建议
     }
     if (obj?.data?.modules?.user_filter_card) {
       const items = [
@@ -88,10 +106,10 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
       ];
       if (obj?.data?.modules?.user_filter_card?.data) {
         if (obj?.data?.modules?.user_filter_card?.data?.search_button_data?.rightbgText) {
-          delete obj.data.modules.user_filter_card.data.search_button_data.rightbgText; // 查询按钮右上角角标
+          remove(obj.data.modules.user_filter_card.data.search_button_data, "rightbgText"); // 查询按钮右上角角标
         }
         for (let i of items) {
-          delete obj.data.modules.user_filter_card.data[i];
+          remove(obj.data.modules.user_filter_card.data, i);
         }
       }
     }
@@ -99,53 +117,53 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
 } else if (url.includes("/c3frontend/af-launch/page/main")) {
   // 步行导航结束推广卡片
   if (obj?.data?.modules?.C1EndNaviEngine?.data) {
-    obj.data.modules.C1EndNaviEngine.data = {};
+    if (Object.keys(obj.data.modules.C1EndNaviEngine.data).length) setField(obj.data.modules.C1EndNaviEngine, "data", {});
   }
 } else if (url.includes("/c3frontend/af-nearby/nearby")) {
   // 附近页面
   if (obj?.data?.modules?.banner) {
-    obj.data.modules.banner = {}; // 横版推广图片
+    if (Object.keys(obj.data.modules.banner).length) setField(obj.data.modules, "banner", {}); // 横版推广图片
   }
   if (obj?.data?.modules?.contentPoster) {
-    obj.data.modules.contentPoster = {}; // 写笔记
+    if (Object.keys(obj.data.modules.contentPoster).length) setField(obj.data.modules, "contentPoster", {}); // 写笔记
   }
 } else if (url.includes("/faas/amap-navigation/card-service-plan-home")) {
   // 路线规划页
   if (obj?.data?.children?.length > 0) {
     // 有schema参数的为推广
-    obj.data.children = obj.data.children.filter((i) => !i.hasOwnProperty("schema"));
+    keep(obj.data, "children", obj.data.children.filter((i) => !i.hasOwnProperty("schema")));
   }
 } else if (url.includes("/faas/amap-navigation/main-page")) {
   // 首页底部卡片
   if (obj?.data?.cardList?.length > 0) {
-    obj.data.cardList = obj.data.cardList.filter(
+    keep(obj.data, "cardList", obj.data.cardList.filter(
       (i) =>
         i?.dataKey === "ContinueNavigationCard" || // 继续导航
         i?.dataKey === "FrequentLocation" || // 常去地点
         i?.dataKey === "LoginCard" // 登陆卡片
-    );
+    ));
   }
   if (obj?.data?.mapBizList?.length > 0) {
-    obj.data.mapBizList = obj.data.mapBizList.filter(
+    keep(obj.data, "mapBizList", obj.data.mapBizList.filter(
       (i) => i?.dataKey === "FindCarVirtualCard" // 显示关联车辆位置
-    );
+    ));
   }
 } else if (url.includes("/perception/drive/routeInfo")) {
   // 导航详情页
   if (obj?.data?.tbt?.event?.length > 0) {
-    obj.data.tbt.event = obj.data.tbt.event.filter((i) => !/ads-\d+/.test(i?.dynamic_id_s));
+    keep(obj.data.tbt, "event", obj.data.tbt.event.filter((i) => !/ads-\d+/.test(i?.dynamic_id_s)));
   }
   if (obj?.data?.front_end) {
     if (obj?.data?.front_end?.assistant) {
-      delete obj.data.front_end.assistant; // 助手皮肤
+      remove(obj.data.front_end, "assistant"); // 助手皮肤
     }
     if (obj?.data?.front_end?.guide_tips?.length > 0) {
       // 音乐底栏
-      obj.data.front_end.guide_tips = obj.data.front_end.guide_tips.filter((i) => i?.biz_type !== "music");
+      keep(obj.data.front_end, "guide_tips", obj.data.front_end.guide_tips.filter((i) => i?.biz_type !== "music"));
     }
     if (obj?.data?.front_end?.download?.length > 0) {
       // 导航插播语音广告
-      obj.data.front_end.download = obj.data.front_end.download.filter((i) => !/ads-\d+/.test(i?.dynamic_id_s));
+      keep(obj.data.front_end, "download", obj.data.front_end.download.filter((i) => !/ads-\d+/.test(i?.dynamic_id_s)));
     }
   }
 } else if (url.includes("/perception/drive/routePlan")) {
@@ -158,16 +176,16 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
   ];
   if (obj?.data?.front_end) {
     for (let i of items) {
-      delete obj.data.front_end[i];
+      remove(obj.data.front_end, i);
     }
   }
   if (obj?.data?.tbt?.event?.length > 0) {
     // 导航插播语音广告
-    obj.data.tbt.event = obj.data.tbt.event.filter((i) => !/ads-\d+/.test(i?.dynamic_id_s));
+    keep(obj.data.tbt, "event", obj.data.tbt.event.filter((i) => !/ads-\d+/.test(i?.dynamic_id_s)));
   }
   if (obj?.data?.front_end?.download?.length > 0) {
     // 导航插播语音广告
-    obj.data.front_end.download = obj.data.front_end.download.filter((i) => !/ads-\d+/.test(i?.dynamic_id_s));
+    keep(obj.data.front_end, "download", obj.data.front_end.download.filter((i) => !/ads-\d+/.test(i?.dynamic_id_s)));
   }
 } else if (url.includes("/promotion-web/resource")) {
   // 打车页面
@@ -185,24 +203,24 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
   ];
   if (obj?.data) {
     for (let i of items) {
-      delete obj.data[i];
+      remove(obj.data, i);
     }
   }
 } else if (url.includes("/shield/dsp/profile/index/nodefaasv3")) {
   // 我的页面
   if (obj?.data) {
     if (obj?.data?.tipData) {
-      delete obj.data.tipData;
+      remove(obj.data, "tipData");
     }
     // delete obj.data.footPrintV2; // 足迹
     if (obj?.data?.memberInfo) {
-      delete obj.data.memberInfo; // 成就勋章 lv1见习达人
+      remove(obj.data, "memberInfo"); // 成就勋章 lv1见习达人
     }
     if (obj?.data?.topMixedCard) {
-      delete obj.data.topMixedCard; // 顶部足迹、贡献卡片
+      remove(obj.data, "topMixedCard"); // 顶部足迹、贡献卡片
     }
     if (obj?.data?.cardList?.length > 0) {
-      obj.data.cardList = obj.data.cardList.filter((i) => i?.dataKey === "MyOrderCard");
+      keep(obj.data, "cardList", obj.data.cardList.filter((i) => i?.dataKey === "MyOrderCard"));
     }
   }
 } else if (url.includes("/shield/frogserver/aocs/updatable/")) {
@@ -265,20 +283,23 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
   if (obj?.data) {
     for (let i of items) {
       if (obj?.data?.[i]) {
-        obj.data[i] = { status: 1, version: "", value: "" };
+        const value = obj.data[i];
+        if (value.status !== 1 || value.version !== "" || value.value !== "" || Object.keys(value).length !== 3) {
+          setField(obj.data, i, { status: 1, version: "", value: "" });
+        }
       }
     }
   }
 } else if (url.includes("/shield/search/common/coupon/info")) {
   if (obj?.data) {
-    obj.data = {};
+    if (Object.keys(obj.data).length) setField(obj, "data", {});
   }
 } else if (url.includes("/shield/search/nearbyrec_smart")) {
   // 附近页面
   const items = ["head", "search_hot_words", "feed_rec"];
   if (obj?.data?.modules?.length > 0) {
     if (obj?.data?.modules?.length > 0) {
-      obj.data.modules = obj.data.modules.filter((i) => items?.includes(i));
+      keep(obj.data, "modules", obj.data.modules.filter((i) => items?.includes(i)));
     }
   }
 } else if (url.includes("/shield/search/poi/detail")) {
@@ -495,16 +516,16 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
   if (obj?.data?.modules) {
     if (obj?.data?.modules?.combineReviews?.data?.write_comment) {
       // 写评论赢奖励
-      delete obj.data.modules.combineReviews.data.write_comment;
+      remove(obj.data.modules.combineReviews.data, "write_comment");
     }
     for (let i of items) {
-      delete obj.data.modules[i];
+      remove(obj.data.modules, i);
     }
   }
 } else if (url.includes("/shield/search_bff/hotword")) {
   // 搜索框 热榜logo
   if (obj?.data?.headerHotWord?.length > 0) {
-    obj.data.headerHotWord = [];
+    setField(obj.data, "headerHotWord", []);
   }
 } else if (url.includes("/shield/search_poi/search/sp") || url.includes("/shield/search_poi/mps")) {
   if (obj?.data?.list_data) {
@@ -513,47 +534,47 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
     if (list?.hookInfo) {
       let hookData = list.hookInfo.data;
       if (hookData?.header) {
-        delete hookData.header;
+        remove(hookData, "header");
       }
       if (hookData?.house_info) {
-        delete hookData.house_info;
+        remove(hookData, "house_info");
       }
     }
     // 详情页 底部 订酒店
     if (list?.map_bottom_bar?.hotel) {
-      delete list.map_bottom_bar.hotel;
+      remove(list.map_bottom_bar, "hotel");
     }
     if (list?.poi?.item_info?.tips_bottombar_button?.hotel) {
-      delete list.poi.item_info.tips_bottombar_button.hotel;
+      remove(list.poi.item_info.tips_bottombar_button, "hotel");
     }
     // 地图优惠推广
     // if (list?.map?.main_point) {
     //   delete list.map.main_point;
     // }
     if (list?.tips_operation_info) {
-      delete list.tips_operation_info;
+      remove(list, "tips_operation_info");
     }
     if (list?.bottom?.bottombar_button?.hotel) {
-      delete list.bottom.bottombar_button.hotel;
+      remove(list.bottom.bottombar_button, "hotel");
     }
     // 搜索页 顶部卡片
     if (list?.card?.card_id === "SearchCardBrand" && list?.item_type === "brandAdCard") {
-      delete list.card;
+      remove(list, "card");
     }
     if (list?.card?.card_id === "NearbyGroupBuy" && list?.item_type === "toplist") {
-      delete list.card;
+      remove(list, "card");
     }
     if (list?.card?.card_id === "ImageBanner" && list?.item_type === "ImageBanner") {
-      delete list.card;
+      remove(list, "card");
     }
   } else if (obj?.data?.district?.poi_list) {
     // 搜索列表详情页
     let poi = obj.data.district.poi_list[0];
     if (poi?.transportation) {
-      delete poi.transportation; // 订票横幅
+      remove(poi, "transportation"); // 订票横幅
     }
     if (poi?.feed_rec_tab) {
-      delete poi.feed_rec_tab; // 景点门票 酒店特惠 特色美食 休闲玩乐
+      remove(poi, "feed_rec_tab"); // 景点门票 酒店特惠 特色美食 休闲玩乐
     }
   } else if (obj?.data?.modules) {
     if (obj?.data?.modules?.not_parse_result?.data?.list_data) {
@@ -562,18 +583,18 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
       if (list?.hookInfo) {
         let hookData = list.hookInfo.data;
         if (hookData?.header) {
-          delete hookData.header;
+          remove(hookData, "header");
         }
         if (hookData?.house_info) {
-          delete hookData.house_info;
+          remove(hookData, "house_info");
         }
       }
       // 详情页 底部 订酒店
       if (list?.map_bottom_bar?.hotel) {
-        delete list.map_bottom_bar.hotel;
+        remove(list.map_bottom_bar, "hotel");
       }
       if (list?.poi?.item_info?.tips_bottombar_button?.hotel) {
-        delete list.poi.item_info.tips_bottombar_button.hotel;
+        remove(list.poi.item_info.tips_bottombar_button, "hotel");
       }
       // 地图优惠推广
       // if (list?.map?.main_point) {
@@ -581,10 +602,10 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
       // }
       // 左上角动图推广
       if (list?.tips_operation_info) {
-        delete list.tips_operation_info;
+        remove(list, "tips_operation_info");
       }
       if (list?.bottom?.bottombar_button?.hotel) {
-        delete list.bottom.bottombar_button.hotel;
+        remove(list.bottom.bottombar_button, "hotel");
       }
     }
     if (obj?.data?.modules?.list_data?.data) {
@@ -592,7 +613,7 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
       let list = obj.data.modules.list_data.data;
       if (list?.content?.length > 0) {
         // brandAdCard广告卡片 toplist_al人气榜单 高德指南
-        list.content = list.content.filter((i) => !["brandAdCard", "toplist_al"].includes(i?.item_type));
+        keep(list, "content", list.content.filter((i) => !["brandAdCard", "toplist_al"].includes(i?.item_type)));
       }
     }
   }
@@ -611,7 +632,7 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
           newLists.push(item);
         }
       }
-      obj.tip_list = newLists;
+      keep(obj, "tip_list", newLists);
     }
   } else if (obj?.city_list) {
     let newLists = [];
@@ -628,17 +649,17 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
               newTips.push(ii);
             }
           }
-          item.tip_list = newTips;
+          keep(item, "tip_list", newTips);
         }
         newLists.push(item);
       }
-      obj.city_list = newLists;
+      keep(obj, "city_list", newLists);
     }
   }
 } else if (url.includes("/shield/search_poi/tips_operation_location")) {
   // 搜索页面 底部结果上方窄横幅
   if (obj?.data?.coupon) {
-    delete obj.data.coupon;
+    remove(obj.data, "coupon");
   }
   const items = [
     "belt",
@@ -655,18 +676,30 @@ if (url.includes("/aos/perception/publicTravel/beforeNavi")) {
   ];
   if (obj?.data?.modules) {
     for (let i of items) {
-      delete obj.data.modules[i];
+      remove(obj.data.modules, i);
     }
   }
 } else if (url.includes("/valueadded/alimama/splash_screen")) {
   // 开屏广告
   if (obj?.data?.ad?.length > 0) {
     for (let item of obj.data.ad) {
-      item.set.setting.display_time = 0;
-      item.creative[0].start_time = 3818332800; // Unix 时间戳 2090-12-31 00:00:00
-      item.creative[0].end_time = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
+      setField(item.set.setting, "display_time", 0);
+      setField(item.creative[0], "start_time", 3818332800); // Unix 时间戳 2090-12-31 00:00:00
+      setField(item.creative[0], "end_time", 3818419199); // Unix 时间戳 2090-12-31 23:59:59
     }
   }
 }
 
-$done({ body: JSON.stringify(obj) });
+}
+
+let result = {};
+try {
+  if ($response.body) {
+    const obj = JSON.parse($response.body);
+    rewrite($request.url, obj);
+    if (changed) result.body = JSON.stringify(obj);
+  }
+} catch (_) {
+  // A changed response schema must leave the original bytes untouched.
+}
+$done(result);

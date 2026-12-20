@@ -3,9 +3,27 @@
 */
 // 2025-05-06 20:50
 
-const url = $request.url;
-if (!$response.body) $done({});
-let obj = JSON.parse($response.body);
+let changed = false;
+function remove(parent, key) {
+  if (parent && Object.prototype.hasOwnProperty.call(parent, key)) {
+    delete parent[key];
+    changed = true;
+  }
+}
+function keep(parent, key, items) {
+  if (items.length !== parent[key].length) {
+    parent[key] = items;
+    changed = true;
+  }
+}
+function setField(parent, key, value) {
+  if (parent[key] !== value) {
+    parent[key] = value;
+    changed = true;
+  }
+}
+
+function rewrite(url, obj) {
 
 if (url.includes("/mtop.cainiao.app.e2e.engine.page.fetch")) {
   // 新版我的页面
@@ -23,7 +41,7 @@ if (url.includes("/mtop.cainiao.app.e2e.engine.page.fetch")) {
     ];
     for (let i of items) {
       if (obj.data?.data?.[i]) {
-        delete obj.data.data[i];
+        remove(obj.data.data, i);
       }
     }
   }
@@ -41,7 +59,7 @@ if (url.includes("/mtop.cainiao.app.e2e.engine.page.fetch")) {
     ];
     for (let i of items) {
       if (obj.data?.[i]) {
-        delete obj.data[i];
+        remove(obj.data, i);
       }
     }
   }
@@ -52,7 +70,7 @@ if (url.includes("/mtop.cainiao.app.e2e.engine.page.fetch")) {
     // 29339 裹酱积分
     // 33927 绿色能量
     // 36649 回收旧物
-    obj.data.result = obj.data.result.filter(
+    keep(obj.data, "result", obj.data.result.filter(
       (i) =>
         !(
           i?.materialContentMapper?.adItemDetail ||
@@ -62,11 +80,11 @@ if (url.includes("/mtop.cainiao.app.e2e.engine.page.fetch")) {
           ) ||
           ["29338", "29339", "32103", "33927", "36649"]?.includes(i?.id)
         )
-    );
+    ));
     for (let i of obj.data.result) {
       if (i?.materialContentMapper?.show_tips_content) {
         // 清空红点标记
-        i.materialContentMapper.show_tips_content = "";
+        setField(i.materialContentMapper, "show_tips_content", "");
       }
     }
   }
@@ -100,7 +118,7 @@ if (url.includes("/mtop.cainiao.app.e2e.engine.page.fetch")) {
     ];
     for (let i of items) {
       if (obj.data?.[i]) {
-        delete obj.data[i];
+        remove(obj.data, i);
       }
     }
   }
@@ -109,14 +127,14 @@ if (url.includes("/mtop.cainiao.app.e2e.engine.page.fetch")) {
   if (obj?.data?.result) {
     let ggContent = obj.data.result.content;
     if (ggContent?.middle?.length > 0) {
-      ggContent.middle = ggContent.middle.filter(
+      keep(ggContent, "middle", ggContent.middle.filter(
         (i) =>
           ![
             "guoguo_pickup_empty_page_relation_add", // 添加亲友
             "guoguo_pickup_helper_feedback", // 反馈组件
             "guoguo_pickup_helper_tip_view" // 取件小助手
           ]?.includes(i?.template?.name)
-      );
+      ));
     }
   }
 } else if (url.includes("/mtop.cainiao.nbpresentation.protocol.homepage.get")) {
@@ -127,8 +145,8 @@ if (url.includes("/mtop.cainiao.app.e2e.engine.page.fetch")) {
       if (item?.type?.includes("kingkong")) {
         if (item?.bizData?.items?.length > 0) {
           for (let i of item.bizData.items) {
-            i.rightIcon = null;
-            i.bubbleText = null;
+            setField(i, "rightIcon", null);
+            setField(i, "bubbleText", null);
           }
         }
       } else if (item?.type?.includes("icons_scroll")) {
@@ -150,10 +168,10 @@ if (url.includes("/mtop.cainiao.app.e2e.engine.page.fetch")) {
               continue;
             }
           }
-          item.bizData.items = newBizs;
+          keep(item.bizData, "items", newBizs);
           for (let i of item.bizData.items) {
-            i.rightIcon = null;
-            i.bubbleText = null;
+            setField(i, "rightIcon", null);
+            setField(i, "bubbleText", null);
           }
         }
       } else if (item?.type?.includes("banner_area")) {
@@ -165,13 +183,25 @@ if (url.includes("/mtop.cainiao.app.e2e.engine.page.fetch")) {
       }
       newLists.push(item);
     }
-    obj.data.result.dataList = newLists;
+    keep(obj.data.result, "dataList", newLists);
   }
 } else if (url.includes("/mtop.nbfriend.message.conversation.list")) {
   // 消息中心
   if (obj?.data?.data?.length > 0) {
-    obj.data.data = obj.data.data.filter((i) => i?.conversationId?.includes("logistic_message"));
+    keep(obj.data, "data", obj.data.data.filter((i) => i?.conversationId?.includes("logistic_message")));
   }
 }
 
-$done({ body: JSON.stringify(obj) });
+}
+
+let result = {};
+try {
+  if ($response.body) {
+    const obj = JSON.parse($response.body);
+    rewrite($request.url, obj);
+    if (changed) result.body = JSON.stringify(obj);
+  }
+} catch (_) {
+  // A changed response schema must leave the original bytes untouched.
+}
+$done(result);

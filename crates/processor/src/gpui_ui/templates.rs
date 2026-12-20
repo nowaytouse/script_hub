@@ -46,6 +46,91 @@ fn expired(policy: TemplateLock, idle: Duration, background: Option<Duration>) -
     idle >= Duration::from_secs(u64::from(minutes) * 60)
 }
 
+// Compare borrowed slices. Only fixed labels and counts may leave the editor.
+fn surge_changes(before: &str, after: &str, other: &str) -> String {
+    const KNOWN: &[&str] = &[
+        "General",
+        "Proxy",
+        "Proxy Group",
+        "Rule",
+        "Host",
+        "MITM",
+        "MTProto",
+        "Script",
+        "URL Rewrite",
+        "Header Rewrite",
+        "Body Rewrite",
+        "Map Local",
+        "IP Rewrite",
+        "Panel",
+        "Replica",
+        "WireGuard",
+        "SSID Setting",
+    ];
+    fn sections(content: &str) -> Vec<Vec<&str>> {
+        let mut groups = vec![Vec::new(); KNOWN.len() + 1];
+        let mut group = KNOWN.len();
+        let mut start = 0;
+        let mut offset = 0;
+        for line in content.split_inclusive('\n') {
+            let header = line.trim().trim_start_matches('\u{feff}');
+            if let Some(name) = header.strip_prefix('[').and_then(|s| s.strip_suffix(']')) {
+                if offset > start {
+                    groups[group].push(&content[start..offset]);
+                }
+                start = offset;
+                group = KNOWN
+                    .iter()
+                    .position(|s| s.eq_ignore_ascii_case(name.trim()))
+                    .unwrap_or(KNOWN.len());
+            }
+            offset += line.len();
+        }
+        if start < content.len() {
+            groups[group].push(&content[start..]);
+        }
+        groups
+    }
+    let mut changes = Vec::new();
+    for (i, (old, new)) in sections(before).iter().zip(sections(after)).enumerate() {
+        if *old == new {
+            continue;
+        }
+        let name = KNOWN.get(i).copied().unwrap_or(other);
+        let common = old.len().min(new.len());
+        let edited = old.iter().zip(&new).filter(|(a, b)| a != b).count();
+        changes.push(format!(
+            "{name}  +{}  −{}  Δ{edited}",
+            new.len() - common,
+            old.len() - common
+        ));
+    }
+    if changes.is_empty() && before != after {
+        return format!("{other}  Δ");
+    }
+    changes.join(" · ")
+}
+
+#[test]
+fn section_preview_redacts_private_values_and_tracks_repeated_sections() {
+    let old = "[MITM]\r\npassphrase=secret\r\n[Rule]\r\nx\r\n[Rule]\r\ny\r\n";
+    let new = old.replace("secret", "private").replace("y\r\n", "z\r\n")
+        + "[MTProto]\nsecret=private\n[secret-name]\nprivate";
+    let preview = surge_changes(old, &new, "Other");
+    for expected in [
+        "MITM  +0  −0  Δ1",
+        "Rule  +0  −0  Δ1",
+        "MTProto  +1",
+        "Other  +1",
+    ] {
+        assert!(preview.contains(expected));
+    }
+    assert!(!preview.contains("secret") && !preview.contains("private"));
+    assert!(surge_changes(&new, old, "Other").contains("MTProto  +0  −1"));
+    assert!(surge_changes(old, old, "Other").is_empty());
+    assert!(new.starts_with("[MITM]\r\npassphrase=private\r\n"));
+}
+
 fn surge_section(content: &str, header: &str) -> (usize, Option<String>) {
     if let Some(index) = content.lines().position(|line| {
         line.trim()
@@ -164,6 +249,7 @@ pub(super) struct Templates {
     edit_find: Entity<TextInput>,
     find_found: Option<bool>,
     editor_expanded: bool,
+    show_changes: bool,
     edit_client: Client,
     editing: bool,
     preview: bool,
@@ -190,6 +276,13 @@ pub(super) struct Templates {
 
 impl Templates {
     pub(super) fn new(cx: &mut Context<Self>) -> Self {
+        let edit_content = cx.new(|cx| TextInput::multiline("", 12, cx));
+        cx.observe(&edit_content, |view, _, cx| {
+            if view.show_changes && view.editing {
+                cx.notify();
+            }
+        })
+        .detach();
         let clock = cx.spawn(async |view, cx| {
             loop {
                 cx.background_executor().timer(Duration::from_secs(2)).await;
@@ -222,10 +315,11 @@ impl Templates {
             group_name: cx.new(|cx| TextInput::new("", false, cx)),
             undo_group: None,
             edit_name: cx.new(|cx| TextInput::new("", false, cx)),
-            edit_content: cx.new(|cx| TextInput::multiline("", 12, cx)),
+            edit_content,
             edit_find: cx.new(|cx| TextInput::new("", false, cx)),
             find_found: None,
             editor_expanded: false,
+            show_changes: false,
             edit_client: Client::Other,
             editing: false,
             preview: false,
@@ -860,6 +954,7 @@ impl Templates {
             field.set_rows(24, cx);
         });
         self.editor_expanded = true;
+        self.show_changes = false;
         self.edit_client = client;
         self.editing = true;
         self.reset_copy();
@@ -956,6 +1051,7 @@ impl Templates {
         self.edit_find.update(cx, TextInput::clear);
         self.find_found = None;
         self.editor_expanded = false;
+        self.show_changes = false;
         self.edit_content
             .update(cx, |field, cx| field.set_rows(12, cx));
         cx.notify();
@@ -1665,24 +1761,38 @@ impl Templates {
                             .on_click(cx.listener(|view, _, _, cx| view.cancel_edit(cx))),
                     )
                     .when(self.edit_client == Client::Surge, |row| {
-                        row.children([("[MITM]", "MITM"), ("[MTProto]", "MTProto")].map(
-                            |(header, label)| {
-                                button(header, label, p, false).on_click(cx.listener(
-                                    move |view, _, window, cx| {
-                                        view.edit_content.update(cx, |field, cx| {
-                                            let (line, draft) =
-                                                surge_section(field.value(), header);
-                                            if let Some(draft) = draft {
-                                                field.set_value(draft, cx);
-                                            }
-                                            field.go_to_line(line, cx);
-                                            field.focus_handle(cx).focus(window, cx);
-                                        });
-                                        cx.notify();
-                                    },
-                                ))
-                            },
-                        ))
+                        row.child(
+                            button(
+                                "vault-changes",
+                                localized(self.language, "Changes", "分段变化", "変更点"),
+                                p,
+                                self.show_changes,
+                            )
+                            .on_click(cx.listener(|view, _, _, cx| {
+                                view.show_changes = !view.show_changes;
+                                cx.notify();
+                            })),
+                        )
+                        .children(
+                            [("[MITM]", "MITM"), ("[MTProto]", "MTProto")].map(
+                                |(header, label)| {
+                                    button(header, label, p, false).on_click(cx.listener(
+                                        move |view, _, window, cx| {
+                                            view.edit_content.update(cx, |field, cx| {
+                                                let (line, draft) =
+                                                    surge_section(field.value(), header);
+                                                if let Some(draft) = draft {
+                                                    field.set_value(draft, cx);
+                                                }
+                                                field.go_to_line(line, cx);
+                                                field.focus_handle(cx).focus(window, cx);
+                                            });
+                                            cx.notify();
+                                        },
+                                    ))
+                                },
+                            ),
+                        )
                     })
                     .child(
                         button(
@@ -1727,6 +1837,38 @@ impl Templates {
                             }
                         },
                     )),
+            )
+            .when(
+                self.show_changes && self.edit_client == Client::Surge,
+                |node| {
+                    let Some(template) = self.selected() else {
+                        return node;
+                    };
+                    let changes = surge_changes(
+                        &template.content,
+                        self.edit_content.read(cx).value(),
+                        localized(self.language, "Other", "其他", "その他"),
+                    );
+                    if changes.is_empty() {
+                        node.child(detail(
+                            p,
+                            localized(
+                                self.language,
+                                "No content changes",
+                                "正文未改动",
+                                "本文の変更なし",
+                            ),
+                        ))
+                    } else {
+                        let legend = localized(
+                            self.language,
+                            "+ added  − removed  Δ edited",
+                            "+ 新增  − 删除  Δ 修改",
+                            "+ 追加  − 削除  Δ 変更",
+                        );
+                        node.child(detail(p, format!("{legend}  ·  {changes}")))
+                    }
+                },
             )
             .when(!self.editor_expanded, |node| {
                 node.child(field(p, self.t(Text::VaultEditName), &self.edit_name))

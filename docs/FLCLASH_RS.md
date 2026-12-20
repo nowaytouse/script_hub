@@ -2,6 +2,8 @@
 
 Use the dedicated links instead of the Surge links. The exported hostname list removes negative entries and overlapping patterns across modules. Some broad HTTPS rewrites may no longer apply.
 
+Surge Helper uses %INSERT% for system, encrypted DNS and game exclusions. PROMAX has its own exclusion list. FlClash RS exports filter overlapping hosts across modules. Check other subscriptions and manual wildcards separately. Routing to DIRECT or Gaming_Play does not disable HTTPS interception. [Concord hostname matching](https://github.com/concord-net/concord/blob/597a1daa411e65fbe7f4f1d2610ea8c276a20956/crates/mitm/src/hostlist.rs#L443-L471)
+
 [English](FLCLASH_RS.md) · [简体中文](FLCLASH_RS.zh-CN.md)
 
 In Script Hub, open **Modules → Surge + FlClash RS** and use the **FlClash RS** button to copy a
