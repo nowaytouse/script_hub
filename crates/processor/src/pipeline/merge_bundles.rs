@@ -614,7 +614,10 @@ fn merge_upstream(req: &MergeBundleRequest) -> bool {
         out_meta.insert("arguments".to_string(), combined_args);
     }
     if !combined_args_desc.is_empty() {
-        out_meta.insert("arguments-desc".to_string(), combined_args_desc);
+        // Surge shows a single help block. Prefer the bundle's editing guide over upstream trees.
+        out_meta
+            .entry("arguments-desc".to_string())
+            .or_insert(combined_args_desc);
     }
     if !combined_desc.is_empty() {
         let existing = out_meta.get("desc").cloned().unwrap_or_default();
@@ -857,11 +860,6 @@ fn finalize_devtools(path: &Path) -> bool {
     let (mut meta, sections) = parse_module(&text);
     if let Some(args) = meta.get_mut("arguments") {
         *args = set_argument_defaults(args, TOOL_DEFAULTS);
-        let description = meta.entry("arguments-desc".to_string()).or_default();
-        description.insert_str(
-            0,
-            "网络面板默认使用 Cloudflare 加密解析，显示打码的 IPv4 和 IPv6，隐藏局域网地址与 Wi-Fi 名称。网络与流量面板手动刷新。定时同步、预处理和网络变化查询默认关闭，启用时移除对应脚本名称开头的 #。\\n\\n",
-        );
     }
     let mut merged: HashMap<String, Vec<String>> = HashMap::new();
     for sec in sections {

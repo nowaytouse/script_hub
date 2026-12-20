@@ -4,8 +4,8 @@
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, DNS, Apple Safety
 #!version=2026.12.20
-#!arguments=HubSource:Raw,DNSMode:18Bit,DirectDoH:doh.18bit.cn,DoHPath:dns-query
-#!arguments-desc=HubSource: Raw (default) or CDN (jsDelivr). CDN updates may lag and large files may be unavailable. Only internal GitHub resources change.\nDNSMode 填 18Bit（默认，国内清单统一过滤）或 Vendor（阿里、腾讯、360 使用各自的 DNS，其余清单仍可自定义）。Apple 固定用 AliDNS。自定义 HTTPS 解析：DirectDoH 只填公网主机名，DoHPath 填路径（不含开头的 /）。例：dns.nextdns.io 和 你的配置ID/设备名。恢复默认：doh.18bit.cn 和 dns-query。
+#!arguments=HubSource:Raw,DNSMode:Block,DirectDoH:doh.18bit.cn,DoHPath:dns-query
+#!arguments-desc=HubSource: Raw（默认）或 CDN。仅切换内部资源，CDN 有延迟和大小限制。\nDNSMode: Block（默认）或 Vendor。Apple 始终使用 AliDNS。\nBlock: 国内与厂商清单都用下方 DoH，过滤能力取决于服务商。\nVendor: 阿里、腾讯、360 各用自家 DNS，其余国内清单仍用下方 DoH。\nDirectDoH: 只填公网主机名，默认 doh.18bit.cn。\nDoHPath: 不含开头的 /，默认 dns-query。\nNextDNS 示例：两栏依次填 dns.nextdns.io 和你的配置 ID。
 
 [Host]
 # Local names selected from SukkaW/Surge (source data: AGPL-3.0): https://ruleset.skk.moe/Modules/Rules/sukka_local_dns_mapping/lan_without_real_ip.conf

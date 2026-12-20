@@ -56,6 +56,19 @@ const APPLE_OUTPUT: &str = "modules/surge/amplify_nexus/🍎 Apple服务增强�
 const APPLE_HEADER: &[(&str, &str)] = &[
     ("name", "🍎 Apple服务增强合集"),
     (
+        "arguments-desc",
+        concat!(
+            r"天气默认保留 WeatherKit。DataSets 用英文逗号分隔，未选项不处理。\n",
+            r"Weather.Provider 和 NextHour.Provider: WeatherKit、ColorfulClouds、QWeather。\n",
+            r"WeatherAlerts.Provider 同上，另支持 QWeatherWeb。\n",
+            r"空气质量：在 DataSets 加 airQuality，选彩云或和风，按需填 API。\n",
+            r"News: CountryCode 默认 AUTO，可填 US、GB、JP 等地区代码。\n",
+            r"TV: Locale.Default 默认 AUTO，可填 en-US、ja-JP 等；LumenKey 可留空。\n",
+            r"NewsPlusUser、ThirdParty、isWorkaroundSSLPinning 均默认 false。\n",
+            r"Storage 用 Argument 读取本页设置；LogLevel 默认 WARN。",
+        ),
+    ),
+    (
         "desc",
         "整合 WeatherKit · News · TV；默认使用 Apple 原生天气数据，路由由外部规则集与用户策略决定",
     ),
@@ -849,6 +862,18 @@ fn publish_video_sources(
         feature.header_meta = metadata(&[
             ("name", "📺 BiliBili + YouTube 增强合集"),
             (
+                "arguments-desc",
+                concat!(
+                    r"BiliBili: 各 Switch 填 true 开启或 false 关闭。多选用英文逗号。\n",
+                    r"Home.Tab: 2036 直播、2037 推荐、780 热门、545 番剧、151 影视。\n",
+                    r"Home.Tab_default 必须在 Home.Tab 中，默认 2037。\n",
+                    r"Locales: CHN,HKG,MAC,TWN。Proxies 各项要与配置中的策略名一致。\n",
+                    r"ForceHost: 2 为 HTTPS（默认），1 为 HTTP，0 为 IP。\n",
+                    r"YouTube: 屏蔽按钮填 true 隐藏、false 保留。字幕翻译语言默认 off。\n",
+                    r"本合集提供设置面板，去广告需另启用 PROMAX。",
+                ),
+            ),
+            (
                 "desc",
                 "BiliBili 与 YouTube 功能增强；ADBlock 去广告脚本由 PROMAX 提供，需同时启用",
             ),
@@ -979,6 +1004,18 @@ fn publish_devtools_sources(
     header_meta.remove("date");
     header_meta.extend(metadata(&[
         (
+            "arguments-desc",
+            concat!(
+                r"Sub-Store: sync 同步、produce 预处理，默认关闭。去掉名称开头的 # 启用。\n",
+                r"cronexp 和 produce_cronexp 依次控制两项计划，如 0 8 * * * 为每日 08:00。\n",
+                r"produce_sub 填订阅名，produce_col 填集合名，多项用英文逗号。\n",
+                r"网络变化查询：移除 EVENT_SCRIPT_NAME 开头的 # 启用。\n",
+                r"MASK、LAN、SSID、IPv6 用 1 开 0 关。默认打码并隐藏内网与 Wi-Fi。\n",
+                r"UPDATE-INTERVAL 和面板刷新时间填 -1 手动刷新，正数为间隔秒数。\n",
+                r"流量面板：订阅链接填私人订阅地址，请勿分享填好后的参数。",
+            ),
+        ),
+        (
             "desc",
             "Script Hub 转换 · BoxJs · Sub-Store(β) · 节假日、网络与订阅流量面板",
         ),
@@ -1108,6 +1145,18 @@ fn merge_subtitles(root: &Path, downloader: &Downloader) -> Result<(), String> {
             output: "modules/surge/amplify_nexus/🌐 DualSubs字幕增强合集.sgmodule",
             header: &[
                 ("name", "🌐 DualSubs字幕增强合集"),
+                (
+                    "arguments-desc",
+                    concat!(
+                        r"Types: Official 合成双语，Translate 自动翻译。两项可用英文逗号连接。\n",
+                        r"Languages[0] 原文默认 AUTO；Languages[1] 译文默认 ZH。\n",
+                        r"语言示例：ZH-HANS 简中、ZH-HANT 繁中、EN 英语、JA 日语。\n",
+                        r"Position: Reverse 原文在下（默认），Forward 原文在上。\n",
+                        r"ShowOnly: false 显示双语（默认），true 仅显示译文。\n",
+                        r"Vendor: Google（默认）或 Microsoft（需另配 API）。\n",
+                        r"Storage 用 Argument 读取本页设置；LogLevel 默认 WARN。",
+                    ),
+                ),
                 (
                     "desc",
                     "全平台字幕增强与双语翻译；MITM/脚本覆盖面较大，请按需独立安装，不再混入 Apple 合集",

@@ -9,8 +9,10 @@ const FULL: &str = "'{{{HubMode}}}'!='Lite'";
 const REQUIRE: &str = "#!REQUIREMENT \"";
 const ARGS: &str = "#!arguments=HubSource:Raw";
 const MODE: &str = ",HubMode:Full";
-const DESC: &str = "#!arguments-desc=HubSource: Raw (default) or CDN (jsDelivr). CDN updates may lag and large files may be unavailable. Only internal GitHub resources change.";
-const LITE: &str = r"\nHubMode: Full (default) or Lite. Lite keeps DNS/domain, IP and firewall rules without scripts, HTTP processing or added MITM hosts.";
+const DESC: &str =
+    "#!arguments-desc=HubSource: Raw（默认）或 CDN。仅切换内部资源，CDN 有延迟和大小限制。";
+const LITE: &str =
+    r"\nHubMode: Full（默认，含脚本、复写与 MITM）或 Lite（仅域名、IP 和防火墙规则）。";
 
 pub(super) fn applies(path: &Path) -> bool {
     path.extension().is_some_and(|ext| ext == "sgmodule")
@@ -148,8 +150,13 @@ pub(crate) fn project(text: &str, cdn: bool, lite: bool) -> Cow<'_, str> {
             }
             continue;
         }
-        if let Some(desc) = line.strip_prefix(DESC) {
-            if let Some(rest) = desc.strip_prefix(LITE).unwrap_or(desc).strip_prefix(r"\n") {
+        if let Some(desc) = line.strip_prefix("#!arguments-desc=HubSource:") {
+            // Identify owned rows by field, not by the wording of the last release.
+            let mut rest = desc.split_once(r"\n").map(|(_, tail)| tail);
+            if let Some(mode) = rest.and_then(|s| s.strip_prefix("HubMode:")) {
+                rest = mode.split_once(r"\n").map(|(_, tail)| tail);
+            }
+            if let Some(rest) = rest {
                 output.push_str("#!arguments-desc=");
                 output.push_str(rest);
             }
@@ -198,14 +205,63 @@ mod tests {
     use crate::url_rewriter::{publication_variant, validate_channel};
 
     #[test]
+    fn published_parameter_tables_have_one_short_guide_and_live_bindings() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../modules/surge");
+        for entry in walkdir::WalkDir::new(root) {
+            let file = entry.unwrap();
+            let path = file.path();
+            if !applies(path) {
+                continue;
+            }
+            let body = std::fs::read_to_string(path).unwrap();
+            let mut tables = body.lines().filter_map(|l| l.strip_prefix("#!arguments="));
+            let Some(table) = tables.next() else { continue };
+            let mut guides = body
+                .lines()
+                .filter_map(|l| l.strip_prefix("#!arguments-desc="));
+            let guide = guides.next().expect("missing parameter guide");
+            assert!(
+                tables.next().is_none() && guides.next().is_none(),
+                "{path:?}"
+            );
+            assert!(
+                !guide.is_empty() && !guide.contains("…") && guide.split(r"\n").count() <= 8,
+                "{path:?}"
+            );
+            let mut names = std::collections::HashSet::new();
+            for item in crate::smart_cleanup::split_script_parameters(table) {
+                let name = item.split_once(':').unwrap().0.trim();
+                assert!(names.insert(name), "duplicate {name} in {path:?}");
+                assert!(
+                    body.contains(&format!("{{{{{{{name}}}}}}}")),
+                    "unused {name} in {path:?}"
+                );
+            }
+            for token in body.split("{{{").skip(1) {
+                let name = token.split_once("}}}").unwrap().0;
+                assert!(names.contains(name), "undeclared {name} in {path:?}");
+            }
+            for name in ["HubSource", "HubMode", "DNSMode", "DirectDoH", "DoHPath"] {
+                assert_eq!(
+                    guide.contains(name),
+                    names.contains(name),
+                    "{path:?}: {name}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn choices_preserve_existing_requirements_and_detect_branch_drift() {
         let path = Path::new("modules/surge/head_expanse/github/sample.sgmodule");
         let original = concat!(
-            "#!name=sample\n#!arguments=DNSMode:18Bit\n#!arguments-desc=Original\n\n[Host]\n",
+            "#!name=sample\n#!arguments=DNSMode:Block\n#!arguments-desc=Original\n\n[Host]\n",
             "#!REQUIREMENT \"'{{{DNSMode}}}'=='Vendor'\" RULE-SET:https://raw.githubusercontent.com/org/repo/main/domains.list = server:system\n",
         );
         let text = publication_variant(path, original).unwrap();
-        assert!(text.contains("#!arguments=HubSource:Raw,DNSMode:18Bit"));
+        assert!(text.contains("#!arguments=HubSource:Raw,DNSMode:Block"));
+        let previous = text.replace(DESC, "#!arguments-desc=HubSource: previous wording");
+        assert_eq!(publication_variant(path, &previous).unwrap(), text);
         assert_eq!(project(&text, false, false), original);
         assert_eq!(project(&text, true, false), module_variant(original, true));
         assert_eq!(publication_variant(path, &text).unwrap(), text);
@@ -249,6 +305,10 @@ mod tests {
             assert!(!lite.contains("{{{Hub"));
             assert!(!full.contains("{{{Hub"));
             assert!(full.contains("script-path=") && full.contains("hostname = %APPEND%"));
+            let mut hooks = std::collections::HashSet::new();
+            for hook in full.lines().filter_map(|l| l.split_once("= type=")) {
+                assert!(hooks.insert(hook.1), "duplicate script: {}", hook.0);
+            }
             let mut core = false;
             let mut sections = Vec::new();
             for line in lite.lines().map(str::trim) {

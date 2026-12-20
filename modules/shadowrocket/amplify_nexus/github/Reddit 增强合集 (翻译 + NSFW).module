@@ -3,7 +3,7 @@
 #!author=RavelloH, ScriptHub
 #!category=『 🛠️ Amplify Nexus › 增幅枢纽 』
 #!arguments=NSFW:false
-#!arguments-desc=NSFW: 是否启用内容分级改写，默认关闭。
+#!arguments-desc=NSFW: false（默认）保留原分级，true 启用内容分级改写。
 
 [General]
 force-http-engine-hosts = gql.reddit.com, gql-fed.reddit.com

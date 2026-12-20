@@ -7,7 +7,7 @@
 #!date=2026-12-20 18:20:37
 #!requirement=CORE_VERSION>=6010000
 #!arguments=HubSource:Raw,HubMode:Full
-#!arguments-desc=HubSource: Raw (default) or CDN (jsDelivr). CDN updates may lag and large files may be unavailable. Only internal GitHub resources change.\nHubMode: Full (default) or Lite. Lite keeps DNS/domain, IP and firewall rules without scripts, HTTP processing or added MITM hosts.
+#!arguments-desc=HubSource: Raw（默认）或 CDN。仅切换内部资源，CDN 有延迟和大小限制。\nHubMode: Full（默认，含脚本、复写与 MITM）或 Lite（仅域名、IP 和防火墙规则）。
 # app2smile/rules + AdGuard CNAME + Steven Black original hosts: MIT; notices: rulesets/Sources/licenses/README.md
 
 [IP Rewrite]

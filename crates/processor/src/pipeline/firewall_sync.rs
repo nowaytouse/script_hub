@@ -617,9 +617,19 @@ fn render_helper(
     ];
     if target == HelperTarget::Surge {
         output.push(format!(
-            "#!arguments=DNSMode:18Bit,DirectDoH:{BIT18_DOH_HOST},DoHPath:dns-query"
+            "#!arguments=DNSMode:Block,DirectDoH:{BIT18_DOH_HOST},DoHPath:dns-query"
         ));
-        output.push("#!arguments-desc=DNSMode 填 18Bit（默认，国内清单统一过滤）或 Vendor（阿里、腾讯、360 使用各自的 DNS，其余清单仍可自定义）。Apple 固定用 AliDNS。自定义 HTTPS 解析：DirectDoH 只填公网主机名，DoHPath 填路径（不含开头的 /）。例：dns.nextdns.io 和 你的配置ID/设备名。恢复默认：doh.18bit.cn 和 dns-query。".into());
+        output.push(
+            concat!(
+                r"#!arguments-desc=DNSMode: Block（默认）或 Vendor。Apple 始终使用 AliDNS。\n",
+                r"Block: 国内与厂商清单都用下方 DoH，过滤能力取决于服务商。\n",
+                r"Vendor: 阿里、腾讯、360 各用自家 DNS，其余国内清单仍用下方 DoH。\n",
+                r"DirectDoH: 只填公网主机名，默认 doh.18bit.cn。\n",
+                r"DoHPath: 不含开头的 /，默认 dns-query。\n",
+                "NextDNS 示例：两栏依次填 dns.nextdns.io 和你的配置 ID。"
+            )
+            .into(),
+        );
     }
     output.extend([String::new(), "[Host]".to_string()]);
     if !upstream_hosts.is_empty() {
@@ -769,6 +779,7 @@ fn helper_dns_settings(content: &str) -> Vec<&str> {
             !line.is_empty()
                 && (!line.starts_with('#')
                     || line.starts_with("#!arguments=")
+                    || line.starts_with("#!arguments-desc=")
                     || line.starts_with("#!REQUIREMENT"))
         })
         .collect()
@@ -1026,7 +1037,7 @@ mod tests {
             );
             assert_eq!(
                 module
-                    .contains("#!arguments=DNSMode:18Bit,DirectDoH:doh.18bit.cn,DoHPath:dns-query"),
+                    .contains("#!arguments=DNSMode:Block,DirectDoH:doh.18bit.cn,DoHPath:dns-query"),
                 surge
             );
             assert_eq!(module.contains("{{{DNSMode}}}"), surge);
@@ -1248,12 +1259,12 @@ mod tests {
                 assert!(valid.is_match(host) && !known.is_match(host), "{host}");
             }
             for (mode, resolver, path) in [
-                ("18Bit", "doh.18bit.cn", "dns-query"),
+                ("Block", "doh.18bit.cn", "dns-query"),
                 ("Vendor", "doh.18bit.cn", "dns-query"),
                 ("typo", "doh.18bit.cn", "dns-query"),
-                ("18Bit", "dns.nextdns.io", "abc123/Device"),
+                ("Block", "dns.nextdns.io", "abc123/Device"),
                 ("Vendor", "dns.nextdns.io", "abc123/Device"),
-                ("18Bit", "dns.alidns.com", "dns-query"),
+                ("Block", "dns.alidns.com", "dns-query"),
             ] {
                 let expanded = hosts
                     .replace("{{{DNSMode}}}", mode)
