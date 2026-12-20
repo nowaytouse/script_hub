@@ -1,0 +1,21 @@
+#!name=Reddit 增强合集 (翻译 + NSFW)
+#!desc=Reddit 功能增强：自动翻译，默认保留内容分级。
+#!author=RavelloH, ScriptHub
+#!category=『 🛠️ Amplify Nexus › 增幅枢纽 』
+#!arguments=NSFW:false
+#!arguments-desc=NSFW: 是否启用内容分级改写，默认关闭。
+
+[General]
+force-http-engine-hosts = %APPEND% gql.reddit.com, gql-fed.reddit.com
+
+
+[Script]
+Reddit 自动翻译         = type=http-request, pattern=^https?:\/\/gql(-fed)?\.reddit\.com, script-path=https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/gist_github_com_523c58_main.js, timeout=30, requires-body=false
+
+
+[Body Rewrite]
+http-response-jq ^https?:\/\/gql(-fed)?\.reddit\.com 'if "{{{NSFW}}}" == "true" then walk( if type == "object" then (if .isNSFW == true then .isNSFW = false else . end) | (if .isNSFWMediaBlocked == true then .isNSFWMediaBlocked = false else . end) | (if .isNSFWContentShown == false then .isNSFWContentShown = true else . end) else . end) else . end'
+
+
+[MITM]
+hostname = %APPEND% gql.reddit.com, gql-fed.reddit.com

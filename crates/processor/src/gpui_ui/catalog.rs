@@ -276,7 +276,7 @@ impl Hub {
                     .when(wide, |node| node.w(px(348.)).flex_shrink_0()),
             );
         let platforms = [
-            (ModulePlatform::Surge, "Surge / FlClash"),
+            (ModulePlatform::Surge, "Surge + FlClash RS"),
             (ModulePlatform::Shadowrocket, "Shadowrocket"),
         ];
         let clients = div()
@@ -373,6 +373,30 @@ impl Hub {
             .flex()
             .gap_2()
             .flex_wrap()
+            .when(self.module_platform == ModulePlatform::Surge, |row| {
+                let key = ("copy-flclash", single.unwrap_or(usize::MAX));
+                row.child(
+                    self.copy_feedback
+                        .button(key, self.preferences.language, "FlClash RS", palette, false)
+                        .on_click(cx.listener(move |hub, _, _, cx| {
+                            let selected = single.map(|index| BTreeSet::from([index]));
+                            let links = selected_module_urls(
+                                &hub.module_catalog().modules,
+                                selected.as_ref().unwrap_or(&hub.checked_modules),
+                                true,
+                            );
+                            if !links.is_empty()
+                                && links.lines().all(|url| url.contains("/modules/surge/"))
+                            {
+                                hub.copy(
+                                    links.replace("/modules/surge/", "/modules/flclash-rs/"),
+                                    cx,
+                                );
+                                hub.copy_feedback.mark(key, cx);
+                            }
+                        })),
+                )
+            })
             .children(actions.map(|(key, label, github)| {
                 self.copy_feedback
                     .button(

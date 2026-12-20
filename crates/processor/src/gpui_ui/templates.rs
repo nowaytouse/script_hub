@@ -46,6 +46,51 @@ fn expired(policy: TemplateLock, idle: Duration, background: Option<Duration>) -
     idle >= Duration::from_secs(u64::from(minutes) * 60)
 }
 
+fn surge_section(content: &str, header: &str) -> (usize, Option<String>) {
+    if let Some(index) = content.lines().position(|line| {
+        line.trim()
+            .trim_start_matches('\u{feff}')
+            .eq_ignore_ascii_case(header)
+    }) {
+        return (index + 1, None);
+    }
+    let newline = if content.contains("\r\n") {
+        "\r\n"
+    } else {
+        "\n"
+    };
+    let mut draft = content.to_owned();
+    if !draft.is_empty() && !draft.ends_with('\n') {
+        draft.push_str(newline);
+    }
+    let line = draft.lines().count() + 1;
+    draft.push_str(header);
+    draft.push_str(newline);
+    let fields: &[&str] = match header {
+        "[MITM]" => &["# hostname = "],
+        _ => &["# interface = 127.0.0.1", "# port = 5753", "# secret = "],
+    };
+    for field in fields {
+        draft.push_str(field);
+        draft.push_str(newline);
+    }
+    (line, Some(draft))
+}
+
+#[test]
+fn surge_sections_preserve_existing_data_and_do_not_enable_listeners() {
+    assert_eq!(
+        surge_section("[General]\r\n[mitm]\r\nhostname = example.test", "[MITM]"),
+        (2, None)
+    );
+    let (line, draft) = surge_section("[General]\r\nx = 1", "[MTProto]");
+    let draft = draft.unwrap();
+    assert_eq!(line, 3);
+    assert!(draft.starts_with("[General]\r\nx = 1\r\n[MTProto]\r\n"));
+    assert!(draft.lines().skip(3).all(|line| line.starts_with('#')));
+    assert_eq!(surge_section(&draft, "[MTProto]"), (3, None));
+}
+
 fn clipboard_matches(expected: &str, actual: Option<&str>) -> bool {
     actual.is_some_and(|text| {
         text == expected
@@ -1619,6 +1664,26 @@ impl Templates {
                         button("vault-cancel-edit", self.t(Text::Cancel), p, false)
                             .on_click(cx.listener(|view, _, _, cx| view.cancel_edit(cx))),
                     )
+                    .when(self.edit_client == Client::Surge, |row| {
+                        row.children([("[MITM]", "MITM"), ("[MTProto]", "MTProto")].map(
+                            |(header, label)| {
+                                button(header, label, p, false).on_click(cx.listener(
+                                    move |view, _, window, cx| {
+                                        view.edit_content.update(cx, |field, cx| {
+                                            let (line, draft) =
+                                                surge_section(field.value(), header);
+                                            if let Some(draft) = draft {
+                                                field.set_value(draft, cx);
+                                            }
+                                            field.go_to_line(line, cx);
+                                            field.focus_handle(cx).focus(window, cx);
+                                        });
+                                        cx.notify();
+                                    },
+                                ))
+                            },
+                        ))
+                    })
                     .child(
                         button(
                             "vault-expand-editor",

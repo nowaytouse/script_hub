@@ -1,7 +1,7 @@
 # Ruleset: Direct_ip
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 1094
+# Rules: 1098
 
 IP-CIDR,0.0.0.0/8
 IP-CIDR,1.2.4.8/32,no-resolve
@@ -67,8 +67,12 @@ IP-CIDR,207.241.226.111/32,no-resolve
 IP-CIDR,207.241.231.226/32,no-resolve
 IP-CIDR,223.252.192.0/19,no-resolve
 IP-CIDR,223.252.199.66/31,no-resolve
+IP-CIDR,223.5.5.5/32,no-resolve
+IP-CIDR,223.6.6.6/32,no-resolve
 IP-CIDR,224.0.0.0/3
 IP-CIDR,224.0.0.0/4,no-resolve
+IP-CIDR6,2400:3200::1/128,no-resolve
+IP-CIDR6,2400:3200:baba::1/128,no-resolve
 IP-CIDR6,2402:4e00:1020:10fb:0:9466::/112,no-resolve
 IP-CIDR6,2402:4e00:1430:2264:0:9467::/96,no-resolve
 IP-CIDR6,2402:4e00:1900:1700:0:9554:1ad0:140a/128,no-resolve

@@ -236,6 +236,7 @@ pub(crate) fn finish_rulesets(
     if sync_mirrors || root.join("rulesets/AdBlock/catalog.json").is_file() {
         emit_stage(Stage::Mirrors);
         rust_processor::url_rewriter::copy_github_variants(&root.to_string_lossy())?;
+        rust_processor::functional_update::flclash_variants(root, true)?;
     }
     emit_stage(Stage::Providers);
     let count = rust_processor::mihomo_generator::run_generator(root)?;

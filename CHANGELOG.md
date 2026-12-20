@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- **Routing:** Keep Epic and DDNet first-party traffic direct through game classification. Include AliDNS IPv4 and IPv6 addresses in the direct IP provider. Protect Douyin payment resources from broad ad blocking.
+- **Modules:** Use the FlClash RS button to replace shared Surge subscriptions. Its generated modules omit MITM exclusions and conflicting host patterns. Surge keeps the original exclusions.
+- **Private templates:** In the Surge editor, select MITM or MTProto to find the section or insert commented settings. Apply and save to persist changes.
+
 - **Profiles:** [Re-export the bundled profile](docs/TEMPLATES.md#updating-an-existing-profile) and refresh the video bundle together. Regional selectors now use flags, and Bilibili uses `⛵ HK-MO-TW` for Hong Kong, Macao and Taiwan. Surge and FlClash share gradient icons. Localized node names still match.
 - **Regional routing:** Each optional selector pairs local services with streaming rules. KR, IN, MY and SG default to Japan; DE, FR, GB, LT and NL default to the US. Choose the local pool manually. Regional matches precede the proxy fallback. StreamGB replaces StreamEU. Removed duplicate fallback matchers and Gaming_Web_extra.
 - **Diagnostics:** Filter history to see outcomes, mean and P95 duration for completed tasks, and visible log counts. Copy the summary without search terms or log text. Try it with sample data in the offline demo.

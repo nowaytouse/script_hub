@@ -1246,6 +1246,139 @@ pub fn validate_shadowrocket_conversions(root: &Path) -> Result<usize, String> {
     visit_shadowrocket_conversions(root, |_, _| Ok(()))
 }
 
+fn mitm_hosts(line: &str) -> Option<impl Iterator<Item = &str>> {
+    let (key, value) = line.split_once('=')?;
+    if !key.trim().eq_ignore_ascii_case("hostname") {
+        return None;
+    }
+    let value = value.trim();
+    let hosts = value
+        .strip_prefix("%INSERT%")
+        .or_else(|| value.strip_prefix("%APPEND%"))
+        .unwrap_or(value);
+    Some(
+        hosts
+            .split(',')
+            .map(str::trim)
+            .filter(|host| !host.is_empty()),
+    )
+}
+
+// A client that ignores the exclusion sign must never receive a protected host,
+// including via a wildcard in another module. Compare the fixed ends of both globs.
+fn host_tail(host: &str) -> String {
+    host.split(':')
+        .next()
+        .unwrap_or_default()
+        .trim_end_matches('.')
+        .rsplit(['*', '?'])
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase()
+}
+
+fn flclash_module(content: &str, excluded: &std::collections::BTreeSet<String>) -> String {
+    let mut output = String::new();
+    for line in content.split_inclusive('\n') {
+        let Some(hosts) = mitm_hosts(line) else {
+            output.push_str(line);
+            continue;
+        };
+        let hosts = hosts
+            .filter(|host| {
+                let tail = host_tail(host);
+                !host.starts_with('-')
+                    && !tail.is_empty()
+                    && !excluded
+                        .iter()
+                        .any(|other| tail.ends_with(other) || other.ends_with(&tail))
+            })
+            .collect::<Vec<_>>();
+        if !hosts.is_empty() {
+            output.push_str("hostname = %APPEND% ");
+            output.push_str(&hosts.join(", "));
+            output.push('\n');
+        }
+    }
+    output
+}
+
+pub fn flclash_variants(root: &Path, write: bool) -> Result<(), String> {
+    let source = root.join("modules/surge");
+    if !source.is_dir() {
+        return Ok(());
+    }
+    let mut modules = Vec::new();
+    let mut excluded = std::collections::BTreeSet::new();
+    for entry in walkdir::WalkDir::new(&source) {
+        let entry = entry.map_err(|e| e.to_string())?;
+        let path = entry.path();
+        if !entry.file_type().is_file()
+            || path.extension().is_none_or(|ext| ext != "sgmodule")
+            || path
+                .parent()
+                .and_then(Path::file_name)
+                .is_none_or(|name| name != "github")
+        {
+            continue;
+        }
+        let content = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+        for host in content.lines().filter_map(mitm_hosts).flatten() {
+            if let Some(exclusion) = host.strip_prefix('-') {
+                excluded.insert(host_tail(exclusion));
+            }
+        }
+        let relative = path.strip_prefix(&source).map_err(|e| e.to_string())?;
+        modules.push((root.join("modules/flclash-rs").join(relative), content));
+    }
+    let mut expected = std::collections::BTreeSet::new();
+    for (target, content) in modules {
+        let rendered = flclash_module(&content, &excluded);
+        if !write {
+            use crate::url_rewriter::semantic_content_for_path_pub as semantic;
+            let published = crate::filesystem::read_public_bounded(root, &target, 8 * 1024 * 1024)?;
+            if semantic(&target, &published) != semantic(&target, &rendered) {
+                return Err(format!("stale FlClash RS module: {}", target.display()));
+            }
+            expected.insert(target);
+            continue;
+        }
+        std::fs::create_dir_all(target.parent().ok_or("missing module directory")?)
+            .map_err(|e| e.to_string())?;
+        if !crate::safe_write_file_internal(&target, &rendered, true) {
+            return Err(format!("cannot publish {}", target.display()));
+        }
+    }
+    if !write && !expected.is_empty() {
+        for entry in walkdir::WalkDir::new(root.join("modules/flclash-rs")) {
+            let entry = entry.map_err(|e| e.to_string())?;
+            if !entry.file_type().is_dir() && !expected.contains(entry.path()) {
+                return Err(format!(
+                    "unexpected FlClash RS output: {}",
+                    entry.path().display()
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn flclash_never_intercepts_negative_hosts_or_overlapping_globs() {
+    let exclusions = ["login.example.org", ".private.test"]
+        .map(String::from)
+        .into();
+    let source = "[MITM]\nhostname = %INSERT% -login.example.org, *.example.org, api.private.test:443, allowed.test\n";
+    assert_eq!(
+        flclash_module(source, &exclusions),
+        "[MITM]\nhostname = %APPEND% allowed.test\n"
+    );
+    assert_eq!(
+        flclash_module("hostname = %INSERT% -dns.alidns.com\n", &exclusions),
+        ""
+    );
+}
+
 pub fn sync_shadowrocket_variants(root: &Path) -> Result<usize, String> {
     visit_shadowrocket_conversions(root, |target, converted| {
         if let Some(parent) = target.parent() {

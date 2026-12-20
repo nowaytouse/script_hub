@@ -141,6 +141,7 @@ fn validate_retired_outputs(root: &Path) -> Result<(), String> {
 fn validate_tree(root: &Path) -> Result<(usize, usize), String> {
     emit_stage(Stage::Validate);
     validate_retired_outputs(root)?;
+    rust_processor::functional_update::flclash_variants(root, false)?;
     rust_processor::pipeline::source_registry::check(root, None)?;
     rust_processor::firewall_sync::validate_published_helpers(root)?;
     rust_processor::promax::threat_intel::validate_publication(root)?;

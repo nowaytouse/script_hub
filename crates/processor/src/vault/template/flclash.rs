@@ -731,6 +731,35 @@ fn guard_windows_dns(root: &mut Value) -> Result<(), VaultError> {
     for flag in ["enable", "auto-route", "strict-route"] {
         tun.insert(flag.into(), true.into());
     }
+    // Windows applications may open DoT directly, bypassing the port 53 hijack.
+    // Keep explicit policy decisions ahead of this fallback.
+    let rules = root
+        .get_mut("rules")
+        .and_then(Value::as_array_mut)
+        .ok_or(VaultError::Format)?;
+    let mut at = rules
+        .iter()
+        .position(|v| v.as_str().is_some_and(|s| s.starts_with("MATCH,")))
+        .unwrap_or(rules.len());
+    for resolver in ALI_V4.into_iter().chain(ALI_V6) {
+        let address = resolver
+            .split('/')
+            .nth(2)
+            .ok_or(VaultError::Format)?
+            .trim_matches(['[', ']']);
+        let (kind, bits) = if address.contains(':') {
+            ("IP-CIDR6", 128)
+        } else {
+            ("IP-CIDR", 32)
+        };
+        let rule = Value::String(format!(
+            "AND,((DST-PORT,853),({kind},{address}/{bits},no-resolve)),DIRECT"
+        ));
+        if !rules[..at].contains(&rule) {
+            rules.insert(at, rule);
+            at += 1;
+        }
+    }
     Ok(())
 }
 

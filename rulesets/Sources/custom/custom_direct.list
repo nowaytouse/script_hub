@@ -1,19 +1,15 @@
 # User-selected direct services
 DOMAIN-SUFFIX,flowaccess.org
 
-# Keep Epic first-party account and store endpoints on one egress.
-# Existing game download and ad-block rules keep their existing precedence.
-DOMAIN-SUFFIX,epicgames.com
-DOMAIN-SUFFIX,epicgames.dev
-
-# DDNet official web, server-discovery and asset hosts.
-DOMAIN-SUFFIX,ddnet.org
-
 # DNS bootstrap and local names
 
 DOMAIN-SUFFIX,home.arpa
 
 IP-CIDR,1.2.4.8/32,no-resolve
+IP-CIDR,223.5.5.5/32,no-resolve
+IP-CIDR,223.6.6.6/32,no-resolve
+IP-CIDR6,2400:3200::1/128,no-resolve
+IP-CIDR6,2400:3200:baba::1/128,no-resolve
 IP-CIDR,114.114.114.114/32,no-resolve
 IP-CIDR,114.114.115.115/32,no-resolve
 DOMAIN,dns.alidns.com

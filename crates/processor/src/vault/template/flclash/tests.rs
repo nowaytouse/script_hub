@@ -78,13 +78,15 @@ fn windows_dns_opt_in_preserves_source_and_round_trips_the_local_profile() {
         effective.0["dns"]["nameserver-policy"]["example.test"],
         normal.0["dns"]["nameserver-policy"]["example.test"]
     );
-    for key in [
-        "ipv6",
-        "rules",
-        "proxy-groups",
-        "proxy-providers",
-        "rule-providers",
-    ] {
+    let rules = effective.0["rules"].as_array().unwrap();
+    assert_eq!(rules.len(), 6);
+    assert_eq!(rules[0], normal.0["rules"][0]);
+    assert_eq!(
+        rules[1],
+        "AND,((DST-PORT,853),(IP-CIDR,223.5.5.5/32,no-resolve)),DIRECT"
+    );
+    assert_eq!(rules[5], "MATCH,PROXY");
+    for key in ["ipv6", "proxy-groups", "proxy-providers", "rule-providers"] {
         assert_eq!(effective.0[key], normal.0[key], "{key}");
     }
     let imported = super::super::sanitize(&template(&guarded)).unwrap();

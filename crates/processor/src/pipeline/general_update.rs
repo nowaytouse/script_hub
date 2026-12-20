@@ -1568,9 +1568,11 @@ fn write_rules(path: &Path, name: &str, rules: &BTreeSet<String>) -> Result<(), 
 }
 
 const MAINLAND_GAMES: &str = "rulesets/Sources/custom/MainlandGaming_manual.list";
+const DIRECT_GAMES: &str = "rulesets/Sources/custom/DirectGaming_manual.list";
 
 fn mainland_games(root: &Path) -> Result<BTreeSet<String>, String> {
     let mut games = read_optional_rules(&root.join(MAINLAND_GAMES))?;
+    games.extend(read_optional_rules(&root.join(DIRECT_GAMES))?);
     let snapshot = input_path(root, "MainlandGaming", "");
     if snapshot.is_file()
         || root
@@ -1616,7 +1618,10 @@ pub fn split_gaming_rules(root: &Path) -> Result<(), String> {
         BTreeSet::new()
     };
     download.extend(load("Gaming_Download")?);
-    let play = load("Gaming_Play")?;
+    let mut play = load("Gaming_Play")?;
+    let exclusive = RuleBoundary::from_rules(&read_optional_rules(&root.join(DIRECT_GAMES))?);
+    remove_covered(&mut play, &exclusive);
+    remove_covered(&mut download, &exclusive);
     let download_boundary = RuleBoundary::from_rules(&download);
     let play_boundary = RuleBoundary::from_rules(&play);
     if play.iter().any(|rule| download_boundary.intersects(rule)) {
@@ -3616,6 +3621,10 @@ mod tests {
             ("www.xoyo.com", "Direct"),
             ("www.papegames.com", "Direct"),
             ("www.wanmei.com", "Direct"),
+            ("store.epicgames.com", "Direct"),
+            ("friends-public-service-prod06.ol.epicgames.com", "Direct"),
+            ("master1.ddnet.org", "Direct"),
+            ("ddnet.tw", "Direct"),
             ("anticheatexpert.com", "Gaming_Play"),
             ("service.anticheatexpert.com", "Gaming_Play"),
             ("pubg1.battleye.com", "Gaming_Play"),

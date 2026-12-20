@@ -1,4 +1,7 @@
 # AdBlock Whitelist - 白名单配置
+# Douyin Pay needs its payment scripts and static assets before the page accepts input.
+DOMAIN,lf6-pay.bytefae.com
+DOMAIN,lf6-static.bytefae.com
 # 合并规则时自动排除这些域名/规则
 # 
 # 用途: 防止误拦截导致功能异常

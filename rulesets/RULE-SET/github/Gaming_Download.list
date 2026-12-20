@@ -1,7 +1,7 @@
 # Ruleset: Gaming_Download
 # Policy: USER-DEFINED
 # Description: Game packages and patches
-# Rules: 102
+# Rules: 97
 DOMAIN,alibaba.cdn.steampipe.steamcontent.com
 DOMAIN,assetcdn.101.arenanetworks.com
 DOMAIN,assetcdn.102.arenanetworks.com
@@ -33,16 +33,11 @@ DOMAIN,dl-wot-gc.wargaming.net
 DOMAIN,dl-wowp-gc.wargaming.net
 DOMAIN,dl-wows-gc.wargaming.net
 DOMAIN,dlgarenanow-a.akamaihd.net
-DOMAIN,download.epicgames.com
 DOMAIN,download.hikarifield.co.jp
 DOMAIN,download.xbox.com
-DOMAIN,download2.epicgames.com
-DOMAIN,download3.epicgames.com
-DOMAIN,download4.epicgames.com
 DOMAIN,edge.steam-dns.top.comcast.net
 DOMAIN,epicgames-download1.akamaized.net
 DOMAIN,eu.cdn.blizzard.com
-DOMAIN,fastly-download.epicgames.com
 DOMAIN,gamedownloads-rockstargames-com.akamaized.net
 DOMAIN,gog-cdn-fastly-cp77.gog.com
 DOMAIN,gog-cdn-fastly.gog.com
