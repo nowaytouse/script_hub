@@ -92,15 +92,18 @@ fn check_pending_asset(root: &Path, url: &str, pending: &BTreeSet<String>) -> Re
     .find_map(|base| url.strip_prefix(base)) else {
         return Ok(false);
     };
-    if !pending.contains(path)
-        || !path
-            .strip_prefix("modules/source/scripts/")
-            .is_some_and(|file| !file.contains('/') && file.ends_with(".js"))
-    {
+    let Some(file) = path.strip_prefix("modules/source/scripts/") else {
+        return Ok(false);
+    };
+    let name = file.strip_prefix("lite/").unwrap_or(file);
+    if !pending.contains(path) || name.contains(['/', '\\']) || !name.ends_with(".js") {
         return Ok(false);
     }
     let target = root.join(path);
     super::require_publication_directory(root, &root.join("modules/source/scripts"))?;
+    if file.starts_with("lite/") {
+        super::require_publication_directory(root, &root.join("modules/source/scripts/lite"))?;
+    }
     validate_script_body(&super::read_artifact(&target)?)
         .map_err(|error| format!("{path}: {error}"))?;
     Ok(true)
@@ -262,6 +265,17 @@ mod tests {
         );
         std::fs::write(root.join(path), "<html>not a script</html>").unwrap();
         assert!(check_pending_asset(&root, &url, &pending).is_err());
+        let lite = "modules/source/scripts/lite/test.js";
+        std::fs::create_dir_all(root.join("modules/source/scripts/lite")).unwrap();
+        std::fs::write(root.join(lite), "function handler() { $done({}); }").unwrap();
+        assert!(
+            check_pending_asset(
+                &root,
+                &url.replace(path, lite),
+                &BTreeSet::from([lite.into()])
+            )
+            .unwrap()
+        );
         std::fs::remove_dir_all(root).unwrap();
     }
 }

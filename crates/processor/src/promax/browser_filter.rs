@@ -115,14 +115,42 @@ const BRAVE_REVIEWED_AD_HOSTS: &[&str] = &[
 const BRAVE_IOS: &str = "https://raw.githubusercontent.com/brave/adblock-lists/master/brave-lists/brave-ios-specific.txt";
 // Selected from the maintainer's Adservers section, not its player or compatibility rules.
 const BRAVE_IOS_AD_HOSTS: &[&str] = &[
+    "akuigesf.com",
     "arcasticnotarycontrived.com",
     "carpfreshtying.com",
     "corylussunroof.com",
     "dingytiredfollowing.com",
     "donnishsubgrin.com",
     "easierroamaccommodation.com",
+    "eugegisler.com",
     "glossydollyknock.com",
     "gnomicmaness.com",
+    "grisselegoist.com",
+    "gurgehumours.com",
+    "indiesalong.com",
+    "kcaactpkyp.com",
+    "mufaommef.com",
+    "nohcutlips.com",
+    "noticedbibi.com",
+    "nudistsscalma.com",
+    "piroquealcmene.com",
+    "ppqqmnssuxzd.com",
+    "prinksdammit.com",
+    "rausteehih.net",
+    "searswalers.com",
+    "sljtqfcyi.com",
+    "sonraifishnet.website",
+    "splintmuses.com",
+    "staumersleep.com",
+    "subdebclavi.com",
+    "tabletsregrind.com",
+    "tapewherever.com",
+    "tzhrmcnidxqwrb.com",
+    "ykqcsawnlnvsgo.com",
+    "yuntodifrz.com",
+    "zaxtapoa.com",
+    "ztulcrynw.online",
+    "zygomalingers.com",
 ];
 const PHISHING_DATABASE: &str = "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.adblock";
 const UBO_PRIVACY: &str = "https://ublockorigin.github.io/uAssetsCDN/filters/privacy.min.txt";
@@ -608,6 +636,13 @@ mod tests {
 
     #[test]
     fn brave_ios_keeps_only_listed_exact_adservers() {
+        assert!(BRAVE_IOS_AD_HOSTS.windows(2).all(|pair| pair[0] < pair[1]));
+        let scoped = "||akuigesf.com^\n||cloudimagesb.com^\n||api.akuigesf.com^\n\
+                      ||zygomalingers.com^\n@@||zygomalingers.com/keep";
+        assert_eq!(
+            project(BRAVE_IOS, scoped).unwrap(),
+            [(1, "DOMAIN,akuigesf.com".into())]
+        );
         let body = "||carpfreshtying.com^\n||glossydollyknock.com^\n@@||glossydollyknock.com/legit\n\
                     ||edge.carpfreshtying.com^\n||cloudfront.net^\n||api.example.com^\n\
                     ||donnishsubgrin.com^$third-party\n@@||adobedtm.com*/launch-$script";

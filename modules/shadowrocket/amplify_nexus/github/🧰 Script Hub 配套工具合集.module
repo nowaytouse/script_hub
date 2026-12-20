@@ -6,7 +6,7 @@
 #!tag=ScriptHub, BoxJs, Sub-Store, 面板, 工具
 #!date=2026-12-13 12:22:14
 #!arguments=cronexp:55 23 * * *,sync:"# Sub-Store Sync",timeout:900,produce:"# Sub-Store Produce",produce_cronexp:50 */6 * * *,sync_success_notify:false,produce_sub:"sub1,sub2",produce_col:"col1,col2",max_size:-1,cors:"https://sub-store.vercel.app,http://substore.stash,https://substore.stash,https://sub.xream.eu.org",Notify:开启通知,DOMESTIC_IPv4:spcn,DOMESTIC_IPv4_KEY:"",DOMESTIC_IPv6:ddnspod,LANDING_IPv4:ipapi,LANDING_IPv4_KEY:"",LANDING_IPv6:ipsb,DNS:cf,FLAG:1,ASN:0,ORG:0,PRIVACY:0,LAN:0,SSID:0,IPv6:1,MASK:1,TIMEOUT:5,RETRIES:1,RETRY_DELAY:1,ENTRANCE_DELAY:0,EVENT_SCRIPT_NAME:"# 网络信息变化",EVENT_DELAY:3,ICON:globe.asia.australia,ICON-COLOR:#6699FF
-#!arguments-desc=Sub-Store: sync 同步、produce 预处理，默认关闭。去掉名称开头的 # 启用。\ncronexp 和 produce_cronexp 依次控制两项计划，如 0 8 * * * 为每日 08:00。\nproduce_sub 填订阅名，produce_col 填集合名，多项用英文逗号。\n网络变化查询：移除 EVENT_SCRIPT_NAME 开头的 # 启用。\nMASK、LAN、SSID、IPv6 用 1 开 0 关。默认打码并隐藏内网与 Wi-Fi。\nUPDATE-INTERVAL 和面板刷新时间填 -1 手动刷新，正数为间隔秒数。\n流量面板：订阅链接填私人订阅地址，请勿分享填好后的参数。
+#!arguments-desc=Sub-Store: sync 同步、produce 预处理，默认关闭。去掉名称开头的 # 启用。\ncronexp 与 produce_cronexp：每天 8 点填 0 8 * * *。\nproduce_sub 填订阅名，produce_col 填集合名，多项用英文逗号。\n网络变化查询：移除 EVENT_SCRIPT_NAME 开头的 # 启用。\nMASK、LAN、SSID、IPv6 用 1 开 0 关。默认打码并隐藏内网与 Wi-Fi。\nUPDATE-INTERVAL 和面板刷新时间填 -1 手动刷新，正数为间隔秒数。\n流量面板：订阅链接填私人订阅地址，请勿分享填好后的参数。
 #!homepage=https://script.hub
 # Upstream modules merged by Script Hub (Rust)
 # - Script Hub curated base: local:crates/processor/assets/DevTools.Base.sgmodule

@@ -5,7 +5,7 @@
 #!category=『 🛠️ Amplify Nexus › 增幅枢纽 』
 #!date=2026-12-12 18:15:11
 #!arguments=DataSets:"currentWeather,forecastDaily,forecastHourly,forecastNextHour,weatherAlerts",Weather.Provider:"WeatherKit",WeatherAlerts.Provider:"WeatherKit",NextHour.Provider:"WeatherKit",AirQuality.Current.Pollutants.Provider:"ColorfulClouds",AirQuality.Calculate.Algorithm:"None",API.ColorfulClouds.Token:"",API.QWeather.Host:"devapi.qweather.com",API.QWeather.Token:"",API.WAQI.Token:"",Storage:"Argument",LogLevel:"WARN",CountryCode:"AUTO",NewsPlusUser:false,ThirdParty:false,isWorkaroundSSLPinning:false,Locale.Default:"AUTO",LumenKey:""
-#!arguments-desc=天气默认保留 WeatherKit。DataSets 用英文逗号分隔，未选项不处理。\nWeather.Provider 和 NextHour.Provider: WeatherKit、ColorfulClouds、QWeather。\nWeatherAlerts.Provider 同上，另支持 QWeatherWeb。\n空气质量：在 DataSets 加 airQuality，选彩云或和风，按需填 API。\nNews: CountryCode 默认 AUTO，可填 US、GB、JP 等地区代码。\nTV: Locale.Default 默认 AUTO，可填 en-US、ja-JP 等；LumenKey 可留空。\nNewsPlusUser、ThirdParty、isWorkaroundSSLPinning 均默认 false。\nStorage 用 Argument 读取本页设置；LogLevel 默认 WARN。
+#!arguments-desc=News: CountryCode 默认 AUTO，可填 US、GB、JP。\nTV: Locale.Default 默认 AUTO，可填 en-US、ja-JP。\n天气：DataSets 用英文逗号分隔，未选项不处理。\n天气源默认 WeatherKit，可选 ColorfulClouds 或 QWeather。\nWeatherAlerts.Provider 还可选 QWeatherWeb。\n空气质量：加 airQuality，按需填彩云或和风 API。\nNewsPlusUser、ThirdParty、isWorkaroundSSLPinning 均关闭。\nLumenKey 可空；Storage 选 Argument，LogLevel 默认 WARN。
 #!homepage=https://NSRingo.github.io
 # Upstream modules merged by Script Hub (Rust)
 # - iRingo.WeatherKit: https://github.com/NSRingo/WeatherKit/releases/latest/download/iRingo.WeatherKit.sgmodule

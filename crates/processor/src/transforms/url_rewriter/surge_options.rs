@@ -3,16 +3,17 @@ use super::{is_github_source, module_variant};
 use std::borrow::Cow;
 use std::path::Path;
 
+mod lite;
+
 const RAW: &str = "'{{{HubSource}}}'!='CDN'";
 const CDN: &str = "'{{{HubSource}}}'=='CDN'";
 const FULL: &str = "'{{{HubMode}}}'!='Lite'";
+const LITE_ONLY: &str = "'{{{HubMode}}}'=='Lite'";
 const REQUIRE: &str = "#!REQUIREMENT \"";
 const ARGS: &str = "#!arguments=HubSource:Raw";
 const MODE: &str = ",HubMode:Full";
-const DESC: &str =
-    "#!arguments-desc=HubSource: Raw（默认）或 CDN。仅切换内部资源，CDN 有延迟和大小限制。";
-const LITE: &str =
-    r"\nHubMode: Full（默认，含脚本、复写与 MITM）或 Lite（仅域名、IP 和防火墙规则）。";
+const DESC: &str = "#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。";
+const LITE: &str = r"\nHubMode: Full（默认，全部功能）或 Lite（基础拦截和精选去广告，仍需 MITM）。";
 
 pub(super) fn applies(path: &Path) -> bool {
     path.extension().is_some_and(|ext| ext == "sgmodule")
@@ -27,14 +28,14 @@ pub(crate) fn conditional(line: &str) -> Option<(&str, &str)> {
     line.strip_prefix(REQUIRE)?.split_once("\" ")
 }
 
-fn guard(out: &mut String, line: &str, channel: &str, full: bool) {
+fn guard(out: &mut String, line: &str, channel: &str, mode: &str) {
     out.push_str(REQUIRE);
     out.push_str(channel);
-    if full {
+    if !mode.is_empty() {
         if !channel.is_empty() {
             out.push_str(" AND ");
         }
-        out.push_str(FULL);
+        out.push_str(mode);
     }
     let mut body = line;
     if let Some((condition, rule)) = conditional(line) {
@@ -64,6 +65,7 @@ pub(super) fn render(path: &Path, base: &str) -> Result<String, String> {
     let github = is_github_source(path);
     let other = module_variant(base, github);
     let mut body = String::with_capacity(base.len());
+    let light = if promax { lite::rows(base) } else { Vec::new() };
     let mut full = false;
     let mut switched = false;
     for (line, alt) in base.split_inclusive('\n').zip(other.split_inclusive('\n')) {
@@ -88,6 +90,17 @@ pub(super) fn render(path: &Path, base: &str) -> Result<String, String> {
             || text.starts_with('#') && !text.starts_with("#!REQUIREMENT ")
         {
             body.push_str(line);
+            if section && full {
+                for (_, row) in light.iter().filter(|(heading, _)| *heading == text) {
+                    let cdn = module_variant(row, true);
+                    if cdn == *row {
+                        guard(&mut body, row, "", LITE_ONLY);
+                    } else {
+                        guard(&mut body, row, RAW, LITE_ONLY);
+                        guard(&mut body, &cdn, CDN, LITE_ONLY);
+                    }
+                }
+            }
         } else if line != alt {
             if (text.starts_with("#!REQUIREMENT ") && conditional(line).is_none())
                 || line.contains("//!REQUIREMENT")
@@ -95,14 +108,15 @@ pub(super) fn render(path: &Path, base: &str) -> Result<String, String> {
                 return Err("unsupported nested Surge resource condition".into());
             }
             let (raw, cdn) = if github { (line, alt) } else { (alt, line) };
-            guard(&mut body, raw, RAW, full);
+            let mode = if full { FULL } else { "" };
+            guard(&mut body, raw, RAW, mode);
             if !raw.ends_with('\n') {
                 body.push('\n');
             }
-            guard(&mut body, cdn, CDN, full);
+            guard(&mut body, cdn, CDN, mode);
             switched = true;
         } else if full {
-            guard(&mut body, line, "", true);
+            guard(&mut body, line, "", FULL);
         } else {
             body.push_str(line);
         }
@@ -172,6 +186,12 @@ pub(crate) fn project(text: &str, cdn: bool, lite: bool) -> Cow<'_, str> {
         if let Some(rest) = cond.strip_prefix(if cdn { CDN } else { RAW }) {
             cond = rest.strip_prefix(" AND ").unwrap_or(rest);
         }
+        if cond == LITE_ONLY {
+            if lite {
+                output.push_str(rule);
+            }
+            continue;
+        }
         if let Some(rest) = cond.strip_prefix(FULL) {
             if lite {
                 continue;
@@ -225,7 +245,10 @@ mod tests {
                 "{path:?}"
             );
             assert!(
-                !guide.is_empty() && !guide.contains("…") && guide.split(r"\n").count() <= 8,
+                !guide.is_empty()
+                    && !guide.contains("…")
+                    && guide.split(r"\n").count() <= 8
+                    && guide.split(r"\n").all(|line| line.chars().count() <= 52),
                 "{path:?}"
             );
             let mut names = std::collections::HashSet::new();
@@ -241,7 +264,7 @@ mod tests {
                 let name = token.split_once("}}}").unwrap().0;
                 assert!(names.contains(name), "undeclared {name} in {path:?}");
             }
-            for name in ["HubSource", "HubMode", "DNSMode", "DirectDoH", "DoHPath"] {
+            for name in ["HubSource", "HubMode", "DNSMode", "DirectDoH"] {
                 assert_eq!(
                     guide.contains(name),
                     names.contains(name),
@@ -255,11 +278,11 @@ mod tests {
     fn choices_preserve_existing_requirements_and_detect_branch_drift() {
         let path = Path::new("modules/surge/head_expanse/github/sample.sgmodule");
         let original = concat!(
-            "#!name=sample\n#!arguments=DNSMode:Block\n#!arguments-desc=Original\n\n[Host]\n",
+            "#!name=sample\n#!arguments=DNSMode:Unified\n#!arguments-desc=Original\n\n[Host]\n",
             "#!REQUIREMENT \"'{{{DNSMode}}}'=='Vendor'\" RULE-SET:https://raw.githubusercontent.com/org/repo/main/domains.list = server:system\n",
         );
         let text = publication_variant(path, original).unwrap();
-        assert!(text.contains("#!arguments=HubSource:Raw,DNSMode:Block"));
+        assert!(text.contains("#!arguments=HubSource:Raw,DNSMode:Unified"));
         let previous = text.replace(DESC, "#!arguments-desc=HubSource: previous wording");
         assert_eq!(publication_variant(path, &previous).unwrap(), text);
         assert_eq!(project(&text, false, false), original);
@@ -292,7 +315,7 @@ mod tests {
     }
 
     #[test]
-    fn published_lite_keeps_the_firewall_but_no_http_hooks() {
+    fn published_lite_keeps_the_firewall_and_only_reviewed_http_hooks() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../..")
             .join(crate::promax::SURGE_PROMAX_PATH);
@@ -309,21 +332,28 @@ mod tests {
             for hook in full.lines().filter_map(|l| l.split_once("= type=")) {
                 assert!(hooks.insert(hook.1), "duplicate script: {}", hook.0);
             }
-            let mut core = false;
-            let mut sections = Vec::new();
-            for line in lite.lines().map(str::trim) {
-                if line.starts_with('[') && line.ends_with(']') {
-                    core =
-                        matches!(line, "[Rule]" | "[IP Rewrite]") || line.starts_with("[Ruleset ");
-                    if core {
-                        sections.push(line);
-                    }
-                } else if !line.is_empty() && !line.starts_with('#') {
-                    assert!(core, "Lite still processes HTTP: {line}");
-                }
+            assert!(!full.contains("scripts/lite/"));
+            let mut lite_hooks = std::collections::HashSet::new();
+            for hook in lite.lines().filter(|l| l.contains("script-path=")) {
+                assert!(hook.starts_with("Lite ") && hook.contains("max-size=131072,"));
+                assert_eq!(hook.contains("cdn.jsdelivr.net/"), cdn);
+                assert!(lite_hooks.insert(hook.split_once("pattern=").unwrap().1));
             }
-            assert!(sections.contains(&"[Rule]") && sections.contains(&"[IP Rewrite]"));
-            assert!(sections.iter().any(|s| s.contains("Firewall ports")));
+            assert_eq!(lite_hooks.len(), 5);
+            assert!(lite.contains("scripts/lite/cainiao.js"));
+            assert!(lite.contains(" _ reject\n") && lite.contains(" data-type=text "));
+            assert!(lite.contains(r"http-response-jq ^https://app\.bilibili\.com/x/v2/splash/"));
+            let hosts = lite
+                .lines()
+                .find_map(|l| l.strip_prefix("hostname = %APPEND% "))
+                .unwrap();
+            assert!(!hosts.contains(['*', '?']) && !hosts.contains("apple.com"));
+            assert_eq!(hosts.split(", ").count(), 14);
+            assert!(
+                lite.contains("[Rule]")
+                    && lite.contains("[IP Rewrite]")
+                    && lite.contains("Firewall ports")
+            );
             assert!(lite.contains("RULE-SET,https://"));
             assert_eq!(
                 lite.split_once("[URL Rewrite]").unwrap().0,

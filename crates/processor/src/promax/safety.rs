@@ -944,7 +944,7 @@ impl SafetyPolicy {
     }
 }
 
-fn functional_request_pattern(line: &str) -> &str {
+pub(super) fn functional_request_pattern(line: &str) -> &str {
     let mut fields = line.split_whitespace();
     let first = fields.next().unwrap_or("");
     if first.starts_with("http-request") || first.starts_with("http-response") {

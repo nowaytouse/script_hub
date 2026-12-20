@@ -25,6 +25,27 @@ function run(script, body, operation = 'HomeTimeline', headers = {}) {
     return { body: result.body, parses, writes };
 }
 
+test('Lite only removes Cainiao account banners, never package or login data', () => {
+    const script = new Script(read('lite/cainiao.js'));
+    const host = 'https://cn-acs.m.cainiao.com/gw/mtop.cainiao.app.';
+    const mine = host + 'mine.main.cn/1.0/';
+    const page = host + 'e2e.engine.page.fetch.cn?version=2';
+    const data = { banner: { slot: 'promo' }, order: { id: 7 }, packageArea: ['parcel'], wallet: 9 };
+    const { banner, ...kept } = data;
+    assert.deepEqual(JSON.parse(run(script, JSON.stringify({data}), mine).body), {data: kept});
+    assert.deepEqual(JSON.parse(run(script, JSON.stringify({data: {data, banner}}), page).body),
+        { data: {data: kept, banner} });
+    for (const url of [host+'login.cn', mine.replace('.cn/', '.cn.evil/'), mine.replace('cn-acs.', 'other.')]) {
+        assert.equal(run(script, JSON.stringify({data}), url).parses, 0);
+    }
+    for (const body of ['{}', '<html>', '{"data":{"id":9007199254740993,"banner":1}}', JSON.stringify({data: kept})]) {
+        const out = run(script, body, mine);
+        assert.equal(out.parses, 0);
+        assert.equal(out.body, undefined);
+    }
+    assert.equal(run(script, '{"banner":', mine).body, undefined);
+});
+
 test('PROMAX leaves clean response bytes alone and completes once on malformed input', async () => {
     const cases = [
         ['github_com_6a936c_Amap_remove_ads.js', 'm5.amap.com/ws/valueadded/alimama/splash_screen?',

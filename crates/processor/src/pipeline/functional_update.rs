@@ -58,14 +58,14 @@ const APPLE_HEADER: &[(&str, &str)] = &[
     (
         "arguments-desc",
         concat!(
-            r"天气默认保留 WeatherKit。DataSets 用英文逗号分隔，未选项不处理。\n",
-            r"Weather.Provider 和 NextHour.Provider: WeatherKit、ColorfulClouds、QWeather。\n",
-            r"WeatherAlerts.Provider 同上，另支持 QWeatherWeb。\n",
-            r"空气质量：在 DataSets 加 airQuality，选彩云或和风，按需填 API。\n",
-            r"News: CountryCode 默认 AUTO，可填 US、GB、JP 等地区代码。\n",
-            r"TV: Locale.Default 默认 AUTO，可填 en-US、ja-JP 等；LumenKey 可留空。\n",
-            r"NewsPlusUser、ThirdParty、isWorkaroundSSLPinning 均默认 false。\n",
-            r"Storage 用 Argument 读取本页设置；LogLevel 默认 WARN。",
+            r"News: CountryCode 默认 AUTO，可填 US、GB、JP。\n",
+            r"TV: Locale.Default 默认 AUTO，可填 en-US、ja-JP。\n",
+            r"天气：DataSets 用英文逗号分隔，未选项不处理。\n",
+            r"天气源默认 WeatherKit，可选 ColorfulClouds 或 QWeather。\n",
+            r"WeatherAlerts.Provider 还可选 QWeatherWeb。\n",
+            r"空气质量：加 airQuality，按需填彩云或和风 API。\n",
+            r"NewsPlusUser、ThirdParty、isWorkaroundSSLPinning 均关闭。\n",
+            r"LumenKey 可空；Storage 选 Argument，LogLevel 默认 WARN。",
         ),
     ),
     (
@@ -1007,7 +1007,7 @@ fn publish_devtools_sources(
             "arguments-desc",
             concat!(
                 r"Sub-Store: sync 同步、produce 预处理，默认关闭。去掉名称开头的 # 启用。\n",
-                r"cronexp 和 produce_cronexp 依次控制两项计划，如 0 8 * * * 为每日 08:00。\n",
+                r"cronexp 与 produce_cronexp：每天 8 点填 0 8 * * *。\n",
                 r"produce_sub 填订阅名，produce_col 填集合名，多项用英文逗号。\n",
                 r"网络变化查询：移除 EVENT_SCRIPT_NAME 开头的 # 启用。\n",
                 r"MASK、LAN、SSID、IPv6 用 1 开 0 关。默认打码并隐藏内网与 Wi-Fi。\n",

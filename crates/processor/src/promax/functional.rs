@@ -317,6 +317,13 @@ pub(crate) fn narrow_http_authority_pattern(pattern: &str) -> String {
     format!("{prefix}{narrowed}{}", &rest[end..])
 }
 
+// Only plain DNS labels followed by a path. A wildcard, port or assertion
+// may be intentional, and alternatives may span different authorities.
+static FIXED_HTTP_HOST: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^\^?(http(?:s\??)?:(?://|\\/\\/))((?:[a-zA-Z0-9-]+\\?\.)+[A-Za-z]{2,63})(?:/|\\/)")
+        .expect("fixed HTTP authority regex")
+});
+
 pub(crate) fn narrow_functional_authority(section: &str, line: &str) -> String {
     if !matches!(
         section,
@@ -324,24 +331,19 @@ pub(crate) fn narrow_functional_authority(section: &str, line: &str) -> String {
     ) {
         return line.to_string();
     }
-    let pattern = if section == "Script" {
-        let trimmed = line.trim_start();
-        if trimmed.starts_with("http-request ") || trimmed.starts_with("http-response ") {
-            trimmed.split_whitespace().nth(1)
-        } else {
-            line.split_once('=').and_then(|(_, parameters)| {
-                crate::smart_cleanup::split_script_parameters(parameters)
-                    .into_iter()
-                    .find_map(|field| field.strip_prefix("pattern=").map(str::trim))
-            })
-        }
+    let pattern = super::safety::functional_request_pattern(line);
+    // Keep existing anchored rewrite matchers distinct: identical keys can
+    // select different response payloads in Map Local and URL Rewrite.
+    let narrowed = if (section == "Script" || !pattern.starts_with('^'))
+        && !pattern.contains('|')
+        && let Some(caps) = FIXED_HTTP_HOST.captures(pattern)
+    {
+        let host = caps.get(2).unwrap();
+        let literal = host.as_str().replace(r"\.", ".").replace('.', r"\.");
+        format!("^{}{literal}{}", &caps[1], &pattern[host.end()..])
     } else {
-        line.split_whitespace().next()
+        narrow_http_authority_pattern(pattern)
     };
-    let Some(pattern) = pattern else {
-        return line.to_string();
-    };
-    let narrowed = narrow_http_authority_pattern(pattern);
     if narrowed == pattern {
         return line.to_string();
     }
@@ -537,6 +539,65 @@ mod tests {
             assert!(
                 !new.is_match(unrelated),
                 "cross-authority match: {optimized}"
+            );
+        }
+    }
+
+    #[test]
+    fn fixed_hosts_only_trigger_on_the_actual_request_authority() {
+        let input = r"feed = type=http-response,pattern=https://api.rr.tv/watch/v4,requires-body=1,script-path=https://scripts.test/rr.js";
+        let output = super::narrow_functional_authority("Script", input);
+        assert_eq!(
+            output,
+            input.replacen("https://api.rr.tv", r"^https://api\.rr\.tv", 1)
+        );
+        let matcher =
+            regex::Regex::new(crate::promax::safety::functional_request_pattern(&output)).unwrap();
+        assert!(matcher.is_match("https://api.rr.tv/watch/v4?page=1"));
+        assert!(!matcher.is_match("https://other.test/?url=https://api.rr.tv/watch/v4"));
+        assert!(!matcher.is_match("https://apiXrrYtv/watch/v4"));
+        let script = r"feed = type=http-request,pattern=^https?:\/\/s-api.smzdm\.com\/sou\/search_default_keyword,script-path=https://scripts.test/a.js";
+        assert_eq!(
+            super::narrow_functional_authority("Script", script),
+            script.replace("s-api.", r"s-api\.")
+        );
+    }
+
+    #[test]
+    fn fixed_host_rewrites_are_idempotent_and_preserve_payloads() {
+        for (section, line) in [
+            ("URL Rewrite", r"https://tg.feidee.com/api/show _ reject"),
+            (
+                "Map Local",
+                r#"https://tg.feidee.com/api/show data="https://tg.feidee.com/mock""#,
+            ),
+            (
+                "Body Rewrite",
+                r#"http-response-jq https://tg.feidee.com/api/show 'del(.ad)'"#,
+            ),
+        ] {
+            let narrowed = super::narrow_functional_authority(section, line);
+            assert_eq!(
+                narrowed,
+                line.replacen("https://tg.feidee.com", r"^https://tg\.feidee\.com", 1)
+            );
+            assert_eq!(
+                super::narrow_functional_authority(section, &narrowed),
+                narrowed
+            );
+        }
+        for pattern in [
+            r"^https://app.example.com/banner",
+            r"https://app.example.com/banner|https://other.test/popup",
+            r"https://.*\.example\.test/banner",
+            r"https://(?!internal)app.example.com/banner",
+            r"https://app.example.com:443/banner",
+            r"https://app.example.com",
+            r"https://192.0.2.1/banner",
+        ] {
+            assert_eq!(
+                super::narrow_functional_authority("Map Local", pattern),
+                pattern
             );
         }
     }

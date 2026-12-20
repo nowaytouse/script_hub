@@ -415,9 +415,11 @@ const APPLE_SET_RAW_KEY: &str = "RULE-SET:https://raw.githubusercontent.com/nowa
 const DNS_CDN: &str =
     "RULE-SET:https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlockHelper/";
 const DNS_RAW: &str = "RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/";
-const DIRECT_RESOLVER: &str = "server:https://{{{DirectDoH}}}/{{{DoHPath}}}";
-const DOH_HOSTNAME: &str = "(?i)^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?[.])+[a-z]{2,63}$";
-const FILTER_MODE: &str = r#"#!REQUIREMENT "'{{{DNSMode}}}'!='Vendor'""#;
+const DIRECT_RESOLVER: &str = "server:{{{DirectDoH}}}";
+const DEFAULT_DOH: &str = "https://doh.18bit.cn/dns-query";
+// Don't pass bare IPs (plain DNS), credentials or comma-separated servers to server:.
+const DOH_URL: &str = "^https://(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?[.])+[A-Za-z0-9]{1,63}(?::[0-9]{1,5})?/[A-Za-z0-9._~%+/?&=-]*$";
+const UNIFIED_MODE: &str = "'{{{DNSMode}}}'!='Vendor'";
 const VENDOR_MODE: &str = r#"#!REQUIREMENT "'{{{DNSMode}}}'=='Vendor'""#;
 // Literal fallbacks for clients which only interpret individual Host keys.
 // https://support.apple.com/en-us/101555
@@ -437,6 +439,7 @@ pub(crate) fn is_apple_alidns_binding(host: &str, resolver: &str) -> bool {
 }
 
 pub(crate) fn is_helper_set_binding(key: &str, value: &str) -> bool {
+    let direct = value == DIRECT_RESOLVER || value.strip_prefix("server:") == Some(DEFAULT_DOH);
     matches!(
         (key, value),
         (SYSTEM_SET_KEY | SYSTEM_SET_RAW_KEY, "server:system")
@@ -446,11 +449,9 @@ pub(crate) fn is_helper_set_binding(key: &str, value: &str) -> bool {
         .or_else(|| key.strip_prefix(DNS_RAW))
         .is_some_and(|name| match name {
             "AppleDNS.list" => value == ALIDNS_RESOLVER,
-            "ChinaDNS.list" => value == DIRECT_RESOLVER,
+            "ChinaDNS.list" => direct,
             _ => VENDORS.iter().any(|v| {
-                v.file == name
-                    && (value == DIRECT_RESOLVER
-                        || value == format!("server:https://{}/dns-query", v.doh))
+                v.file == name && (direct || value == format!("server:https://{}/dns-query", v.doh))
             }),
         })
 }
@@ -537,6 +538,8 @@ fn helper_sections(
     );
     hosts.push(format!("{BIT18_DOH_HOST} = {ALIDNS_RESOLVER}"));
     if target == HelperTarget::Surge {
+        // Other custom URLs use Surge's native [Host] encrypted-DNS bootstrap exemption.
+        hosts.push(format!("dns.nextdns.io = {ALIDNS_RESOLVER}"));
         // AliDNS itself has literal addresses above. Never ask a vendor to bootstrap itself.
         for host in VENDORS
             .iter()
@@ -559,19 +562,6 @@ fn helper_sections(
 
     let mut exclusions = crate::promax::safety::apple_mitm_exclusions();
     if target == HelperTarget::Surge {
-        // A custom resolver may itself match a vendor or ChinaDNS suffix. Bootstrap only
-        // that exact hostname, without shadowing a built-in address or accepting a wildcard.
-        let known = hosts
-            .iter()
-            .filter_map(|line| line.split_once(" = "))
-            .filter(|(name, value)| *value != "server:system" && !name.starts_with("*."))
-            .map(|(name, _)| name.replace('.', "[.]"))
-            .collect::<Vec<_>>()
-            .join("|");
-        let host = "{{{DirectDoH}}}";
-        hosts.push(format!(
-            r#"#!REQUIREMENT "'{host}' MATCHES '{DOH_HOSTNAME}' AND NOT '{host}' MATCHES '(?i)^(?:{known})$'" {host} = {ALIDNS_RESOLVER}"#
-        ));
         exclusions.push("-dns.nextdns.io".into());
     }
     exclusions.extend(crate::promax::safety::game_mitm_exclusions());
@@ -602,7 +592,7 @@ fn render_helper(
         HelperTarget::Shadowrocket => "Apple 与 iCloud 常用域名使用 AliDNS DoH。",
         HelperTarget::FlClash => "Apple.list 中的域名使用 AliDNS DoH。",
         HelperTarget::Surge => {
-            "Apple 固定使用 AliDNS。国内清单默认使用 18Bit 过滤，可切换为厂商兼容模式。"
+            "Apple 固定使用 AliDNS。国内清单默认统一使用 18Bit，可自定义 DoH 或按厂商解析。"
         }
     };
     let mut output = vec![
@@ -617,16 +607,16 @@ fn render_helper(
     ];
     if target == HelperTarget::Surge {
         output.push(format!(
-            "#!arguments=DNSMode:Block,DirectDoH:{BIT18_DOH_HOST},DoHPath:dns-query"
+            r#"#!arguments=DNSMode:Unified,DirectDoH:"{DEFAULT_DOH}""#
         ));
         output.push(
             concat!(
-                r"#!arguments-desc=DNSMode: Block（默认）或 Vendor。Apple 始终使用 AliDNS。\n",
-                r"Block: 国内与厂商清单都用下方 DoH，过滤能力取决于服务商。\n",
-                r"Vendor: 阿里、腾讯、360 各用自家 DNS，其余国内清单仍用下方 DoH。\n",
-                r"DirectDoH: 只填公网主机名，默认 doh.18bit.cn。\n",
-                r"DoHPath: 不含开头的 /，默认 dns-query。\n",
-                "NextDNS 示例：两栏依次填 dns.nextdns.io 和你的配置 ID。"
+                r"#!arguments-desc=DNSMode: Unified 统一解析（默认）或 Vendor 厂商优先。\n",
+                r"DirectDoH: 粘贴一个完整的 HTTPS 地址。\n",
+                r"例：https://dns.nextdns.io/你的配置ID\n",
+                r"默认或格式不符时使用 https://doh.18bit.cn/dns-query\n",
+                r"Vendor: 阿里、腾讯、360 用自家 DNS，其余国内清单用 DirectDoH。\n",
+                "Apple 始终用 AliDNS。是否过滤广告取决于服务商。"
             )
             .into(),
         );
@@ -644,16 +634,25 @@ fn render_helper(
     match target {
         HelperTarget::Surge => {
             output.push(format!("{DNS_CDN}AppleDNS.list = {ALIDNS_RESOLVER}"));
-            // Mutually exclusive lines: a filtered answer must never trigger another lookup.
+            // Select once at module load, never retry a filtered DNS answer elsewhere.
+            let valid = format!("'{}' MATCHES '{DOH_URL}'", "{{{DirectDoH}}}");
+            let direct = |key: &str, condition: &str| {
+                [
+                    format!(r#"#!REQUIREMENT "{condition}{valid}" {key} = {DIRECT_RESOLVER}"#),
+                    format!(
+                        r#"#!REQUIREMENT "{condition}NOT {valid}" {key} = server:{DEFAULT_DOH}"#
+                    ),
+                ]
+            };
             for vendor in VENDORS {
                 let key = format!("{DNS_CDN}{}", vendor.file);
-                output.push(format!("{FILTER_MODE} {key} = {DIRECT_RESOLVER}"));
+                output.extend(direct(&key, &format!("{UNIFIED_MODE} AND ")));
                 output.push(format!(
                     "{VENDOR_MODE} {key} = server:https://{}/dns-query",
                     vendor.doh
                 ));
             }
-            output.push(format!("{DNS_CDN}ChinaDNS.list = {DIRECT_RESOLVER}"));
+            output.extend(direct(&format!("{DNS_CDN}ChinaDNS.list"), ""));
         }
         HelperTarget::FlClash => output.push(format!("{APPLE_SET_KEY} = {ALIDNS_RESOLVER}")),
         HelperTarget::Shadowrocket => {}
@@ -895,11 +894,7 @@ mod tests {
         }
         let mirror = root.join("modules/surge/head_expanse/github/🌟 AdBlock Helper .sgmodule");
         let original = fs::read_to_string(&mirror).unwrap();
-        fs::write(
-            &mirror,
-            original.replace(super::VENDOR_MODE, super::FILTER_MODE),
-        )
-        .unwrap();
+        fs::write(&mirror, original.replace(super::VENDOR_MODE, "")).unwrap();
         assert!(super::validate_published_helpers(&root).is_err());
         fs::write(&mirror, original).unwrap();
         let drift = fs::read_to_string(&mirror)
@@ -1036,12 +1031,14 @@ mod tests {
                 target == HelperTarget::FlClash
             );
             assert_eq!(
-                module
-                    .contains("#!arguments=DNSMode:Block,DirectDoH:doh.18bit.cn,DoHPath:dns-query"),
+                module.contains(
+                    r#"#!arguments=DNSMode:Unified,DirectDoH:"https://doh.18bit.cn/dns-query""#
+                ),
                 surge
             );
             assert_eq!(module.contains("{{{DNSMode}}}"), surge);
-            assert_eq!(module.contains("{{{DoHPath}}}"), surge);
+            assert_eq!(module.contains("{{{DirectDoH}}}"), surge);
+            assert!(!module.contains("DoHPath"));
             for (host, mapping) in hosts
                 .lines()
                 .filter(|line| !line.starts_with('#'))
@@ -1052,7 +1049,7 @@ mod tests {
                     assert!(super::is_helper_set_binding(host, mapping));
                     continue;
                 }
-                if surge && matches!(host, "doh.pub" | "doh.360.cn") {
+                if surge && matches!(host, "doh.pub" | "doh.360.cn" | "dns.nextdns.io") {
                     assert_eq!(mapping, super::ALIDNS_RESOLVER);
                     continue;
                 }
@@ -1208,6 +1205,7 @@ mod tests {
         )
         .unwrap();
         let module = render_helper(HelperTarget::Surge, "test", &[], &split);
+        let valid = regex::Regex::new(super::DOH_URL).unwrap();
         for (body, prefix) in [
             (module.clone(), super::DNS_CDN),
             (
@@ -1223,63 +1221,39 @@ mod tests {
                 .unwrap()
                 .0;
             assert!(!hosts.contains("/RULE-SET/"));
-            let bootstrap = hosts
-                .lines()
-                .find(|line| line.contains(" MATCHES "))
-                .unwrap();
-            assert!(hosts.find(bootstrap).unwrap() < hosts.find("AppleDNS.list").unwrap());
-            let (predicate, entry) = bootstrap.split_once("\" ").unwrap();
-            assert_eq!(
-                entry,
-                format!("{} = {}", "{{{DirectDoH}}}", super::ALIDNS_RESOLVER)
-            );
-            let (host_pattern, known_pattern) = predicate
-                .strip_prefix(r#"#!REQUIREMENT "'{{{DirectDoH}}}' MATCHES '"#)
-                .unwrap()
-                .strip_suffix('\'')
-                .unwrap()
-                .split_once("' AND NOT '{{{DirectDoH}}}' MATCHES '")
-                .unwrap();
-            let valid = regex::Regex::new(host_pattern).unwrap();
-            let known = regex::Regex::new(known_pattern).unwrap();
-            for host in [
-                "doh.18bit.cn",
-                "DNS.ALIDNS.COM",
-                "doh.360.cn",
-                "doh.pub",
-                "dns.google",
-                "*.example.com",
-                "https://dns.nextdns.io",
-                "dns.nextdns.io/abc123",
-                "bad host",
+            assert!(!hosts.contains("{{{DirectDoH}}} = "));
+            for (mode, resolver, accepted) in [
+                ("Unified", super::DEFAULT_DOH, true),
+                ("Vendor", super::DEFAULT_DOH, true),
+                ("Unified", "https://dns.nextdns.io/abc123/Device", true),
+                ("Vendor", "https://dns.nextdns.io/abc123/Device", true),
+                ("typo", "https://custom.360.cn:443/dns-query", true),
+                ("Unified", "https://8.8.8.8/dns-query", true),
+                ("Unified", "https://dns.alidns.com/dns-query", true),
+                ("Unified", "dns.nextdns.io", false),
+                ("Unified", "1.1.1.1", false),
+                ("Unified", "http://example.org/dns-query", false),
+                ("Vendor", "https://user@dns.example.com/query", false),
+                ("Unified", "https://dns.example.org/a,8.8.8.8", false),
+                ("Unified", "", false),
             ] {
-                assert!(!valid.is_match(host) || known.is_match(host), "{host}");
-            }
-            for host in ["dns.nextdns.io", "custom.360.cn", "resolver.example.org"] {
-                assert!(valid.is_match(host) && !known.is_match(host), "{host}");
-            }
-            for (mode, resolver, path) in [
-                ("Block", "doh.18bit.cn", "dns-query"),
-                ("Vendor", "doh.18bit.cn", "dns-query"),
-                ("typo", "doh.18bit.cn", "dns-query"),
-                ("Block", "dns.nextdns.io", "abc123/Device"),
-                ("Vendor", "dns.nextdns.io", "abc123/Device"),
-                ("Block", "dns.alidns.com", "dns-query"),
-            ] {
+                assert_eq!(valid.is_match(resolver), accepted, "{resolver}");
                 let expanded = hosts
                     .replace("{{{DNSMode}}}", mode)
-                    .replace("{{{DirectDoH}}}", resolver)
-                    .replace("{{{DoHPath}}}", path);
+                    .replace("{{{DirectDoH}}}", resolver);
                 assert!(!expanded.contains("{{{"));
                 let mut bindings = Vec::new();
-                for line in expanded.lines().filter(|line| !line.contains(" MATCHES ")) {
-                    let line = if let Some(expr) = line.strip_prefix("#!REQUIREMENT \"'") {
+                let check = format!("'{resolver}' MATCHES '{}'", super::DOH_URL);
+                for line in expanded.lines() {
+                    let line = if let Some(expr) = line.strip_prefix("#!REQUIREMENT \"") {
                         let (test, item) = expr.split_once("\" ").unwrap();
-                        let enabled = match test.strip_prefix(mode).unwrap() {
-                            "'!='Vendor'" => mode != "Vendor",
-                            "'=='Vendor'" => mode == "Vendor",
+                        let enabled = test.split(" AND ").all(|clause| match clause {
+                            s if s == check => accepted,
+                            s if s == format!("NOT {check}") => !accepted,
+                            s if s == format!("'{mode}'!='Vendor'") => mode != "Vendor",
+                            s if s == format!("'{mode}'=='Vendor'") => mode == "Vendor",
                             _ => panic!("invalid DNS condition"),
-                        };
+                        });
                         if !enabled {
                             continue;
                         }
@@ -1291,7 +1265,14 @@ mod tests {
                         bindings.push(pair.split_once(" = ").unwrap());
                     }
                 }
-                let endpoint = format!("server:https://{resolver}/{path}");
+                let endpoint = format!(
+                    "server:{}",
+                    if accepted {
+                        resolver
+                    } else {
+                        super::DEFAULT_DOH
+                    }
+                );
                 let filtered = endpoint.as_str();
                 let compat = mode == "Vendor";
                 assert_eq!(
@@ -1333,7 +1314,7 @@ mod tests {
                 "dns.alidns.com = {}\n",
                 super::ALIDNS_DOH_BOOTSTRAP
             )));
-            for host in ["doh.360.cn", "doh.pub", "doh.18bit.cn"] {
+            for host in ["doh.360.cn", "doh.pub", "doh.18bit.cn", "dns.nextdns.io"] {
                 assert!(before.contains(&format!("{host} = {}\n", super::ALIDNS_RESOLVER)));
             }
             assert!(!super::is_helper_set_binding(

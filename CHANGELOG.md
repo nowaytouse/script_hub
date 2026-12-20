@@ -5,9 +5,9 @@
 ## Unreleased
 
 - **Surge modules:** Set `HubSource` to `Raw` (default) or `CDN` for switchable GitHub files without changing subscriptions. jsDelivr can lag or reject large files. Release assets stay on their official URLs.
-- **PROMAX:** Set `HubMode` to `Lite` to keep domain, IP and firewall rules without adding scripts, rewrites, local responses or MITM hosts. `Full` remains the default.
-- **Surge parameters:** The editor now shows compact, bundle-specific examples instead of clipped upstream help. Option values are case-sensitive. The filtering policy is now called `Block`, independent of the resolver.
-- **Surge Helper:** `DNSMode=Block` (default) uses `DirectDoH` + `DoHPath` for mainland and vendor lists. For NextDNS, enter `dns.nextdns.io` and your configuration ID without a leading slash. Restore with `doh.18bit.cn` and `dns-query`. `DNSMode=Vendor` uses AliDNS for Alibaba, DNSPod for Tencent and 360 DoH for 360, retaining the custom resolver for the remainder. Apple services always use AliDNS. Resolver bootstraps and local devices take priority.
+- **PROMAX:** `HubMode=Lite` retains the firewall, selected launch-ad rewrites, local responses and small response scripts. It adds only the exact MITM hosts those rules need. `Full` remains the default. Both profiles follow upstream changes; Lite skips unrecognized endpoints.
+- **Surge Helper:** Paste one HTTPS URL into `DirectDoH`, e.g. `https://dns.nextdns.io/YOUR_ID`. Replace any saved hostname with the full URL; the old path field is gone. Unsupported input uses the default `https://doh.18bit.cn/dns-query`.
+- **DNS mode:** `Unified` (default) uses that URL for the mainland and vendor lists. `Vendor` sends Alibaba, Tencent and 360 to their own resolvers and uses your URL for the remaining mainland list. Apple stays on AliDNS. Local names and resolver bootstraps take priority.
 - **Helper DNS:** Refresh reviewed GeoSite and mainland feeds from Manage Sources without unlocking a template or installing sing-box, or run `update --root . --dns-only --execute`. Publishing remains a separate review step.
 - **Upstreams:** Template refresh and Surge Helper now share one download plan. In Apple and Direct manifests, plain sources feed routing, `|dns` shares selected domains, and `|dns-only` imports dnsmasq names for ChinaDNS alone.
 

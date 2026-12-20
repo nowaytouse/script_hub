@@ -3,7 +3,7 @@
 #!author=RavelloH, ScriptHub
 #!category=『 🛠️ Amplify Nexus › 增幅枢纽 』
 #!arguments=HubSource:Raw,NSFW:false
-#!arguments-desc=HubSource: Raw（默认）或 CDN。仅切换内部资源，CDN 有延迟和大小限制。\nNSFW: false（默认）保留原分级，true 启用内容分级改写。
+#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。\nNSFW: false（默认）保留原分级，true 启用内容分级改写。
 
 [General]
 force-http-engine-hosts = %APPEND% gql.reddit.com, gql-fed.reddit.com
