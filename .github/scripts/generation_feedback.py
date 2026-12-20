@@ -20,6 +20,8 @@ PRODUCTS = {
     "rulesets/ThreatIntel/": "Threat intelligence",
     "rulesets/GeoData/": "Geo databases",
     "rulesets/Mihomo/": "Mihomo providers",
+    "rulesets/Manual/": "Manual routing",
+    "rulesets/Surge/": "Surge linked profiles",
     "rulesets/RULE-SET/": "Routing rules",
     "rulesets/SingBox/": "Sing-box",
     "rulesets/Sources/": "Ruleset sources",

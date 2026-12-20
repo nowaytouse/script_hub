@@ -28,17 +28,16 @@ pub(crate) fn unlock_for_display(
             links::validate_urls(&template.content)?;
         }
         let surge = vault
-            .library()
+            .library_mut()
             .templates
-            .iter()
+            .iter_mut()
             .find(|template| template.client == Client::Surge)
             .ok_or(VaultError::Format)?;
+        link_manual_routing(&mut surge.content)?;
         let (derived, shadowrocket_rules) = derived::project(&sanitized_surge(surge)?, true)?;
         for template in &mut vault.library_mut().templates {
-            if template.client == Client::Surge {
-                link_manual_routing(&mut template.content)?;
-            }
             if template.client == Client::Shadowrocket {
+                append_groups(&mut template.content, &manual_routing::client_groups())?;
                 validate_shadowrocket_policies(&template.content, &shadowrocket_rules)?;
                 let (_, section) = template
                     .content
@@ -59,6 +58,15 @@ pub(crate) fn unlock_for_display(
     Ok(vault)
 }
 
+fn append_groups(profile: &mut String, content: &str) -> Result<(), VaultError> {
+    let (_, groups) = profile
+        .split_once("[Proxy Group]\n")
+        .ok_or(VaultError::Format)?;
+    let end = groups.find("\n[").ok_or(VaultError::Format)?;
+    profile.insert_str(profile.len() - groups.len() + end + 1, content);
+    Ok(())
+}
+
 // Only the authenticated bundled Surge profile opts into the public linked sections.
 fn link_manual_routing(profile: &mut String) -> Result<(), VaultError> {
     links::validate_url(manual_routing::URL)?;
@@ -66,11 +74,7 @@ fn link_manual_routing(profile: &mut String) -> Result<(), VaultError> {
     if profile.contains("#!include") || profile.contains("[Ruleset *]") {
         return Err(VaultError::Format);
     }
-    let (_, groups) = profile
-        .split_once("[Proxy Group]\n")
-        .ok_or(VaultError::Format)?;
-    let end = groups.find("\n[").ok_or(VaultError::Format)?;
-    profile.insert_str(profile.len() - groups.len() + end + 1, &include);
+    append_groups(profile, &include)?;
     let (_, rules) = profile.split_once("[Rule]\n").ok_or(VaultError::Format)?;
     let first = rules
         .split("\n[")

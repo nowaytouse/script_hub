@@ -1,5 +1,8 @@
 *.sgmodule text eol=lf
 *.module text eol=lf
+*.dconf text eol=lf
+/rulesets/Manual/*.list text eol=lf
+/rulesets/Manual/*.json text eol=lf
 *.srs binary
 *.mmdb binary
 /rulesets/GeoData/*.txt text eol=lf

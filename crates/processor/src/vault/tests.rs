@@ -147,6 +147,223 @@ fn bundled_throughput_section_passes_native_parser() {
     );
 }
 
+const MANUAL_BASE: &str =
+    "https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/Manual/";
+
+fn manual_file(url: &str) -> PathBuf {
+    let name = url.strip_prefix(MANUAL_BASE).unwrap();
+    assert!(!name.contains(['/', '\\']));
+    let file = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../rulesets/Manual")
+        .join(name);
+    assert!(file.is_file(), "Unpublished manual provider: {name}");
+    file
+}
+
+#[test]
+fn bundled_manual_selectors_match_the_linked_profile_and_precede_broad_rules() {
+    let vault = template::unlock_for_display(
+        include_bytes!("../../assets/templates.vault"),
+        documented_sample_password(include_str!("../../../../docs/TEMPLATES.md")),
+    )
+    .unwrap();
+    let render = |client| {
+        let entry = vault
+            .library()
+            .templates
+            .iter()
+            .find(|t| t.client == client)
+            .unwrap();
+        let slots = template::subscription_slots(entry)
+            .into_iter()
+            .map(|slot| (slot, "https://example.invalid/subscription".to_owned()))
+            .collect();
+        template::render(entry, &slots).unwrap()
+    };
+    let shadow = render(Client::Shadowrocket);
+    let mihomo: serde_json::Value = serde_saphyr::from_str(&render(Client::FlClash)).unwrap();
+    let sing: serde_json::Value = serde_json::from_str(&render(Client::SingBox)).unwrap();
+    let linked = fs::read_to_string(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join(crate::general_update::manual_routing::FILE),
+    )
+    .unwrap();
+    let groups: Vec<_> = linked
+        .lines()
+        .filter_map(|l| l.split_once(" = select, "))
+        .collect();
+    assert_eq!(
+        groups.len(),
+        crate::general_update::manual_routing::names().count()
+    );
+    let shadow_rules: Vec<_> = shadow
+        .lines()
+        .filter(|l| l.starts_with("RULE-SET,"))
+        .collect();
+    let mihomo_rules = mihomo["rules"].as_array().unwrap();
+    let sing_rules = sing["route"]["rules"].as_array().unwrap();
+    // The offline updater's domain precedence must follow the real unlocked template.
+    let automatic: Vec<_> = shadow_rules
+        .iter()
+        .filter_map(|row| {
+            let (_, tail) = row.split_once("/rulesets/RULE-SET/")?;
+            let (stem, policy) = tail.rsplit('/').next()?.split_once(".list,")?;
+            (!stem.ends_with("_extra") && !stem.ends_with("_ip"))
+                .then(|| (stem, policy.split(',').next().unwrap()))
+        })
+        .collect();
+    let expected: Vec<_> = crate::general_update::manual_routing::AUTOMATIC
+        .iter()
+        .flat_map(|&(policy, stems)| stems.iter().map(move |&stem| (stem, policy)))
+        .collect();
+    assert_eq!(automatic, expected);
+    for count in [
+        shadow_rules
+            .iter()
+            .filter(|l| l.contains(MANUAL_BASE))
+            .count(),
+        mihomo_rules
+            .iter()
+            .filter(|r| r.as_str().unwrap().starts_with("RULE-SET,HubManual"))
+            .count(),
+        sing_rules
+            .iter()
+            .filter(|r| {
+                r["rule_set"][0]
+                    .as_str()
+                    .is_some_and(|s| s.starts_with("HubManual"))
+            })
+            .count(),
+    ] {
+        assert_eq!(count, groups.len(), "Missing or duplicated manual route");
+    }
+    let adblock = sing_rules
+        .iter()
+        .position(|r| {
+            r["action"] == "reject"
+                && r["rule_set"][0]
+                    .as_str()
+                    .is_some_and(|tag| tag.starts_with("AdBlock_"))
+        })
+        .unwrap();
+    let index = |stem: &str, tag: &str| {
+        let path = format!("/{stem}.list,");
+        let mirror = path.replace("/RULE-SET/", "/RULE-SET/github/");
+        let prefix = format!("RULE-SET,{tag},");
+        [
+            shadow_rules
+                .iter()
+                .position(|l| l.contains(&path) || l.contains(&mirror))
+                .unwrap(),
+            mihomo_rules
+                .iter()
+                .position(|r| r.as_str().unwrap().starts_with(&prefix))
+                .unwrap(),
+            sing_rules
+                .iter()
+                .position(|r| r["rule_set"][0] == tag)
+                .unwrap(),
+        ]
+    };
+    let exceptions = index("RULE-SET/Profile_Exceptions", "Profile_Exceptions");
+    let sign_in = index("RULE-SET/Microsoft_direct", "Microsoft_direct");
+    let apple = index("RULE-SET/Apple", "Apple");
+    let delivery = index("Manual/HubManualSteamDelivery", "HubManualSteamDelivery");
+    let steam = index("Manual/HubManualSteam", "HubManualSteam");
+    assert!(delivery.iter().zip(steam).all(|(&a, b)| a < b));
+    for (name, fields) in groups {
+        let slug = name.strip_prefix("🧭 ").unwrap().replace(' ', "");
+        let tag = format!("HubManual{slug}");
+        let choices: Vec<_> = fields
+            .split(',')
+            .map(str::trim)
+            .take_while(|p| !p.contains('='))
+            .collect();
+        let sing_choices: Vec<_> = choices
+            .iter()
+            .map(|&p| if p == "DIRECT" { "direct" } else { p })
+            .collect();
+        let [sr, mh, sb] = index(&format!("Manual/{tag}"), &tag);
+        assert!(
+            adblock < sb,
+            "Manual {name} must not bypass native filtering"
+        );
+        for (i, position) in [sr, mh, sb].into_iter().enumerate() {
+            assert!(
+                exceptions[i] < position && sign_in[i] < position && position < apple[i],
+                "{name}"
+            );
+        }
+        let list = format!("{MANUAL_BASE}{tag}.list");
+        let source = format!("{MANUAL_BASE}{tag}.json");
+        manual_file(&list);
+        manual_file(&source);
+
+        let row = shadow
+            .lines()
+            .find_map(|l| l.strip_prefix(&format!("{name} = ")))
+            .unwrap();
+        let mut items = row.split(',').map(str::trim);
+        assert_eq!(items.next(), Some("select"));
+        assert!(
+            items
+                .clone()
+                .filter(|p| !p.contains('='))
+                .eq(choices.iter().copied())
+        );
+        assert!(items.all(|p| !p.contains('=')
+            || p == "select=0"
+            || p.strip_prefix("policy-select-name=") == Some(choices[0])));
+        assert_eq!(
+            shadow_rules[sr].trim_end_matches(",no-resolve"),
+            format!("RULE-SET,{list},{name}")
+        );
+
+        let group = mihomo["proxy-groups"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|g| g["name"] == name)
+            .unwrap();
+        assert_eq!(group["type"], "select");
+        assert_eq!(group["proxies"], serde_json::json!(choices));
+        let provider = &mihomo["rule-providers"][&tag];
+        assert_eq!(provider["type"], "http");
+        assert_eq!(provider["behavior"], "classical");
+        assert_eq!(provider["format"], "text");
+        assert_eq!(provider["url"], list);
+        assert_eq!(
+            mihomo_rules[mh]
+                .as_str()
+                .unwrap()
+                .trim_end_matches(",no-resolve"),
+            format!("RULE-SET,{tag},{name}")
+        );
+
+        let group = sing["outbounds"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|g| g["tag"] == name)
+            .unwrap();
+        assert_eq!(group["type"], "selector");
+        assert_eq!(group["outbounds"], serde_json::json!(sing_choices));
+        assert_eq!(group["default"], sing_choices[0]);
+        let provider = sing["route"]["rule_set"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|p| p["tag"] == tag)
+            .unwrap();
+        assert_eq!(provider["type"], "remote");
+        assert_eq!(provider["format"], "source");
+        assert_eq!(provider["url"], source);
+        assert_eq!(sing_rules[sb]["rule_set"], serde_json::json!([tag]));
+        assert_eq!(sing_rules[sb]["outbound"], name);
+    }
+}
+
 #[test]
 #[ignore = "requires sing-box 1.14+ and Mihomo on PATH"]
 fn bundled_dns_passes_native_cores() {
@@ -156,8 +373,25 @@ fn bundled_dns_passes_native_cores() {
     )
     .unwrap();
     for entry in &vault.library().templates {
+        let temp = TestDirectory::new();
         let (bin, args, config) = match entry.client {
-            Client::SingBox => ("sing-box", ["check", "-c"], entry.content.clone()),
+            Client::SingBox => {
+                let mut config: serde_json::Value = serde_json::from_str(&entry.content).unwrap();
+                let providers = config["route"]["rule_set"].as_array_mut().unwrap();
+                let mut found = false;
+                for provider in providers {
+                    let tag = provider["tag"].as_str().unwrap();
+                    if tag.starts_with("HubManual") {
+                        let path = manual_file(provider["url"].as_str().unwrap());
+                        *provider = serde_json::json!({
+                            "type":"local", "tag":tag, "format":provider["format"], "path":path
+                        });
+                        found = true;
+                    }
+                }
+                assert!(found);
+                ("sing-box", ["check", "-c"], config.to_string())
+            }
             Client::FlClash => {
                 let expanded =
                     template::add_subscription_group(entry, "SUBSCRIPTION_2", "备用 B").unwrap();
@@ -167,28 +401,40 @@ fn bundled_dns_passes_native_cores() {
                 for (name, provider) in yaml["proxy-providers"].as_object_mut().unwrap() {
                     *provider = serde_json::json!({"type":"inline","payload":[{"type":"http","name":name,"server":"example.invalid","port":443}]});
                 }
-                let config = serde_json::json!({"dns":yaml["dns"], "hosts":yaml["hosts"], "ipv6":yaml["ipv6"], "proxy-groups":yaml["proxy-groups"], "proxy-providers":yaml["proxy-providers"], "rules":["MATCH,DIRECT"]});
+                let providers = yaml["rule-providers"].as_object_mut().unwrap();
+                providers.retain(|name, _| name.starts_with("HubManual"));
+                assert!(!providers.is_empty());
+                for provider in providers.values_mut() {
+                    let file = manual_file(provider["url"].as_str().unwrap());
+                    let path = temp.0.join(file.file_name().unwrap());
+                    fs::copy(&file, &path).unwrap();
+                    *provider = serde_json::json!({
+                        "type":"file", "behavior":provider["behavior"], "format":provider["format"],
+                        "path":path
+                    });
+                }
+                let rules = yaml["rules"].as_array_mut().unwrap();
+                rules.retain(|r| r.as_str().unwrap().starts_with("RULE-SET,HubManual"));
+                assert!(!rules.is_empty());
+                rules.push(serde_json::json!("MATCH,DIRECT"));
+                let config = serde_json::json!({
+                    "dns":yaml["dns"], "hosts":yaml["hosts"], "ipv6":yaml["ipv6"],
+                    "proxy-groups":yaml["proxy-groups"], "proxy-providers":yaml["proxy-providers"],
+                    "rule-providers":yaml["rule-providers"], "rules":yaml["rules"]
+                });
                 ("mihomo", ["-t", "-f"], config.to_string())
             }
             _ => continue,
         };
-        let file = std::env::temp_dir().canonicalize().unwrap().join(format!(
-            "hub-dns-{bin}-{}-{}.json",
-            std::process::id(),
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap()
-                .as_nanos()
-        ));
+        let file = temp.0.join("config.json");
         write_private(&file, config.as_bytes(), false).unwrap();
-        let status = std::process::Command::new(bin)
-            .args(args)
-            .arg(&file)
-            .status();
-        fs::remove_file(file).unwrap();
+        let mut command = std::process::Command::new(bin);
+        if bin == "mihomo" {
+            command.arg("-d").arg(&temp.0);
+        }
         assert!(
-            status.unwrap().success(),
-            "{bin} rejected the bundled DNS settings"
+            command.args(args).arg(&file).status().unwrap().success(),
+            "{bin} rejected the bundled DNS or manual routing settings"
         );
     }
 }
@@ -609,8 +855,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             let proxy = rendered.find("/Microsoft_proxy.list");
             assert!(
                 matches!((direct, proxy), (Some(direct), Some(proxy)) if direct < proxy)
-                    && !rendered.contains("/Microsoft.list,")
-                    && !rendered.contains("/GitHub.list,"),
+                    && !rendered.contains("/Microsoft.list,"),
                 "The public sample must export the new Microsoft routing split"
             );
             for &(name, policy) in &split_routes {

@@ -141,14 +141,14 @@ fn validate_retired_outputs(root: &Path) -> Result<(), String> {
 fn validate_tree(root: &Path) -> Result<(usize, usize), String> {
     emit_stage(Stage::Validate);
     validate_retired_outputs(root)?;
-    crate::general_update::manual_routing::sync(root, false)?;
+    let manual = crate::general_update::manual_routing::sync(root, false)?;
     rust_processor::functional_update::flclash_variants(root, false)?;
     rust_processor::pipeline::source_registry::check(root, None)?;
     rust_processor::firewall_sync::validate_published_helpers(root)?;
     crate::pipeline::helper_hosts::steering::validate(root)?;
     rust_processor::promax::threat_intel::validate_publication(root)?;
     rust_processor::promax::reconcile_audit(root, false)?;
-    let mut artifacts = 1; // The standalone DROP list is validated outside the generic directory walk.
+    let mut artifacts = manual + 1; // The standalone DROP list is also outside the directory walk.
     let mut errors = 0;
     let modules_root = root.join("modules");
     let module_dirs = [

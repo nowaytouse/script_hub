@@ -1,7 +1,5 @@
 //! Public linked profile: selectors and domain rules only, never the user's main profile.
-use super::{
-    RuleBoundary, compact_domains, read_rules, service_ownership::MICROSOFT_SIGN_IN_HOSTS,
-};
+use super::{RuleBoundary, compact_domains, read_rules};
 use std::{collections::BTreeSet, fs, path::Path};
 
 pub(crate) const FILE: &str = "rulesets/Surge/ManualRouting.dconf";
@@ -12,7 +10,14 @@ const HMT: &str = "⛵ HK-MO-TW";
 const DIRECT: &str = "DIRECT";
 type Rules = BTreeSet<String>;
 
-// Only first-party zones. Prefix shared infrastructure endpoints with '=' for exact matches.
+const REGIONS: &[(&str, &str)] = &[
+    ("Japan Sites", "JP"),
+    ("Hong Kong", "HK"),
+    ("Macao", "MO"),
+    ("Taiwan", "TW"),
+];
+
+// Prefix shared infrastructure endpoints with '=' for exact matches.
 const SERVICES: &[(&str, &str)] = &[
     (
         "Epic",
@@ -23,12 +28,13 @@ const SERVICES: &[(&str, &str)] = &[
         "fortnite.com unrealengine.com fab.com =egdownload.fastly-edge.com =fortnite-vod.akamaized.net",
     ),
     (
-        "Steam",
-        "steampowered.com steamcommunity.com steamstatic.com steamusercontent.com steam-chat.com steamgames.com",
-    ),
-    (
         "Steam Delivery",
         "steamcontent.com steamserver.net =steampipe.akamaized.net",
+    ),
+    ("Console Delivery", ""),
+    (
+        "Steam",
+        "steampowered.com steamcommunity.com steamstatic.com steamusercontent.com steam-chat.com steamgames.com",
     ),
     (
         "PlayStation",
@@ -74,6 +80,36 @@ const SERVICES: &[(&str, &str)] = &[
         "Anthropic",
         "anthropic.com claude.ai claude.com claudeusercontent.com",
     ),
+    ("Grok", "grok.com x.ai grok.x.com"),
+    ("X", "x.com twitter.com twitter.jp t.co twimg.com"),
+    ("Perplexity", "perplexity.ai perplexity.com pplx.ai"),
+    ("Twitch", "twitch.tv twitchcdn.net ttvnw.net jtvnw.net"),
+    (
+        "Disney",
+        "disneyplus.com disney-plus.net disneystreaming.com dssott.com",
+    ),
+    (
+        "Pixiv",
+        "pixiv.net pixiv.co.jp pximg.net fanbox.cc pixivision.net",
+    ),
+    ("Xbox", "xbox.com xboxlive.com xboxservices.com"),
+    (
+        "Discord",
+        "discord.com discord.gg discord.media discordapp.com discordapp.net discordcdn.com",
+    ),
+    (
+        "Telegram",
+        "t.me telegram.me telegram.org telegram-cdn.org telegra.ph telesco.pe",
+    ),
+    ("WhatsApp", "whatsapp.com whatsapp.net wa.me"),
+    (
+        "Proton",
+        "proton.me protonmail.ch protonmail.com protonstatus.com",
+    ),
+    (
+        "Reddit",
+        "reddit.com redditmedia.com redditstatic.com redd.it",
+    ),
     ("Misskey", "misskey.io misskeyusercontent.jp"),
 ];
 
@@ -108,12 +144,7 @@ fn groups(root: &Path) -> Result<Vec<(&'static str, Rules)>, String> {
     }
     // The other nine regions already have separate selectors in the base profile.
     // Local storefronts precede global brand suffixes (jp.pinterest.com vs pinterest.com).
-    for (name, code) in [
-        ("Japan Sites", "JP"),
-        ("Hong Kong", "HK"),
-        ("Macao", "MO"),
-        ("Taiwan", "TW"),
-    ] {
+    for &(name, code) in REGIONS {
         let mut rules = read_rules(&dir.join(format!("{code}.list")))?;
         if code == "JP" {
             rules.extend(read_rules(&dir.join("StreamJP.list"))?);
@@ -162,20 +193,35 @@ fn groups(root: &Path) -> Result<Vec<(&'static str, Rules)>, String> {
     let mut github = read_rules(&root.join("rulesets/Sources/custom/GitHub_manual.list"))?;
     github.retain(|r| domain(r).is_some_and(|host| host != "github.io"));
     groups.push(("GitHub", github));
+    // The download feed distinguishes exact cache hosts from whole delivery zones.
+    let downloads = read_rules(&dir.join("Gaming_Download.list"))?;
+    for (delivery, services) in [
+        ("Steam Delivery", &["Steam"][..]),
+        ("Console Delivery", &["Xbox", "PlayStation", "Nintendo"][..]),
+    ] {
+        let parents = RuleBoundary::from_rules(
+            groups
+                .iter()
+                .filter(|(name, _)| services.contains(name))
+                .flat_map(|(_, rules)| rules),
+        );
+        let (_, rules) = groups
+            .iter_mut()
+            .find(|(name, _)| *name == delivery)
+            .ok_or_else(|| format!("missing selector: {delivery}"))?;
+        rules.extend(
+            downloads
+                .iter()
+                .filter(|r| domain(r).is_some() && parents.covers(r))
+                .cloned(),
+        );
+        compact_domains(rules);
+    }
     Ok(groups)
 }
 
 // Only subtract matches. The active blocker or profile still owns the decision.
-fn exclusions(root: &Path, boundary: RuleBoundary) -> Result<Rules, String> {
-    let mut skip: Rules = MICROSOFT_SIGN_IN_HOSTS
-        .iter()
-        .map(|h| format!("DOMAIN,{h}"))
-        .collect();
-    skip.extend(
-        read_rules(&root.join("rulesets/RULE-SET/Profile_Exceptions.list"))?
-            .into_iter()
-            .filter(|r| domain(r).is_some()),
-    );
+fn exclusions(root: &Path, boundary: RuleBoundary, mut skip: Rules) -> Result<Rules, String> {
     let mut consider = |rule: &str| {
         let Some((kind, value)) = rule.split_once(',') else {
             return;
@@ -210,47 +256,181 @@ fn exclusions(root: &Path, boundary: RuleBoundary) -> Result<Rules, String> {
     Ok(skip)
 }
 
-fn render(root: &Path) -> Result<String, String> {
+// Match the profile's first domain owner, including narrower hosts inside a service suffix.
+// Regional groups are selectable themselves and must not be replaced by their default exit.
+pub(crate) const AUTOMATIC: &[(&str, &[&str])] = &[
+    (
+        DIRECT,
+        &[
+            "Profile_Exceptions",
+            "AI_direct",
+            "Microsoft_direct",
+            "Apple",
+            "Gaming_Download",
+            "Gaming_Play",
+            "Bilibili",
+            "PayPal",
+            "Direct",
+        ],
+    ),
+    ("🇰🇷 South Korea", &["KR", "StreamKR"]),
+    ("🇸🇬 Singapore", &["SG", "StreamSG"]),
+    ("🇲🇾 Malaysia", &["MY", "StreamMY"]),
+    ("🇮🇳 India", &["IN", "StreamIN"]),
+    ("🇩🇪 Germany", &["DE", "StreamDE"]),
+    ("🇫🇷 France", &["FR", "StreamFR"]),
+    ("🇬🇧 United Kingdom", &["GB", "StreamGB"]),
+    ("🇳🇱 Netherlands", &["NL", "StreamNL"]),
+    ("🇱🇹 Lithuania", &["LT", "StreamLT"]),
+    (JP, &["JP", "Pixiv", "StreamJP", "NSFW"]),
+    (
+        US,
+        &[
+            "Gaming_Web",
+            "Google",
+            "Netflix",
+            "Microsoft_proxy",
+            "AI_proxy",
+            "SocialMedia",
+            "StreamUS",
+            "Spotify",
+            "Crypto",
+        ],
+    ),
+    (HMT, &["HK", "MO", "TW"]),
+    (US, &["GlobalProxy"]),
+];
+
+fn check_defaults(
+    root: &Path,
+    groups: &[(&str, Rules)],
+    scope: &RuleBoundary,
+) -> Result<Rules, String> {
+    let manual: Vec<_> = groups
+        .iter()
+        .map(|(name, rules)| (*name, selector(name).1[0], RuleBoundary::from_rules(rules)))
+        .collect();
+    let mut candidates: Rules = groups
+        .iter()
+        .flat_map(|(_, rules)| rules.iter().cloned())
+        .collect();
+    let mut automatic = Vec::new();
+    let mut protected = Rules::new();
+    for &(policy, stems) in AUTOMATIC {
+        let mut owners = RuleBoundary::default();
+        for &stem in stems {
+            if matches!(stem, "Profile_Exceptions" | "Microsoft_direct") {
+                protected.extend(
+                    read_rules(&root.join(format!("rulesets/RULE-SET/{stem}.list")))?
+                        .into_iter()
+                        .filter(|r| domain(r).is_some()),
+                );
+                continue;
+            }
+            let input = fs::read_to_string(root.join(format!("rulesets/RULE-SET/{stem}.list")))
+                .map_err(|e| format!("{stem}: {e}"))?;
+            for rule in input
+                .lines()
+                .map(str::trim)
+                .filter(|r| r.starts_with("DOMAIN,") || r.starts_with("DOMAIN-SUFFIX,"))
+            {
+                if !scope.intersects(rule) {
+                    continue;
+                }
+                owners.insert(rule);
+                candidates.insert(rule.to_owned());
+            }
+        }
+        automatic.push((policy, owners));
+    }
+    let exceptions = RuleBoundary::from_rules(&protected);
+    for rule in candidates {
+        if exceptions.covers(&rule) {
+            continue;
+        }
+        let Some((name, default, _)) = manual.iter().find(|(_, _, rules)| rules.covers(&rule))
+        else {
+            continue;
+        };
+        let expected = automatic
+            .iter()
+            .find(|(_, rules)| rules.covers(&rule))
+            .map_or("unclassified", |(policy, _)| policy);
+        if *default != expected {
+            return Err(format!(
+                "manual group {name} would override {rule}: expected {expected}, got {default}"
+            ));
+        }
+    }
+    Ok(protected)
+}
+
+pub(crate) fn provider_tag(name: &str) -> String {
+    format!("HubManual{}", name.replace(' ', ""))
+}
+
+#[cfg(feature = "gui")]
+pub(crate) fn names() -> impl Iterator<Item = &'static str> {
+    REGIONS
+        .iter()
+        .chain(SERVICES)
+        .map(|&(name, _)| name)
+        .chain(["GitHub"])
+}
+
+#[cfg(feature = "gui")]
+pub(crate) fn client_groups() -> String {
+    names()
+        .map(|name| format!("🧭 {name} = select, {}\n", selector(name).1.join(", ")))
+        .collect()
+}
+
+fn selector(name: &str) -> (&'static str, Vec<&'static str>) {
+    let (category, default) = match name {
+        "Japan Sites" => ("Regions", JP),
+        "Hong Kong" | "Macao" | "Taiwan" => ("Regions", HMT),
+        "Epic" | "Console Delivery" | "Steam Delivery" => ("Games", DIRECT),
+        "Epic Web" | "Steam" | "PlayStation" | "Nintendo" | "Xbox" => ("Games", US),
+        "Apple" | "PayPal" | "Bilibili" => ("Services", DIRECT),
+        "Misskey" | "Pixiv" => ("Services", JP),
+        _ => ("Services", US),
+    };
+    let mut options = vec![default];
+    match name {
+        "Epic Web" => options.push("🧭 Epic"),
+        "Steam Delivery" => options.push("🧭 Steam"),
+        _ => (),
+    }
+    options.extend([US, JP, HMT, DIRECT].into_iter().filter(|&p| p != default));
+    // Reuse the template's regional selectors, never the possibly empty node pools.
+    options.extend(
+        AUTOMATIC
+            .iter()
+            .map(|&(policy, _)| policy)
+            .filter(|p| ![DIRECT, US, JP, HMT].contains(p)),
+    );
+
+    (category, options)
+}
+
+fn render(root: &Path) -> Result<Vec<(String, String)>, String> {
+    let mut files = Vec::new();
     let groups = groups(root)?;
     let boundary = RuleBoundary::from_rules(groups.iter().flat_map(|(_, rules)| rules));
-    let skip = exclusions(root, boundary)?;
+    let protected = check_defaults(root, &groups, &boundary)?;
+    let exceptions = RuleBoundary::from_rules(&protected);
+    let skip = exclusions(root, boundary, protected)?;
     let mut profile = format!(
         "#!MANAGED-CONFIG {URL} interval=86400 strict=false\n\n# Linked sections only. The first option is the default.\n[Proxy Group]\n"
     );
     let mut routes = String::from("\n[Rule]\n");
     let mut sections = String::new();
-    for (name, rules) in groups {
+    for (name, mut rules) in groups {
+        rules.retain(|r| !exceptions.covers(r));
         if rules.is_empty() {
             return Err(format!("empty manual routing group: {name}"));
         }
-        let (category, default) = match name {
-            "Japan Sites" => ("Regions", JP),
-            "Hong Kong" | "Macao" | "Taiwan" => ("Regions", HMT),
-            "Epic" | "Steam Delivery" => ("Games", DIRECT),
-            "Epic Web" | "Steam" | "PlayStation" | "Nintendo" => ("Games", US),
-            "Apple" | "PayPal" | "Bilibili" => ("Services", DIRECT),
-            "Misskey" => ("Services", JP),
-            _ => ("Services", US),
-        };
-        let mut options = vec![default];
-        match name {
-            "Epic Web" => options.push("🧭 Epic"),
-            "Steam Delivery" => options.push("🧭 Steam"),
-            _ => (),
-        }
-        options.extend([US, JP, HMT, DIRECT].into_iter().filter(|&p| p != default));
-        // Reuse the template's regional selectors, never the possibly empty node pools.
-        options.extend([
-            "🇰🇷 South Korea",
-            "🇸🇬 Singapore",
-            "🇲🇾 Malaysia",
-            "🇮🇳 India",
-            "🇩🇪 Germany",
-            "🇫🇷 France",
-            "🇬🇧 United Kingdom",
-            "🇳🇱 Netherlands",
-            "🇱🇹 Lithuania",
-        ]);
+        let (category, options) = selector(name);
         profile.push_str(&format!(
             "🧭 {name} = select, {}, category=🧭 {category}\n",
             options.join(", ")
@@ -259,44 +439,75 @@ fn render(root: &Path) -> Result<String, String> {
             "AND,((RULE-SET,Hub Route {name}),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 {name}\n"
         ));
         sections.push_str(&format!("\n[Ruleset Hub Route {name}]\n"));
-        for rule in rules {
-            sections.push_str(&rule);
-            sections.push('\n');
+        let stem = format!("rulesets/Manual/{}", provider_tag(name));
+        let mut plain = String::new();
+        let mut fields = std::collections::BTreeMap::<&str, Vec<&str>>::new();
+        for rule in &rules {
+            let host = domain(rule).ok_or_else(|| format!("invalid manual domain in {name}"))?;
+            let key = if rule.starts_with("DOMAIN,") {
+                "domain"
+            } else {
+                "domain_suffix"
+            };
+            fields.entry(key).or_default().push(host);
+            plain.push_str(rule);
+            plain.push('\n');
         }
+        sections.push_str(&plain);
+        files.push((format!("{stem}.list"), plain));
+        let source = serde_json::json!({"version":3,"rules":[fields]});
+        files.push((format!("{stem}.json"), format!("{source:#}\n")));
     }
-    Ok(format!(
-        "{profile}{routes}{sections}\n[Ruleset Hub Route Exclusions]\n{}\n",
-        skip.into_iter().collect::<Vec<_>>().join("\n")
-    ))
+    files.push((
+        FILE.to_owned(),
+        format!(
+            "{profile}{routes}{sections}\n[Ruleset Hub Route Exclusions]\n{}\n",
+            skip.into_iter().collect::<Vec<_>>().join("\n")
+        ),
+    ));
+    Ok(files)
 }
 
-pub(crate) fn sync(root: &Path, write: bool) -> Result<(), String> {
+pub(crate) fn sync(root: &Path, write: bool) -> Result<usize, String> {
     let path = root.join(FILE);
     if !path.exists()
         && !root
             .join("rulesets/Sources/Links/RegionalServices_sources.list")
             .exists()
     {
-        return Ok(());
+        return Ok(0);
     }
-    let content = render(root)?;
-    if write {
-        fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;
-        if !crate::safe_write_file_internal(&path, &content, true) {
-            return Err(format!("cannot write {}", path.display()));
+    let files = render(root)?;
+    let count = files.len();
+    for (relative, content) in files {
+        let path = root.join(relative);
+        if write {
+            fs::create_dir_all(path.parent().unwrap()).map_err(|e| e.to_string())?;
+            if !crate::safe_write_file_internal(&path, &content, true) {
+                return Err(format!("cannot write {}", path.display()));
+            }
+        } else if fs::read_to_string(&path).as_deref().ok() != Some(&content) {
+            return Err(format!(
+                "missing or stale {}: regenerate exports",
+                path.display()
+            ));
         }
-    } else if fs::read_to_string(&path).as_deref().ok() != Some(&content) {
-        return Err(format!(
-            "missing or stale {}: regenerate exports",
-            path.display()
-        ));
     }
-    Ok(())
+    Ok(count)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn catches_downloads_under_proxy_service_domains() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let rules = Rules::from(["DOMAIN-SUFFIX,steampowered.com".to_owned()]);
+        let scope = RuleBoundary::from_rules(&rules);
+        let error = check_defaults(&root, &[("Steam", rules)], &scope).unwrap_err();
+        assert!(error.contains("content-origin.steampowered.com"), "{error}");
+    }
 
     #[test]
     fn selectors_keep_profile_defaults_and_service_boundaries() {
@@ -313,6 +524,8 @@ mod tests {
             ("Epic Web", US),
             ("Steam", US),
             ("Steam Delivery", DIRECT),
+            ("Console Delivery", DIRECT),
+            ("Pixiv", JP),
             ("Japan Sites", JP),
             ("Hong Kong", HMT),
             ("Macao", HMT),
@@ -347,6 +560,9 @@ mod tests {
             ("Misskey", "media.misskeyusercontent.jp"),
             ("Exclusions", "account.live.com"),
             ("GitHub", "github.com"),
+            ("Grok", "grok.x.com"),
+            ("Console Delivery", "download.xbox.com"),
+            ("Steam Delivery", "content-origin.steampowered.com"),
             ("Exclusions", "login.microsoftonline.com"),
             ("Exclusions", "ads.pinterest.com"),
             ("Exclusions", "cm.ad.bilibili.com"),

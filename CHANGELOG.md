@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Manual routing:** Share service selectors across four profiles. Separate game downloads from stores, preserve sign-in exceptions and check automatic routes on refresh. Fix Windows checkout of the linked Surge profile.
+
 - **Surge:** The bundled profile now links [Manual Routing](rulesets/Surge/ManualRouting.dconf). Change service, game and regional exits in Surge's policy view without editing the main profile.
 
 - **Regions:** Local storefronts, public services and streaming editions now follow their regional lists. Shared infrastructure stays separate. Added mainland media and international transport and postal services.

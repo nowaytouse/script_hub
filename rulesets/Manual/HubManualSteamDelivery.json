@@ -1,0 +1,15 @@
+{
+  "rules": [
+    {
+      "domain": [
+        "content-origin.steampowered.com",
+        "steampipe.akamaized.net"
+      ],
+      "domain_suffix": [
+        "steamcontent.com",
+        "steamserver.net"
+      ]
+    }
+  ],
+  "version": 3
+}

@@ -17,10 +17,11 @@ fn collect_template_artifacts(
         if kind.is_dir() {
             collect_template_artifacts(root, &path, paths)?;
         } else if kind.is_file()
-            && matches!(
+            && (matches!(
                 path.extension().and_then(|ext| ext.to_str()),
                 Some("list" | "yaml" | "srs" | "mmdb" | "dconf")
-            )
+            ) || (directory.ends_with("Manual")
+                && path.extension().is_some_and(|ext| ext == "json")))
             && entry.metadata()?.len() != 0
         {
             let relative = path.strip_prefix(root).map_err(io::Error::other)?;
@@ -51,6 +52,7 @@ fn write_template_artifacts(output: &Path) -> io::Result<()> {
         "rulesets/AdBlock",
         "rulesets/GeoData",
         "rulesets/Surge",
+        "rulesets/Manual",
     ] {
         let directory = root.join(relative);
         println!("cargo:rerun-if-changed={}", directory.display());

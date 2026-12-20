@@ -8,8 +8,9 @@
 🧭 Taiwan = select, ⛵ HK-MO-TW, 🇺🇸 United States, 🇯🇵 Japan, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Regions
 🧭 Epic = select, DIRECT, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Games
 🧭 Epic Web = select, 🇺🇸 United States, 🧭 Epic, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Games
-🧭 Steam = select, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Games
 🧭 Steam Delivery = select, DIRECT, 🧭 Steam, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Games
+🧭 Console Delivery = select, DIRECT, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Games
+🧭 Steam = select, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Games
 🧭 PlayStation = select, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Games
 🧭 Nintendo = select, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Games
 🧭 Apple = select, DIRECT, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Services
@@ -24,6 +25,18 @@
 🧭 Spotify = select, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Services
 🧭 OpenAI = select, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Services
 🧭 Anthropic = select, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Services
+🧭 Grok = select, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Services
+🧭 X = select, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Services
+🧭 Perplexity = select, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Services
+🧭 Twitch = select, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Services
+🧭 Disney = select, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Services
+🧭 Pixiv = select, 🇯🇵 Japan, 🇺🇸 United States, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Services
+🧭 Xbox = select, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Games
+🧭 Discord = select, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Services
+🧭 Telegram = select, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Services
+🧭 WhatsApp = select, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Services
+🧭 Proton = select, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Services
+🧭 Reddit = select, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Services
 🧭 Misskey = select, 🇯🇵 Japan, 🇺🇸 United States, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Services
 🧭 GitHub = select, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Services
 
@@ -34,8 +47,9 @@ AND,((RULE-SET,Hub Route Macao),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Ma
 AND,((RULE-SET,Hub Route Taiwan),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Taiwan
 AND,((RULE-SET,Hub Route Epic),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Epic
 AND,((RULE-SET,Hub Route Epic Web),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Epic Web
-AND,((RULE-SET,Hub Route Steam),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Steam
 AND,((RULE-SET,Hub Route Steam Delivery),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Steam Delivery
+AND,((RULE-SET,Hub Route Console Delivery),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Console Delivery
+AND,((RULE-SET,Hub Route Steam),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Steam
 AND,((RULE-SET,Hub Route PlayStation),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 PlayStation
 AND,((RULE-SET,Hub Route Nintendo),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Nintendo
 AND,((RULE-SET,Hub Route Apple),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Apple
@@ -50,6 +64,18 @@ AND,((RULE-SET,Hub Route Netflix),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 
 AND,((RULE-SET,Hub Route Spotify),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Spotify
 AND,((RULE-SET,Hub Route OpenAI),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 OpenAI
 AND,((RULE-SET,Hub Route Anthropic),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Anthropic
+AND,((RULE-SET,Hub Route Grok),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Grok
+AND,((RULE-SET,Hub Route X),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 X
+AND,((RULE-SET,Hub Route Perplexity),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Perplexity
+AND,((RULE-SET,Hub Route Twitch),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Twitch
+AND,((RULE-SET,Hub Route Disney),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Disney
+AND,((RULE-SET,Hub Route Pixiv),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Pixiv
+AND,((RULE-SET,Hub Route Xbox),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Xbox
+AND,((RULE-SET,Hub Route Discord),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Discord
+AND,((RULE-SET,Hub Route Telegram),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Telegram
+AND,((RULE-SET,Hub Route WhatsApp),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 WhatsApp
+AND,((RULE-SET,Hub Route Proton),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Proton
+AND,((RULE-SET,Hub Route Reddit),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Reddit
 AND,((RULE-SET,Hub Route Misskey),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Misskey
 AND,((RULE-SET,Hub Route GitHub),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 GitHub
 
@@ -312,6 +338,27 @@ DOMAIN-SUFFIX,fab.com
 DOMAIN-SUFFIX,fortnite.com
 DOMAIN-SUFFIX,unrealengine.com
 
+[Ruleset Hub Route Steam Delivery]
+DOMAIN,content-origin.steampowered.com
+DOMAIN,steampipe.akamaized.net
+DOMAIN-SUFFIX,steamcontent.com
+DOMAIN-SUFFIX,steamserver.net
+
+[Ruleset Hub Route Console Delivery]
+DOMAIN,assets1.xboxlive.com
+DOMAIN,assets2.xboxlive.com
+DOMAIN,download.xbox.com
+DOMAIN,gs-sec.ww.np.dl.playstation.net
+DOMAIN,gst.prod.dl.playstation.net
+DOMAIN,packagespc.xboxlive.com
+DOMAIN,psnobj.prod.dl.playstation.net
+DOMAIN,sgst.prod.dl.playstation.net
+DOMAIN,xvcf1.xboxlive.com
+DOMAIN,xvcf2.xboxlive.com
+DOMAIN-SUFFIX,gs2.ww.prod.dl.playstation.net
+DOMAIN-SUFFIX,wup.eshop.nintendo.net
+DOMAIN-SUFFIX,wup.shop.nintendo.net
+
 [Ruleset Hub Route Steam]
 DOMAIN-SUFFIX,steam-chat.com
 DOMAIN-SUFFIX,steamcommunity.com
@@ -319,11 +366,6 @@ DOMAIN-SUFFIX,steamgames.com
 DOMAIN-SUFFIX,steampowered.com
 DOMAIN-SUFFIX,steamstatic.com
 DOMAIN-SUFFIX,steamusercontent.com
-
-[Ruleset Hub Route Steam Delivery]
-DOMAIN,steampipe.akamaized.net
-DOMAIN-SUFFIX,steamcontent.com
-DOMAIN-SUFFIX,steamserver.net
 
 [Ruleset Hub Route PlayStation]
 DOMAIN-SUFFIX,playstation.com
@@ -979,18 +1021,86 @@ DOMAIN-SUFFIX,claude.ai
 DOMAIN-SUFFIX,claude.com
 DOMAIN-SUFFIX,claudeusercontent.com
 
+[Ruleset Hub Route Grok]
+DOMAIN-SUFFIX,grok.com
+DOMAIN-SUFFIX,grok.x.com
+DOMAIN-SUFFIX,x.ai
+
+[Ruleset Hub Route X]
+DOMAIN-SUFFIX,t.co
+DOMAIN-SUFFIX,twimg.com
+DOMAIN-SUFFIX,twitter.com
+DOMAIN-SUFFIX,twitter.jp
+DOMAIN-SUFFIX,x.com
+
+[Ruleset Hub Route Perplexity]
+DOMAIN-SUFFIX,perplexity.ai
+DOMAIN-SUFFIX,perplexity.com
+DOMAIN-SUFFIX,pplx.ai
+
+[Ruleset Hub Route Twitch]
+DOMAIN-SUFFIX,jtvnw.net
+DOMAIN-SUFFIX,ttvnw.net
+DOMAIN-SUFFIX,twitch.tv
+DOMAIN-SUFFIX,twitchcdn.net
+
+[Ruleset Hub Route Disney]
+DOMAIN-SUFFIX,disney-plus.net
+DOMAIN-SUFFIX,disneyplus.com
+DOMAIN-SUFFIX,disneystreaming.com
+DOMAIN-SUFFIX,dssott.com
+
+[Ruleset Hub Route Pixiv]
+DOMAIN-SUFFIX,fanbox.cc
+DOMAIN-SUFFIX,pixiv.co.jp
+DOMAIN-SUFFIX,pixiv.net
+DOMAIN-SUFFIX,pixivision.net
+DOMAIN-SUFFIX,pximg.net
+
+[Ruleset Hub Route Xbox]
+DOMAIN-SUFFIX,xbox.com
+DOMAIN-SUFFIX,xboxlive.com
+DOMAIN-SUFFIX,xboxservices.com
+
+[Ruleset Hub Route Discord]
+DOMAIN-SUFFIX,discord.com
+DOMAIN-SUFFIX,discord.gg
+DOMAIN-SUFFIX,discord.media
+DOMAIN-SUFFIX,discordapp.com
+DOMAIN-SUFFIX,discordapp.net
+DOMAIN-SUFFIX,discordcdn.com
+
+[Ruleset Hub Route Telegram]
+DOMAIN-SUFFIX,t.me
+DOMAIN-SUFFIX,telegra.ph
+DOMAIN-SUFFIX,telegram-cdn.org
+DOMAIN-SUFFIX,telegram.me
+DOMAIN-SUFFIX,telegram.org
+DOMAIN-SUFFIX,telesco.pe
+
+[Ruleset Hub Route WhatsApp]
+DOMAIN-SUFFIX,wa.me
+DOMAIN-SUFFIX,whatsapp.com
+DOMAIN-SUFFIX,whatsapp.net
+
+[Ruleset Hub Route Proton]
+DOMAIN-SUFFIX,proton.me
+DOMAIN-SUFFIX,protonmail.ch
+DOMAIN-SUFFIX,protonmail.com
+DOMAIN-SUFFIX,protonstatus.com
+
+[Ruleset Hub Route Reddit]
+DOMAIN-SUFFIX,redd.it
+DOMAIN-SUFFIX,reddit.com
+DOMAIN-SUFFIX,redditmedia.com
+DOMAIN-SUFFIX,redditstatic.com
+
 [Ruleset Hub Route Misskey]
 DOMAIN-SUFFIX,misskey.io
 DOMAIN-SUFFIX,misskeyusercontent.jp
 
 [Ruleset Hub Route GitHub]
 DOMAIN,github-api.arkoselabs.com
-DOMAIN,github-cloud.s3.amazonaws.com
-DOMAIN,github-production-release-asset-2e65be.s3.amazonaws.com
-DOMAIN,github-production-repository-file-5c1aeb.s3.amazonaws.com
-DOMAIN,github-production-repository-image-32fea6.s3.amazonaws.com
-DOMAIN,github-production-upload-manifest-file-7fdce7.s3.amazonaws.com
-DOMAIN,github-production-user-asset-6210df.s3.amazonaws.com
 DOMAIN-SUFFIX,ghcr.io
 DOMAIN-SUFFIX,ghe.com
 DOMAIN-SUFFIX,github.blog
@@ -1102,10 +1212,15 @@ DOMAIN,aax-us-ott.amazon-adsystem.amazon.com
 DOMAIN,aax-us.amazon-adsystem.amazon.com
 DOMAIN,account.live.com
 DOMAIN,ad.dmm.com
+DOMAIN,ads-api.twitter.com
+DOMAIN,ads-bidder-api.twitter.com
 DOMAIN,ads-setu-proxy-eu.amazon.com
 DOMAIN,ads-setu-proxy-fe.amazon.com
 DOMAIN,ads-setu-proxy.amazon.com
+DOMAIN,alb.reddit.com
+DOMAIN,analytics.m7g.twitch.tv
 DOMAIN,api-adservices.apple.com
+DOMAIN,events.redditmedia.com
 DOMAIN,httpdns.bilivideo.com
 DOMAIN,iadsdk.apple.com
 DOMAIN,imgstat.ameba.jp
@@ -1115,6 +1230,7 @@ DOMAIN,login.windows.net
 DOMAIN,mads-eu.amazon.com
 DOMAIN,mads-fe.amazon.com
 DOMAIN,mads.amazon.com
+DOMAIN,pixel-config.reddit.com
 DOMAIN,pixel.spotify.com
 DOMAIN,pixels.spotify.com
 DOMAIN,vaes.amazon-adsystem.amazon.com
@@ -1547,6 +1663,7 @@ DOMAIN-SUFFIX,astral.nicovideo.jp
 DOMAIN-SUFFIX,atzzrq.tbs.co.jp
 DOMAIN-SUFFIX,audience-pccw.viu.com
 DOMAIN-SUFFIX,aviary.amazon.co.jp
+DOMAIN-SUFFIX,avty.xboxlive.com
 DOMAIN-SUFFIX,azurewatson.microsoft.com
 DOMAIN-SUFFIX,azurewatsontest.microsoft.com
 DOMAIN-SUFFIX,b0.yahoo.co.jp
@@ -1560,6 +1677,7 @@ DOMAIN-SUFFIX,b99.yahoo.co.jp
 DOMAIN-SUFFIX,ba.afl.rakuten.co.jp
 DOMAIN-SUFFIX,bc.geocities.yahoo.co.jp
 DOMAIN-SUFFIX,bc.nhk.jp
+DOMAIN-SUFFIX,beacons.xboxlive.com
 DOMAIN-SUFFIX,bingads.microsoft.com
 DOMAIN-SUFFIX,blogad01.myweb.hinet.net
 DOMAIN-SUFFIX,blogad02.myweb.hinet.net
@@ -1604,6 +1722,7 @@ DOMAIN-SUFFIX,bn4sch102110124.wns.windows.com
 DOMAIN-SUFFIX,bravia.dl.playstation.net
 DOMAIN-SUFFIX,c.microsoft.com
 DOMAIN-SUFFIX,c.stat100.ameba.jp
+DOMAIN-SUFFIX,c.xbox.com
 DOMAIN-SUFFIX,c1.microsoft.com
 DOMAIN-SUFFIX,cdnadspecs-onead.cdn.hinet.net
 DOMAIN-SUFFIX,cdnonead-onead.cdn.hinet.net
@@ -1618,6 +1737,7 @@ DOMAIN-SUFFIX,click.ccg.nintendo.com
 DOMAIN-SUFFIX,click.ccg.nintendo.net
 DOMAIN-SUFFIX,click.email.windows.com
 DOMAIN-SUFFIX,click.email2.microsoft.com
+DOMAIN-SUFFIX,click.engage.xbox.com
 DOMAIN-SUFFIX,click.mail.onedrive.com
 DOMAIN-SUFFIX,click.mg.dlsite.com
 DOMAIN-SUFFIX,click.txn-email.playstation.com
@@ -1660,6 +1780,7 @@ DOMAIN-SUFFIX,eicyds.qoo10.jp
 DOMAIN-SUFFIX,email.azns.microsoft.com
 DOMAIN-SUFFIX,email.dev.pt.playstation.net
 DOMAIN-SUFFIX,email.gh-mail.microsoft.com
+DOMAIN-SUFFIX,email.gh-mail.x.ai
 DOMAIN-SUFFIX,email.mail.18comic.vip
 DOMAIN-SUFFIX,email.mail.direct.playstation.com
 DOMAIN-SUFFIX,email.mail.research.playstation.com
@@ -1681,9 +1802,11 @@ DOMAIN-SUFFIX,events.aitour.microsoft.com
 DOMAIN-SUFFIX,events.endpoint.security.microsoft.com
 DOMAIN-SUFFIX,events.microsoft.com
 DOMAIN-SUFFIX,events.nintendo.com
+DOMAIN-SUFFIX,expbl2ro.xbox.com
 DOMAIN-SUFFIX,fd-log.tv-asahi.co.jp
 DOMAIN-SUFFIX,feedback.search.microsoft.com
 DOMAIN-SUFFIX,feedback.windows.com
+DOMAIN-SUFFIX,fern.xboxservices.com
 DOMAIN-SUFFIX,fls-eu.amazon.ae
 DOMAIN-SUFFIX,fls-eu.amazon.co.za
 DOMAIN-SUFFIX,fls-eu.amazon.com.tr
@@ -1798,6 +1921,7 @@ DOMAIN-SUFFIX,ieonline.microsoft.com
 DOMAIN-SUFFIX,ieonlinews.microsoft.com
 DOMAIN-SUFFIX,image.ias.rakuten.co.jp
 DOMAIN-SUFFIX,imp.dmm.com
+DOMAIN-SUFFIX,imp.pixiv.net
 DOMAIN-SUFFIX,inputsuggestions.msdxcdn.microsoft.com
 DOMAIN-SUFFIX,insight.rakuten.co.jp
 DOMAIN-SUFFIX,insight.rakuten.com.tw
@@ -1805,6 +1929,7 @@ DOMAIN-SUFFIX,itad.linetv.tw
 DOMAIN-SUFFIX,jobsewebdisk.fls-na.jobs.amazon.co.za
 DOMAIN-SUFFIX,js.jma.go.jp
 DOMAIN-SUFFIX,kochava.com
+DOMAIN-SUFFIX,lc-event.pixiv.net
 DOMAIN-SUFFIX,listing.yahoo.co.jp
 DOMAIN-SUFFIX,live-apm.shopee.tw
 DOMAIN-SUFFIX,livetech.shopee.tw
@@ -1847,6 +1972,7 @@ DOMAIN-SUFFIX,nicoad.nicovideo.jp
 DOMAIN-SUFFIX,nntgna.dmm.com
 DOMAIN-SUFFIX,nsx-e.np.dl.playstation.net
 DOMAIN-SUFFIX,nsx.np.dl.playstation.net
+DOMAIN-SUFFIX,o.xbox.com
 DOMAIN-SUFFIX,oca.microsoft.com
 DOMAIN-SUFFIX,odd-onead.cdn.hinet.net
 DOMAIN-SUFFIX,optimizely.com
@@ -1860,6 +1986,9 @@ DOMAIN-SUFFIX,ov.yahoo.co.jp
 DOMAIN-SUFFIX,p8u.hinet.net
 DOMAIN-SUFFIX,pages.ccg.nintendo.net
 DOMAIN-SUFFIX,pages.email.shopee.tw
+DOMAIN-SUFFIX,pages.engage.xbox.com
+DOMAIN-SUFFIX,pages.info.fanbox.cc
+DOMAIN-SUFFIX,pages.info.pixiv.net
 DOMAIN-SUFFIX,pages.mail.onedrive.com
 DOMAIN-SUFFIX,pages.msn-email.microsoft.com
 DOMAIN-SUFFIX,pages.outreach.partners.playstation.net
@@ -2037,11 +2166,13 @@ DOMAIN-SUFFIX,unagi.amazon.pl
 DOMAIN-SUFFIX,unagi.amazon.sa
 DOMAIN-SUFFIX,unagi.amazon.se
 DOMAIN-SUFFIX,urs.microsoft.com
+DOMAIN-SUFFIX,userstats.xboxlive.com
 DOMAIN-SUFFIX,usrattr.ameba.jp
 DOMAIN-SUFFIX,utiq.rakuten.tv
 DOMAIN-SUFFIX,vatrack.hinet.net
 DOMAIN-SUFFIX,view.ccg.nintendo.net
 DOMAIN-SUFFIX,view.email.windows.com
+DOMAIN-SUFFIX,view.engage.xbox.com
 DOMAIN-SUFFIX,view.fujitv.co.jp
 DOMAIN-SUFFIX,view.mail.onedrive.com
 DOMAIN-SUFFIX,vlscppe.microsoft.com

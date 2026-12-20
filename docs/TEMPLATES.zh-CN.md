@@ -18,11 +18,13 @@ tTUa!Acdb7!vhUpSUD1Rl9g*^bm@S#Xahrj1TK72KrA!TMty$lhh6zl1aIbOvAODzM#N2SxzG53iEgVR
 
 如果在 Surge 或小火箭中安装了 BiliBili + YouTube 增强合集，请同步刷新模块。HKG、MAC、TWN 三项策略名应与 `⛵ HK-MO-TW` 完全一致，包括表情符号。如果你改过组名，请把这三项都改成自己的组名。
 
-## Surge · 手动分流
+## 手动分流
 
 重新导入一次新版模板。在策略面板的 **🧭 Games / Services / Regions** 选择出口，选第一项可恢复默认。把 **🧭 Epic Web** 切到 **🧭 Epic**，两者就会跟随同一个选择。地区站点优先于全球域名。
 
 保留原有地区组名。三处 `#!include` 引用[同一份文件](../rulesets/Surge/ManualRouting.dconf)，不要把它当完整配置导入。首次使用请允许下载。Surge 主程序运行时才会自动更新，最短间隔 24 小时。要取消关联，删除这三行和空的 `[Ruleset *]` 段头。
+
+**小火箭、FlClash 和 sing-box** 的 🧭 手动组保存在导出配置中，[域名清单](../rulesets/Manual/) 远程更新。新增组或默认选项变化时需重新导出。Steam 和主机游戏下载默认直连，可与商店分别选择出口。
 
 ## 修改并使用
 

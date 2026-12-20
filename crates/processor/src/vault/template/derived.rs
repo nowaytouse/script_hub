@@ -1,7 +1,7 @@
 //! Client projections of the unlocked bundled Surge profile, not a general profile converter.
 
 use super::flclash::{ALI_V4, ALI_V6, DNS_BOOTSTRAP, DNS6_BOOTSTRAP};
-use super::{Client, Template, VaultError, inline_comment, links, slot_ranges};
+use super::{Client, Template, VaultError, inline_comment, links, manual_routing, slot_ranges};
 use crate::pipeline::firewall_sync::{ALIDNS_DOH_HOST, BIT18_DOH_HOST, PUBLIC_DOH_BOOTSTRAPS};
 use crate::pipeline::geo_rulesets::{ASN_URL, MMDB_URL};
 use serde_json::{Map, Value, json};
@@ -684,6 +684,20 @@ pub(super) fn project(
         }
     }
 
+    let linked = surge
+        .content
+        .lines()
+        .any(|line| line.strip_prefix("#!include ") == Some(manual_routing::URL));
+    let manual_groups = linked
+        .then(manual_routing::client_groups)
+        .unwrap_or_default();
+    for line in manual_groups.lines() {
+        let (name, group) = group(line)?;
+        if groups.insert(name, group).is_some() {
+            return Err(VaultError::Format);
+        }
+        group_order.push(name);
+    }
     let global_test_timeout = general
         .get("test-timeout")
         .map(|value| integer(value))
@@ -831,6 +845,7 @@ pub(super) fn project(
     let mut yaml_providers = Map::new();
     let mut sing_rules = vec![json!({"inbound":"local","port":53,"action":"hijack-dns"})];
     let mut sing_providers = BTreeMap::new();
+    let mut manual_providers = Vec::new();
     let uses_bundled_country = general
         .get("geoip-maxmind-url")
         .is_some_and(|source| source.trim_matches('"') == MMDB_URL);
@@ -915,10 +930,6 @@ pub(super) fn project(
                     }
                     continue;
                 };
-                if bundled {
-                    let options = if no_resolve { ",no-resolve" } else { "" };
-                    shadowrocket.push_str(&format!("RULE-SET,{url},{policy}{options}\n"));
-                }
                 // Retain sing-box's existing native advertising position after
                 // explicit exceptions. FlClash adds no rules beyond its source.
                 if !matches!(
@@ -927,6 +938,32 @@ pub(super) fn project(
                 ) && sing_adblock_at.is_none()
                 {
                     sing_adblock_at = Some(sing_rules.len());
+                }
+                if linked && stem == "Apple" {
+                    if !manual_providers.is_empty() {
+                        return Err(VaultError::Format);
+                    }
+                    for name in manual_routing::names() {
+                        let tag = manual_routing::provider_tag(name);
+                        let group = format!("🧭 {name}");
+                        let list = format!("{RAW}Manual/{tag}.list");
+                        let source = format!("{RAW}Manual/{tag}.json");
+                        links::validate_url(&list)?;
+                        links::validate_url(&source)?;
+                        shadowrocket.push_str(&format!("RULE-SET,{list},{group}\n"));
+                        yaml_providers.insert(tag.clone(), json!({
+                            "type":"http", "behavior":"classical", "format":"text", "url":list, "interval":86400
+                        }));
+                        yaml_rules.push(format!("RULE-SET,{tag},{group}"));
+                        manual_providers.push(json!({
+                            "type":"remote", "tag":tag, "format":"source", "url":source, "update_interval":"24h"
+                        }));
+                        sing_rules.push(sing_action(json!({"rule_set":[tag]}), &group));
+                    }
+                }
+                if bundled {
+                    let options = if no_resolve { ",no-resolve" } else { "" };
+                    shadowrocket.push_str(&format!("RULE-SET,{url},{policy}{options}\n"));
                 }
                 if let Some(url) = provider_url(stem, false)? {
                     yaml_providers.insert(stem.into(), json!({
@@ -1000,6 +1037,9 @@ pub(super) fn project(
         }
     }
     let final_policy = final_policy.ok_or(VaultError::Format)?;
+    if linked && manual_providers.is_empty() {
+        return Err(VaultError::Format);
+    }
     let sing_adblock_at = sing_adblock_at.unwrap_or(sing_rules.len());
     add_native_sing_adblock(&mut sing_rules, &mut sing_providers, sing_adblock_at)?;
     yaml_rules.push(format!("MATCH,{final_policy}"));
@@ -1034,7 +1074,7 @@ pub(super) fn project(
         "http_clients":[{"tag":DOWNLOAD_CLIENT, "detour":"direct"}],
         "route":{
             "rules":sing_rules,
-            "rule_set":sing_providers.into_values().collect::<Vec<_>>(),
+            "rule_set":sing_providers.into_values().chain(manual_providers).collect::<Vec<_>>(),
             "final":if final_policy == "REJECT" { LOCAL_PROXY } else { sing_policy(final_policy) },
             "default_http_client":DOWNLOAD_CLIENT,
             "default_domain_resolver":"doh-1",
