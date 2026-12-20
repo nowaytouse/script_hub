@@ -60,6 +60,12 @@ fn main() -> std::process::ExitCode {
         eprintln!("generated tree changed outside the updater: {invalid:?}");
         return std::process::ExitCode::from(1);
     }
+    if let Err(error) =
+        rust_processor::update_cli::verify_module_versions(std::path::Path::new("."), &base)
+    {
+        eprintln!("module release validation failed: {error}");
+        return std::process::ExitCode::FAILURE;
+    }
     std::process::ExitCode::SUCCESS
 }
 

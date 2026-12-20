@@ -654,14 +654,14 @@ fn render_helper(
                 r"例：https://dns.nextdns.io/你的配置ID\n",
                 r"默认或格式不符时使用 https://doh.18bit.cn/dns-query\n",
                 r"Vendor: 阿里、腾讯、360 用自家 DNS，其余国内清单用 DirectDoH。\n",
-                "Apple 始终用 AliDNS。是否过滤广告取决于服务商。"
+                "Apple 和 B 站 MCDN 始终用 AliDNS。是否过滤广告取决于服务商。"
             )
             .into(),
         );
     }
     if target == HelperTarget::FlClash {
         output.push(format!(r#"#!arguments=DirectDoH:"{DEFAULT_DOH}""#));
-        output.push("#!arguments-desc=DirectDoH：填写完整 HTTPS 地址。切换 Unified / Vendor 请更换模块，不要同时启用。".into());
+        output.push("#!arguments-desc=DirectDoH：填写完整 HTTPS 地址。Apple 和 B 站 MCDN 始终用 AliDNS。切换 Unified / Vendor 请更换模块，不要同时启用。".into());
     }
     output.extend([String::new(), "[Host]".to_string()]);
     if !upstream_hosts.is_empty() {

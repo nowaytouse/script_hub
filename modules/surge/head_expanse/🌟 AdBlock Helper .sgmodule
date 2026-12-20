@@ -1,11 +1,11 @@
 #!name=🌟 AdBlock Helper
+#!version=2026.12.21.1
 #!desc=保留全局 DNS 与分流。局域网名称及本地反查区交给系统 DNS，为常用 DoH 提供双栈引导地址；*.node.daacc.org 使用 Crush Cloud DoH，*.silverleafglow.com 使用 AshNet DoH。Apple 固定使用 AliDNS。国内清单默认统一使用 18Bit，可自定义 DoH 或按厂商解析。
 #!author=ScriptHub
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, DNS, Apple Safety
-#!version=2026.12.20
 #!arguments=HubSource:Raw,DNSMode:Unified,DirectDoH:"https://doh.18bit.cn/dns-query"
-#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。\nDNSMode: Unified 统一解析（默认）或 Vendor 厂商优先。\nDirectDoH: 粘贴一个完整的 HTTPS 地址。\n例：https://dns.nextdns.io/你的配置ID\n默认或格式不符时使用 https://doh.18bit.cn/dns-query\nVendor: 阿里、腾讯、360 用自家 DNS，其余国内清单用 DirectDoH。\nApple 始终用 AliDNS。是否过滤广告取决于服务商。
+#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。\nDNSMode: Unified 统一解析（默认）或 Vendor 厂商优先。\nDirectDoH: 粘贴一个完整的 HTTPS 地址。\n例：https://dns.nextdns.io/你的配置ID\n默认或格式不符时使用 https://doh.18bit.cn/dns-query\nVendor: 阿里、腾讯、360 用自家 DNS，其余国内清单用 DirectDoH。\nApple 和 B 站 MCDN 始终用 AliDNS。是否过滤广告取决于服务商。
 
 [Host]
 # Local names selected from SukkaW/Surge (source data: AGPL-3.0): https://ruleset.skk.moe/Modules/Rules/sukka_local_dns_mapping/lan_without_real_ip.conf

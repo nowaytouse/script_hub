@@ -1,4 +1,5 @@
 use crate as rust_processor;
+mod module_versions;
 use crate::runtime::progress::{Stage, emit_stage, report_incomplete_refresh};
 use std::io::{BufRead, BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
@@ -67,8 +68,9 @@ fn read_batch_blob(
     Ok(Some(content))
 }
 
-fn read_head_blob(
+fn read_base_blob(
     root: &Path,
+    base: &str,
     name: &str,
     input: &mut impl Write,
     output: &mut impl BufRead,
@@ -79,7 +81,7 @@ fn read_head_blob(
                 "rev-parse",
                 "--verify",
                 "--end-of-options",
-                &format!("HEAD:{name}"),
+                &format!("{base}:{name}"),
             ])
             .current_dir(root)
             .output()
@@ -91,12 +93,39 @@ fn read_head_blob(
             .map_err(|error| format!("invalid git object ID: {error}"))?;
         return read_batch_blob(input, output, object.trim());
     }
-    read_batch_blob(input, output, &format!("HEAD:{name}"))
+    read_batch_blob(input, output, &format!("{base}:{name}"))
 }
 
 fn discard_semantic_noop_changes(root: &Path) -> Result<(), String> {
-    let names = git_command()
-        .args([
+    reconcile(root, "HEAD", false, false)
+}
+
+pub fn verify_module_versions(root: &Path, base: &str) -> Result<(), String> {
+    reconcile(root, base, true, true)
+}
+
+pub(crate) fn stamp_modules(root: &Path) -> Result<(), String> {
+    if !root.join(".git").exists() {
+        return Ok(());
+    }
+    reconcile(root, "HEAD", true, false)
+}
+
+fn reconcile(root: &Path, base: &str, modules_only: bool, verify: bool) -> Result<(), String> {
+    let mut git = git_command();
+    if modules_only {
+        git.args([
+            "ls-files",
+            "-z",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+            "--",
+            "modules/surge",
+            "modules/flclash-rs",
+        ]);
+    } else {
+        git.args([
             "diff",
             "--name-only",
             "-z",
@@ -104,7 +133,9 @@ fn discard_semantic_noop_changes(root: &Path) -> Result<(), String> {
             "modules",
             "rulesets",
             "dns",
-        ])
+        ]);
+    }
+    let names = git
         .current_dir(root)
         .output()
         .map_err(|error| format!("cannot inspect generated changes: {error}"))?;
@@ -114,6 +145,9 @@ fn discard_semantic_noop_changes(root: &Path) -> Result<(), String> {
     let changed_names = String::from_utf8_lossy(&names.stdout);
     let mut files = Vec::new();
     for name in changed_names.split('\0').filter(|name| !name.is_empty()) {
+        if modules_only && !module_versions::active(name) {
+            continue;
+        }
         let path = root.join(name);
         let source_input = rust_processor::url_rewriter::is_pipeline_source_path_pub(&path)
             && !name.starts_with("modules/source/build/")
@@ -171,11 +205,14 @@ fn discard_semantic_noop_changes(root: &Path) -> Result<(), String> {
             .take()
             .ok_or_else(|| "cannot open git object output".to_string())?,
     );
+    let today = crate::publication_now().strftime("%Y.%m.%d").to_string();
     let processing = (|| {
         for (name, path) in files {
-            let Some(old_bytes) = read_head_blob(root, &name, &mut input, &mut output)? else {
+            let previous = read_base_blob(root, base, &name, &mut input, &mut output)?;
+            if previous.is_none() && !modules_only {
                 continue;
-            };
+            }
+            let old_bytes = previous.unwrap_or_default();
             let mut new_bytes = Vec::new();
             std::fs::File::open(&path)
                 .and_then(|file| {
@@ -185,6 +222,23 @@ fn discard_semantic_noop_changes(root: &Path) -> Result<(), String> {
                 .map_err(|error| format!("cannot read generated file {name}: {error}"))?;
             if new_bytes.len() > MAX_GENERATED_FILE_BYTES {
                 return Err(format!("generated file {name} exceeds the byte limit"));
+            }
+            if modules_only {
+                let old = std::str::from_utf8(&old_bytes)
+                    .map_err(|_| format!("invalid UTF-8: {name}"))?;
+                let new = std::str::from_utf8(&new_bytes)
+                    .map_err(|_| format!("invalid UTF-8: {name}"))?;
+                if verify {
+                    module_versions::check(&path, old, new).map_err(|e| format!("{name}: {e}"))?;
+                } else {
+                    let stamped = module_versions::stamp(&path, old, new, &today)
+                        .map_err(|e| format!("{name}: {e}"))?;
+                    if stamped != new {
+                        crate::filesystem::replace_file(&path, stamped.as_bytes())
+                            .map_err(|e| format!("cannot version {name}: {e}"))?;
+                    }
+                }
+                continue;
             }
             if old_bytes.contains(&0) || new_bytes.contains(&0) {
                 continue;
@@ -255,6 +309,7 @@ pub(crate) fn finish_rulesets(
     emit_stage(Stage::Finalize);
     if root.join(".git").exists() {
         discard_semantic_noop_changes(root)?;
+        stamp_modules(root)?;
     }
     Ok(())
 }
@@ -550,7 +605,10 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
         println!("[INFO] dry run: tools refresh skipped");
         Ok(())
     } else if tools_only {
-        rust_processor::functional_update::refresh_tools_only(&root)
+        rust_processor::functional_update::refresh_tools_only(&root).and_then(|_| {
+            rust_processor::functional_update::flclash_variants(&root, true)?;
+            stamp_modules(&root)
+        })
     } else if (geo_only || ipgeo_only) && !execute {
         println!("[INFO] dry run: ipgeo refresh skipped");
         Ok(())
@@ -578,6 +636,7 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
     } else if rewrites_only {
         rust_processor::pipeline::rewrite_normalize::run(&root).and_then(|count| {
             discard_semantic_noop_changes(&root)?;
+            stamp_modules(&root)?;
             println!("[INFO] normalized {count} native modules");
             Ok(())
         })
@@ -672,6 +731,11 @@ mod tests {
         }
     }
 
+    fn first_publication(body: &str) -> String {
+        let date = crate::publication_now().strftime("%Y.%m.%d");
+        body.replacen('\n', &format!("\n#!version={date}.1\n"), 1)
+    }
+
     #[test]
     fn rewrites_only_normalizes_published_modules_and_shared_sources() {
         let unique = SystemTime::now()
@@ -712,6 +776,11 @@ mod tests {
             ExitCode::SUCCESS
         );
         for path in paths {
+            let expected = if path.starts_with(root.join("modules/surge")) {
+                first_publication(&expected)
+            } else {
+                expected.clone()
+            };
             assert_eq!(
                 std::fs::read_to_string(&path).unwrap(),
                 expected,
@@ -790,8 +859,14 @@ mod tests {
             ExitCode::SUCCESS
         );
         assert!(root.join("rulesets/Mihomo/Direct.yaml").is_file());
+        let published = first_publication(std::str::from_utf8(contents).unwrap());
         for relative in modules {
             let path = root.join(relative);
+            let contents: &[u8] = if relative.starts_with("modules/surge/") {
+                published.as_bytes()
+            } else {
+                contents
+            };
             assert_eq!(
                 std::fs::read(&path).unwrap(),
                 contents,

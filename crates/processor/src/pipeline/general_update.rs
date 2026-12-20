@@ -1078,6 +1078,7 @@ pub(crate) fn refresh_helper_dns(root: &Path) -> Result<(), String> {
     let version = crate::publication_now().strftime("%Y.%m.%d").to_string();
     super::firewall_sync::refresh_dns_modules(root, &version)?;
     super::functional_update::flclash_helpers_only(root)?;
+    crate::update_cli::stamp_modules(root)?;
     super::firewall_sync::validate_published_helpers(root)
 }
 
