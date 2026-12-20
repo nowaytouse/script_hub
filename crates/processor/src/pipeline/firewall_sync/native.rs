@@ -15,6 +15,12 @@ fn feeds(vendor: bool) -> impl Iterator<Item = (&'static str, &'static str)> {
         .chain([("ChinaDNS.list", BIT18_DOH_HOST)])
 }
 
+fn render(mut value: Value) -> Result<String, serde_json::Error> {
+    // The desktop feature unifies serde_json with preserve_order; keep array priority intact.
+    value.sort_all_objects();
+    serde_json::to_string_pretty(&value)
+}
+
 fn source(text: &str) -> Result<String, String> {
     let mut groups = HashMap::<String, Vec<String>>::new();
     for line in text
@@ -38,7 +44,7 @@ fn source(text: &str) -> Result<String, String> {
     }
     crate::pipeline::srs_generator::render_source(groups)
         .and_then(|s| serde_json::from_str::<Value>(&s))
-        .and_then(|v| serde_json::to_string_pretty(&v))
+        .and_then(render)
         .map_err(|e| e.to_string())
 }
 
@@ -97,7 +103,7 @@ pub(super) fn sync(root: &Path, write: bool) -> Result<(), String> {
         files.push((format!("Mihomo/{name}.yaml"), yaml));
         files.push((
             format!("SingBox/{name}.json"),
-            serde_json::to_string_pretty(&json).map_err(|e| e.to_string())?,
+            render(json).map_err(|e| e.to_string())?,
         ));
     }
     for (file, mut content) in files {
@@ -131,6 +137,15 @@ pub(super) fn sync(root: &Path, write: bool) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn published_dns_fragments_are_identical_with_desktop_features() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .canonicalize()
+            .unwrap();
+        sync(&root, false).unwrap();
+    }
 
     #[test]
     fn native_dns_preserves_scope_and_never_sets_a_fallback() {
