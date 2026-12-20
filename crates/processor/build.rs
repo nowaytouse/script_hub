@@ -86,6 +86,14 @@ fn bundle_feeds(root: &Path, output: &Path) -> io::Result<()> {
                 && !url.contains(['?', '#'])
             {
                 feeds.push_str(url);
+                // Keep only public output selectors, never arbitrary options.
+                if let Some(tag @ ("dns" | "dns-only")) = line
+                    .split_once('|')
+                    .and_then(|(_, rest)| rest.split_whitespace().next())
+                {
+                    feeds.push('|');
+                    feeds.push_str(tag);
+                }
             }
             feeds.push('\n');
         }

@@ -7,6 +7,7 @@ use crate::promax::source::{DownloadConfig, Downloader};
 
 pub(super) mod crush_cloud;
 mod iana;
+pub(crate) mod steering;
 mod v2fly;
 
 const SNAPSHOT: &str = "modules/source/local/sukka-lan-hosts.txt";
@@ -119,7 +120,7 @@ fn valid_name(name: &str) -> bool {
         })
 }
 
-fn filtered(source: &str) -> Result<BTreeSet<String>, String> {
+pub(super) fn check_sukka(source: &str) -> Result<(), String> {
     if !source
         .lines()
         .rev()
@@ -127,11 +128,10 @@ fn filtered(source: &str) -> Result<BTreeSet<String>, String> {
         .find(|line| !line.is_empty())
         .is_some_and(|line| line.starts_with('#') && line.trim_matches('#').trim() == "EOF")
     {
-        return Err("Sukka LAN source is incomplete".into());
+        return Err("Sukka source is incomplete".into());
     }
     let mut declared_size = None;
     let mut row_count = 0;
-    let mut hosts = BTreeSet::new();
     for line in source
         .lines()
         .map(str::trim)
@@ -141,15 +141,30 @@ fn filtered(source: &str) -> Result<BTreeSet<String>, String> {
             let size = size
                 .trim()
                 .parse::<usize>()
-                .map_err(|_| "invalid Sukka LAN source size")?;
+                .map_err(|_| "invalid Sukka source size")?;
             if declared_size.replace(size).is_some() {
-                return Err("duplicate Sukka LAN source size".into());
+                return Err("duplicate Sukka source size".into());
             }
         }
         if line.starts_with('#') {
             continue;
         }
         row_count += 1;
+    }
+    if row_count == 0 || declared_size != Some(row_count) {
+        return Err("empty Sukka source or incorrect declared size".into());
+    }
+    Ok(())
+}
+
+fn filtered(source: &str) -> Result<BTreeSet<String>, String> {
+    check_sukka(source)?;
+    let mut hosts = BTreeSet::new();
+    for line in source
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+    {
         let (kind, name) = line
             .split_once(',')
             .ok_or("malformed Sukka LAN source row")?;
@@ -171,9 +186,6 @@ fn filtered(source: &str) -> Result<BTreeSet<String>, String> {
             hosts.insert(format!("*.{name}"));
         }
         hosts.insert(name);
-    }
-    if declared_size != Some(row_count) {
-        return Err("Sukka LAN source row count does not match its declared size".into());
     }
     if hosts.is_empty() {
         return Err("Sukka LAN source contains no supported hosts".into());
@@ -522,6 +534,14 @@ mod tests {
         crate::firewall_sync::refresh_security_modules(&root, "test").unwrap();
         crate::url_rewriter::copy_github_variants(root.to_str().unwrap()).unwrap();
         crate::firewall_sync::validate_published_helpers(&root).unwrap();
+        crate::functional_update::flclash_variants(&root, true).unwrap();
+        let flclash = fs::read_to_string(
+            root.join("modules/flclash-rs/head_expanse/github/🌟 AdBlock Helper .sgmodule"),
+        )
+        .unwrap();
+        assert!(flclash.contains("*.node.daacc.org = server:https://next.daacc.org/v2/query"));
+        assert!(flclash.contains("/Apple.list = server:https://dns.alidns.com/dns-query"));
+        assert!(!flclash.contains("DirectDoH") && !flclash.contains("*.qq.com ="));
         for (dir, ext) in [("surge", "sgmodule"), ("shadowrocket", "module")] {
             for prefix in ["", "github/"] {
                 let path = format!("modules/{dir}/head_expanse/{prefix}🌟 AdBlock Helper .{ext}");

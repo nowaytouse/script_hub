@@ -1,6 +1,7 @@
 //! Rust-owned refresh for the non-PROMAX ruleset manifests.
 
 use super::geo_rulesets::model::{Kind, parse_geosite, v2fly_host_rules};
+use super::source_registry::FeedUse;
 use crate::promax::safety::IpNetwork;
 use crate::promax::source::{DownloadConfig, Downloader};
 use crate::rulesets::REGIONAL_SERVICES;
@@ -449,7 +450,40 @@ pub fn enforce_jp_ownership(root: &Path) -> Result<usize, String> {
     Ok(removed)
 }
 
+#[derive(Default)]
+struct UpdatePlan {
+    routes: Vec<Manifest>,
+    dns: BTreeMap<String, FeedUse>,
+}
+impl UpdatePlan {
+    // A truncated shared response must look unavailable to both consumers.
+    fn check_shared(&self, downloads: &mut HashMap<String, String>) {
+        for url in self.dns.keys() {
+            if url.starts_with("https://ruleset.skk.moe/")
+                && let Some(input) = downloads.get(url)
+                && let Err(error) = super::helper_hosts::check_sukka(input)
+            {
+                eprintln!("[WARN] {}: {error}", crate::redact_url(url));
+                downloads.remove(url);
+            }
+        }
+    }
+
+    fn urls(&self) -> BTreeSet<&str> {
+        self.routes
+            .iter()
+            .flat_map(|manifest| &manifest.remote_urls)
+            .chain(self.dns.keys())
+            .map(String::as_str)
+            .collect()
+    }
+}
+
 fn discover_manifests(root: &Path) -> Result<Vec<Manifest>, String> {
+    Ok(discover_plan(root)?.routes)
+}
+
+fn discover_plan(root: &Path) -> Result<UpdatePlan, String> {
     let directory = root.join("rulesets/Sources/Links");
     let mut paths: Vec<PathBuf> = fs::read_dir(&directory)
         .map_err(|error| error.to_string())?
@@ -463,7 +497,7 @@ fn discover_manifests(root: &Path) -> Result<Vec<Manifest>, String> {
         .collect();
     paths.sort();
 
-    let mut manifests = Vec::new();
+    let mut plan = UpdatePlan::default();
     for path in paths {
         let name = path
             .file_name()
@@ -474,17 +508,25 @@ fn discover_manifests(root: &Path) -> Result<Vec<Manifest>, String> {
         let content = fs::read_to_string(&path).map_err(|error| error.to_string())?;
         let mut local_paths = BTreeSet::new();
         let mut remote_urls = BTreeSet::new();
-        for raw_line in content.lines() {
-            if raw_line.trim().starts_with('#') {
-                continue;
-            }
-            let line = crate::strip_inline_comment(raw_line);
-            let source = line.split('|').next().unwrap_or("").trim();
+        for (number, line) in super::source_registry::manifest_lines(&content) {
+            let usage = FeedUse::parse(&name, &line)
+                .map_err(|e| format!("{name}_sources.list:{number}: {e}"))?;
+            let source = super::source_registry::location(&line);
             if source.is_empty() {
                 continue;
             }
             if source.starts_with("https://") || source.starts_with("http://") {
-                remote_urls.insert(source.to_string());
+                if usage != FeedUse::Routing
+                    && (!is_removable_template_source_url(source)
+                        || plan.dns.insert(source.to_owned(), usage).is_some())
+                {
+                    return Err(format!(
+                        "{name}_sources.list:{number}: invalid or repeated DNS input"
+                    ));
+                }
+                if usage != FeedUse::Dnsmasq {
+                    remote_urls.insert(source.to_string());
+                }
             } else {
                 let resolved = path
                     .parent()
@@ -495,13 +537,13 @@ fn discover_manifests(root: &Path) -> Result<Vec<Manifest>, String> {
                 local_paths.insert(resolved);
             }
         }
-        manifests.push(Manifest {
+        plan.routes.push(Manifest {
             name,
             local_paths: local_paths.into_iter().collect(),
             remote_urls: remote_urls.into_iter().collect(),
         });
     }
-    Ok(manifests)
+    Ok(plan)
 }
 
 fn downloader() -> Downloader {
@@ -1011,20 +1053,19 @@ fn process_manifest(
 }
 
 pub fn run_general_updates(root: &Path) -> Vec<String> {
-    let manifests = match discover_manifests(root) {
-        Ok(manifests) => manifests,
+    let plan = match discover_plan(root) {
+        Ok(plan) => plan,
         Err(error) => return vec![error],
     };
-    let urls: BTreeSet<String> = manifests
-        .iter()
-        .flat_map(|manifest| manifest.remote_urls.iter().cloned())
-        .collect();
+    let urls = plan.urls();
     println!(
-        "[INFO] refreshing {} general ruleset(s) from {} unique remote source(s)",
-        manifests.len(),
+        "[INFO] refreshing {} general ruleset(s) and {} Helper DNS feed(s) from {} unique remote source(s)",
+        plan.routes.len(),
+        plan.dns.len(),
         urls.len()
     );
-    let batch = downloader().download_many(urls);
+    let mut batch = downloader().download_many(urls);
+    plan.check_shared(&mut batch.contents);
     for failure in &batch.failures {
         eprintln!(
             "[WARN] general source unavailable: {} ({})",
@@ -1034,7 +1075,16 @@ pub fn run_general_updates(root: &Path) -> Vec<String> {
     }
 
     let mut failures = Vec::new();
-    for manifest in &manifests {
+    if !plan.dns.is_empty() {
+        match super::helper_hosts::steering::refresh(root, &plan.dns, &batch.contents) {
+            Ok(()) => println!("[SUCCESS] refreshed Helper DNS sets from the shared batch"),
+            Err(error) => {
+                eprintln!("[WARN] Helper DNS refresh incomplete: {error}");
+                failures.push("Helper DNS".into());
+            }
+        }
+    }
+    for manifest in &plan.routes {
         match process_manifest(root, manifest, &batch.contents) {
             Ok(()) => println!("[SUCCESS] general ruleset refreshed: {}", manifest.name),
             Err(error) => {
@@ -1099,6 +1149,7 @@ const CONSOLIDATED_RULESETS: &[(&str, &[&str])] = &[
 pub struct TemplateContributor {
     pub category: String,
     pub remote_sources: Vec<String>,
+    pub shared_dns: BTreeSet<String>,
     pub local_sources: Vec<PathBuf>,
 }
 
@@ -1114,6 +1165,24 @@ pub fn template_contributors(
     root: &Path,
     final_name: &str,
 ) -> Result<TemplateContributors, String> {
+    let (base, categories) = checked_template_categories(final_name)?;
+    template_contributors_for(root, base, categories)
+}
+
+/// Resolve the refresh allowlist in one discovery pass, without rendering inspection details.
+pub fn template_manifest_paths(root: &Path, names: &[String]) -> Result<Vec<String>, String> {
+    let mut categories = HashSet::new();
+    for name in names {
+        categories.extend(checked_template_categories(name)?.1);
+    }
+    Ok(discover_manifests(root)?
+        .into_iter()
+        .filter(|manifest| categories.contains(manifest.name.as_str()))
+        .map(|manifest| format!("rulesets/Sources/Links/{}_sources.list", manifest.name))
+        .collect())
+}
+
+fn checked_template_categories(final_name: &str) -> Result<(&str, Vec<&str>), String> {
     if final_name.is_empty()
         || !final_name
             .bytes()
@@ -1121,8 +1190,7 @@ pub fn template_contributors(
     {
         return Err("invalid final ruleset name".into());
     }
-    let (base, categories) = template_categories(final_name);
-    template_contributors_for(root, base, categories)
+    Ok(template_categories(final_name))
 }
 
 pub(crate) fn template_categories(final_name: &str) -> (&str, Vec<&str>) {
@@ -1150,13 +1218,17 @@ fn template_contributors_for(
     base: &str,
     categories: Vec<&str>,
 ) -> Result<TemplateContributors, String> {
-    let manifests = discover_manifests(root)?;
+    let plan = discover_plan(root)?;
     let mut result = TemplateContributors {
         contributors: Vec::new(),
         warnings: vec!["Classification, ownership and deduplication can remove rules from these inputs; this is not per-rule provenance.".into()],
     };
     for category in categories {
-        if let Some(manifest) = manifests.iter().find(|manifest| manifest.name == category) {
+        if let Some(manifest) = plan
+            .routes
+            .iter()
+            .find(|manifest| manifest.name == category)
+        {
             if manifest
                 .remote_urls
                 .iter()
@@ -1166,6 +1238,12 @@ fn template_contributors_for(
             }
             result.contributors.push(TemplateContributor {
                 category: category.to_owned(),
+                shared_dns: manifest
+                    .remote_urls
+                    .iter()
+                    .filter(|url| plan.dns.contains_key(*url))
+                    .cloned()
+                    .collect(),
                 remote_sources: manifest
                     .remote_urls
                     .iter()
@@ -1947,7 +2025,7 @@ fn read_apple_manual_domain_rules(root: &Path) -> Result<BTreeSet<String>, Strin
 fn read_apple_alias_rules(root: &Path) -> Result<BTreeSet<String>, String> {
     // Follow the maintained Apple DNS mapping only for exact CNAME-style
     // aliases under shared CDN/DNS providers; never import provider suffixes.
-    let aliases = root.join("rulesets/Sources/dns/mapping/DNS_Global_Apple.list");
+    let aliases = root.join(super::helper_hosts::steering::APPLE_MAPPING);
     let mut rules = BTreeSet::new();
     if aliases.is_file() {
         for rule in read_rules(&aliases)? {
@@ -2091,7 +2169,7 @@ fn international_speedtest_count(
 
 // Only fold literal children within the same ruleset. An exact host never
 // covers its descendants, and an overlapping rule in another group may win.
-fn compact_domains(rules: &mut BTreeSet<String>) {
+pub(super) fn compact_domains(rules: &mut BTreeSet<String>) {
     let suffixes: HashSet<_> = rules
         .iter()
         .filter_map(|rule| rule.strip_prefix("DOMAIN-SUFFIX,").map(str::to_owned))
@@ -2588,6 +2666,92 @@ mod tests {
         )
         .unwrap();
         assert_eq!(super::regional_conflicts(&dir, &direct).unwrap().len(), 5);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn one_download_plan_keeps_dns_only_rows_out_of_routing() {
+        let root = consolidation_fixture();
+        let links = root.join("rulesets/Sources/Links");
+        fs::create_dir_all(&links).unwrap();
+        let file = links.join("Direct_sources.list");
+        let shared = "https://ruleset.skk.moe/List/non_ip/domestic.conf";
+        let dns = "https://example.org/dnsmasq.conf";
+        let route = "https://example.org/only.list";
+        fs::write(
+            &file,
+            format!("# inputs\n{dns}|dns-only\n{shared}|dns # shared\n{route}\n"),
+        )
+        .unwrap();
+        let plan = super::discover_plan(&root).unwrap();
+        assert_eq!(plan.urls().len(), 3);
+        assert_eq!(plan.dns.len(), 2);
+        assert!(!plan.dns.contains_key(route));
+        let manifest = plan.routes.iter().find(|m| m.name == "Direct").unwrap();
+        assert_eq!(manifest.remote_urls, [route, shared]);
+        let contributors = super::template_contributors(&root, "Direct").unwrap();
+        let direct = contributors
+            .contributors
+            .iter()
+            .find(|c| c.category == "Direct")
+            .unwrap();
+        assert_eq!(direct.remote_sources, [route, shared]);
+        assert!(direct.shared_dns.contains(shared));
+        assert!(super::remove_template_source(&root, "Direct", "Direct", shared).is_err());
+        let mut downloads = HashMap::from([
+            (
+                shared.to_owned(),
+                "# Size: 1\nDOMAIN-SUFFIX,shared.cn\n### EOF ###\n".into(),
+            ),
+            (route.to_owned(), "DOMAIN,route.example.org\n".into()),
+        ]);
+        plan.check_shared(&mut downloads);
+        process_manifest(&root, manifest, &downloads).unwrap();
+        let saved = root.join("rulesets/AdBlockHelper/ChinaDNS.list");
+        fs::create_dir_all(saved.parent().unwrap()).unwrap();
+        fs::write(&saved, "prior").unwrap();
+        assert!(
+            crate::pipeline::helper_hosts::steering::refresh(&root, &plan.dns, &downloads)
+                .unwrap_err()
+                .contains("missing DNS input")
+        );
+        assert_eq!(fs::read_to_string(saved).unwrap(), "prior");
+        downloads.insert(
+            shared.to_owned(),
+            "# Size: 2\nDOMAIN,partial.cn\n### EOF ###".into(),
+        );
+        plan.check_shared(&mut downloads);
+        assert!(!downloads.contains_key(shared));
+        assert!(process_manifest(&root, manifest, &downloads).is_err());
+        for line in [
+            format!("{shared}|dns-typo"),
+            format!("{shared}|dns\n{shared}|dns"),
+            format!("{shared}?private=1|dns"),
+            "http://example.org/data|dns".into(),
+        ] {
+            fs::write(&file, line).unwrap();
+            assert!(super::discover_plan(&root).is_err());
+        }
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn template_refresh_only_allows_existing_contributors_once() {
+        let root = consolidation_fixture();
+        let links = root.join("rulesets/Sources/Links");
+        fs::create_dir_all(&links).unwrap();
+        for category in ["Gaming", "AppleNews", "StreamUS", "AdBlock"] {
+            fs::write(links.join(format!("{category}_sources.list")), "").unwrap();
+        }
+        let names = ["Gaming_Play", "Gaming_Web", "Apple_ip", "Apple", "AdBlock"];
+        assert_eq!(
+            super::template_manifest_paths(&root, &names.map(str::to_owned)).unwrap(),
+            [
+                "rulesets/Sources/Links/AppleNews_sources.list",
+                "rulesets/Sources/Links/Gaming_sources.list",
+            ]
+        );
+        assert!(super::template_manifest_paths(&root, &["../Apple".into()]).is_err());
         fs::remove_dir_all(root).unwrap();
     }
 

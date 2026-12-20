@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- **Upstreams:** Template refresh and Surge Helper now share one download plan. In Apple and Direct manifests, plain sources feed routing, `|dns` shares selected domains, and `|dns-only` imports dnsmasq names for ChinaDNS alone.
+- **Surge Helper:** DNS-only lists keep Apple and Alibaba on AliDNS, Tencent on DNSPod and 360 on its own DoH. ChinaDNS uses 18Bit independently of routing. Set the module's `DirectDoH` to `dns.alidns.com` during an outage, then restore `doh.18bit.cn`.
+
 - **Encrypted DNS:** Windows exports add narrow AliDNS, DNSPod and 360 fallbacks ahead of MATCH or FINAL. Earlier rules take precedence. Refresh the Direct IP provider and re-export existing profiles.
 - **HTTPS exclusions:** Helper and PROMAX protect Hypergryph, Gryphline and game integrity endpoints. FlClash RS filters overlapping host patterns even on partial exports. Review manual or third-party wildcard entries separately.
 - **PROMAX:** The local Amap, Cainiao and JSON body rewrite handlers leave clean responses untouched, preserving large IDs and original formatting.

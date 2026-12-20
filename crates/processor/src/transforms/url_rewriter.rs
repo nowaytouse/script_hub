@@ -224,7 +224,10 @@ fn canonical_adblock_catalog_json(value: serde_json::Value) -> serde_json::Value
 
 pub fn semantic_content_for_path_pub(path: &Path, text: &str) -> String {
     // The Helper publication guard also verifies upstream attribution and rule order.
-    if path.ends_with(crate::firewall_sync::SYSTEM_SET) {
+    if path
+        .parent()
+        .is_some_and(|p| p.ends_with("rulesets/AdBlockHelper"))
+    {
         return text.replace("\r\n", "\n");
     }
     if path.ends_with(crate::promax::threat_intel::DROP_PATH) {

@@ -144,6 +144,7 @@ fn validate_tree(root: &Path) -> Result<(usize, usize), String> {
     rust_processor::functional_update::flclash_variants(root, false)?;
     rust_processor::pipeline::source_registry::check(root, None)?;
     rust_processor::firewall_sync::validate_published_helpers(root)?;
+    crate::pipeline::helper_hosts::steering::validate(root)?;
     rust_processor::promax::threat_intel::validate_publication(root)?;
     rust_processor::promax::reconcile_audit(root, false)?;
     let mut artifacts = 1; // The standalone DROP list is validated outside the generic directory walk.
@@ -155,6 +156,7 @@ fn validate_tree(root: &Path) -> Result<(usize, usize), String> {
     ];
     let mut ruleset_dirs = vec![
         root.join("rulesets/AdBlock"),
+        root.join("rulesets/AdBlockHelper"),
         root.join("rulesets/RULE-SET"),
         root.join("rulesets/Sources/dns/mapping"),
     ];

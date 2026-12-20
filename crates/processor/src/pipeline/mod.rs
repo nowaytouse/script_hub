@@ -7,7 +7,7 @@ pub mod functional_update;
 pub mod general_update;
 pub(crate) mod geo_rulesets;
 pub mod heidai;
-mod helper_hosts;
+pub(crate) mod helper_hosts;
 pub mod merge_bundles;
 pub mod mihomo_generator;
 pub mod module_catalog;

@@ -22,21 +22,67 @@ fn identity(url: &str) -> String {
     url.to_owned()
 }
 
-fn registrations(content: &str) -> impl Iterator<Item = (usize, String)> + '_ {
+/// Only reviewed feeds can affect DNS. An unannotated source is never a DNS input.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum FeedUse {
+    Routing,
+    Apple,
+    Mainland,
+    Dnsmasq,
+}
+
+impl FeedUse {
+    pub(crate) fn parse(category: &str, line: &str) -> Result<Self, &'static str> {
+        let Some((url, tag)) = line.split_once('|') else {
+            return Ok(Self::Routing);
+        };
+        if category.starts_with("AdBlock") {
+            return Ok(Self::Routing); // PROMAX has its own filter options.
+        }
+        match (category, tag.trim()) {
+            ("Apple", "dns") if url.starts_with("https://") => Ok(Self::Apple),
+            ("Direct", "dns") if url.starts_with("https://") => Ok(Self::Mainland),
+            ("Direct", "dns-only") if url.starts_with("https://") => Ok(Self::Dnsmasq),
+            (_, tag) if tag.starts_with("dns") || matches!(category, "Apple" | "Direct") => {
+                Err("invalid DNS source annotation or non-HTTPS input")
+            }
+            _ => Ok(Self::Routing),
+        }
+    }
+
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            Self::Routing => "",
+            Self::Apple => " + AppleDNS",
+            Self::Mainland => " + ChinaDNS",
+            Self::Dnsmasq => " → ChinaDNS",
+        }
+    }
+}
+
+pub(super) fn manifest_lines(content: &str) -> impl Iterator<Item = (usize, String)> + '_ {
     content.lines().enumerate().filter_map(|(i, line)| {
+        if line.trim_start().starts_with('#') {
+            return None;
+        }
         let line = crate::strip_inline_comment(line);
-        let url = line.split('|').next()?.trim();
-        (url.starts_with("https://") || url.starts_with("http://")).then(|| (i + 1, url.to_owned()))
+        (!line.is_empty()).then_some((i + 1, line))
     })
+}
+
+pub(super) fn location(row: &str) -> &str {
+    row.split_once('|').map_or(row, |(url, _)| url.trim())
 }
 
 pub(super) fn registered_line(content: &str, url: &str) -> Option<usize> {
     let key = identity(url);
-    registrations(content).find_map(|(line, source)| (identity(&source) == key).then_some(line))
+    manifest_lines(content)
+        .find_map(|(line, row)| (identity(location(&row)) == key).then_some(line))
 }
 
 pub struct Registration {
     pub category: String,
+    pub(crate) usage: FeedUse,
     pub line: usize,
     pub url: String,
     pub redacted: bool,
@@ -92,18 +138,29 @@ pub fn bundled() -> Result<Vec<Registration>, String> {
 fn append(entries: &mut Vec<Registration>, name: &str, content: &str) -> Result<(), String> {
     let category = name.trim_end_matches("_sources.list");
     let mut seen = BTreeMap::new();
-    for (line, url) in registrations(content) {
-        let key = identity(&url);
+    for (line, row) in manifest_lines(content) {
+        let url = location(&row);
+        let usage = FeedUse::parse(category, &row).map_err(|e| format!("{name}:{line}: {e}"))?;
+        if !url.starts_with("https://") && !url.starts_with("http://") {
+            continue;
+        }
+        let key = identity(url);
         if let Some(first) = seen.insert(key.clone(), line) {
             return Err(format!(
                 "{name}:{line}: upstream already registered at {name}:{first}"
             ));
         }
-        let label = crate::redact_url(&url);
+        let label = crate::redact_url(url);
         entries.push(Registration {
             category: category.to_owned(),
+            usage,
             line,
-            search: format!("{name}:{line}\n{label}\n{}", crate::redact_url(&key)).to_lowercase(),
+            search: format!(
+                "{name}:{line}{}\n{label}\n{}",
+                usage.label(),
+                crate::redact_url(&key)
+            )
+            .to_lowercase(),
             redacted: label != url,
             url: label,
         });
@@ -118,8 +175,11 @@ pub fn check(root: &Path, search: Option<&str>) -> Result<(), String> {
         let mut hits = 0;
         for entry in entries.iter().filter(|row| row.matches(&key)) {
             println!(
-                "[REGISTERED] {}_sources.list:{}  {}",
-                entry.category, entry.line, entry.url
+                "[REGISTERED] {}_sources.list:{}{}  {}",
+                entry.category,
+                entry.line,
+                entry.usage.label(),
+                entry.url
             );
             hits += 1;
         }
@@ -142,7 +202,7 @@ mod tests {
         let public = |rows: Vec<Registration>| {
             rows.into_iter()
                 .filter(|row| !row.redacted)
-                .map(|row| (row.category, row.line, row.url))
+                .map(|row| (row.category, row.line, row.url, row.usage))
                 .collect::<Vec<_>>()
         };
         let snapshot = bundled().unwrap();

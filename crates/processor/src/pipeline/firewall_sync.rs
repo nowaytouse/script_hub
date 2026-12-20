@@ -413,6 +413,17 @@ const SYSTEM_SET_RAW_KEY: &str = "RULE-SET:https://raw.githubusercontent.com/now
 
 const APPLE_SET_KEY: &str = "RULE-SET:https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/RULE-SET/Apple.list";
 const APPLE_SET_RAW_KEY: &str = "RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/RULE-SET/Apple.list";
+const DNS_CDN: &str =
+    "RULE-SET:https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlockHelper/";
+const DNS_RAW: &str = "RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/";
+const DIRECT_RESOLVER: &str = "server:https://{{{DirectDoH}}}/dns-query";
+const DNS_BINDINGS: &[(&str, &str)] = &[
+    ("AppleDNS.list", ALIDNS_RESOLVER),
+    ("AlibabaDNS.list", ALIDNS_RESOLVER),
+    ("TencentDNS.list", "server:https://doh.pub/dns-query"),
+    ("360DNS.list", "server:https://doh.360.cn/dns-query"),
+    ("ChinaDNS.list", DIRECT_RESOLVER),
+];
 // Literal fallbacks for clients which only interpret individual Host keys.
 // https://support.apple.com/en-us/101555
 const APPLE_DNS_ZONES: &[&str] = &[
@@ -435,7 +446,10 @@ pub(crate) fn is_helper_set_binding(key: &str, value: &str) -> bool {
         (key, value),
         (SYSTEM_SET_KEY | SYSTEM_SET_RAW_KEY, "server:system")
             | (APPLE_SET_KEY | APPLE_SET_RAW_KEY, ALIDNS_RESOLVER)
-    )
+    ) || key
+        .strip_prefix(DNS_CDN)
+        .or_else(|| key.strip_prefix(DNS_RAW))
+        .is_some_and(|name| DNS_BINDINGS.contains(&(name, value)))
 }
 
 fn system_hosts(shadowrocket: bool, upstream: &[String]) -> BTreeSet<&str> {
@@ -453,6 +467,7 @@ fn render_system_set(upstream: &[String]) -> String {
     let mut lines =
         vec!["# AdBlock Helper: system DNS for local names and reverse zones".to_owned()];
     lines.extend(super::helper_hosts::source_comments());
+    let header = lines.len();
     for &name in &names {
         if let Some(apex) = name.strip_prefix("*.") {
             if names.contains(apex) {
@@ -464,17 +479,25 @@ fn render_system_set(upstream: &[String]) -> String {
             lines.push(format!("DOMAIN,{name}"));
         }
     }
+    lines.insert(1, format!("# Rules: {}", lines.len() - header));
     lines.push(String::new());
     lines.join("\n")
 }
 
 pub(super) const FIREWALL_SURGE_FILE: &str = "🔥 Firewall Port Blocker 🛡️🚫.sgmodule";
-const HELPER_OUTPUTS: &[(&str, &str, bool)] = &[
-    ("surge/head_expanse", HELPER_SURGE_FILE, false),
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum HelperTarget {
+    Surge,
+    Shadowrocket,
+    FlClash,
+}
+
+const HELPER_OUTPUTS: &[(&str, &str, HelperTarget)] = &[
+    ("surge/head_expanse", HELPER_SURGE_FILE, HelperTarget::Surge),
     (
         "shadowrocket/head_expanse",
         "🌟 AdBlock Helper .module",
-        true,
+        HelperTarget::Shadowrocket,
     ),
 ];
 
@@ -489,10 +512,11 @@ const ALIDNS_OUTPUTS: &[(&str, &str, bool)] = &[
 ];
 
 fn helper_sections(
-    shadowrocket: bool,
+    target: HelperTarget,
     upstream_hosts: &[String],
     split: &crush_cloud::Mapping,
 ) -> (Vec<String>, Vec<String>) {
+    let shadowrocket = target == HelperTarget::Shadowrocket;
     let mut hosts = Vec::new();
     if !shadowrocket {
         hosts.push(format!("{SYSTEM_SET_KEY} = server:system"));
@@ -509,6 +533,12 @@ fn helper_sections(
             .map(|(host, addresses)| format!("{host} = {addresses}")),
     );
     hosts.push(format!("{BIT18_DOH_HOST} = {ALIDNS_RESOLVER}"));
+    if target == HelperTarget::Surge {
+        // Both names match broader entries below. Resolve them before selecting their own service.
+        for host in ["doh.pub", "doh.360.cn"] {
+            hosts.push(format!("{host} = {ALIDNS_RESOLVER}"));
+        }
+    }
     for zone in APPLE_DNS_ZONES {
         hosts.push(format!("{zone} = {ALIDNS_RESOLVER}"));
         hosts.push(format!("*.{zone} = {ALIDNS_RESOLVER}"));
@@ -536,28 +566,35 @@ fn helper_sections(
 }
 
 fn render_helper(
-    shadowrocket: bool,
+    target: HelperTarget,
     version: &str,
     upstream_hosts: &[String],
     split: &crush_cloud::Mapping,
 ) -> String {
-    let (hosts, exclusions) = helper_sections(shadowrocket, upstream_hosts, split);
+    let shadowrocket = target == HelperTarget::Shadowrocket;
+    let (hosts, exclusions) = helper_sections(target, upstream_hosts, split);
     let prefix = if shadowrocket { "[🚀SR] " } else { "" };
-    let apple_dns = if shadowrocket {
-        "Apple 与 iCloud 常用域名使用 AliDNS DoH。"
-    } else {
-        "Apple.list 中的域名使用 AliDNS DoH。"
+    let dns_description = match target {
+        HelperTarget::Shadowrocket => "Apple 与 iCloud 常用域名使用 AliDNS DoH。",
+        HelperTarget::FlClash => "Apple.list 中的域名使用 AliDNS DoH。",
+        HelperTarget::Surge => {
+            "Apple 和阿里使用 AliDNS，腾讯使用 DNSPod，360 使用 360 DoH。其余 ChinaDNS 清单域名默认使用 18Bit。"
+        }
     };
     let mut output = vec![
         "#!name=🌟 AdBlock Helper".to_string(),
         format!(
-            "#!desc={prefix}保留全局 DNS 与分流。局域网名称及本地反查区交给系统 DNS，为常用 DoH 提供双栈引导地址；*.node.daacc.org 使用 Crush Cloud DoH，*.silverleafglow.com 使用 AshNet DoH。{apple_dns}"
+            "#!desc={prefix}保留全局 DNS 与分流。局域网名称及本地反查区交给系统 DNS，为常用 DoH 提供双栈引导地址；*.node.daacc.org 使用 Crush Cloud DoH，*.silverleafglow.com 使用 AshNet DoH。{dns_description}"
         ),
         "#!author=ScriptHub".to_string(),
         "#!category=『 🔝 Head Expanse › 首端扩域 』".to_string(),
         "#!tag=AdBlock, DNS, Apple Safety".to_string(),
         format!("#!version={version}"),
     ];
+    if target == HelperTarget::Surge {
+        output.push(format!("#!arguments=DirectDoH:{BIT18_DOH_HOST}"));
+        output.push("#!arguments-desc=仅填写一个 DoH 主机名。18Bit 不稳定时可手动改为 dns.alidns.com，恢复时填 doh.18bit.cn。".into());
+    }
     output.extend([String::new(), "[Host]".to_string()]);
     if !upstream_hosts.is_empty() {
         output.extend(super::helper_hosts::source_comments());
@@ -568,8 +605,14 @@ fn render_helper(
     ));
     output.push("# AshNet split DNS: https://client.ash.do/downloads/ashnet-loon.lpx".into());
     output.extend(hosts);
-    if !shadowrocket {
-        output.push(format!("{APPLE_SET_KEY} = {ALIDNS_RESOLVER}"));
+    match target {
+        HelperTarget::Surge => output.extend(
+            DNS_BINDINGS
+                .iter()
+                .map(|(name, resolver)| format!("{DNS_CDN}{name} = {resolver}")),
+        ),
+        HelperTarget::FlClash => output.push(format!("{APPLE_SET_KEY} = {ALIDNS_RESOLVER}")),
+        HelperTarget::Shadowrocket => {}
     }
     output.extend([
         String::new(),
@@ -578,6 +621,24 @@ fn render_helper(
         String::new(),
     ]);
     crate::url_rewriter::module_variant(&output.join("\n"), true)
+}
+
+pub(super) fn flclash_helper(root: &Path, source: String) -> Result<String, String> {
+    // Partial exports can contain a standalone Helper with no managed DNS settings.
+    if !source.contains("#!arguments=DirectDoH:") {
+        return Ok(source);
+    }
+    let version = source
+        .lines()
+        .find_map(|line| line.strip_prefix("#!version="))
+        .ok_or("missing Helper version")?;
+    let content = render_helper(
+        HelperTarget::FlClash,
+        version,
+        &super::helper_hosts::load(root)?,
+        &crush_cloud::load(root)?,
+    );
+    Ok(crate::url_rewriter::github_variant(&content).into_owned())
 }
 
 fn render_alidns(shadowrocket: bool, version: &str) -> String {
@@ -609,11 +670,11 @@ fn dns_modules<'a>(
 ) -> impl Iterator<Item = (&'static str, &'static str, String)> + 'a {
     HELPER_OUTPUTS
         .iter()
-        .map(move |&(dir, file, shadowrocket)| {
+        .map(move |&(dir, file, target)| {
             (
                 dir,
                 file,
-                render_helper(shadowrocket, version, upstream_hosts, split),
+                render_helper(target, version, upstream_hosts, split),
             )
         })
         .chain(
@@ -670,7 +731,9 @@ fn helper_dns_settings(content: &str) -> Vec<&str> {
     content
         .lines()
         .map(str::trim)
-        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .filter(|line| {
+            !line.is_empty() && (!line.starts_with('#') || line.starts_with("#!arguments="))
+        })
         .collect()
 }
 
@@ -711,7 +774,7 @@ pub(crate) fn validate_published_helpers(root: &Path) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{ALIDNS_DOH_HOST, render_alidns, render_helper, sync_ports};
+    use super::{ALIDNS_DOH_HOST, HelperTarget, render_alidns, render_helper, sync_ports};
     use std::collections::HashSet;
     use std::fs;
     use std::net::IpAddr;
@@ -872,9 +935,15 @@ mod tests {
             "[Host]\n*.node.daacc.org = server:https://fixture.daacc.org/dns-query",
         )
         .unwrap();
-        for shadowrocket in [false, true] {
+        for target in [
+            HelperTarget::Surge,
+            HelperTarget::Shadowrocket,
+            HelperTarget::FlClash,
+        ] {
+            let shadowrocket = target == HelperTarget::Shadowrocket;
+            let surge = target == HelperTarget::Surge;
             let module = render_helper(
-                shadowrocket,
+                target,
                 "test",
                 &[
                     "unifi".into(),
@@ -901,13 +970,25 @@ mod tests {
                 usize::from(!shadowrocket)
             );
             let mut names = HashSet::new();
-            assert_eq!(hosts.contains(super::APPLE_SET_KEY), !shadowrocket);
+            assert_eq!(
+                hosts.contains(super::APPLE_SET_KEY),
+                target == HelperTarget::FlClash
+            );
+            assert_eq!(module.contains("#!arguments=DirectDoH:doh.18bit.cn"), surge);
             for (host, mapping) in hosts
                 .lines()
                 .filter(|line| !line.starts_with('#'))
                 .map(|line| line.split_once(" = ").unwrap())
             {
                 assert!(names.insert(host), "duplicate Host mapping: {host}");
+                if surge && host.starts_with(super::DNS_CDN) && host != super::SYSTEM_SET_KEY {
+                    assert!(super::is_helper_set_binding(host, mapping));
+                    continue;
+                }
+                if surge && matches!(host, "doh.pub" | "doh.360.cn") {
+                    assert_eq!(mapping, super::ALIDNS_RESOLVER);
+                    continue;
+                }
                 if host == super::BIT18_DOH_HOST
                     || host == super::APPLE_SET_KEY
                     || super::APPLE_DNS_ZONES.contains(&host.trim_start_matches("*."))
@@ -986,7 +1067,6 @@ mod tests {
                 "*.akadns.net",
                 "a1.mzstatic.com",
                 "*.akamaized.net",
-                "doh.pub",
                 "dot.pub",
                 "*.daacc.org",
                 "node.daacc.org",
@@ -1041,12 +1121,61 @@ mod tests {
                 "doh.libredns.gr",
             ] {
                 assert!(excluded.contains(format!("-{host}").as_str()));
-                assert!(!names.contains(host));
+                assert_eq!(
+                    names.contains(host),
+                    surge && matches!(host, "doh.pub" | "doh.360.cn")
+                );
             }
             assert!(!module.contains("[Rule]"));
             assert!(!module.contains("[IP Rewrite]"));
             assert!(!module.contains("SYNCED PORT RULES START"));
             assert!(!module.contains(",DIRECT"));
+        }
+    }
+
+    #[test]
+    fn surge_picks_one_resolver_before_the_dns_catch_all() {
+        let split = super::crush_cloud::parse(
+            "[Host]\n*.node.daacc.org = server:https://fixture.daacc.org/dns-query",
+        )
+        .unwrap();
+        let module = render_helper(HelperTarget::Surge, "test", &[], &split);
+        for (body, prefix) in [
+            (module.clone(), super::DNS_CDN),
+            (
+                crate::url_rewriter::github_variant(&module).into_owned(),
+                super::DNS_RAW,
+            ),
+        ] {
+            let hosts = body
+                .split_once("[Host]\n")
+                .unwrap()
+                .1
+                .split_once("\n\n[MITM]")
+                .unwrap()
+                .0;
+            assert!(!hosts.contains("/RULE-SET/"));
+            let bindings: Vec<_> = hosts
+                .lines()
+                .filter_map(|line| line.strip_prefix(prefix))
+                .collect();
+            assert_eq!(
+                bindings,
+                [
+                    "LocalDNS.list = server:system",
+                    "AppleDNS.list = server:https://dns.alidns.com/dns-query",
+                    "AlibabaDNS.list = server:https://dns.alidns.com/dns-query",
+                    "TencentDNS.list = server:https://doh.pub/dns-query",
+                    "360DNS.list = server:https://doh.360.cn/dns-query",
+                    "ChinaDNS.list = server:https://{{{DirectDoH}}}/dns-query",
+                ]
+            );
+            assert!(hosts.ends_with(bindings.last().unwrap()));
+            assert!(hosts.find("doh.360.cn = ").unwrap() < hosts.find("360DNS.list").unwrap());
+            assert!(!super::is_helper_set_binding(
+                &format!("{prefix}ChinaDNS.list"),
+                super::ALIDNS_RESOLVER
+            ));
         }
     }
 

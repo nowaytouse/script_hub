@@ -1342,6 +1342,11 @@ pub fn flclash_variants(root: &Path, write: bool) -> Result<(), String> {
             continue;
         }
         let content = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+        let content = if path.ends_with(super::firewall_sync::HELPER_SURGE_FILE) {
+            super::firewall_sync::flclash_helper(root, content)?
+        } else {
+            content
+        };
         for host in content.lines().filter_map(mitm_hosts).flatten() {
             if let Some(exclusion) = host.strip_prefix('-') {
                 excluded.insert(host_tail(exclusion));

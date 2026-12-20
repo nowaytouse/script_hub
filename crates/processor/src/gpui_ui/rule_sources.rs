@@ -301,18 +301,21 @@ impl RuleSources {
                         .flex()
                         .flex_col()
                         .text_sm()
-                        .child(
-                            div()
-                                .truncate()
-                                .child(format!("{}:{}    {file}", entry.category, entry.line)),
-                        )
+                        .child(div().truncate().child(format!(
+                            "{}:{}{}    {file}",
+                            entry.category,
+                            entry.line,
+                            entry.usage.label()
+                        )))
                         .child(div().truncate().text_color(p.muted).child(url.clone())),
                 );
-            if let Some(name) = self.names.iter().find(|name| {
-                general_update::template_categories(name)
-                    .1
-                    .contains(&entry.category.as_str())
-            }) {
+            if entry.usage != source_registry::FeedUse::Dnsmasq
+                && let Some(name) = self.names.iter().find(|name| {
+                    general_update::template_categories(name)
+                        .1
+                        .contains(&entry.category.as_str())
+                })
+            {
                 let name = name.clone();
                 row = row.child(
                     button(
@@ -642,21 +645,8 @@ impl RuleSources {
         let generation = self.generation;
         let names = self.names.clone();
         let task = cx.background_executor().spawn(async move {
-            let mut allowed = BTreeSet::new();
-            for name in names {
-                for contributor in general_update::template_contributors(&root, &name)?.contributors
-                {
-                    allowed.insert(format!(
-                        "rulesets/Sources/Links/{}_sources.list",
-                        contributor.category
-                    ));
-                }
-            }
-            let tree = crate::pipeline::template_refresh::refresh(
-                &root,
-                &singbox,
-                &allowed.into_iter().collect::<Vec<_>>(),
-            )?;
+            let allowed = general_update::template_manifest_paths(&root, &names)?;
+            let tree = crate::pipeline::template_refresh::refresh(&root, &singbox, &allowed)?;
             let diff = crate::pipeline::template_refresh::review(&root, &tree)?;
             Ok::<_, String>((tree, diff))
         });
@@ -823,25 +813,35 @@ impl Render for RuleSources {
                 for (j, source) in contributor.remote_sources.iter().enumerate() {
                     let category = contributor.category.clone();
                     let url = source.clone();
-                    body = body.child(div().flex().flex_wrap().gap_2().child(source.clone()).when(
-                        general_update::is_removable_template_source_url(source),
-                        |row| {
-                            row.child(
-                                button(
-                                    ("remove-source", i * 10000 + j),
-                                    text(self.language, Text::RuleSourcesUi05),
-                                    palette,
-                                    false,
-                                )
-                                .on_click(cx.listener(
-                                    move |view, _, _, cx| {
-                                        view.pending = Some((false, category.clone(), url.clone()));
-                                        cx.notify();
-                                    },
-                                )),
-                            )
-                        },
-                    ));
+                    let shared = contributor.shared_dns.contains(source);
+                    body = body.child(
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .gap_2()
+                            .when(shared, |row| row.child(" + DNS"))
+                            .child(source.clone())
+                            .when(
+                                !shared && general_update::is_removable_template_source_url(source),
+                                |row| {
+                                    row.child(
+                                        button(
+                                            ("remove-source", i * 10000 + j),
+                                            text(self.language, Text::RuleSourcesUi05),
+                                            palette,
+                                            false,
+                                        )
+                                        .on_click(
+                                            cx.listener(move |view, _, _, cx| {
+                                                view.pending =
+                                                    Some((false, category.clone(), url.clone()));
+                                                cx.notify();
+                                            }),
+                                        ),
+                                    )
+                                },
+                            ),
+                    );
                 }
                 for source in &contributor.local_sources {
                     body = body.child(format!(

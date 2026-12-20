@@ -92,27 +92,15 @@ fn main() -> std::process::ExitCode {
     }
     if args[1] == "refresh" {
         let root = Path::new(&args[0]);
-        let mut allowed = Vec::new();
-        for name in &refs.names {
-            let inspection = match general_update::template_contributors(root, name) {
-                Ok(value) => value,
-                Err(error) => {
-                    eprintln!("{error}");
-                    return std::process::ExitCode::FAILURE;
-                }
-            };
-            allowed.extend(
-                inspection
-                    .contributors
-                    .into_iter()
-                    .map(|c| format!("rulesets/Sources/Links/{}_sources.list", c.category)),
-            );
-        }
-        return match rust_processor::pipeline::template_refresh::refresh(
-            root,
-            Path::new(&args[2]),
-            &allowed,
-        ) {
+        let result =
+            general_update::template_manifest_paths(root, &refs.names).and_then(|allowed| {
+                rust_processor::pipeline::template_refresh::refresh(
+                    root,
+                    Path::new(&args[2]),
+                    &allowed,
+                )
+            });
+        return match result {
             Ok(id) => {
                 println!("{id}");
                 std::process::ExitCode::SUCCESS
@@ -140,7 +128,12 @@ fn main() -> std::process::ExitCode {
             for contributor in inspection.contributors {
                 println!("[{}]", contributor.category);
                 for source in contributor.remote_sources {
-                    println!("  {source}");
+                    let label = if contributor.shared_dns.contains(&source) {
+                        " + DNS"
+                    } else {
+                        ""
+                    };
+                    println!("  {source}{label}");
                 }
                 for source in contributor.local_sources {
                     println!("  local: {}", source.display());
