@@ -21,7 +21,8 @@ fn collect_template_artifacts(
                 path.extension().and_then(|ext| ext.to_str()),
                 Some("list" | "yaml" | "srs" | "mmdb" | "dconf")
             ) || (directory.ends_with("Manual")
-                && path.extension().is_some_and(|ext| ext == "json")))
+                && path.extension().is_some_and(|ext| ext == "json"))
+                || path.ends_with("FlClash/ManualRouting.js"))
             && entry.metadata()?.len() != 0
         {
             let relative = path.strip_prefix(root).map_err(io::Error::other)?;
@@ -53,6 +54,7 @@ fn write_template_artifacts(output: &Path) -> io::Result<()> {
         "rulesets/GeoData",
         "rulesets/Surge",
         "rulesets/Manual",
+        "rulesets/FlClash",
     ] {
         let directory = root.join(relative);
         println!("cargo:rerun-if-changed={}", directory.display());

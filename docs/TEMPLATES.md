@@ -24,7 +24,9 @@ Import the updated sample once. In **Policies → 🧭 Games / Services / Region
 
 Keep the original region group names. The three `#!include` lines load [one linked file](../rulesets/Surge/ManualRouting.dconf), not a standalone profile. Allow the first download. Surge checks for updates while open, at most once per day automatically. Remove all three lines and the empty `[Ruleset *]` header to detach.
 
-**Shadowrocket, FlClash and sing-box** keep 🧭 selectors in the exported profile and refresh [remote domains](../rulesets/Manual/) separately. Re-export for new groups or changed defaults. Steam and console downloads start on DIRECT, independently of storefronts.
+**FlClash RS:** import the Hub YAML as a regular file profile. Add [Manual Routing.js](https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/FlClash/ManualRouting.js) by URL under override scripts, bind it to that profile and enable resource auto-update. Update the script once and look for **🧭 PC Game Delivery**. Keep the region names and sign-in rules. The Custom profile type skips scripts. Each profile has one script slot; only bind a trusted URL, as the script receives the configuration. Unbind to return to the local groups.
+
+**Shadowrocket and sing-box** keep the existing selectors and refresh [domains](../rulesets/Manual/) only. Steam and console downloads default to DIRECT.
 
 ## Make it yours
 

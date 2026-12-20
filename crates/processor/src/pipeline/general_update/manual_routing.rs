@@ -113,6 +113,29 @@ const SERVICES: &[(&str, &str)] = &[
     ("Misskey", "misskey.io misskeyusercontent.jp"),
 ];
 
+// New groups ship through linked profiles. Standalone exports keep their existing roster.
+const PC_GAMES: &[(&str, &str)] = &[
+    ("Blizzard", "battle.net battlenet.com blizzard.com"),
+    (
+        "Riot",
+        "riotgames.com riotgames.net riotgames.jp riotgames.co.kr leagueoflegends.com leagueoflegends.co.kr playvalorant.com riotcdn.net",
+    ),
+    ("EA", "ea.com easports.com easports.jp origin.com"),
+    (
+        "Minecraft",
+        "minecraft.net minecraft-services.net minecraftservices.com",
+    ),
+    ("Ubisoft", "ubi.com ubisoft.com uplay.com"),
+    ("GOG", "gog.com gog-statics.com"),
+    ("Wargaming", "wargaming.net wargaming.com"),
+];
+const STREAMING: &[(&str, &str)] = &[
+    ("Hulu US", "hulu.com hulu.tv hulu.us huluim.com"),
+    ("HBO Max", "hbo.com hbomax.com hbonow.com max.com"),
+    ("Prime Video", "primevideo.com amazonvideo.com aiv-cdn.net"),
+];
+pub(crate) const FLCLASH: &str = "rulesets/FlClash/ManualRouting.js";
+
 fn domain(rule: &str) -> Option<&str> {
     let ("DOMAIN" | "DOMAIN-SUFFIX", host) = rule.split_once(',')? else {
         return None;
@@ -154,7 +177,8 @@ fn groups(root: &Path) -> Result<Vec<(&'static str, Rules)>, String> {
         compact_domains(&mut rules);
         groups.push((name, rules));
     }
-    for &(name, zones) in SERVICES {
+    groups.push(("PC Game Delivery", Rules::new()));
+    for &(name, zones) in SERVICES.iter().chain(PC_GAMES).chain(STREAMING) {
         let mut rules: Rules = zones
             .split_whitespace()
             .map(|zone| match zone.strip_prefix('=') {
@@ -195,7 +219,9 @@ fn groups(root: &Path) -> Result<Vec<(&'static str, Rules)>, String> {
     groups.push(("GitHub", github));
     // The download feed distinguishes exact cache hosts from whole delivery zones.
     let downloads = read_rules(&dir.join("Gaming_Download.list"))?;
+    let pc: Vec<_> = PC_GAMES.iter().map(|&(name, _)| name).collect();
     for (delivery, services) in [
+        ("PC Game Delivery", pc.as_slice()),
         ("Steam Delivery", &["Steam"][..]),
         ("Console Delivery", &["Xbox", "PlayStation", "Nintendo"][..]),
     ] {
@@ -369,7 +395,6 @@ pub(crate) fn provider_tag(name: &str) -> String {
     format!("HubManual{}", name.replace(' ', ""))
 }
 
-#[cfg(feature = "gui")]
 pub(crate) fn names() -> impl Iterator<Item = &'static str> {
     REGIONS
         .iter()
@@ -389,8 +414,9 @@ fn selector(name: &str) -> (&'static str, Vec<&'static str>) {
     let (category, default) = match name {
         "Japan Sites" => ("Regions", JP),
         "Hong Kong" | "Macao" | "Taiwan" => ("Regions", HMT),
-        "Epic" | "Console Delivery" | "Steam Delivery" => ("Games", DIRECT),
+        "Epic" | "PC Game Delivery" | "Console Delivery" | "Steam Delivery" => ("Games", DIRECT),
         "Epic Web" | "Steam" | "PlayStation" | "Nintendo" | "Xbox" => ("Games", US),
+        name if PC_GAMES.iter().any(|&(game, _)| name == game) => ("Games", US),
         "Apple" | "PayPal" | "Bilibili" => ("Services", DIRECT),
         "Misskey" | "Pixiv" => ("Services", JP),
         _ => ("Services", US),
@@ -432,6 +458,7 @@ fn render(root: &Path) -> Result<Vec<(String, String)>, String> {
     );
     let mut routes = String::from("\n[Rule]\n");
     let mut sections = String::new();
+    let mut selectors = Vec::new();
     for (name, mut rules) in groups {
         rules.retain(|r| !exceptions.covers(r));
         if rules.is_empty() {
@@ -446,7 +473,12 @@ fn render(root: &Path) -> Result<Vec<(String, String)>, String> {
             "AND,((RULE-SET,Hub Route {name}),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 {name}\n"
         ));
         sections.push_str(&format!("\n[Ruleset Hub Route {name}]\n"));
-        let stem = format!("rulesets/Manual/{}", provider_tag(name));
+        let tag = provider_tag(name);
+        let stem = format!("rulesets/Manual/{tag}");
+        selectors.push(
+            serde_json::to_string(&(format!("🧭 {name}"), tag, options))
+                .map_err(|e| e.to_string())?,
+        );
         let mut plain = String::new();
         let mut fields = std::collections::BTreeMap::<&str, Vec<&str>>::new();
         for rule in &rules {
@@ -462,8 +494,14 @@ fn render(root: &Path) -> Result<Vec<(String, String)>, String> {
         }
         sections.push_str(&plain);
         files.push((format!("{stem}.list"), plain));
-        files.push((format!("{stem}.json"), sing_source(&fields)));
+        if names().any(|base| base == name) {
+            files.push((format!("{stem}.json"), sing_source(&fields)));
+        }
     }
+    files.push((
+        FLCLASH.to_owned(),
+        include_str!("manual_routing.js").replace("/* selectors */", &selectors.join(",\n    ")),
+    ));
     files.push((
         FILE.to_owned(),
         format!(

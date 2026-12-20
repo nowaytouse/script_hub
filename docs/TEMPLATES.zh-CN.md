@@ -24,7 +24,9 @@ tTUa!Acdb7!vhUpSUD1Rl9g*^bm@S#Xahrj1TK72KrA!TMty$lhh6zl1aIbOvAODzM#N2SxzG53iEgVR
 
 保留原有地区组名。三处 `#!include` 引用[同一份文件](../rulesets/Surge/ManualRouting.dconf)，不要把它当完整配置导入。首次使用请允许下载。Surge 主程序运行时才会自动更新，最短间隔 24 小时。要取消关联，删除这三行和空的 `[Ruleset *]` 段头。
 
-**小火箭、FlClash 和 sing-box** 的 🧭 手动组保存在导出配置中，[域名清单](../rulesets/Manual/) 远程更新。新增组或默认选项变化时需重新导出。Steam 和主机游戏下载默认直连，可与商店分别选择出口。
+**FlClash RS：**把 Hub YAML 作为普通文件配置导入。在「覆写脚本」里通过 URL 添加 [Manual Routing.js](https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/FlClash/ManualRouting.js)，绑定这份配置，开启「资源」自动更新。手动刷新一次，确认策略面板出现 **🧭 PC Game Delivery**。保留原地区组名和登录例外。「自定义配置」不会运行脚本，每份普通配置只能绑定一个。脚本能读取配置，只绑定可信地址；解除绑定即可恢复本地组。
+
+**小火箭和 sing-box** 保留已有手动组，仅更新[域名清单](../rulesets/Manual/)。Steam 和主机游戏下载默认直连。
 
 ## 修改并使用
 

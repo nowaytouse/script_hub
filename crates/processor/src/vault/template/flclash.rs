@@ -782,8 +782,15 @@ fn guard_windows_dns(root: &mut Value) -> Result<(), VaultError> {
     Ok(())
 }
 
-fn serialize(value: &Value) -> Result<Zeroizing<String>, VaultError> {
-    let output = Zeroizing::new(serde_saphyr::to_string(value).map_err(|_| VaultError::Format)?);
+pub(super) const OVERRIDE_HINT: &str = "# FlClash RS: attach as a URL override for new manual groups: https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/FlClash/ManualRouting.js";
+
+fn serialize(value: &Value, source: &str) -> Result<Zeroizing<String>, VaultError> {
+    let mut output =
+        Zeroizing::new(serde_saphyr::to_string(value).map_err(|_| VaultError::Format)?);
+    // Preserve just the public override hint. Arbitrary comments may contain secrets.
+    if source.lines().any(|line| line == OVERRIDE_HINT) {
+        output.insert_str(0, &format!("{OVERRIDE_HINT}\n"));
+    }
     if output.len() > MAX_TEMPLATE_BYTES {
         return Err(VaultError::TooLarge);
     }
@@ -837,7 +844,7 @@ pub(super) fn sanitize(template: &Template) -> Result<Template, VaultError> {
     {
         return Err(VaultError::Format);
     }
-    let mut content = serialize(&value.0)?;
+    let mut content = serialize(&value.0, &template.content)?;
     Ok(Template {
         name: template.name.clone(),
         client: Client::FlClash,
@@ -925,7 +932,7 @@ pub(super) fn extend_group(
     provider.insert("url".into(), new_slot.into());
     providers.insert(key, Value::Object(provider));
     validate(&doc.0, UrlMode::Slots)?;
-    Ok(std::mem::take(&mut *serialize(&doc.0)?))
+    Ok(std::mem::take(&mut *serialize(&doc.0, &template.content)?))
 }
 
 pub(super) fn subscription_slots(template: &Template) -> Result<Vec<String>, VaultError> {
@@ -1000,7 +1007,7 @@ pub(super) fn render(
                 .into(),
         );
     }
-    serialize(&value.0)
+    serialize(&value.0, &template.content)
 }
 
 #[cfg(test)]

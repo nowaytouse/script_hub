@@ -1083,6 +1083,11 @@ pub(super) fn project(
     let mut yaml_content = String::from(
         "# Derived from the current bundled Surge profile; group/rule order and subscription slots follow that source.\n# DNS is a portable HTTPS-only profile baseline; no system DNS settings are changed.\n# Encrypted DNS follows Surge's DIRECT default unless the source explicitly enables encrypted-dns-follow-outbound-mode.\n",
     );
+    if linked {
+        links::validate_urls(super::flclash::OVERRIDE_HINT)?;
+        yaml_content.push_str(super::flclash::OVERRIDE_HINT);
+        yaml_content.push('\n');
+    }
     if shared_check_intervals {
         yaml_content.push_str("# Shared provider health checks use the shortest requested interval (nonzero when any group schedules checks); their nodes remain deduplicated.\n");
     }

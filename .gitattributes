@@ -1,6 +1,8 @@
 *.sgmodule text eol=lf
 *.module text eol=lf
 *.dconf text eol=lf
+/rulesets/FlClash/ManualRouting.js text eol=lf
+/crates/processor/src/pipeline/general_update/manual_routing.js text eol=lf
 /rulesets/Manual/*.list text eol=lf
 /rulesets/Manual/*.json text eol=lf
 *.srs binary

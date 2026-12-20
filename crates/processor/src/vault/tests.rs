@@ -189,9 +189,13 @@ fn bundled_manual_selectors_match_the_linked_profile_and_precede_broad_rules() {
             .join(crate::general_update::manual_routing::FILE),
     )
     .unwrap();
+    assert!(render(Client::FlClash).contains("/rulesets/FlClash/ManualRouting.js"));
+    let base: Vec<_> = crate::general_update::manual_routing::names().collect();
+    assert_eq!(base.len(), 37);
     let groups: Vec<_> = linked
         .lines()
         .filter_map(|l| l.split_once(" = select, "))
+        .filter(|(name, _)| name.strip_prefix("🧭 ").is_some_and(|n| base.contains(&n)))
         .collect();
     assert_eq!(
         groups.len(),
@@ -400,6 +404,31 @@ fn bundled_dns_passes_native_cores() {
                 // Check the real group graph without making the core fetch any resources.
                 for (name, provider) in yaml["proxy-providers"].as_object_mut().unwrap() {
                     *provider = serde_json::json!({"type":"inline","payload":[{"type":"http","name":name,"server":"example.invalid","port":443}]});
+                }
+                // Optional offline QuickJS runner: main(config) with JSON on stdin/stdout.
+                if let Some(bin) = std::env::var_os("SCRIPT_HUB_FLCLASH_EVALUATOR") {
+                    use std::process::{Command, Stdio};
+                    let script = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                        .join("../..")
+                        .join(crate::general_update::manual_routing::FLCLASH);
+                    let apply = |input: &serde_json::Value| {
+                        let mut child = Command::new(&bin)
+                            .arg(&script)
+                            .stdin(Stdio::piped())
+                            .stdout(Stdio::piped())
+                            .spawn()
+                            .unwrap();
+                        serde_json::to_writer(child.stdin.take().unwrap(), input).unwrap();
+                        let result = child.wait_with_output().unwrap();
+                        assert!(result.status.success());
+                        serde_json::from_slice::<serde_json::Value>(&result.stdout).unwrap()
+                    };
+                    let updated = apply(&yaml);
+                    assert_eq!(updated["proxy-providers"], yaml["proxy-providers"]);
+                    assert_eq!(updated["dns"], yaml["dns"]);
+                    assert!(updated["rule-providers"]["HubManualPCGameDelivery"].is_object());
+                    assert_eq!(updated, apply(&updated));
+                    yaml = updated;
                 }
                 let providers = yaml["rule-providers"].as_object_mut().unwrap();
                 providers.retain(|name, _| name.starts_with("HubManual"));
