@@ -413,6 +413,13 @@ fn selector(name: &str) -> (&'static str, Vec<&'static str>) {
     (category, options)
 }
 
+fn sing_source(fields: &std::collections::BTreeMap<&str, Vec<&str>>) -> String {
+    // GUI dependencies enable serde_json's preserve_order; workers must emit the same bytes.
+    let mut source = serde_json::json!({"version":3,"rules":[fields]});
+    source.sort_all_objects();
+    format!("{source:#}\n")
+}
+
 fn render(root: &Path) -> Result<Vec<(String, String)>, String> {
     let mut files = Vec::new();
     let groups = groups(root)?;
@@ -455,8 +462,7 @@ fn render(root: &Path) -> Result<Vec<(String, String)>, String> {
         }
         sections.push_str(&plain);
         files.push((format!("{stem}.list"), plain));
-        let source = serde_json::json!({"version":3,"rules":[fields]});
-        files.push((format!("{stem}.json"), format!("{source:#}\n")));
+        files.push((format!("{stem}.json"), sing_source(&fields)));
     }
     files.push((
         FILE.to_owned(),
@@ -499,6 +505,16 @@ pub(crate) fn sync(root: &Path, write: bool) -> Result<usize, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn manual_json_is_canonical_with_or_without_gui() {
+        let source = sing_source(&std::collections::BTreeMap::from([
+            ("domain_suffix", vec!["example.org"]),
+            ("domain", vec!["a.example.com"]),
+        ]));
+        assert!(source.starts_with("{\n  \"rules\": ["));
+        assert!(source.ends_with("  \"version\": 3\n}\n"));
+    }
 
     #[test]
     fn catches_downloads_under_proxy_service_domains() {
