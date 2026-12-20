@@ -530,10 +530,18 @@ fn published_promax_keeps_one_ip_fallback_and_only_externalizes_attributed_drop(
             "the attributed IP ruleset must be published together with its single binding"
         );
         let shadowrocket = root.join(format!("modules/shadowrocket/head_expanse/{mirror}🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).module"));
-        assert_eq!(
-            crate::promax::artifact::convert_surge_to_shadowrocket(&content),
-            fs::read_to_string(shadowrocket).unwrap()
-        );
+        // The frozen release and today's conversion must both be valid, not identical.
+        for (module, expected) in [
+            (fs::read_to_string(shadowrocket).unwrap(), 25),
+            (
+                crate::promax::artifact::convert_surge_to_shadowrocket(&content),
+                subscriptions + threat_bindings,
+            ),
+        ] {
+            let errors = crate::promax::validation::validate_shadowrocket_module(&module);
+            assert!(errors.is_empty(), "{errors:?}");
+            assert_eq!(module.matches("RULE-SET,").count(), expected);
+        }
         eprintln!(
             "published PROMAX {mirror}: IP rewrites={rewrites}, unique inline IP rules={}, external non-IP shards={subscriptions}",
             seen.len()

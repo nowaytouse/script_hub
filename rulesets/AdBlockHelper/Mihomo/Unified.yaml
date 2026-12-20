@@ -31,6 +31,7 @@ rule-providers:
     interval: 86400
 dns:
   nameserver-policy:
+    '+.mcdn.bilivideo.cn': 'https://dns.alidns.com/dns-query'
     'rule-set:hub-AppleDNS': 'https://dns.alidns.com/dns-query'
     'rule-set:hub-AlibabaDNS': 'https://doh.18bit.cn/dns-query'
     'rule-set:hub-TencentDNS': 'https://doh.18bit.cn/dns-query'

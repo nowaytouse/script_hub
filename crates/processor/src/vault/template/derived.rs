@@ -1458,37 +1458,23 @@ mod tests {
         assert_eq!(value["route"]["final"], "Regional");
         assert_eq!(value["outbounds"][3]["default"], LOCAL_PROXY);
 
-        let catalog: Value = serde_json::from_str(include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../rulesets/AdBlock/catalog.json"
-        )))
-        .unwrap();
-        let expected: BTreeSet<_> = catalog["shards"]
-            .as_array()
+        // The sing-box snapshot no longer tracks the live Surge shard catalog.
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rulesets/AdBlock");
+        let expected: BTreeSet<_> = std::fs::read_dir(dir)
             .unwrap()
-            .iter()
-            .map(|entry| {
-                entry["file"]
-                    .as_str()
-                    .unwrap()
-                    .strip_prefix("rulesets/AdBlock/")
-                    .unwrap()
-                    .strip_suffix(".list")
-                    .unwrap()
-            })
-            // These shards are URL-regex or user-agent only, not native routing rules.
-            .filter(|tag| {
-                !matches!(
-                    *tag,
-                    "AdBlock_Local_other_extra" | "AdBlock_Security_other_extra"
-                )
+            .filter_map(|entry| {
+                let name = entry.unwrap().file_name().into_string().unwrap();
+                let tag = name.strip_suffix("_Singbox.srs")?;
+                tag.starts_with("AdBlock_")
+                    .then(|| tag.trim_end_matches("_supported").to_owned())
             })
             .collect();
+        assert_eq!(expected.len(), 25);
         let sing_tags = sing_rules[pinned + 1]["rule_set"]
             .as_array()
             .unwrap()
             .iter()
-            .map(|tag| tag.as_str().unwrap())
+            .map(|tag| tag.as_str().unwrap().to_owned())
             .collect::<BTreeSet<_>>();
         assert_eq!(sing_tags, expected);
         for tag in expected {

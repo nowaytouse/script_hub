@@ -55,7 +55,10 @@ fn source(text: &str) -> Result<String, String> {
 fn profiles(vendor: bool) -> (String, Value) {
     let base = DNS_RAW.trim_start_matches("RULE-SET:");
     let mut providers = String::from("rule-providers:\n");
-    let mut policy = String::from("dns:\n  nameserver-policy:\n");
+    let mut policy = format!(
+        "dns:\n  nameserver-policy:\n    '+.{}': 'https://{ALIDNS_DOH_HOST}/dns-query'\n",
+        super::BILI_MCDN
+    );
     let mut sets = Vec::new();
     let mut rules = Vec::new();
     let mut servers = vec![json!({
@@ -172,6 +175,10 @@ mod tests {
             let (yaml, config) = profiles(vendor);
             assert!(config["route"]["rules"].is_null() && config["dns"]["final"].is_null());
             assert!(!yaml.contains("\n  nameserver:") && !yaml.contains("\nrules:"));
+            let media = yaml
+                .find("'+.mcdn.bilivideo.cn': 'https://dns.alidns.com/dns-query'")
+                .unwrap();
+            assert!(media < yaml.find("'rule-set:hub-ChinaDNS'").unwrap());
             for (i, (file, host)) in feeds(vendor).enumerate() {
                 let tag = format!("hub-{}", file.trim_end_matches(".list"));
                 assert!(yaml.contains(&format!("'rule-set:{tag}': 'https://{host}/dns-query'")));

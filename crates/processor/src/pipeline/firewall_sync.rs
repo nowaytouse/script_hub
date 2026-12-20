@@ -433,6 +433,8 @@ const APPLE_DNS_ZONES: &[&str] = &[
     "cdn-apple.com",
 ];
 const ALIDNS_RESOLVER: &str = "server:https://dns.alidns.com/dns-query";
+// 18Bit returns 0.0.0.0 for these video segment hosts. Keep the parent zone filtered.
+const BILI_MCDN: &str = "mcdn.bilivideo.cn";
 
 pub(crate) fn is_apple_alidns_binding(host: &str, resolver: &str) -> bool {
     let zone = host.strip_prefix("*.").unwrap_or(host);
@@ -569,7 +571,11 @@ fn helper_sections(
     {
         hosts.push(format!("{host} = {ALIDNS_RESOLVER}"));
     }
-    for zone in APPLE_DNS_ZONES {
+    for zone in APPLE_DNS_ZONES
+        .iter()
+        .copied()
+        .chain((!shadowrocket).then_some(BILI_MCDN))
+    {
         hosts.push(format!("{zone} = {ALIDNS_RESOLVER}"));
         hosts.push(format!("*.{zone} = {ALIDNS_RESOLVER}"));
     }
@@ -1107,6 +1113,7 @@ mod tests {
                     continue;
                 }
                 if host == super::BIT18_DOH_HOST
+                    || host.trim_start_matches("*.") == super::BILI_MCDN
                     || super::APPLE_DNS_ZONES.contains(&host.trim_start_matches("*."))
                 {
                     assert_eq!(mapping, super::ALIDNS_RESOLVER);
@@ -1284,6 +1291,11 @@ mod tests {
                 .0;
             assert!(!hosts.contains("/RULE-SET/"));
             assert!(!hosts.contains("{{{DirectDoH}}} = "));
+            let media = hosts
+                .find("*.mcdn.bilivideo.cn = server:https://dns.alidns.com/dns-query")
+                .unwrap();
+            assert!(media < hosts.find("ChinaDNS.list").unwrap());
+            assert!(!hosts.contains("*.bilivideo.cn = "));
             for (mode, resolver, accepted) in [
                 ("Unified", super::DEFAULT_DOH, true),
                 ("Vendor", super::DEFAULT_DOH, true),

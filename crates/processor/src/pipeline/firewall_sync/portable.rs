@@ -144,6 +144,14 @@ fn published_helpers_resolve_each_name_once_without_surge_conditionals() {
                 assert_eq!(hosts[host], ALIDNS_RESOLVER);
             }
             assert_eq!(hosts["baidu.com"], general);
+            if general == DIRECT_RESOLVER {
+                assert_eq!(hosts["*.mcdn.bilivideo.cn"], ALIDNS_RESOLVER);
+                assert_eq!(hosts["*.bilivideo.cn"], general);
+                assert!(
+                    text.find("*.mcdn.bilivideo.cn").unwrap()
+                        < text.find("*.bilivideo.cn").unwrap()
+                );
+            }
             for (key, resolver) in [
                 ("taobao.com", ALIDNS_RESOLVER),
                 ("*.qq.com", "server:https://doh.pub/dns-query"),
