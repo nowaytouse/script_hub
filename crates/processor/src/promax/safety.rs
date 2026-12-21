@@ -610,7 +610,22 @@ impl SafetyPolicy {
                     && !self.protected_domains.contains(&payload)
                     && !apple_host_pattern_is_critical(&payload);
                 // Review can override a brand substring, not an explicit service or shared zone.
-                if super::browser_filter::confirmed_impersonation(source, &payload) {
+                if super::browser_filter::reviewed_tenant(source, &payload) {
+                    self.has_ancestor(&payload, &self.protected_domains)
+                        || self.has_descendant(&payload)
+                        || crate::dns_name::ancestors(&payload).any(|zone| {
+                            self.protected_suffixes.contains(zone)
+                                && !matches!(
+                                    zone,
+                                    "pages.dev"
+                                        | "vercel.app"
+                                        | "workers.dev"
+                                        | "github.io"
+                                        | "notion.site"
+                                        | "amazonaws.com"
+                                )
+                        })
+                } else if super::browser_filter::confirmed_impersonation(source, &payload) {
                     self.hierarchy_intersects(&payload)
                 } else if reviewed_exact_privacy_host {
                     false
@@ -1184,6 +1199,25 @@ mod tests {
     };
     use crate::promax::rule::{RuleKind, SurgeRule};
     use std::{collections::BTreeSet, fs, path::Path};
+
+    #[test]
+    fn reviewed_tenant_cannot_bypass_specific_protection() {
+        let source =
+            "https://raw.githubusercontent.com/durablenapkin/scamblocklist/master/hosts.txt";
+        let rule = SurgeRule::parse("DOMAIN,store.telegramweb.vercel.app").unwrap();
+        for explicit in [
+            "DOMAIN,store.telegramweb.vercel.app",
+            "DOMAIN-SUFFIX,telegramweb.vercel.app",
+            "DOMAIN-SUFFIX,store.telegramweb.vercel.app",
+        ] {
+            let safety = SafetyPolicy::from_lines(["DOMAIN-SUFFIX,vercel.app", explicit]);
+            assert_eq!(
+                safety.source_decision(&rule, source),
+                SafetyDecision::Quarantine("protected-domain-intersection"),
+                "{explicit}"
+            );
+        }
+    }
 
     #[test]
     fn indexed_apple_intersections_match_label_boundaries_in_both_directions() {

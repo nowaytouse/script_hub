@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **PROMAX:** Lite skips IP Rewrite while retaining pre-matching and proxy fallbacks. Reviewed hosted scam and impersonation indicators apply only to exact hosts still listed by their source. Shared zones and unrelated tenants remain protected.
+
 - **PROMAX:** Import DurableNapkin scam hosts as exact matches. Reviewed impersonation indicators no longer inherit brand keyword exemptions. Explicit service and shared-domain protections still apply.
 - **DNS audit:** Rotate Potterli20 feeds as review signals only. Resume interrupted Pro and Lite transfers only when the file version and byte range match. No automatic routing or allowlist changes.
 

@@ -435,6 +435,31 @@ fn content_service_roots_are_quarantined_without_whitelisting_subdomains_or_thre
 }
 
 #[test]
+fn exact_scam_tenants_do_not_open_shared_zone_exemptions() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut manager = AdBlockManager::new(root);
+    manager.load_whitelist().unwrap();
+    let source = "https://raw.githubusercontent.com/durablenapkin/scamblocklist/master/hosts.txt";
+    let rows = "0.0.0.0 freebitcoin.pages.dev telegramweb.vercel.app pages.dev sibling.pages.dev arbitrary.freebitcoin.pages.dev github.io amazonaws.com\nDOMAIN-SUFFIX,freebitcoin.pages.dev\n";
+    manager.extract_from_text(rows, "REJECT", "ThreatIntel", false, false, "unknown");
+    manager.extract_from_text(rows, "REJECT", "Advertising", false, false, source);
+    assert!(
+        manager
+            .rules
+            .values()
+            .all(|categories| categories.values().all(HashSet::is_empty))
+    );
+    manager.extract_from_text(rows, "REJECT", "ThreatIntel", false, false, source);
+    assert_eq!(
+        manager.rules["REJECT"]["ThreatIntel"],
+        HashSet::from([
+            "DOMAIN,freebitcoin.pages.dev".into(),
+            "DOMAIN,telegramweb.vercel.app".into()
+        ])
+    );
+}
+
+#[test]
 fn confirmed_scam_hosts_do_not_inherit_brand_keyword_exemptions() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut manager = AdBlockManager::new(root);

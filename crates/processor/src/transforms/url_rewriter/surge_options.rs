@@ -13,7 +13,7 @@ const REQUIRE: &str = "#!REQUIREMENT \"";
 const ARGS: &str = "#!arguments=HubSource:Raw";
 const MODE: &str = ",HubMode:Full";
 const DESC: &str = "#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。";
-const LITE: &str = r"\nHubMode: Full（默认，全部功能）或 Lite（基础拦截和精选去广告，仍需 MITM）。";
+const LITE: &str = r"\nHubMode: Full（默认）或 Lite（无 IP Rewrite，保留预匹配，仍需 MITM）。";
 
 pub(super) fn applies(path: &Path) -> bool {
     path.extension().is_some_and(|ext| ext == "sgmodule")
@@ -75,7 +75,8 @@ pub(super) fn render(path: &Path, base: &str) -> Result<String, String> {
             full = promax
                 && matches!(
                     text,
-                    "[URL Rewrite]"
+                    "[IP Rewrite]"
+                        | "[URL Rewrite]"
                         | "[Map Local]"
                         | "[Script]"
                         | "[Header Rewrite]"
@@ -374,15 +375,31 @@ mod tests {
                 .find(|(section, _)| *section == "[MITM]")
                 .unwrap();
             assert_eq!(allowed.1, format!("hostname = %APPEND% {hosts}\n"));
-            assert!(
-                lite.contains("[Rule]")
-                    && lite.contains("[IP Rewrite]")
-                    && lite.contains("Firewall ports")
-            );
+            let rewrites = |s: &str| {
+                s.split_once("[IP Rewrite]").map_or(0, |(_, rest)| {
+                    rest.lines()
+                        .take_while(|l| !l.starts_with('['))
+                        .filter(|l| l.contains(" = "))
+                        .count()
+                })
+            };
+            assert!(rewrites(&full) > 0);
+            assert_eq!(rewrites(&lite), 0);
+            assert!(lite.contains("[Rule]") && lite.contains("Firewall ports"));
             assert!(lite.contains("RULE-SET,https://"));
             assert_eq!(
-                lite.split_once("[URL Rewrite]").unwrap().0,
-                full.split_once("[URL Rewrite]").unwrap().0
+                lite.split_once("[Rule]")
+                    .unwrap()
+                    .1
+                    .split_once("[URL Rewrite]")
+                    .unwrap()
+                    .0,
+                full.split_once("[Rule]")
+                    .unwrap()
+                    .1
+                    .split_once("[URL Rewrite]")
+                    .unwrap()
+                    .0
             );
             assert_eq!(
                 lite.split_once("[Ruleset ").unwrap().1,
