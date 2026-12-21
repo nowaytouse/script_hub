@@ -1,6 +1,6 @@
 //! Native DNS fragments: no traffic rules, default resolver or route overrides.
 use super::{
-    ALIDNS_DOH_BOOTSTRAP, ALIDNS_DOH_HOST, BIT18_DOH_HOST, BIT18_LOGIN_HOSTS, DNS_RAW, DnsMode,
+    ALIDNS_DOH_BOOTSTRAP, ALIDNS_DOH_HOST, BIT18_COMPAT_HOSTS, BIT18_DOH_HOST, DNS_RAW, DnsMode,
     VENDORS,
 };
 use crate::filesystem::{read_public, replace_file};
@@ -74,7 +74,7 @@ fn profiles(mode: DnsMode) -> (String, Value) {
     );
     for host in super::BILI_IMAGE_HOSTS
         .iter()
-        .chain(BIT18_LOGIN_HOSTS.iter().filter(|_| mode == DnsMode::Bit18))
+        .chain(BIT18_COMPAT_HOSTS.iter().filter(|_| mode == DnsMode::Bit18))
     {
         policy.push_str(&format!(
             "    '{host}': 'https://{ALIDNS_DOH_HOST}/dns-query'\n"
@@ -208,7 +208,7 @@ mod tests {
                     yaml.find(&binding).unwrap() < yaml.find("'rule-set:hub-ChinaDNS'").unwrap()
                 );
             }
-            for host in BIT18_LOGIN_HOSTS {
+            for host in BIT18_COMPAT_HOSTS {
                 assert_eq!(
                     yaml.contains(&format!("'{host}': 'https://dns.alidns.com/dns-query'")),
                     mode == DnsMode::Bit18

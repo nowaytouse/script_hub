@@ -4,7 +4,7 @@
 
 ## Unreleased
 
-- **Helper DNS:** Unified and Vendor default to AdGuard. Choose 18bit for dedicated Weibo sign-in exceptions in Surge, FlClash RS and Mihomo.
+- **Helper DNS:** Unified and Vendor default to AdGuard. The 18bit mode uses exact AliDNS exceptions for Weibo, Taobao Shanguo and Xiaomi in Surge, FlClash RS and Mihomo.
 
 - **Module releases:** Stamp active Surge and FlClash RS modules by content, with same-day revisions. Reject stale or metadata-only version bumps in CI.
 

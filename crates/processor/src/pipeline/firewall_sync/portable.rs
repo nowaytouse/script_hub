@@ -109,15 +109,27 @@ impl Zones {
 }
 
 #[test]
-fn bit18_only_exempts_exact_login_hosts_before_wildcards() {
+fn bit18_exempts_exact_compatibility_hosts_before_wildcards() {
     let path =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../modules/flclash-rs/head_expanse/github");
     let content = std::fs::read_to_string(path.join(super::BIT18_RS)).unwrap();
     assert!(!content.contains("DirectDoH") && !content.contains("#!REQUIREMENT"));
+    for (host, parent) in [
+        ("app-monitor.ele.me", "ele.me"),
+        ("api.installer.xiaomi.com", "xiaomi.com"),
+        ("auth.be.sec.miui.com", "miui.com"),
+    ] {
+        let key = format!("{host} = {ALIDNS_RESOLVER}");
+        let wildcard = format!("*.{parent} = server:{BIT18_DOH}");
+        let count = content.lines().filter(|line| *line == key).count();
+        assert_eq!(count, 1, "{host}");
+        assert!(content.find(&key).unwrap() < content.find(&wildcard).unwrap());
+        assert!(!content.contains(&format!("*.{host} = ")));
+    }
     let wildcard = content
         .find("*.weibo.com = server:https://doh.18bit.cn/dns-query")
         .unwrap();
-    for host in super::BIT18_LOGIN_HOSTS {
+    for host in super::BIT18_COMPAT_HOSTS {
         assert!(
             content[..wildcard]
                 .lines()

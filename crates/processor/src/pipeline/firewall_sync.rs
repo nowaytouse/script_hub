@@ -418,11 +418,18 @@ const DNS_CDN: &str =
 const DNS_RAW: &str = "RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/";
 const DIRECT_RESOLVER: &str = "server:{{{DirectDoH}}}";
 const DEFAULT_DOH: &str = "https://dns.adguard-dns.com/dns-query";
-const BIT18_LOGIN_HOSTS: &[&str] = &[
+// Exact exceptions only. The published 18Bit feed list is historical, not the live policy:
+// https://www.18bit.cn/pr/dns-ad-list.html
+const BIT18_COMPAT_HOSTS: &[&str] = &[
+    // Weibo sign-in compatibility; timeouts alone do not establish blocking.
     "login.sina.com.cn",
     "login.weibo.cn",
     "passport.weibo.cn",
     "passport.weibo.com",
+    // Hub-protected endpoints returning 0.0.0.0 from 18Bit, public A records from AliDNS.
+    "app-monitor.ele.me", // Taobao Shanguo login
+    "api.installer.xiaomi.com",
+    "auth.be.sec.miui.com",
 ];
 const BIT18_DOH: &str = "https://doh.18bit.cn/dns-query";
 // Don't pass bare IPs (plain DNS), credentials or comma-separated servers to server:.
@@ -658,7 +665,7 @@ fn render_helper(
             String::new()
         };
         hosts.extend(
-            BIT18_LOGIN_HOSTS
+            BIT18_COMPAT_HOSTS
                 .iter()
                 .map(|host| format!("{prefix}{host} = {ALIDNS_RESOLVER}")),
         );
@@ -675,7 +682,7 @@ fn render_helper(
             "默认统一使用 AdGuard，可选厂商优先或 18bit。Apple、B 站 MCDN 和图文图片使用 AliDNS。"
         }
         (_, DnsMode::Bit18) => {
-            "18bit：国内清单使用 18Bit，微博登录入口、Apple、B 站 MCDN 和图文图片使用 AliDNS。只启用一份 Helper。"
+            "18bit：国内清单使用 18Bit，微博、闪购、小米的指定兼容主机及 Apple、B 站媒体例外使用 AliDNS。只启用一份 Helper。"
         }
         (_, DnsMode::Vendor) => {
             "Vendor：阿里、腾讯、360 使用各自 DNS，其余国内清单默认用 AdGuard。只启用一份 Helper。"
@@ -702,7 +709,7 @@ fn render_helper(
                 r"Unified：国内清单用 DirectDoH，默认 AdGuard。\n",
                 r"Vendor：阿里、腾讯、360 用自家 DNS，其余用 DirectDoH。\n",
                 r"DirectDoH：完整 HTTPS 地址，格式不符时用 AdGuard。\n",
-                r"18bit：固定使用 18Bit，微博登录入口用 AliDNS。\n",
+                r"18bit：固定使用 18Bit，微博、闪购、小米的指定兼容主机用 AliDNS。\n",
                 "Apple、B 站 MCDN 和图文图片始终用 AliDNS。"
             )
             .into(),
@@ -1394,7 +1401,7 @@ mod tests {
                         line
                     };
                     if let Some((host, value)) = line.split_once(" = ")
-                        && super::BIT18_LOGIN_HOSTS.contains(&host)
+                        && super::BIT18_COMPAT_HOSTS.contains(&host)
                     {
                         assert_eq!(value, super::ALIDNS_RESOLVER);
                         assert_eq!(bindings.len(), 1);
@@ -1407,7 +1414,7 @@ mod tests {
                 assert_eq!(
                     exceptions,
                     if mode == "18bit" {
-                        super::BIT18_LOGIN_HOSTS
+                        super::BIT18_COMPAT_HOSTS
                     } else {
                         &[]
                     }
