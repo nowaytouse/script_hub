@@ -1,20 +1,33 @@
 //! Native DNS fragments: no traffic rules, default resolver or route overrides.
-use super::{ALIDNS_DOH_BOOTSTRAP, ALIDNS_DOH_HOST, BIT18_DOH_HOST, DNS_RAW, VENDORS};
+use super::{
+    ALIDNS_DOH_BOOTSTRAP, ALIDNS_DOH_HOST, BIT18_DOH_HOST, BIT18_LOGIN_HOSTS, DNS_RAW, DnsMode,
+    VENDORS,
+};
 use crate::filesystem::{read_public, replace_file};
 use serde_json::{Value, json};
 #[cfg(test)]
 use std::collections::HashMap;
 use std::{fs, path::Path};
 
-fn feeds(vendor: bool) -> impl Iterator<Item = (&'static str, &'static str)> {
+fn feeds(mode: DnsMode) -> impl Iterator<Item = (&'static str, &'static str)> {
+    let general = if mode == DnsMode::Bit18 {
+        BIT18_DOH_HOST
+    } else {
+        "dns.adguard-dns.com"
+    };
     [("AppleDNS.list", ALIDNS_DOH_HOST)]
         .into_iter()
-        .chain(
-            VENDORS
-                .iter()
-                .map(move |v| (v.file, if vendor { v.doh } else { BIT18_DOH_HOST })),
-        )
-        .chain([("ChinaDNS.list", BIT18_DOH_HOST)])
+        .chain(VENDORS.iter().map(move |v| {
+            (
+                v.file,
+                if mode == DnsMode::Vendor {
+                    v.doh
+                } else {
+                    general
+                },
+            )
+        }))
+        .chain([("ChinaDNS.list", general)])
 }
 
 #[cfg(test)]
@@ -52,20 +65,27 @@ fn source(text: &str) -> Result<String, String> {
         .map_err(|e| e.to_string())
 }
 
-fn profiles(vendor: bool) -> (String, Value) {
+fn profiles(mode: DnsMode) -> (String, Value) {
     let base = DNS_RAW.trim_start_matches("RULE-SET:");
     let mut providers = String::from("rule-providers:\n");
     let mut policy = format!(
         "dns:\n  nameserver-policy:\n    '+.{}': 'https://{ALIDNS_DOH_HOST}/dns-query'\n",
         super::BILI_MCDN
     );
+    if mode == DnsMode::Bit18 {
+        for host in BIT18_LOGIN_HOSTS {
+            policy.push_str(&format!(
+                "    '{host}': 'https://{ALIDNS_DOH_HOST}/dns-query'\n"
+            ));
+        }
+    }
     let mut sets = Vec::new();
     let mut rules = Vec::new();
     let mut servers = vec![json!({
         "type":"hosts", "tag":"hub-bootstrap",
         "predefined":{(ALIDNS_DOH_HOST):ALIDNS_DOH_BOOTSTRAP.split(", ").collect::<Vec<_>>()}
     })];
-    for (file, host) in feeds(vendor) {
+    for (file, host) in feeds(mode) {
         let name = file.trim_end_matches(".list");
         let tag = format!("hub-{name}");
         let resolver = format!("hub-{host}");
@@ -94,7 +114,7 @@ pub(super) fn sync(root: &Path, write: bool) -> Result<(), String> {
     let dir = root.join("rulesets/AdBlockHelper");
     // A partial module export may have only LocalDNS, but never a subset of the five feeds.
     #[cfg(test)]
-    if feeds(false).all(|(file, _)| !dir.join(file).exists()) {
+    if feeds(DnsMode::Unified).all(|(file, _)| !dir.join(file).exists()) {
         return Ok(());
     }
     let mut files = Vec::new();
@@ -124,8 +144,9 @@ pub(super) fn sync(root: &Path, write: bool) -> Result<(), String> {
             }
         }
     }
-    for (name, vendor) in [("Unified", false), ("Vendor", true)] {
-        let (yaml, _) = profiles(vendor);
+    for mode in DnsMode::ALL {
+        let name = mode.label();
+        let (yaml, _) = profiles(mode);
         files.push((format!("Mihomo/{name}.yaml"), yaml));
     }
     for (file, mut content) in files {
@@ -171,15 +192,22 @@ mod tests {
 
     #[test]
     fn native_dns_preserves_scope_and_never_sets_a_fallback() {
-        for vendor in [false, true] {
-            let (yaml, config) = profiles(vendor);
+        for mode in DnsMode::ALL {
+            let vendor = mode == DnsMode::Vendor;
+            let (yaml, config) = profiles(mode);
             assert!(config["route"]["rules"].is_null() && config["dns"]["final"].is_null());
             assert!(!yaml.contains("\n  nameserver:") && !yaml.contains("\nrules:"));
             let media = yaml
                 .find("'+.mcdn.bilivideo.cn': 'https://dns.alidns.com/dns-query'")
                 .unwrap();
             assert!(media < yaml.find("'rule-set:hub-ChinaDNS'").unwrap());
-            for (i, (file, host)) in feeds(vendor).enumerate() {
+            for host in BIT18_LOGIN_HOSTS {
+                assert_eq!(
+                    yaml.contains(&format!("'{host}': 'https://dns.alidns.com/dns-query'")),
+                    mode == DnsMode::Bit18
+                );
+            }
+            for (i, (file, host)) in feeds(mode).enumerate() {
                 let tag = format!("hub-{}", file.trim_end_matches(".list"));
                 assert!(yaml.contains(&format!("'rule-set:{tag}': 'https://{host}/dns-query'")));
                 assert_eq!(config["route"]["rule_set"][i]["tag"], tag);

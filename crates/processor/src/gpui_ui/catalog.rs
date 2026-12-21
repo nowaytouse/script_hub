@@ -375,13 +375,13 @@ impl Hub {
             .flex_wrap()
             .when(self.module_platform == ModulePlatform::Surge, |row| {
                 let key = ("copy-flclash", single.unwrap_or(usize::MAX));
-                let vendor = single.and_then(|index| {
+                let helpers = single.and_then(|index| {
                     self.module_catalog()
                         .modules
                         .get(index)?
-                        .flclash_vendor_url()
+                        .flclash_helper_urls()
                 });
-                let label = if vendor.is_some() {
+                let label = if helpers.is_some() {
                     "FlClash RS · Unified"
                 } else {
                     "FlClash RS"
@@ -407,22 +407,23 @@ impl Hub {
                             }
                         })),
                 )
-                .when_some(vendor, |row, url| {
-                    let key = ("copy-flclash-vendor", key.1);
-                    row.child(
-                        self.copy_feedback
-                            .button(
-                                key,
-                                self.preferences.language,
-                                "FlClash RS · Vendor",
-                                palette,
-                                false,
-                            )
-                            .on_click(cx.listener(move |hub, _, _, cx| {
-                                hub.copy(url.clone(), cx);
-                                hub.copy_feedback.mark(key, cx);
-                            })),
-                    )
+                .when_some(helpers, |row, [vendor, bit18]| {
+                    [
+                        ("copy-flclash-vendor", "FlClash RS · Vendor", vendor),
+                        ("copy-flclash-bit18", "FlClash RS · 18bit", bit18),
+                    ]
+                    .into_iter()
+                    .fold(row, |row, (id, label, url)| {
+                        let key = (id, key.1);
+                        row.child(
+                            self.copy_feedback
+                                .button(key, self.preferences.language, label, palette, false)
+                                .on_click(cx.listener(move |hub, _, _, cx| {
+                                    hub.copy(url.clone(), cx);
+                                    hub.copy_feedback.mark(key, cx);
+                                })),
+                        )
+                    })
                 })
             })
             .children(actions.map(|(key, label, github)| {

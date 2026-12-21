@@ -33,7 +33,7 @@ dns:
   nameserver-policy:
     '+.mcdn.bilivideo.cn': 'https://dns.alidns.com/dns-query'
     'rule-set:hub-AppleDNS': 'https://dns.alidns.com/dns-query'
-    'rule-set:hub-AlibabaDNS': 'https://doh.18bit.cn/dns-query'
-    'rule-set:hub-TencentDNS': 'https://doh.18bit.cn/dns-query'
-    'rule-set:hub-360DNS': 'https://doh.18bit.cn/dns-query'
-    'rule-set:hub-ChinaDNS': 'https://doh.18bit.cn/dns-query'
+    'rule-set:hub-AlibabaDNS': 'https://dns.adguard-dns.com/dns-query'
+    'rule-set:hub-TencentDNS': 'https://dns.adguard-dns.com/dns-query'
+    'rule-set:hub-360DNS': 'https://dns.adguard-dns.com/dns-query'
+    'rule-set:hub-ChinaDNS': 'https://dns.adguard-dns.com/dns-query'

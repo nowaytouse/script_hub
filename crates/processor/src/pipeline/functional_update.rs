@@ -1404,11 +1404,12 @@ fn render_flclash(root: &Path, write: bool, helpers_only: bool) -> Result<(), St
         let content = if path.ends_with(super::firewall_sync::HELPER_SURGE_FILE)
             && content.contains("#!arguments=DNSMode:")
         {
-            let [unified, vendor] = super::firewall_sync::flclash_helpers(root, &content)?;
+            let [unified, vendor, bit18] = super::firewall_sync::flclash_helpers(root, &content)?;
             modules.push((
                 target.with_file_name(super::firewall_sync::VENDOR_RS),
                 vendor,
             ));
+            modules.push((target.with_file_name(super::firewall_sync::BIT18_RS), bit18));
             unified
         } else {
             content

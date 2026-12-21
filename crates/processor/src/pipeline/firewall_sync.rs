@@ -417,10 +417,18 @@ const DNS_CDN: &str =
     "RULE-SET:https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlockHelper/";
 const DNS_RAW: &str = "RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/";
 const DIRECT_RESOLVER: &str = "server:{{{DirectDoH}}}";
-const DEFAULT_DOH: &str = "https://doh.18bit.cn/dns-query";
+const DEFAULT_DOH: &str = "https://dns.adguard-dns.com/dns-query";
+const BIT18_LOGIN_HOSTS: &[&str] = &[
+    "login.sina.com.cn",
+    "login.weibo.cn",
+    "passport.weibo.cn",
+    "passport.weibo.com",
+];
+const BIT18_DOH: &str = "https://doh.18bit.cn/dns-query";
 // Don't pass bare IPs (plain DNS), credentials or comma-separated servers to server:.
 const DOH_URL: &str = "^https://(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?[.])+[A-Za-z0-9]{1,63}(?::[0-9]{1,5})?/[A-Za-z0-9._~%+/?&=-]*$";
 const UNIFIED_MODE: &str = "'{{{DNSMode}}}'!='Vendor'";
+const BIT18_MODE: &str = r#"#!REQUIREMENT "'{{{DNSMode}}}'=='18bit'""#;
 const VENDOR_MODE: &str = r#"#!REQUIREMENT "'{{{DNSMode}}}'=='Vendor'""#;
 // Literal fallbacks for clients which only interpret individual Host keys.
 // https://support.apple.com/en-us/101555
@@ -452,7 +460,8 @@ pub(crate) fn is_apple_alidns_binding(host: &str, resolver: &str) -> bool {
 }
 
 pub(crate) fn is_helper_set_binding(key: &str, value: &str) -> bool {
-    let direct = value == DIRECT_RESOLVER || value.strip_prefix("server:") == Some(DEFAULT_DOH);
+    let direct = value == DIRECT_RESOLVER
+        || matches!(value.strip_prefix("server:"), Some(DEFAULT_DOH | BIT18_DOH));
     matches!(
         (key, value),
         (SYSTEM_SET_KEY | SYSTEM_SET_RAW_KEY, "server:system")
@@ -508,25 +517,45 @@ enum HelperTarget {
     FlClash,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum DnsMode {
+    Unified,
+    Vendor,
+    Bit18,
+}
+
+impl DnsMode {
+    const ALL: [Self; 3] = [Self::Unified, Self::Vendor, Self::Bit18];
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Unified => "Unified",
+            Self::Vendor => "Vendor",
+            Self::Bit18 => "18bit",
+        }
+    }
+}
+
+pub(crate) const BIT18_RS: &str = "🌟 AdBlock Helper (18bit).sgmodule";
 pub(crate) const VENDOR_RS: &str = "🌟 AdBlock Helper (Vendor).sgmodule";
-const HELPER_OUTPUTS: &[(&str, &str, HelperTarget, bool)] = &[
+const HELPER_OUTPUTS: &[(&str, &str, HelperTarget, DnsMode)] = &[
     (
         "surge/head_expanse",
         HELPER_SURGE_FILE,
         HelperTarget::Surge,
-        false,
+        DnsMode::Unified,
     ),
     (
         "shadowrocket/head_expanse",
         "🌟 AdBlock Helper .module",
         HelperTarget::Shadowrocket,
-        false,
+        DnsMode::Unified,
     ),
     (
         "shadowrocket/head_expanse",
         "🌟 AdBlock Helper (Vendor).module",
         HelperTarget::Shadowrocket,
-        true,
+        DnsMode::Vendor,
     ),
 ];
 
@@ -610,28 +639,40 @@ fn render_helper(
     upstream_hosts: &[String],
     split: &crush_cloud::Mapping,
     zones: &Zones,
-    vendor: bool,
+    mode: DnsMode,
 ) -> String {
     let shadowrocket = target == HelperTarget::Shadowrocket;
     let (mut hosts, exclusions) = helper_sections(target, upstream_hosts, split);
-    let mode = if vendor { "Vendor" } else { "Unified" };
+    if target == HelperTarget::Surge || mode == DnsMode::Bit18 {
+        let prefix = if target == HelperTarget::Surge {
+            format!("{BIT18_MODE} ")
+        } else {
+            String::new()
+        };
+        hosts.extend(
+            BIT18_LOGIN_HOSTS
+                .iter()
+                .map(|host| format!("{prefix}{host} = {ALIDNS_RESOLVER}")),
+        );
+    }
     let name = if target == HelperTarget::Surge {
         "🌟 AdBlock Helper".to_owned()
     } else {
-        zones.append(target, vendor, &mut hosts);
-        format!("🌟 AdBlock Helper · {mode}")
+        zones.append(target, mode, &mut hosts);
+        format!("🌟 AdBlock Helper · {}", mode.label())
     };
     let prefix = if shadowrocket { "[🚀SR] " } else { "" };
-    let dns_description = match target {
-        _ if vendor => {
-            "Vendor：Apple 用 AliDNS；阿里、腾讯、360 使用各自 DNS，常用国内站点用 18Bit。与 Unified 二选一。"
+    let dns_description = match (target, mode) {
+        (HelperTarget::Surge, _) => {
+            "默认统一使用 AdGuard，可选厂商优先或 18bit。Apple 和 B 站 MCDN 使用 AliDNS。"
         }
-        HelperTarget::Shadowrocket | HelperTarget::FlClash => {
-            "Unified：Apple 用 AliDNS；三家厂商及常用国内站点默认用 18Bit。与 Vendor 二选一。"
+        (_, DnsMode::Bit18) => {
+            "18bit：国内清单使用 18Bit，微博登录入口、Apple 和 B 站 MCDN 使用 AliDNS。只启用一份 Helper。"
         }
-        HelperTarget::Surge => {
-            "Apple 固定使用 AliDNS。国内清单默认统一使用 18Bit，可自定义 DoH 或按厂商解析。"
+        (_, DnsMode::Vendor) => {
+            "Vendor：阿里、腾讯、360 使用各自 DNS，其余国内清单默认用 AdGuard。只启用一份 Helper。"
         }
+        (_, DnsMode::Unified) => "Unified：国内清单默认使用 AdGuard。只启用一份 Helper。",
     };
     let mut output = vec![
         format!("#!name={name}"),
@@ -649,19 +690,19 @@ fn render_helper(
         ));
         output.push(
             concat!(
-                r"#!arguments-desc=DNSMode: Unified 统一解析（默认）或 Vendor 厂商优先。\n",
-                r"DirectDoH: 粘贴一个完整的 HTTPS 地址。\n",
-                r"例：https://dns.nextdns.io/你的配置ID\n",
-                r"默认或格式不符时使用 https://doh.18bit.cn/dns-query\n",
-                r"Vendor: 阿里、腾讯、360 用自家 DNS，其余国内清单用 DirectDoH。\n",
-                "Apple 和 B 站 MCDN 始终用 AliDNS。是否过滤广告取决于服务商。"
+                r"#!arguments-desc=DNSMode: Unified（默认） / Vendor / 18bit\n",
+                r"Unified：国内清单用 DirectDoH，默认 AdGuard。\n",
+                r"Vendor：阿里、腾讯、360 用自家 DNS，其余用 DirectDoH。\n",
+                r"DirectDoH：完整 HTTPS 地址，格式不符时用 AdGuard。\n",
+                r"18bit：固定使用 18Bit，微博登录入口用 AliDNS。\n",
+                "Apple 和 B 站 MCDN 始终用 AliDNS。"
             )
             .into(),
         );
     }
-    if target == HelperTarget::FlClash {
+    if target == HelperTarget::FlClash && mode != DnsMode::Bit18 {
         output.push(format!(r#"#!arguments=DirectDoH:"{DEFAULT_DOH}""#));
-        output.push("#!arguments-desc=DirectDoH：填写完整 HTTPS 地址。Apple 和 B 站 MCDN 始终用 AliDNS。切换 Unified / Vendor 请更换模块，不要同时启用。".into());
+        output.push("#!arguments-desc=DirectDoH：填写完整 HTTPS 地址。Apple 和 B 站 MCDN 始终用 AliDNS。切换 Unified / Vendor / 18bit 请更换模块，不要同时启用。".into());
     }
     output.extend([String::new(), "[Host]".to_string()]);
     if !upstream_hosts.is_empty() {
@@ -679,7 +720,9 @@ fn render_helper(
             // Select once at module load, never retry a filtered DNS answer elsewhere.
             let valid = format!("'{}' MATCHES '{DOH_URL}'", "{{{DirectDoH}}}");
             let direct = |key: &str, condition: &str| {
+                let condition = format!("{condition}{} AND ", "'{{{DNSMode}}}'!='18bit'");
                 [
+                    format!("{BIT18_MODE} {key} = server:{BIT18_DOH}"),
                     format!(r#"#!REQUIREMENT "{condition}{valid}" {key} = {DIRECT_RESOLVER}"#),
                     format!(
                         r#"#!REQUIREMENT "{condition}NOT {valid}" {key} = server:{DEFAULT_DOH}"#
@@ -707,7 +750,7 @@ fn render_helper(
     crate::url_rewriter::module_variant(&output.join("\n"), true)
 }
 
-pub(super) fn flclash_helpers(root: &Path, source: &str) -> Result<[String; 2], String> {
+pub(super) fn flclash_helpers(root: &Path, source: &str) -> Result<[String; 3], String> {
     let version = source
         .lines()
         .find_map(|line| line.strip_prefix("#!version="))
@@ -715,15 +758,8 @@ pub(super) fn flclash_helpers(root: &Path, source: &str) -> Result<[String; 2], 
     let zones = Zones::load(root)?;
     let hosts = super::helper_hosts::load(root)?;
     let split = crush_cloud::load(root)?;
-    Ok([false, true].map(|vendor| {
-        let content = render_helper(
-            HelperTarget::FlClash,
-            version,
-            &hosts,
-            &split,
-            &zones,
-            vendor,
-        );
+    Ok(DnsMode::ALL.map(|mode| {
+        let content = render_helper(HelperTarget::FlClash, version, &hosts, &split, &zones, mode);
         crate::url_rewriter::github_variant(&content).into_owned()
     }))
 }
@@ -759,11 +795,11 @@ fn dns_modules<'a>(
     HELPER_OUTPUTS
         .iter()
         .filter(|(_, _, target, _)| *target != HelperTarget::Shadowrocket)
-        .map(move |&(dir, file, target, vendor)| {
+        .map(move |&(dir, file, target, mode)| {
             (
                 dir,
                 file,
-                render_helper(target, version, upstream_hosts, split, zones, vendor),
+                render_helper(target, version, upstream_hosts, split, zones, mode),
             )
         })
         .chain(
@@ -1073,7 +1109,7 @@ mod tests {
                 ],
                 &split,
                 &super::Zones::default(),
-                false,
+                super::DnsMode::Unified,
             );
             assert!(!module.contains("[General]"));
             assert!(!module.contains("use-local-host-item-for-proxy"));
@@ -1091,7 +1127,7 @@ mod tests {
             assert_eq!(hosts.contains("RULE-SET:"), surge);
             assert_eq!(
                 module.contains(
-                    r#"#!arguments=DNSMode:Unified,DirectDoH:"https://doh.18bit.cn/dns-query""#
+                    r#"#!arguments=DNSMode:Unified,DirectDoH:"https://dns.adguard-dns.com/dns-query""#
                 ),
                 surge
             );
@@ -1272,7 +1308,7 @@ mod tests {
             &[],
             &split,
             &super::Zones::default(),
-            false,
+            super::DnsMode::Unified,
         );
         let valid = regex::Regex::new(super::DOH_URL).unwrap();
         for (body, prefix) in [
@@ -1297,6 +1333,10 @@ mod tests {
             assert!(media < hosts.find("ChinaDNS.list").unwrap());
             assert!(!hosts.contains("*.bilivideo.cn = "));
             for (mode, resolver, accepted) in [
+                ("18bit", super::DEFAULT_DOH, true),
+                ("18bit", "", false),
+                ("Unified", super::BIT18_DOH, true),
+                ("Vendor", super::BIT18_DOH, true),
                 ("Unified", super::DEFAULT_DOH, true),
                 ("Vendor", super::DEFAULT_DOH, true),
                 ("Unified", "https://dns.nextdns.io/abc123/Device", true),
@@ -1317,6 +1357,7 @@ mod tests {
                     .replace("{{{DirectDoH}}}", resolver);
                 assert!(!expanded.contains("{{{"));
                 let mut bindings = Vec::new();
+                let mut exceptions = Vec::new();
                 let check = format!("'{resolver}' MATCHES '{}'", super::DOH_URL);
                 for line in expanded.lines() {
                     let line = if let Some(expr) = line.strip_prefix("#!REQUIREMENT \"") {
@@ -1326,6 +1367,8 @@ mod tests {
                             s if s == format!("NOT {check}") => !accepted,
                             s if s == format!("'{mode}'!='Vendor'") => mode != "Vendor",
                             s if s == format!("'{mode}'=='Vendor'") => mode == "Vendor",
+                            s if s == format!("'{mode}'=='18bit'") => mode == "18bit",
+                            s if s == format!("'{mode}'!='18bit'") => mode != "18bit",
                             _ => panic!("invalid DNS condition"),
                         });
                         if !enabled {
@@ -1335,13 +1378,30 @@ mod tests {
                     } else {
                         line
                     };
+                    if let Some((host, value)) = line.split_once(" = ")
+                        && super::BIT18_LOGIN_HOSTS.contains(&host)
+                    {
+                        assert_eq!(value, super::ALIDNS_RESOLVER);
+                        assert_eq!(bindings.len(), 1);
+                        exceptions.push(host);
+                    }
                     if let Some(pair) = line.strip_prefix(prefix) {
                         bindings.push(pair.split_once(" = ").unwrap());
                     }
                 }
+                assert_eq!(
+                    exceptions,
+                    if mode == "18bit" {
+                        super::BIT18_LOGIN_HOSTS
+                    } else {
+                        &[]
+                    }
+                );
                 let endpoint = format!(
                     "server:{}",
-                    if accepted {
+                    if mode == "18bit" {
+                        super::BIT18_DOH
+                    } else if accepted {
                         resolver
                     } else {
                         super::DEFAULT_DOH

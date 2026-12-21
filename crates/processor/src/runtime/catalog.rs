@@ -32,13 +32,15 @@ pub struct ModuleItem {
 }
 
 impl ModuleItem {
-    pub fn flclash_vendor_url(&self) -> Option<String> {
-        use crate::pipeline::firewall_sync::{HELPER_SURGE_FILE, VENDOR_RS};
+    pub fn flclash_helper_urls(&self) -> Option<[String; 2]> {
+        use crate::pipeline::firewall_sync::{BIT18_RS, HELPER_SURGE_FILE, VENDOR_RS};
         (self.filename == HELPER_SURGE_FILE).then(|| {
-            subscription_url(
-                &format!("modules/flclash-rs/head_expanse/github/{VENDOR_RS}"),
-                true,
-            )
+            [VENDOR_RS, BIT18_RS].map(|file| {
+                subscription_url(
+                    &format!("modules/flclash-rs/head_expanse/github/{file}"),
+                    true,
+                )
+            })
         })
     }
 
@@ -296,15 +298,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_the_surge_helper_offers_a_second_flclash_link() {
+    fn only_the_surge_helper_offers_extra_flclash_links() {
         for platform in [ModulePlatform::Surge, ModulePlatform::Shadowrocket] {
             let catalog = Catalog::bundled(platform);
             let urls: Vec<_> = catalog
                 .modules
                 .iter()
-                .filter_map(ModuleItem::flclash_vendor_url)
+                .filter_map(ModuleItem::flclash_helper_urls)
+                .flatten()
                 .collect();
-            assert_eq!(urls.len(), usize::from(platform == ModulePlatform::Surge));
+            assert_eq!(
+                urls.len(),
+                2 * usize::from(platform == ModulePlatform::Surge)
+            );
             for url in urls {
                 let decoded = percent_encoding::percent_decode_str(&url)
                     .decode_utf8()

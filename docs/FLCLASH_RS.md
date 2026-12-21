@@ -8,11 +8,13 @@ Surge Helper uses %INSERT% for system, encrypted DNS and game exclusions. PROMAX
 
 ## Helper DNS
 
-**Unified** defaults to 18Bit. **Vendor** sends Alibaba, Tencent and 360 to their own resolvers. Apple stays on AliDNS. Resolver bootstrap and local exceptions take priority.
+Set `DNSMode` in Surge. Enable **one** FlClash RS Helper: the original Unified link, [Vendor](../modules/flclash-rs/head_expanse/github/🌟%20AdBlock%20Helper%20%28Vendor%29.sgmodule) or [18bit](../modules/flclash-rs/head_expanse/github/🌟%20AdBlock%20Helper%20%2818bit%29.sgmodule).
 
-- Surge: set `DNSMode` in Helper. Paste a complete HTTPS URL into `DirectDoH` to change the default.
-- FlClash RS and Shadowrocket: activate **one** Helper only. The existing link is Unified. For Vendor, use the [RS](../modules/flclash-rs/head_expanse/github/🌟%20AdBlock%20Helper%20%28Vendor%29.sgmodule) or [Shadowrocket](../modules/shadowrocket/head_expanse/github/🌟%20AdBlock%20Helper%20%28Vendor%29.module) file. RS accepts `DirectDoH`; Shadowrocket uses 18Bit. Literal hosts cover Apple, the three vendors and selected common services, not the entire mainland feed.
-- Full DNS feeds: merge one [Mihomo](../rulesets/AdBlockHelper/Mihomo) or [sing-box](../rulesets/AdBlockHelper/SingBox) Unified/Vendor fragment into your profile. Append the providers and servers, keep your default resolver, and place the DNS rules before any catch-all. Do not replace the whole profile.
+- **Unified** uses `DirectDoH` (AdGuard by default) for listed domains. Enter a complete HTTPS URL to customize it.
+- **Vendor** uses Alibaba, Tencent and 360 resolvers for their respective services and `DirectDoH` for other listed domains.
+- **18bit** fixes the resolver to 18Bit except for specific Weibo sign-in hosts on AliDNS. An old custom 18Bit URL does not enable these exceptions.
+
+Apple and Bilibili MCDN stay on AliDNS. Bootstrap and local entries take priority. Blocked answers are not retried. RS expands common hosts only. For full feeds, merge one [Mihomo](../rulesets/AdBlockHelper/Mihomo) fragment instead and keep your default resolver. Shadowrocket and sing-box retain their two original modes.
 
 ## Import
 

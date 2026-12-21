@@ -1,5 +1,5 @@
 //! Clients without Surge Host rule-set imports get literal, bounded mappings.
-use super::{ALIDNS_RESOLVER, DEFAULT_DOH, DIRECT_RESOLVER, HelperTarget, VENDORS};
+use super::{ALIDNS_RESOLVER, BIT18_DOH, DIRECT_RESOLVER, DnsMode, HelperTarget, VENDORS};
 use std::{collections::BTreeSet, path::Path};
 
 // Expanding ChinaDNS into 200,000+ Host entries would burden mobile importers.
@@ -82,15 +82,15 @@ impl Zones {
         Ok(Self(zones))
     }
 
-    pub(super) fn append(&self, target: HelperTarget, vendor: bool, hosts: &mut Vec<String>) {
+    pub(super) fn append(&self, target: HelperTarget, mode: DnsMode, hosts: &mut Vec<String>) {
         let mut existing = hosts
             .iter()
             .filter_map(|l| l.split_once(" = ").map(|(name, _)| name.to_owned()))
             .collect::<BTreeSet<_>>();
-        let direct = if target == HelperTarget::FlClash {
+        let direct = if target == HelperTarget::FlClash && mode != DnsMode::Bit18 {
             DIRECT_RESOLVER.to_owned()
         } else {
-            format!("server:{DEFAULT_DOH}")
+            format!("server:{BIT18_DOH}")
         };
         for (key, server) in &self.0 {
             if !existing.insert(key.clone()) {
@@ -98,11 +98,34 @@ impl Zones {
             }
             let resolver = match server {
                 Resolver::Apple => ALIDNS_RESOLVER.to_owned(),
-                Resolver::Vendor(doh) if vendor => format!("server:https://{doh}/dns-query"),
+                Resolver::Vendor(doh) if mode == DnsMode::Vendor => {
+                    format!("server:https://{doh}/dns-query")
+                }
                 _ => direct.clone(),
             };
             hosts.push(format!("{key} = {resolver}"));
         }
+    }
+}
+
+#[test]
+fn bit18_only_exempts_exact_login_hosts_before_wildcards() {
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../modules/flclash-rs/head_expanse/github");
+    let content = std::fs::read_to_string(path.join(super::BIT18_RS)).unwrap();
+    assert!(!content.contains("DirectDoH") && !content.contains("#!REQUIREMENT"));
+    let wildcard = content
+        .find("*.weibo.com = server:https://doh.18bit.cn/dns-query")
+        .unwrap();
+    for host in super::BIT18_LOGIN_HOSTS {
+        assert!(
+            content[..wildcard]
+                .lines()
+                .any(|line| line == format!("{host} = {ALIDNS_RESOLVER}"))
+        );
+    }
+    for host in ["*.mcdn.bilivideo.cn", "apple.com", "doh.18bit.cn"] {
+        assert!(content.contains(&format!("{host} = {ALIDNS_RESOLVER}")));
     }
 }
 

@@ -1,11 +1,11 @@
 #!name=🌟 AdBlock Helper · Vendor
-#!version=2026.12.21.1
-#!desc=保留全局 DNS 与分流。局域网名称及本地反查区交给系统 DNS，为常用 DoH 提供双栈引导地址；*.node.daacc.org 使用 Crush Cloud DoH，*.silverleafglow.com 使用 AshNet DoH。Vendor：Apple 用 AliDNS；阿里、腾讯、360 使用各自 DNS，常用国内站点用 18Bit。与 Unified 二选一。
+#!version=2026.12.21.2
+#!desc=保留全局 DNS 与分流。局域网名称及本地反查区交给系统 DNS，为常用 DoH 提供双栈引导地址；*.node.daacc.org 使用 Crush Cloud DoH，*.silverleafglow.com 使用 AshNet DoH。Vendor：阿里、腾讯、360 使用各自 DNS，其余国内清单默认用 AdGuard。只启用一份 Helper。
 #!author=ScriptHub
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, DNS, Apple Safety
-#!arguments=DirectDoH:"https://doh.18bit.cn/dns-query"
-#!arguments-desc=DirectDoH：填写完整 HTTPS 地址。Apple 和 B 站 MCDN 始终用 AliDNS。切换 Unified / Vendor 请更换模块，不要同时启用。
+#!arguments=DirectDoH:"https://dns.adguard-dns.com/dns-query"
+#!arguments-desc=DirectDoH：填写完整 HTTPS 地址。Apple 和 B 站 MCDN 始终用 AliDNS。切换 Unified / Vendor / 18bit 请更换模块，不要同时启用。
 
 [Host]
 # Local names selected from SukkaW/Surge (source data: AGPL-3.0): https://ruleset.skk.moe/Modules/Rules/sukka_local_dns_mapping/lan_without_real_ip.conf

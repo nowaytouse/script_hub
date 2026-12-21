@@ -8,11 +8,13 @@ Surge 的 Helper 用 %INSERT% 优先排除系统、加密 DNS 和游戏服务。
 
 ## Helper DNS
 
-**Unified** 默认使用 18Bit。**Vendor** 让阿里、腾讯、360 优先用各自的 DNS。Apple 始终用 AliDNS，本地例外与解析器引导优先。
+Surge 修改 `DNSMode`。FlClash RS 只启用一份 Helper：原链接为 Unified，另有 [Vendor](../modules/flclash-rs/head_expanse/github/🌟%20AdBlock%20Helper%20%28Vendor%29.sgmodule) 和 [18bit](../modules/flclash-rs/head_expanse/github/🌟%20AdBlock%20Helper%20%2818bit%29.sgmodule)。
 
-- Surge：修改 Helper 的 `DNSMode`。要替换默认解析器，在 `DirectDoH` 粘贴完整 HTTPS 地址。
-- FlClash RS 与小火箭：**只启用一份**。原链接是 Unified，切换时换成 [RS Vendor](../modules/flclash-rs/head_expanse/github/🌟%20AdBlock%20Helper%20%28Vendor%29.sgmodule) 或 [小火箭 Vendor](../modules/shadowrocket/head_expanse/github/🌟%20AdBlock%20Helper%20%28Vendor%29.module)。RS 可改 `DirectDoH`，小火箭固定使用 18Bit。两端的 Host 覆盖 Apple、三家厂商和常用站点，不展开全部国内域名。
-- 完整 DNS 清单：选用一份 [Mihomo](../rulesets/AdBlockHelper/Mihomo) 或 [sing-box](../rulesets/AdBlockHelper/SingBox) 的 Unified / Vendor 片段。合并规则集和解析器，保留原默认 DNS，把解析规则放在兜底之前。不要覆盖整份配置。
+- **Unified**：清单内域名使用 `DirectDoH`，默认为 AdGuard。可填完整 HTTPS 地址。
+- **Vendor**：阿里、腾讯和 360 使用各自解析器，其余清单内域名使用 `DirectDoH`。
+- **18bit**：固定使用 18Bit，仅指定微博登录主机改用 AliDNS。旧版自填 18Bit 地址不会自动开启这些例外。
+
+Apple、B 站 MCDN 仍用 AliDNS。本地解析和引导优先，不对拦截结果再查询。RS 只展开常用主机，完整清单可改用一份 [Mihomo](../rulesets/AdBlockHelper/Mihomo) 片段，保留原默认 DNS。小火箭和 sing-box 仍为原来的双模式。
 
 ## 导入
 
