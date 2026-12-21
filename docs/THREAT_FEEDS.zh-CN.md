@@ -8,6 +8,7 @@
 | --- | --- |
 | [Spamhaus DROP](https://www.spamhaus.org/blocklists/do-not-route-or-peer/) | [独立的 IPv4 和 IPv6 目标网段表](../rulesets/ThreatIntel/Spamhaus_DROP_ip.list)，不包含 Spamhaus 邮件黑名单或 ASN-DROP。排查误报时可查看文件中记录的日期。 |
 | HaGeZi TIF Medium | 域名威胁规则见 [PROMAX 已发布的分片](../rulesets/AdBlock/README.md)。另外的 Multi ULTIMATE 分片也收录广告和追踪域名，不适合用作只针对威胁的通知来源。 |
+| DurableNapkin / HaGeZi TIF Full / Phishing Database | 反诈骗清单通过校验后，可精确拦截支持平台上的租户。后两份清单要求注册域名同时匹配品牌和诱饵词。只允许精确主机覆盖关键词豁免，明确保护优先。每次更新重新审核。 |
 | [Feodo Tracker](https://feodotracker.abuse.ch/blocklist/) | 未直接接入：短名单中的控制服务器地址变化较快，本订阅的刷新频率跟不上。改用 30 天名单或历史全集，可能误拦已重新分配的 IP。 |
 | [URLhaus](https://urlhaus.abuse.ch/api/) 和 [ThreatFox](https://threatfox.abuse.ch/api/) | 仅离线导入供个人使用的精确域名。不公开镜像，不需要向本工具提供密钥，不查询目标。 |
 

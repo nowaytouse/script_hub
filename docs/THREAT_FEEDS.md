@@ -8,6 +8,7 @@ Threat rules block quietly by default. A match means that a destination was list
 | --- | --- |
 | [Spamhaus DROP](https://www.spamhaus.org/blocklists/do-not-route-or-peer/) | [Dedicated IPv4 and IPv6 destination prefixes](../rulesets/ThreatIntel/Spamhaus_DROP_ip.list). This is not the Spamhaus email blocklist or ASN-DROP. Check the dates in the file when investigating a match. |
 | HaGeZi TIF Medium | Domain threats in the [published PROMAX shards](../rulesets/AdBlock/README.md). The separate Multi ULTIMATE shards also contain ads and trackers; don't use them for threat-only notifications. |
+| DurableNapkin / HaGeZi TIF Full / Phishing Database | A verified scam snapshot can name individual tenants on supported platforms. The two browser feeds require a brand and a lure at the registered domain. Only exact hosts override keyword matches; specific protections win. Each refresh rechecks current evidence. |
 | [Feodo Tracker](https://feodotracker.abuse.ch/blocklist/) | Not included directly: its short-lived controller IPs need a faster refresh than this subscription provides. The 30-day and historical lists risk blocking reassigned IPs. |
 | [URLhaus](https://urlhaus.abuse.ch/api/) and [ThreatFox](https://threatfox.abuse.ch/api/) | Offline, exact-host imports for personal use. No public mirror, API key or automatic network lookup. |
 

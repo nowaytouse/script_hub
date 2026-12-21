@@ -415,7 +415,7 @@ pub struct QuarantineRecord {
 pub struct SafetyPolicy {
     protected_domains: HashSet<String>,
     protected_suffixes: HashSet<String>,
-    protected_keywords: HashSet<String>,
+    pub(super) protected_keywords: HashSet<String>,
     protected_ips: Vec<IpNetwork>,
     reversed_hosts: Vec<String>,
 }
@@ -609,23 +609,16 @@ impl SafetyPolicy {
                 let reviewed_exact_privacy_host = is_reviewed_exact_privacy_domain(rule)
                     && !self.protected_domains.contains(&payload)
                     && !apple_host_pattern_is_critical(&payload);
-                // Review can override a brand substring, not an explicit service or shared zone.
-                if super::browser_filter::reviewed_tenant(source, &payload) {
+                if let Some(parent) = super::browser_filter::tenant_zone(source, &payload) {
                     self.has_ancestor(&payload, &self.protected_domains)
                         || self.has_descendant(&payload)
-                        || crate::dns_name::ancestors(&payload).any(|zone| {
-                            self.protected_suffixes.contains(zone)
-                                && !matches!(
-                                    zone,
-                                    "pages.dev"
-                                        | "vercel.app"
-                                        | "workers.dev"
-                                        | "github.io"
-                                        | "notion.site"
-                                        | "amazonaws.com"
-                                )
-                        })
-                } else if super::browser_filter::confirmed_impersonation(source, &payload) {
+                        || crate::dns_name::ancestors(&payload)
+                            .any(|zone| zone != parent && self.protected_suffixes.contains(zone))
+                } else if super::browser_filter::confirmed_impersonation(
+                    source,
+                    &payload,
+                    &self.protected_keywords,
+                ) {
                     self.hierarchy_intersects(&payload)
                 } else if reviewed_exact_privacy_host {
                     false

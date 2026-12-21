@@ -199,7 +199,9 @@ fn phone_a_uses_exact_rules_under_shared_parents() {
         hosts.len(),
         hosts.join("\n")
     );
-    let rules = crate::promax::browser_filter::project(source, &input).unwrap();
+    let rules =
+        crate::promax::browser_filter::project(source, &input, &manager.safety.protected_keywords)
+            .unwrap();
     manager.current_source = source.into();
     for (_, rule) in rules {
         manager.add_rule_line(&rule, "REJECT", "Privacy");
@@ -435,12 +437,66 @@ fn content_service_roots_are_quarantined_without_whitelisting_subdomains_or_thre
 }
 
 #[test]
+fn scam_feed_review_follows_new_hosts_and_withdrawals() {
+    let refresh = |count: usize, body: &str| {
+        let source =
+            "https://raw.githubusercontent.com/durablenapkin/scamblocklist/master/hosts.txt";
+        let entry = super::SourceEntry {
+            manifest_path: "rulesets/Sources/Links/AdBlock_sources.list".into(),
+            source: source.into(),
+            policy: "REJECT".into(),
+            kind: "auto".into(),
+            category: Some("ThreatIntel".into()),
+        };
+        let mut manager =
+            AdBlockManager::new(std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."));
+        manager.load_whitelist().unwrap();
+        let contents = HashMap::from([(
+            source.into(),
+            format!(
+                "# Scam Blocklist by DurableNapkin\n# Domains: {count}\n# License: MIT (https://mit-license.org/)\n{body}"
+            ),
+        )]);
+        let errors = manager.process_source_entries(&[entry], &contents);
+        let rules = manager.rules["REJECT"]
+            .get("ThreatIntel")
+            .cloned()
+            .unwrap_or_default();
+        (errors, rules)
+    };
+    let rows = "0.0.0.0 fresh-fixture.pages.dev\n0.0.0.0 next-fixture-steam.com\n0.0.0.0 github.io\n0.0.0.0 login.steampowered.com\n0.0.0.0 s3.amazonaws.com\n";
+    let (errors, rules) = refresh(5, rows);
+    assert!(errors.is_empty());
+    assert_eq!(
+        rules,
+        HashSet::from([
+            "DOMAIN,fresh-fixture.pages.dev".into(),
+            "DOMAIN,next-fixture-steam.com".into()
+        ])
+    );
+    let (errors, rules) = refresh(1, "0.0.0.0 replaced-fixture.vercel.app\n");
+    assert!(errors.is_empty());
+    assert_eq!(
+        rules,
+        HashSet::from(["DOMAIN,replaced-fixture.vercel.app".into()])
+    );
+    for malformed in [
+        rows,
+        "DOMAIN-SUFFIX,pages.dev\n",
+        "0.0.0.0 a.pages.dev\n0.0.0.0 a.pages.dev\n",
+    ] {
+        let (errors, rules) = refresh(2, malformed);
+        assert!(!errors.is_empty() && rules.is_empty());
+    }
+}
+
+#[test]
 fn exact_scam_tenants_do_not_open_shared_zone_exemptions() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut manager = AdBlockManager::new(root);
     manager.load_whitelist().unwrap();
     let source = "https://raw.githubusercontent.com/durablenapkin/scamblocklist/master/hosts.txt";
-    let rows = "0.0.0.0 freebitcoin.pages.dev telegramweb.vercel.app pages.dev sibling.pages.dev arbitrary.freebitcoin.pages.dev github.io amazonaws.com\nDOMAIN-SUFFIX,freebitcoin.pages.dev\n";
+    let rows = "0.0.0.0 freebitcoin.pages.dev telegramweb.vercel.app pages.dev status.pages.dev arbitrary.freebitcoin.pages.dev github.io amazonaws.com\nDOMAIN-SUFFIX,freebitcoin.pages.dev\n";
     manager.extract_from_text(rows, "REJECT", "ThreatIntel", false, false, "unknown");
     manager.extract_from_text(rows, "REJECT", "Advertising", false, false, source);
     assert!(

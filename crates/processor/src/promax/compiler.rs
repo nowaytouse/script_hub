@@ -1531,6 +1531,16 @@ impl AdBlockManager {
                 entry.display_name(&self.root_dir)
             };
 
+            if entry.source == super::browser_filter::SCAM_HOSTS
+                && (entry.kind != "auto"
+                    || entry.policy != "REJECT"
+                    || category != "ThreatIntel"
+                    || !super::browser_filter::verify_scam_hosts(mod_text))
+            {
+                failures.push("Invalid or incomplete scam hosts feed".into());
+                continue;
+            }
+
             if entry.kind == "browser-domains" {
                 if super::browser_filter::category(&entry.source) != Some(category.as_str()) {
                     failures.push(format!(
@@ -1539,7 +1549,11 @@ impl AdBlockManager {
                     ));
                     continue;
                 }
-                match super::browser_filter::project(&entry.source, mod_text) {
+                match super::browser_filter::project(
+                    &entry.source,
+                    mod_text,
+                    &self.safety.protected_keywords,
+                ) {
                     Ok(rules) => {
                         println!(
                             "[INFO] Projected {} browser filter host candidates: {}",
