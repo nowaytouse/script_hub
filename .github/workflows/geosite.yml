@@ -6,6 +6,7 @@ on:
       - '.github/workflows/geosite.yml'
       - '.github/scripts/generation_feedback.py'
       - 'rulesets/GeoData/geosite-check.yaml'
+      - 'rulesets/GeoData/GEOSITE.md'
   schedule:
     - cron: '37 3,15 * * *'
   workflow_dispatch:
@@ -136,6 +137,27 @@ jobs:
           gh api "$api/assets/$candidate" | jq -e --arg sha "sha256:$verified" \
             '.name=="geosite.dat" and .state=="uploaded" and .digest==$sha' >/dev/null
           if [[ -n "$old" ]]; then gh api -X DELETE "$api/assets/$old" --silent; fi
+
+      - name: Refresh release details from the published database
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$REPO/releases"
+          release=$(gh api "$api/tags/geosite")
+          asset=$(jq -er '.assets[] | select(.name=="geosite.dat" and .state=="uploaded" and .size>0)
+            | [.updated_at, .size, .digest, .label] | @tsv' <<< "$release")
+          IFS=$'\t' read -r updated bytes digest label <<< "$asset"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          [[ "$label" =~ ^source-sha256:[0-9a-f]{64}\ output-$digest\ upstream-([0-9]{12})$ ]]
+          tag=${BASH_REMATCH[1]}
+          title="GeoSite Database · ${updated:0:10}"
+          notes=$(printf 'Database updated **%s UTC** · %s MB · [Upstream %s](https://github.com/%s/releases/tag/%s)\n\nSHA-256: %s\n\n' \
+            "${updated:0:10} ${updated:11:5}" "$(awk -v n="$bytes" 'BEGIN {printf "%.2f", n/1000000}')" "$tag" "$UPSTREAM" "$tag" "${digest#sha256:}"
+            cat rulesets/GeoData/GEOSITE.md)
+          if ! jq -e --arg title "$title" --arg notes "$notes" '.name==$title and .body==$notes' <<< "$release" >/dev/null; then
+            gh api -X PATCH "$api/$(jq -er '.id' <<< "$release")" -f name="$title" -f body="$notes" --silent
+          fi
 
       - name: Report generation stages
         id: feedback
