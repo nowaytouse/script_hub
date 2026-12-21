@@ -1,7 +1,7 @@
 # Ruleset: Gaming
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 1131
+# Rules: 1152
 
 DOMAIN-SUFFIX,xbox
 DOMAIN-SUFFIX,playstation
@@ -166,6 +166,7 @@ DOMAIN-SUFFIX,4399pk.com
 DOMAIN-SUFFIX,4399sj.com
 DOMAIN-SUFFIX,9xgame.com
 DOMAIN-SUFFIX,amiibo.com
+DOMAIN-SUFFIX,arcane.com
 DOMAIN-SUFFIX,battle.net
 DOMAIN-SUFFIX,beth.games
 DOMAIN-SUFFIX,cygames.jp
@@ -205,6 +206,7 @@ DOMAIN-SUFFIX,quixel.com
 DOMAIN-SUFFIX,rayark.net
 DOMAIN-SUFFIX,rbxcdn.com
 DOMAIN-SUFFIX,resella.jp
+DOMAIN-SUFFIX,rgmerch.io
 DOMAIN-SUFFIX,roblox.com
 DOMAIN-SUFFIX,roblox.net
 DOMAIN-SUFFIX,roblox.org
@@ -300,6 +302,7 @@ DOMAIN-SUFFIX,paragon.com
 DOMAIN-SUFFIX,pokemon.com
 DOMAIN-SUFFIX,quiltmc.org
 DOMAIN-SUFFIX,rbxlabs.com
+DOMAIN-SUFFIX,riotcdn.com
 DOMAIN-SUFFIX,riotcdn.net
 DOMAIN-SUFFIX,riotpin.com
 DOMAIN-SUFFIX,ro-blox.com
@@ -396,6 +399,8 @@ DOMAIN-SUFFIX,pogobeta.com
 DOMAIN-SUFFIX,protondb.com
 DOMAIN-SUFFIX,r2modman.com
 DOMAIN-SUFFIX,rbxinfra.net
+DOMAIN-SUFFIX,rdatasrv.net
+DOMAIN-SUFFIX,riotgames.io
 DOMAIN-SUFFIX,riotgames.jp
 DOMAIN-SUFFIX,riotgames.tv
 DOMAIN-SUFFIX,roblocks.com
@@ -518,10 +523,12 @@ DOMAIN-SUFFIX,activision.com
 DOMAIN-SUFFIX,anthemgame.com
 DOMAIN-SUFFIX,arcraiders.com
 DOMAIN-SUFFIX,artstation.com
+DOMAIN-SUFFIX,bandletale.com
 DOMAIN-SUFFIX,bluearchive.jp
 DOMAIN-SUFFIX,brawlstars.com
 DOMAIN-SUFFIX,callofduty.com
 DOMAIN-SUFFIX,candycrush.com
+DOMAIN-SUFFIX,competetft.com
 DOMAIN-SUFFIX,curseforge.com
 DOMAIN-SUFFIX,eablackbox.com
 DOMAIN-SUFFIX,eacashcard.com
@@ -550,6 +557,7 @@ DOMAIN-SUFFIX,pokemonvgc.com
 DOMAIN-SUFFIX,riot-games.com
 DOMAIN-SUFFIX,riotgames.info
 DOMAIN-SUFFIX,riotpoints.com
+DOMAIN-SUFFIX,riotsports.com
 DOMAIN-SUFFIX,roadblocks.com
 DOMAIN-SUFFIX,roborecall.com
 DOMAIN-SUFFIX,ruinedking.com
@@ -558,12 +566,14 @@ DOMAIN-SUFFIX,silicagame.com
 DOMAIN-SUFFIX,skylanders.com
 DOMAIN-SUFFIX,snkesports.com
 DOMAIN-SUFFIX,solidstate.com
+DOMAIN-SUFFIX,songofnunu.com
 DOMAIN-SUFFIX,starcraft2.com
 DOMAIN-SUFFIX,steam-chat.com
 DOMAIN-SUFFIX,steamchina.com
 DOMAIN-SUFFIX,steamgames.com
 DOMAIN-SUFFIX,supermario.com
 DOMAIN-SUFFIX,take2games.com
+DOMAIN-SUFFIX,tellstones.com
 DOMAIN-SUFFIX,thewitcher.com
 DOMAIN-SUFFIX,twinmotion.com
 DOMAIN-SUFFIX,underlords.com
@@ -613,6 +623,7 @@ DOMAIN-SUFFIX,projectapex.com
 DOMAIN-SUFFIX,rayark.download
 DOMAIN-SUFFIX,realityscan.com
 DOMAIN-SUFFIX,resellablue.com
+DOMAIN-SUFFIX,riotesports.com
 DOMAIN-SUFFIX,seasungames.com
 DOMAIN-SUFFIX,sierragames.com
 DOMAIN-SUFFIX,steamserver.net
@@ -705,6 +716,7 @@ DOMAIN-SUFFIX,easyanticheat.net
 DOMAIN-SUFFIX,electronicarts.fr
 DOMAIN-SUFFIX,genshinimpact.com
 DOMAIN-SUFFIX,happyelements.com
+DOMAIN-SUFFIX,hextechmayhem.com
 DOMAIN-SUFFIX,historyofdota.com
 DOMAIN-SUFFIX,historyofdota.net
 DOMAIN-SUFFIX,historyofdota.org
@@ -718,6 +730,8 @@ DOMAIN-SUFFIX,msgamestudios.com
 DOMAIN-SUFFIX,nintendostore.com
 DOMAIN-SUFFIX,nintendoswitch.cn
 DOMAIN-SUFFIX,playoverwatch.com
+DOMAIN-SUFFIX,playriftbound.com
+DOMAIN-SUFFIX,playruneterra.com
 DOMAIN-SUFFIX,playwarcraft3.com
 DOMAIN-SUFFIX,prismlauncher.org
 DOMAIN-SUFFIX,ravensoftware.com
@@ -732,6 +746,7 @@ DOMAIN-SUFFIX,stellasora.global
 DOMAIN-SUFFIX,supermariorun.com
 DOMAIN-SUFFIX,supersmashbros.cn
 DOMAIN-SUFFIX,tellmewhygame.com
+DOMAIN-SUFFIX,themageseeker.com
 DOMAIN-SUFFIX,thesimssocial.com
 DOMAIN-SUFFIX,ultimaforever.com
 DOMAIN-SUFFIX,valvesoftware.com
@@ -799,13 +814,16 @@ DOMAIN-SUFFIX,planetminecraft.com
 DOMAIN-SUFFIX,playhearthstone.com
 DOMAIN-SUFFIX,pokemon-sunmoon.com
 DOMAIN-SUFFIX,pokemonplatinum.com
+DOMAIN-SUFFIX,riotesportsdata.com
 DOMAIN-SUFFIX,simcity-buildit.com
 DOMAIN-SUFFIX,stargazer-games.com
 DOMAIN-SUFFIX,superpapermario.com
 DOMAIN-SUFFIX,thewonderful101.com
 DOMAIN-SUFFIX,tonyhawkthegame.com
+DOMAIN-SUFFIX,valorantesports.com
 DOMAIN-SUFFIX,warnerbrosgames.com
 DOMAIN-SUFFIX,wiisportsresort.com
+DOMAIN-SUFFIX,wildriftesports.com
 DOMAIN-SUFFIX,worldofwarcraft.com
 DOMAIN-SUFFIX,worldofwarships.com
 DOMAIN-SUFFIX,xboxgamestudios.com
@@ -830,6 +848,7 @@ DOMAIN-SUFFIX,plantsvszombies2.com
 DOMAIN-SUFFIX,steamconnecttest.com
 DOMAIN-SUFFIX,steamusercontent.com
 DOMAIN-SUFFIX,supermariogalaxy.com
+DOMAIN-SUFFIX,teamfighttactics.com
 DOMAIN-SUFFIX,teamneedforspeed.com
 DOMAIN-SUFFIX,unrealtournament.com
 DOMAIN-SUFFIX,wariolandshakeit.com
@@ -880,6 +899,7 @@ DOMAIN-SUFFIX,thelegendarystarfy.com
 DOMAIN-SUFFIX,bethesdagamestudios.com
 DOMAIN-SUFFIX,callofdutyendowment.com
 DOMAIN-SUFFIX,callofdutyendowment.org
+DOMAIN-SUFFIX,emea-competitiveops.com
 DOMAIN-SUFFIX,fireemblemawakening.com
 DOMAIN-SUFFIX,kirbysuperstarultra.com
 DOMAIN-SUFFIX,muvluv-girls-garden.com
@@ -975,6 +995,7 @@ DOMAIN,www.factorio.com
 DOMAIN-SUFFIX,battlenet.com.cn
 DOMAIN-SUFFIX,mariokart.com.cn
 DOMAIN-SUFFIX,nexongames.co.kr
+DOMAIN-SUFFIX,riot-store.co.kr
 DOMAIN,auth.factorio.com
 DOMAIN,master1.ddnet.org
 DOMAIN,mods.factorio.com

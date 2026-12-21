@@ -1,7 +1,7 @@
 # Ruleset: GlobalProxy
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 33748
+# Rules: 33727
 DOMAIN,083link.brsserver.com.br
 DOMAIN,10.speedtesttvzamora.com
 DOMAIN,1010.hkspeedtest.com
@@ -194,6 +194,7 @@ DOMAIN,assets.apilayer.com
 DOMAIN,assets.atlasobscura.com
 DOMAIN,assets.awwwards.com
 DOMAIN,assets.basehub.com
+DOMAIN,assets.bravenet.com
 DOMAIN,assets.brevo.com
 DOMAIN,assets.buttondown.email
 DOMAIN,assets.byokey.io
@@ -19296,7 +19297,6 @@ DOMAIN-SUFFIX,arabicrt.ru
 DOMAIN-SUFFIX,arabidopsis.org
 DOMAIN-SUFFIX,aranzadi.es
 DOMAIN-SUFFIX,arc.net
-DOMAIN-SUFFIX,arcane.com
 DOMAIN-SUFFIX,arcgis.com
 DOMAIN-SUFFIX,arcgisonline.com
 DOMAIN-SUFFIX,architectural-cadcam.com
@@ -19722,7 +19722,6 @@ DOMAIN-SUFFIX,band.us
 DOMAIN-SUFFIX,bandag.cc
 DOMAIN-SUFFIX,bandag.com
 DOMAIN-SUFFIX,bandcamp.com
-DOMAIN-SUFFIX,bandletale.com
 DOMAIN-SUFFIX,bandwagonhost.com
 DOMAIN-SUFFIX,bang-dream.com
 DOMAIN-SUFFIX,bang.com
@@ -21564,7 +21563,6 @@ DOMAIN-SUFFIX,comparitech.com
 DOMAIN-SUFFIX,compass-system.com
 DOMAIN-SUFFIX,compass-systems.com
 DOMAIN-SUFFIX,compass.is
-DOMAIN-SUFFIX,competetft.com
 DOMAIN-SUFFIX,compileheart.com
 DOMAIN-SUFFIX,compose-spec.io
 DOMAIN-SUFFIX,compresspdf.new
@@ -22847,7 +22845,6 @@ DOMAIN-SUFFIX,emblstatic.net
 DOMAIN-SUFFIX,embs.org
 DOMAIN-SUFFIX,emc.com
 DOMAIN-SUFFIX,emcs.org
-DOMAIN-SUFFIX,emea-competitiveops.com
 DOMAIN-SUFFIX,emergingsolutions.com
 DOMAIN-SUFFIX,emojipedia.org
 DOMAIN-SUFFIX,emome.net
@@ -24492,7 +24489,6 @@ DOMAIN-SUFFIX,hex.pm
 DOMAIN-SUFFIX,hexdocs.pm
 DOMAIN-SUFFIX,hexieshe.com
 DOMAIN-SUFFIX,hexieshe.xyz
-DOMAIN-SUFFIX,hextechmayhem.com
 DOMAIN-SUFFIX,hexxeh.net
 DOMAIN-SUFFIX,hgagecdn.com
 DOMAIN-SUFFIX,hgasm1.com
@@ -26006,7 +26002,6 @@ DOMAIN-SUFFIX,kknews.cc
 DOMAIN-SUFFIX,kktix.com
 DOMAIN-SUFFIX,klarnacdn.net
 DOMAIN-SUFFIX,kleecks-cdn.com
-DOMAIN-SUFFIX,kling.ai
 DOMAIN-SUFFIX,kmeleonbrowser.org
 DOMAIN-SUFFIX,knightspeak.com
 DOMAIN-SUFFIX,knock.app
@@ -28747,8 +28742,6 @@ DOMAIN-SUFFIX,player.fm
 DOMAIN-SUFFIX,playerjs.io
 DOMAIN-SUFFIX,playfamily.ru
 DOMAIN-SUFFIX,playpcesor.com
-DOMAIN-SUFFIX,playriftbound.com
-DOMAIN-SUFFIX,playruneterra.com
 DOMAIN-SUFFIX,playshow.io
 DOMAIN-SUFFIX,playshowtv.com
 DOMAIN-SUFFIX,playz.jp
@@ -29222,7 +29215,6 @@ DOMAIN-SUFFIX,rcinet.ca
 DOMAIN-SUFFIX,rclon.com
 DOMAIN-SUFFIX,rcsobjects.it
 DOMAIN-SUFFIX,rd.com
-DOMAIN-SUFFIX,rdatasrv.net
 DOMAIN-SUFFIX,rdb.ru
 DOMAIN-SUFFIX,rdrom.ru
 DOMAIN-SUFFIX,rea-asia.com
@@ -29392,17 +29384,10 @@ DOMAIN-SUFFIX,rfc-editor.org
 DOMAIN-SUFFIX,rferl.org
 DOMAIN-SUFFIX,rfi.fr
 DOMAIN-SUFFIX,rfi.my
-DOMAIN-SUFFIX,rgmerch.io
 DOMAIN-SUFFIX,rhodeislandbmw.com
 DOMAIN-SUFFIX,ria.ru
 DOMAIN-SUFFIX,riku.me
 DOMAIN-SUFFIX,rimg.com.tw
-DOMAIN-SUFFIX,riot-store.co.kr
-DOMAIN-SUFFIX,riotcdn.com
-DOMAIN-SUFFIX,riotesports.com
-DOMAIN-SUFFIX,riotesportsdata.com
-DOMAIN-SUFFIX,riotgames.io
-DOMAIN-SUFFIX,riotsports.com
 DOMAIN-SUFFIX,ripe.net
 DOMAIN-SUFFIX,ripple.com
 DOMAIN-SUFFIX,riseup.net
@@ -30202,7 +30187,6 @@ DOMAIN-SUFFIX,someonewhocares.org
 DOMAIN-SUFFIX,sonematic.net
 DOMAIN-SUFFIX,sonemic.com
 DOMAIN-SUFFIX,songjianjun.com
-DOMAIN-SUFFIX,songofnunu.com
 DOMAIN-SUFFIX,sony-africa.com
 DOMAIN-SUFFIX,sony-asia.com
 DOMAIN-SUFFIX,sony-europe.com
@@ -30886,7 +30870,6 @@ DOMAIN-SUFFIX,tbssqh.org
 DOMAIN-SUFFIX,tconf.ru
 DOMAIN-SUFFIX,tcsbank.ru
 DOMAIN-SUFFIX,tdev.by
-DOMAIN-SUFFIX,teamfighttactics.com
 DOMAIN-SUFFIX,teamtailor-cdn.com
 DOMAIN-SUFFIX,teamviewer.com
 DOMAIN-SUFFIX,teamviewer.us
@@ -30940,7 +30923,6 @@ DOMAIN-SUFFIX,telerik.com
 DOMAIN-SUFFIX,telesec.de
 DOMAIN-SUFFIX,telesell.com
 DOMAIN-SUFFIX,telex.cc
-DOMAIN-SUFFIX,tellstones.com
 DOMAIN-SUFFIX,templatemonster.com
 DOMAIN-SUFFIX,temu.com
 DOMAIN-SUFFIX,tenbin.ai
@@ -31035,7 +31017,6 @@ DOMAIN-SUFFIX,theintercept.com
 DOMAIN-SUFFIX,theinventionworks.com
 DOMAIN-SUFFIX,theinventionworks.net
 DOMAIN-SUFFIX,thelancet.com
-DOMAIN-SUFFIX,themageseeker.com
 DOMAIN-SUFFIX,theman.in
 DOMAIN-SUFFIX,themathsfactor.com
 DOMAIN-SUFFIX,themeforest.net
@@ -31781,7 +31762,6 @@ DOMAIN-SUFFIX,vagrantup.com
 DOMAIN-SUFFIX,valeursactuelles.com
 DOMAIN-SUFFIX,valnetcdn.com
 DOMAIN-SUFFIX,valor.com.br
-DOMAIN-SUFFIX,valorantesports.com
 DOMAIN-SUFFIX,valoreconomico.com.br
 DOMAIN-SUFFIX,valorinveste.com
 DOMAIN-SUFFIX,valorinveste.com.br
@@ -32879,7 +32859,6 @@ DOMAIN-SUFFIX,wildbries.ru
 DOMAIN-SUFFIX,wildbrris.ru
 DOMAIN-SUFFIX,wildeberies.ru
 DOMAIN-SUFFIX,wildeberris.ru
-DOMAIN-SUFFIX,wildriftesports.com
 DOMAIN-SUFFIX,wiliberes.ru
 DOMAIN-SUFFIX,willberiess.ru
 DOMAIN-SUFFIX,willberis.ru
