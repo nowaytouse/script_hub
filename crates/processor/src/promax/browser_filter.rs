@@ -219,7 +219,16 @@ fn host(text: &str) -> Option<String> {
     .then_some(canonical)
 }
 
+const REVIEWED_APEXES: [&str; 3] = [
+    "discordlogin.com",
+    "freediscordnitro.com",
+    "freesteamwalletcodes.com",
+];
+
 fn impersonation_apex(name: &str) -> bool {
+    if REVIEWED_APEXES.contains(&name) {
+        return true;
+    }
     let Some((label, "com" | "net" | "org")) = name.split_once('.') else {
         return false;
     };
@@ -238,6 +247,8 @@ fn impersonation_apex(name: &str) -> bool {
                 | "icloud"
                 | "netflix"
                 | "steamcommunity"
+                | "steam"
+                | "discord"
                 | "telegram"
         )
     }) && words.any(|w| {
@@ -252,8 +263,25 @@ fn impersonation_apex(name: &str) -> bool {
                 | "support"
                 | "update"
                 | "verify"
+                | "verification"
+                | "gift"
         )
     })
+}
+
+pub(super) fn confirmed_impersonation(source: &str, host: &str) -> bool {
+    match source {
+        PHISHING_DATABASE | TIF_FULL => impersonation_apex(host),
+        "https://raw.githubusercontent.com/durablenapkin/scamblocklist/master/hosts.txt" => {
+            matches!(
+                host.split_once('.')
+                    .filter(|(label, _)| matches!(*label, "www" | "store"))
+                    .map_or(host, |(_, rest)| rest),
+                "steamgateways.com" | "steamunlock.com" | "validsteamkeys.com" | "twitterr.com"
+            )
+        }
+        _ => false,
+    }
 }
 
 pub(super) const PHONE_A: &str = "https://bufanche.com/downloads/privacy-blocklist/domains-A.txt";
@@ -488,7 +516,7 @@ pub(super) fn project(source: &str, text: &str) -> Result<Vec<(usize, String)>, 
             && let Some(name) = line
                 .strip_prefix("||")
                 .and_then(|line| line.strip_suffix('^'))
-                .filter(|s| source != TIF_FULL || s.contains('-'))
+                .filter(|s| source != TIF_FULL || s.contains('-') || REVIEWED_APEXES.contains(s))
                 .and_then(host)
             && (!matches!(source, PHISHING_DATABASE | TIF_FULL) || impersonation_apex(&name))
             && psl::suffix(name.as_bytes()).is_some_and(|suffix| suffix.is_known())
@@ -591,6 +619,15 @@ mod tests {
 
     #[test]
     fn supplement_requires_complete_feeds_and_restricts_shared_hosts() {
+        let body = "[Adblock Plus]\n! Version: fixture\n! Last modified: today\n! Number of entries: 5\n||discordlogin.com^\n||freediscordnitro.com^\n||freesteamwalletcodes.com^\n||steamcommunity.com^\n||login.discord.com^";
+        assert_eq!(
+            project(TIF_FULL, body).unwrap(),
+            [
+                (5, "DOMAIN,discordlogin.com".into()),
+                (6, "DOMAIN,freediscordnitro.com".into()),
+                (7, "DOMAIN,freesteamwalletcodes.com".into()),
+            ]
+        );
         let data = "[Adblock Plus]\n! Version: fixture\n! Last modified: today\n! Number of entries: 2\n||ledger-login-fixture.com^\n||ordinary.org^";
         assert_eq!(
             project(TIF_FULL, data).unwrap(),

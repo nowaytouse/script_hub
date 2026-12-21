@@ -4,6 +4,8 @@
 
 | Source | License |
 | --- | --- |
+| [DurableNapkin Scam Blocklist](https://github.com/durablenapkin/scamblocklist), exact hosts | [MIT](ScamBlocklist-MIT.txt) |
+| [Potterli20/hosts](https://github.com/Potterli20/hosts) · [release data](https://github.com/Potterli20/file/releases) | In-memory comparison only. No redistribution, routing changes or automatic exceptions. |
 | AdGuard [first-party](https://github.com/AdguardTeam/AdguardFilters/blob/master/BaseFilter/sections/adservers_firstparty.txt) and [Japanese](https://github.com/AdguardTeam/AdguardFilters/blob/master/JapaneseFilter/sections/adservers.txt) ad servers, exact storage hosts only | [GPL-3.0](https://github.com/AdguardTeam/AdguardFilters/blob/master/LICENSE) |
 | [UK LAN Techs game download hosts](https://github.com/uklans/cache-domains) | [MIT](UKLAN-MIT.txt) |
 | [IPTV-org](https://github.com/iptv-org/api) | [Unlicense](https://github.com/iptv-org/database/blob/master/LICENSE) |

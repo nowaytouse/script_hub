@@ -24,9 +24,20 @@ const SOURCES: [(&str, &str); 2] = [
     ),
 ];
 const BATCH: usize = 4;
+mod potter;
 
-fn scope(root: &Path) -> Result<BTreeSet<String>, String> {
-    let allow = read_public(root, &root.join("rulesets/Sources/adblock_whitelist.list"))?;
+fn protected(root: &Path) -> Result<BTreeSet<String>, String> {
+    Ok(
+        read_public(root, &root.join("rulesets/Sources/adblock_whitelist.list"))?
+            .lines()
+            .filter_map(|line| line.trim().strip_prefix("DOMAIN,"))
+            .filter(|h| steering::public(h))
+            .map(str::to_ascii_lowercase)
+            .collect(),
+    )
+}
+
+fn scope(root: &Path, allow: &BTreeSet<String>) -> Result<BTreeSet<String>, String> {
     let helper = read_public(
         root,
         &root
@@ -38,19 +49,17 @@ fn scope(root: &Path) -> Result<BTreeSet<String>, String> {
         .filter(|line| !line.starts_with('#'))
         .filter_map(|line| line.split_once(" = ").map(|(key, _)| key))
         .collect();
-    let mut names = BTreeSet::new();
-    for line in allow.lines() {
-        if let Some(name) = line.trim().strip_prefix("DOMAIN,")
-            && steering::public(name)
-            && !BIT18_COMPAT_HOSTS.contains(&name)
-            && !fixed.contains(name)
-            && !ancestors(name)
-                .skip(1)
-                .any(|zone| fixed.contains(format!("*.{zone}").as_str()))
-        {
-            names.insert(name.to_ascii_lowercase());
-        }
-    }
+    let names: Vec<_> = allow
+        .iter()
+        .map(String::as_str)
+        .filter(|name| {
+            !BIT18_COMPAT_HOSTS.contains(name)
+                && !fixed.contains(name)
+                && !ancestors(name)
+                    .skip(1)
+                    .any(|zone| fixed.contains(format!("*.{zone}").as_str()))
+        })
+        .collect();
     if names.is_empty() {
         return Err("No exact public compatibility hosts".into());
     }
@@ -65,7 +74,7 @@ fn scope(root: &Path) -> Result<BTreeSet<String>, String> {
             if entries.contains(format!("DOMAIN,{h}").as_str())
                 || ancestors(h).any(|s| entries.contains(format!("DOMAIN-SUFFIX,{s}").as_str()))
             {
-                selected.insert(h.clone());
+                selected.insert((*h).to_owned());
             }
         }
     }
@@ -108,7 +117,13 @@ struct Requests {
 }
 
 impl Requests {
-    fn get(&mut self, url: &str, dns: bool) -> Result<Vec<u8>, &'static str> {
+    fn open(
+        &mut self,
+        url: &str,
+        dns: bool,
+        seconds: u64,
+        resume: Option<(u64, &str)>,
+    ) -> Result<ureq::http::Response<ureq::Body>, &'static str> {
         if self.count >= SOURCES.len() + 2 * BATCH
             || self.next >= self.stop
             || Instant::now() >= self.stop
@@ -117,28 +132,42 @@ impl Requests {
         }
         std::thread::sleep(self.next.saturating_duration_since(Instant::now()));
         self.count += 1;
-        let response = self
-            .client
-            .get(url)
-            .header(
-                "Accept",
-                if dns {
-                    "application/dns-message"
-                } else {
-                    "text/plain"
-                },
-            )
+        let mut request = self.client.get(url).header(
+            "Accept",
+            if dns {
+                "application/dns-message"
+            } else {
+                "text/plain"
+            },
+        );
+        if let Some((offset, etag)) = resume {
+            request = request
+                .header("Range", format!("bytes={offset}-"))
+                .header("If-Match", etag);
+        }
+        let response = request
             .config()
-            .timeout_global(Some(Duration::from_secs(if dns { 5 } else { 20 })))
+            .max_redirects_will_error(false)
+            .timeout_global(Some(
+                Duration::from_secs(seconds)
+                    .min(self.stop.saturating_duration_since(Instant::now())),
+            ))
             .build()
             .call();
         self.next = Instant::now() + Duration::from_secs(2);
-        let mut response = response.map_err(|e| match e {
+        let response = response.map_err(|e| match e {
             ureq::Error::Timeout(_) => "timeout",
             _ => "transport error",
         })?;
         match response.status().as_u16() {
-            200 => {}
+            200 if resume.is_none() => {}
+            206 if resume.is_some() => {}
+            302 if url.starts_with("https://github.com/Potterli20/file/releases/download/") => {
+                let next = response.headers().get("location").and_then(|v|v.to_str().ok())
+                    .filter(|s|s.starts_with("https://release-assets.githubusercontent.com/github-production-release-asset/"))
+                    .ok_or("unexpected redirect")?;
+                return self.open(next, false, seconds, resume);
+            }
             429 | 503 => {
                 self.stop = Instant::now();
                 return Err("backoff");
@@ -155,7 +184,11 @@ impl Requests {
         {
             return Err("unexpected content type");
         }
-        response
+        Ok(response)
+    }
+
+    fn get(&mut self, url: &str, dns: bool) -> Result<Vec<u8>, &'static str> {
+        self.open(url, dns, if dns { 5 } else { 20 }, None)?
             .body_mut()
             .with_config()
             .limit(if dns { 65535 } else { 16 * 1024 * 1024 })
@@ -223,10 +256,11 @@ fn probe(req: &mut Requests, host: &str) -> Result<(&'static str, &'static str),
     Ok((filtered, baseline))
 }
 
-pub(super) fn run(root: &Path) -> Result<String, String> {
-    let names = scope(root)?;
+pub(super) fn run(root: &Path, only: Option<&str>) -> Result<String, String> {
+    let allow = protected(root)?;
+    let names = scope(root, &allow)?;
     let mut report = format!(
-        "### 18Bit compatibility audit\n\n{} eligible hosts. A records only; review only, no automatic exceptions.\n\n",
+        "### 18Bit compatibility audit\n\n{} exact Hub-protected hosts covered by Helper. A records only. Feed overlap is not a routing error; AliDNS is a comparison, not ground truth. No automatic exceptions.\n\n",
         names.len()
     );
     let mut req = Requests {
@@ -236,24 +270,82 @@ pub(super) fn run(root: &Path) -> Result<String, String> {
             .build()
             .into(),
         next: Instant::now(),
-        stop: Instant::now() + Duration::from_secs(90),
+        stop: Instant::now() + Duration::from_secs(255),
         count: 0,
     };
     let mut candidates = BTreeSet::new();
-    for (label, url) in SOURCES {
-        match req.get(url, false).and_then(|bytes| {
-            let text = std::str::from_utf8(&bytes).map_err(|_| "invalid encoding")?;
-            hits(text, &names).ok_or("invalid feed")
-        }) {
-            Ok(found) => {
-                report.push_str(&format!("- {label}: {} overlaps\n", found.len()));
-                candidates.extend(found);
+    let day = jiff::Timestamp::now().as_second().div_euclid(86400) as usize;
+    let key = only.unwrap_or_else(|| potter::daily(day));
+    if only.is_none() {
+        for (label, url) in SOURCES {
+            match req.get(url, false).and_then(|bytes| {
+                let text = std::str::from_utf8(&bytes).map_err(|_| "invalid encoding")?;
+                hits(text, &names).ok_or("invalid feed")
+            }) {
+                Ok(found) => {
+                    report.push_str(&format!("- {label}: {} overlaps\n", found.len()));
+                    candidates.extend(found);
+                }
+                Err(reason) => report.push_str(&format!("- {label}: incomplete ({reason})\n")),
             }
-            Err(reason) => report.push_str(&format!("- {label}: incomplete ({reason})\n")),
         }
     }
+    let routing = matches!(key, "domestic" | "foreign");
+    let compare = if routing {
+        read_public(root, &root.join("rulesets/AdBlockHelper/ChinaDNS.list"))?
+            .lines()
+            .filter_map(|line| {
+                line.strip_prefix("DOMAIN,")
+                    .or_else(|| line.strip_prefix("DOMAIN-SUFFIX,"))
+            })
+            .map(str::to_owned)
+            .collect()
+    } else {
+        allow
+    };
+    match potter::audit(&mut req, key, &compare) {
+        Ok((rows, found)) => {
+            let local = if routing {
+                "ChinaDNS keys (name overlap only, no policy inference)"
+            } else {
+                "protected hosts"
+            };
+            report.push_str(&format!(
+                "- Potterli20 {key}: {rows} rows, {} exact matches with {local}.",
+                found.len()
+            ));
+            if matches!(key, "pro" | "lite" | "youtube") {
+                let eligible = found
+                    .into_iter()
+                    .filter(|h| names.contains(*h))
+                    .collect::<Vec<_>>();
+                report.push_str(&format!(" {} eligible for 18Bit.", eligible.len()));
+                if only.is_some() {
+                    for host in &eligible {
+                        report.push_str(&format!("\n- {host}"));
+                    }
+                }
+                candidates.extend(eligible);
+            } else if !routing {
+                let corroborated = candidates.intersection(&found).count();
+                if only.is_none() {
+                    report.push_str(&format!(" {corroborated} also on today's review list."));
+                }
+            } else if key == "foreign" && only.is_some() {
+                // Local review only: do not publish a copy of the upstream feed.
+                for name in found {
+                    report.push_str(&format!("\n- {name}"));
+                }
+            }
+            report.push('\n');
+        }
+        Err(e) if only.is_some() => return Err(format!("Potterli20 {key}: {e}")),
+        Err(e) => report.push_str(&format!("- Potterli20 {key}: incomplete ({e})\n")),
+    }
+    if only.is_some() {
+        return Ok(report);
+    }
     let hosts: Vec<_> = candidates.into_iter().collect();
-    let day = jiff::Timestamp::now().as_second().div_euclid(86400) as usize;
     let batch = rotation(&hosts, day);
     report.push_str(&format!(
         "\n{} overlaps, {} selected.\n\n",
@@ -263,7 +355,7 @@ pub(super) fn run(root: &Path) -> Result<String, String> {
     for host in batch {
         let (filtered, baseline) = probe(&mut req, host)?;
         let verdict = match (filtered, baseline) {
-            ("zero", "public") => "review",
+            ("zero", "public") => "response differs; verify service before any exception",
             ("public", _) => "resolved",
             _ => "inconclusive",
         };
@@ -271,6 +363,7 @@ pub(super) fn run(root: &Path) -> Result<String, String> {
             "- {host}: 18Bit {filtered}; AliDNS {baseline}; {verdict}\n"
         ));
     }
+
     report.push_str(&format!(
         "\n{} HTTPS requests. No changes applied.\n",
         req.count
@@ -296,7 +389,8 @@ mod tests {
 
     #[test]
     fn skip_hosts_already_on_dedicated_resolvers() {
-        let names = scope(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")).unwrap();
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let names = scope(&root, &protected(&root).unwrap()).unwrap();
         assert!(!names.is_empty());
         assert!(!names.contains("mcdn.bilivideo.cn"));
         assert!(BIT18_COMPAT_HOSTS.iter().all(|host| !names.contains(*host)));

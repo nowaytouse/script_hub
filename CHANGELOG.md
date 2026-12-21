@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- **PROMAX:** Import DurableNapkin scam hosts as exact matches. Reviewed impersonation indicators no longer inherit brand keyword exemptions. Explicit service and shared-domain protections still apply.
+- **DNS audit:** Rotate Potterli20 feeds as review signals only. Resume interrupted Pro and Lite transfers only when the file version and byte range match. No automatic routing or allowlist changes.
+
 - **Helper DNS:** Surge applies the same exact-host exceptions when Unified or Vendor uses the official 18Bit endpoint. The daily rules update checks a rotating sample for potential conflicts without changing the allowlist.
 
 - **Helper DNS:** Unified and Vendor default to AdGuard. The 18bit mode uses exact AliDNS exceptions for Weibo, Taobao Shanguo and Xiaomi in Surge, FlClash RS and Mihomo.

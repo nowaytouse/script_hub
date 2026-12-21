@@ -16,6 +16,8 @@ Surge 修改 `DNSMode`。FlClash RS 只启用一份 Helper：原链接为 Unifie
 
 每日的 Update Rulesets 摘要会列出待复核的解析冲突。本地可运行 `cargo run --locked --bin validate -- --dns-audit .`，审计不会自动修改白名单。
 
+每天轮查一份 Potterli20 清单。追加 `--potter foreign` 可单独比对国外分流表，不发起 DNS 探测。可选 `pro`、`lite`、`youtube`、`allow`、`curated`、`domestic`、`foreign`。Pro 和 Lite 单次下载均超过 200 MB。同名只提示复查，不代表分流错误。AliDNS 只作对照，添加例外前应复现实际功能故障。
+
 三种模式下，Apple、B 站 MCDN 和图片主机（`i0.hdslb.com`、`i1.hdslb.com`、`i2.hdslb.com`）使用 AliDNS。本地解析和引导优先，不对拦截结果再查询。RS 只展开常用主机，完整清单可改用一份 [Mihomo](../rulesets/AdBlockHelper/Mihomo) 片段，保留原默认 DNS。小火箭和 sing-box 仍为原来的双模式。
 
 ## 导入

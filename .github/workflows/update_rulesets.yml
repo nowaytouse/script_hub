@@ -121,7 +121,7 @@ jobs:
     - name: Audit public Helper DNS conflicts (daily, read only)
       id: dns_audit
       if: github.event.schedule == '17 4 * * *' && github.run_attempt == '1'
-      timeout-minutes: 3
+      timeout-minutes: 5
       run: |
         set -euo pipefail
         cargo run --locked --offline --manifest-path crates/processor/Cargo.toml --bin validate -- --dns-audit "$GITHUB_WORKSPACE" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -435,6 +435,44 @@ fn content_service_roots_are_quarantined_without_whitelisting_subdomains_or_thre
 }
 
 #[test]
+fn confirmed_scam_hosts_do_not_inherit_brand_keyword_exemptions() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut manager = AdBlockManager::new(root);
+    manager.load_whitelist().unwrap();
+    let source = "https://raw.githubusercontent.com/durablenapkin/scamblocklist/master/hosts.txt";
+    manager.extract_from_text(
+        "0.0.0.0 steamunlock.com www.steamunlock.com store.twitterr.com login.steampowered.com twitter.com x.github.io\nDOMAIN-SUFFIX,steamunlock.com\n",
+        "REJECT", "ThreatIntel", false, false, source,
+    );
+    manager.extract_from_text(
+        "DOMAIN,steamgateways.com\n",
+        "REJECT",
+        "ThreatIntel",
+        false,
+        false,
+        "unknown",
+    );
+    manager.extract_from_text(
+        "DOMAIN,discordlogin.com\nDOMAIN,discord-verification.com\nDOMAIN,login.discord.com\nDOMAIN-SUFFIX,discordlogin.com\n",
+        "REJECT",
+        "ThreatIntel",
+        false,
+        false,
+        "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.txt",
+    );
+    assert_eq!(
+        manager.rules["REJECT"]["ThreatIntel"],
+        HashSet::from([
+            "DOMAIN,discordlogin.com".to_owned(),
+            "DOMAIN,discord-verification.com".to_owned(),
+            "DOMAIN,steamunlock.com".to_owned(),
+            "DOMAIN,www.steamunlock.com".to_owned(),
+            "DOMAIN,store.twitterr.com".to_owned()
+        ])
+    );
+}
+
+#[test]
 fn hosts_sinkholes_keep_all_exact_aliases_and_normal_service_exemptions() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut manager = AdBlockManager::new(root);

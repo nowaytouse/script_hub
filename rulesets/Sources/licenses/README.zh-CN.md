@@ -4,6 +4,8 @@
 
 | 来源 | 许可 |
 | --- | --- |
+| [DurableNapkin 反诈骗清单](https://github.com/durablenapkin/scamblocklist)，仅精确主机 | [MIT](ScamBlocklist-MIT.txt) |
+| [Potterli20/hosts](https://github.com/Potterli20/hosts) · [发布数据](https://github.com/Potterli20/file/releases) | 仅在内存中比对，不再分发，不修改分流或自动放行。 |
 | AdGuard [第一方](https://github.com/AdguardTeam/AdguardFilters/blob/master/BaseFilter/sections/adservers_firstparty.txt)及[日语](https://github.com/AdguardTeam/AdguardFilters/blob/master/JapaneseFilter/sections/adservers.txt)广告服务器，仅精确广告存储主机 | [GPL-3.0](https://github.com/AdguardTeam/AdguardFilters/blob/master/LICENSE) |
 | [UK LAN Techs 游戏下载主机](https://github.com/uklans/cache-domains) | [MIT](UKLAN-MIT.txt) |
 | [IPTV-org](https://github.com/iptv-org/api) | [Unlicense](https://github.com/iptv-org/database/blob/master/LICENSE) |

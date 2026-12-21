@@ -94,6 +94,8 @@ https://ublockorigin.github.io/uAssetsCDN/filters/badware.min.txt|REJECT|browser
 https://raw.githubusercontent.com/easylist/easylist/master/easylist/easylist_adservers.txt|REJECT|browser-domains|Advertising
 https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/SpywareFilter/sections/tracking_servers_firstparty.txt|REJECT|browser-domains|Privacy
 https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.txt|REJECT|browser-domains|ThreatIntel
+# Original MIT source also used by Potterli20/hosts. Keep sinkholes exact, never suffixes.
+https://raw.githubusercontent.com/durablenapkin/scamblocklist/master/hosts.txt|REJECT|auto|ThreatIntel
 https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.adblock|REJECT|browser-domains|ThreatIntel
 # Internal exact-host privacy rules; not a public subscriber list.
 ../Privacy_Reviewed.list|REJECT|auto|Privacy

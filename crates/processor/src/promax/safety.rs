@@ -587,6 +587,10 @@ impl SafetyPolicy {
     }
 
     pub fn decision(&self, rule: &SurgeRule) -> SafetyDecision {
+        self.source_decision(rule, "")
+    }
+
+    pub(super) fn source_decision(&self, rule: &SurgeRule, source: &str) -> SafetyDecision {
         let payload = rule.payload.to_ascii_lowercase();
         if rule.kind == RuleKind::UrlRegex && is_bilibili_playurl_endpoint(&payload) {
             return SafetyDecision::Quarantine("broad-media-match");
@@ -605,7 +609,10 @@ impl SafetyPolicy {
                 let reviewed_exact_privacy_host = is_reviewed_exact_privacy_domain(rule)
                     && !self.protected_domains.contains(&payload)
                     && !apple_host_pattern_is_critical(&payload);
-                if reviewed_exact_privacy_host {
+                // Review can override a brand substring, not an explicit service or shared zone.
+                if super::browser_filter::confirmed_impersonation(source, &payload) {
+                    self.hierarchy_intersects(&payload)
+                } else if reviewed_exact_privacy_host {
                     false
                 } else {
                     self.domain_is_protected(&payload)

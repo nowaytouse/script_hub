@@ -16,6 +16,8 @@ Set `DNSMode` in Surge. Enable **one** FlClash RS Helper: the original Unified l
 
 The daily Update Rulesets summary reports potential conflicts for review. Run locally with `cargo run --locked --bin validate -- --dns-audit .`. The audit never edits the exceptions.
 
+One Potterli20 feed runs per day. Append `--potter foreign` to compare a single feed without DNS probes. Choices: `pro`, `lite`, `youtube`, `allow`, `curated`, `domestic`, `foreign`. Pro and Lite each exceed 200 MB. Name overlap is a review signal, not a routing verdict. Verify the affected operation before granting an exception. AliDNS is a comparison, not ground truth.
+
 Apple, Bilibili MCDN and three Bilibili image hosts (`i0.hdslb.com`, `i1.hdslb.com`, `i2.hdslb.com`) use AliDNS in all three modes. Bootstrap and local entries take priority. Blocked answers are not retried. RS expands common hosts only. For full feeds, merge one [Mihomo](../rulesets/AdBlockHelper/Mihomo) fragment instead and keep your default resolver. Shadowrocket and sing-box retain their two original modes.
 
 ## Import

@@ -1036,7 +1036,14 @@ impl AdBlockManager {
         }
 
         if let crate::promax::safety::SafetyDecision::Quarantine(reason) =
-            self.safety.decision(&parsed)
+            self.safety.source_decision(
+                &parsed,
+                if policy == "REJECT" && category == "ThreatIntel" {
+                    &self.current_source
+                } else {
+                    ""
+                },
+            )
         {
             self.quarantine
                 .push(crate::promax::safety::QuarantineRecord {
