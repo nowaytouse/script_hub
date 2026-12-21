@@ -124,7 +124,14 @@ fn bit18_only_exempts_exact_login_hosts_before_wildcards() {
                 .any(|line| line == format!("{host} = {ALIDNS_RESOLVER}"))
         );
     }
-    for host in ["*.mcdn.bilivideo.cn", "apple.com", "doh.18bit.cn"] {
+    for host in [
+        "*.mcdn.bilivideo.cn",
+        "apple.com",
+        "doh.18bit.cn",
+        "i0.hdslb.com",
+        "i1.hdslb.com",
+        "i2.hdslb.com",
+    ] {
         assert!(content.contains(&format!("{host} = {ALIDNS_RESOLVER}")));
     }
 }
@@ -168,6 +175,11 @@ fn published_helpers_resolve_each_name_once_without_surge_conditionals() {
             }
             assert_eq!(hosts["baidu.com"], general);
             if general == DIRECT_RESOLVER {
+                assert_eq!(hosts["*.hdslb.com"], general);
+                for image in ["i0.hdslb.com", "i1.hdslb.com", "i2.hdslb.com"] {
+                    assert_eq!(hosts[image], ALIDNS_RESOLVER);
+                    assert!(text.find(image).unwrap() < text.find("*.hdslb.com").unwrap());
+                }
                 assert_eq!(hosts["*.mcdn.bilivideo.cn"], ALIDNS_RESOLVER);
                 assert_eq!(hosts["*.bilivideo.cn"], general);
                 assert!(

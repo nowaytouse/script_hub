@@ -1,11 +1,11 @@
 #!name=🌟 AdBlock Helper
-#!version=2026.12.21.2
-#!desc=保留全局 DNS 与分流。局域网名称及本地反查区交给系统 DNS，为常用 DoH 提供双栈引导地址；*.node.daacc.org 使用 Crush Cloud DoH，*.silverleafglow.com 使用 AshNet DoH。默认统一使用 AdGuard，可选厂商优先或 18bit。Apple 和 B 站 MCDN 使用 AliDNS。
+#!version=2026.12.21.3
+#!desc=保留全局 DNS 与分流。局域网名称及本地反查区交给系统 DNS，为常用 DoH 提供双栈引导地址；*.node.daacc.org 使用 Crush Cloud DoH，*.silverleafglow.com 使用 AshNet DoH。默认统一使用 AdGuard，可选厂商优先或 18bit。Apple、B 站 MCDN 和图文图片使用 AliDNS。
 #!author=ScriptHub
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, DNS, Apple Safety
 #!arguments=HubSource:Raw,DNSMode:Unified,DirectDoH:"https://dns.adguard-dns.com/dns-query"
-#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。\nDNSMode: Unified（默认） / Vendor / 18bit\nUnified：国内清单用 DirectDoH，默认 AdGuard。\nVendor：阿里、腾讯、360 用自家 DNS，其余用 DirectDoH。\nDirectDoH：完整 HTTPS 地址，格式不符时用 AdGuard。\n18bit：固定使用 18Bit，微博登录入口用 AliDNS。\nApple 和 B 站 MCDN 始终用 AliDNS。
+#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。\nDNSMode: Unified（默认） / Vendor / 18bit\nUnified：国内清单用 DirectDoH，默认 AdGuard。\nVendor：阿里、腾讯、360 用自家 DNS，其余用 DirectDoH。\nDirectDoH：完整 HTTPS 地址，格式不符时用 AdGuard。\n18bit：固定使用 18Bit，微博登录入口用 AliDNS。\nApple、B 站 MCDN 和图文图片始终用 AliDNS。
 
 [Host]
 # Local names selected from SukkaW/Surge (source data: AGPL-3.0): https://ruleset.skk.moe/Modules/Rules/sukka_local_dns_mapping/lan_without_real_ip.conf
@@ -297,6 +297,9 @@ doh.18bit.cn = server:https://dns.alidns.com/dns-query
 dns.nextdns.io = server:https://dns.alidns.com/dns-query
 doh.pub = server:https://dns.alidns.com/dns-query
 doh.360.cn = server:https://dns.alidns.com/dns-query
+i0.hdslb.com = server:https://dns.alidns.com/dns-query
+i1.hdslb.com = server:https://dns.alidns.com/dns-query
+i2.hdslb.com = server:https://dns.alidns.com/dns-query
 apple.com = server:https://dns.alidns.com/dns-query
 *.apple.com = server:https://dns.alidns.com/dns-query
 apple.com.cn = server:https://dns.alidns.com/dns-query

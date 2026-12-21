@@ -72,12 +72,13 @@ fn profiles(mode: DnsMode) -> (String, Value) {
         "dns:\n  nameserver-policy:\n    '+.{}': 'https://{ALIDNS_DOH_HOST}/dns-query'\n",
         super::BILI_MCDN
     );
-    if mode == DnsMode::Bit18 {
-        for host in BIT18_LOGIN_HOSTS {
-            policy.push_str(&format!(
-                "    '{host}': 'https://{ALIDNS_DOH_HOST}/dns-query'\n"
-            ));
-        }
+    for host in super::BILI_IMAGE_HOSTS
+        .iter()
+        .chain(BIT18_LOGIN_HOSTS.iter().filter(|_| mode == DnsMode::Bit18))
+    {
+        policy.push_str(&format!(
+            "    '{host}': 'https://{ALIDNS_DOH_HOST}/dns-query'\n"
+        ));
     }
     let mut sets = Vec::new();
     let mut rules = Vec::new();
@@ -201,6 +202,12 @@ mod tests {
                 .find("'+.mcdn.bilivideo.cn': 'https://dns.alidns.com/dns-query'")
                 .unwrap();
             assert!(media < yaml.find("'rule-set:hub-ChinaDNS'").unwrap());
+            for image in ["i0.hdslb.com", "i1.hdslb.com", "i2.hdslb.com"] {
+                let binding = format!("'{image}': 'https://dns.alidns.com/dns-query'");
+                assert!(
+                    yaml.find(&binding).unwrap() < yaml.find("'rule-set:hub-ChinaDNS'").unwrap()
+                );
+            }
             for host in BIT18_LOGIN_HOSTS {
                 assert_eq!(
                     yaml.contains(&format!("'{host}': 'https://dns.alidns.com/dns-query'")),

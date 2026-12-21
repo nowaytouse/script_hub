@@ -443,6 +443,7 @@ const APPLE_DNS_ZONES: &[&str] = &[
 const ALIDNS_RESOLVER: &str = "server:https://dns.alidns.com/dns-query";
 // 18Bit returns 0.0.0.0 for these video segment hosts. Keep the parent zone filtered.
 const BILI_MCDN: &str = "mcdn.bilivideo.cn";
+const BILI_IMAGE_HOSTS: &[&str] = &["i0.hdslb.com", "i1.hdslb.com", "i2.hdslb.com"];
 
 pub(crate) fn is_apple_alidns_binding(host: &str, resolver: &str) -> bool {
     let zone = host.strip_prefix("*.").unwrap_or(host);
@@ -600,6 +601,13 @@ fn helper_sections(
     {
         hosts.push(format!("{host} = {ALIDNS_RESOLVER}"));
     }
+    if !shadowrocket {
+        hosts.extend(
+            BILI_IMAGE_HOSTS
+                .iter()
+                .map(|host| format!("{host} = {ALIDNS_RESOLVER}")),
+        );
+    }
     for zone in APPLE_DNS_ZONES
         .iter()
         .copied()
@@ -664,10 +672,10 @@ fn render_helper(
     let prefix = if shadowrocket { "[🚀SR] " } else { "" };
     let dns_description = match (target, mode) {
         (HelperTarget::Surge, _) => {
-            "默认统一使用 AdGuard，可选厂商优先或 18bit。Apple 和 B 站 MCDN 使用 AliDNS。"
+            "默认统一使用 AdGuard，可选厂商优先或 18bit。Apple、B 站 MCDN 和图文图片使用 AliDNS。"
         }
         (_, DnsMode::Bit18) => {
-            "18bit：国内清单使用 18Bit，微博登录入口、Apple 和 B 站 MCDN 使用 AliDNS。只启用一份 Helper。"
+            "18bit：国内清单使用 18Bit，微博登录入口、Apple、B 站 MCDN 和图文图片使用 AliDNS。只启用一份 Helper。"
         }
         (_, DnsMode::Vendor) => {
             "Vendor：阿里、腾讯、360 使用各自 DNS，其余国内清单默认用 AdGuard。只启用一份 Helper。"
@@ -695,14 +703,14 @@ fn render_helper(
                 r"Vendor：阿里、腾讯、360 用自家 DNS，其余用 DirectDoH。\n",
                 r"DirectDoH：完整 HTTPS 地址，格式不符时用 AdGuard。\n",
                 r"18bit：固定使用 18Bit，微博登录入口用 AliDNS。\n",
-                "Apple 和 B 站 MCDN 始终用 AliDNS。"
+                "Apple、B 站 MCDN 和图文图片始终用 AliDNS。"
             )
             .into(),
         );
     }
     if target == HelperTarget::FlClash && mode != DnsMode::Bit18 {
         output.push(format!(r#"#!arguments=DirectDoH:"{DEFAULT_DOH}""#));
-        output.push("#!arguments-desc=DirectDoH：填写完整 HTTPS 地址。Apple 和 B 站 MCDN 始终用 AliDNS。切换 Unified / Vendor / 18bit 请更换模块，不要同时启用。".into());
+        output.push("#!arguments-desc=DirectDoH：填写完整 HTTPS 地址。Apple、B 站 MCDN 和图文图片始终用 AliDNS。切换 Unified / Vendor / 18bit 请更换模块，不要同时启用。".into());
     }
     output.extend([String::new(), "[Host]".to_string()]);
     if !upstream_hosts.is_empty() {
@@ -1149,6 +1157,7 @@ mod tests {
                     continue;
                 }
                 if host == super::BIT18_DOH_HOST
+                    || super::BILI_IMAGE_HOSTS.contains(&host)
                     || host.trim_start_matches("*.") == super::BILI_MCDN
                     || super::APPLE_DNS_ZONES.contains(&host.trim_start_matches("*."))
                 {
@@ -1332,6 +1341,12 @@ mod tests {
                 .unwrap();
             assert!(media < hosts.find("ChinaDNS.list").unwrap());
             assert!(!hosts.contains("*.bilivideo.cn = "));
+            for image in ["i0.hdslb.com", "i1.hdslb.com", "i2.hdslb.com"] {
+                let binding = format!("{image} = {}", super::ALIDNS_RESOLVER);
+                assert!(hosts.lines().any(|line| line == binding), "{image}");
+                assert!(hosts.find(&binding).unwrap() < hosts.find("ChinaDNS.list").unwrap());
+            }
+            assert!(!hosts.contains("*.hdslb.com = "));
             for (mode, resolver, accepted) in [
                 ("18bit", super::DEFAULT_DOH, true),
                 ("18bit", "", false),

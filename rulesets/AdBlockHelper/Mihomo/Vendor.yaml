@@ -32,6 +32,9 @@ rule-providers:
 dns:
   nameserver-policy:
     '+.mcdn.bilivideo.cn': 'https://dns.alidns.com/dns-query'
+    'i0.hdslb.com': 'https://dns.alidns.com/dns-query'
+    'i1.hdslb.com': 'https://dns.alidns.com/dns-query'
+    'i2.hdslb.com': 'https://dns.alidns.com/dns-query'
     'rule-set:hub-AppleDNS': 'https://dns.alidns.com/dns-query'
     'rule-set:hub-AlibabaDNS': 'https://dns.alidns.com/dns-query'
     'rule-set:hub-TencentDNS': 'https://doh.pub/dns-query'

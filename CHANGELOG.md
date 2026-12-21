@@ -8,7 +8,7 @@
 
 - **Module releases:** Stamp active Surge and FlClash RS modules by content, with same-day revisions. Reject stale or metadata-only version bumps in CI.
 
-- **AdBlock Helper:** Resolve Bilibili MCDN video hosts through AliDNS ahead of the filtering resolver. Other Bilibili domains keep their existing DNS policy.
+- **AdBlock Helper:** Resolve Bilibili MCDN video hosts and the three image hosts `i0`, `i1` and `i2.hdslb.com` through AliDNS ahead of the filtering resolver. Other Bilibili domains keep their existing DNS policy.
 
 - **Manual routing:** [Surge](rulesets/Surge/ManualRouting.dconf) and [FlClash RS](rulesets/FlClash/ManualRouting.js) keep seven selectors for Epic, Steam, Apple, Microsoft and GitHub. Return other services to automatic routing. Keep Steam downloads separate from game servers and sign-in exceptions ahead of service overrides.
 - **Profiles:** Shadowrocket and sing-box ship a final merged snapshot. Automatic publication now targets Surge, FlClash RS and shared feeds.

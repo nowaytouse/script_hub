@@ -32,6 +32,9 @@ rule-providers:
 dns:
   nameserver-policy:
     '+.mcdn.bilivideo.cn': 'https://dns.alidns.com/dns-query'
+    'i0.hdslb.com': 'https://dns.alidns.com/dns-query'
+    'i1.hdslb.com': 'https://dns.alidns.com/dns-query'
+    'i2.hdslb.com': 'https://dns.alidns.com/dns-query'
     'login.sina.com.cn': 'https://dns.alidns.com/dns-query'
     'login.weibo.cn': 'https://dns.alidns.com/dns-query'
     'passport.weibo.cn': 'https://dns.alidns.com/dns-query'
