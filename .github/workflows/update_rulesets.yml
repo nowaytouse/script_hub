@@ -17,7 +17,8 @@ name: Update Rulesets
 on:
   schedule:
     # UTC 04:17 / 12:17 / 20:17 → Beijing 12:17 / 20:17 / 次日 04:17
-    - cron: '17 4,12,20 * * *'
+    - cron: '17 4 * * *'
+    - cron: '17 12,20 * * *'
   workflow_dispatch:
 
 env:
@@ -116,6 +117,14 @@ jobs:
         node --test .github/scripts/response-scripts.test.cjs .github/scripts/full-response.test.cjs .github/scripts/manual-routing.test.cjs
         cargo run --locked --manifest-path crates/processor/Cargo.toml --bin validate -- --root "$GITHUB_WORKSPACE"
         cargo run --locked --manifest-path crates/processor/Cargo.toml --bin validate -- --script-resources "$GITHUB_WORKSPACE" --rotation "$GITHUB_RUN_NUMBER"
+
+    - name: Audit public Helper DNS conflicts (daily, read only)
+      id: dns_audit
+      if: github.event.schedule == '17 4 * * *' && github.run_attempt == '1'
+      timeout-minutes: 3
+      run: |
+        set -euo pipefail
+        cargo run --locked --offline --manifest-path crates/processor/Cargo.toml --bin validate -- --dns-audit "$GITHUB_WORKSPACE" | tee -a "$GITHUB_STEP_SUMMARY"
 
     - name: Report and publish validated generation
       id: publication

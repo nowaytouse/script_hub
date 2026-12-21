@@ -3,8 +3,9 @@ use crate::runtime::progress::{Stage, emit_stage};
 use std::path::Path;
 use std::process::ExitCode;
 
+mod dns_audit;
 mod script_health;
-const USAGE: &str = "Usage: validate --root <repository> | --sources <repository> [filter] | --file <module-or-ruleset> | --script-resources <repository> [--rotation <run-number>]";
+const USAGE: &str = "Usage: validate --root <repository> | --dns-audit <repository> | --sources <repository> [filter] | --file <module-or-ruleset> | --script-resources <repository> [--rotation <run-number>]";
 
 fn validate_file(
     path: &Path,
@@ -301,6 +302,22 @@ fn validate_tree(root: &Path) -> Result<(usize, usize), String> {
 
 pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
     match args.next().as_deref() {
+        Some("--dns-audit") => {
+            let Some(root) = args.next().filter(|_| args.next().is_none()) else {
+                eprintln!("{USAGE}");
+                return ExitCode::from(2);
+            };
+            match dns_audit::run(Path::new(&root)) {
+                Ok(report) => {
+                    print!("{report}");
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("[ERROR] {error}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
         Some("--sources") => {
             let Some(root) = args.next() else {
                 eprintln!("{USAGE}");

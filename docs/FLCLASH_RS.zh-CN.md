@@ -12,7 +12,9 @@ Surge 修改 `DNSMode`。FlClash RS 只启用一份 Helper：原链接为 Unifie
 
 - **Unified**：清单内域名使用 `DirectDoH`，默认为 AdGuard。可填完整 HTTPS 地址。
 - **Vendor**：阿里、腾讯和 360 使用各自解析器，其余清单内域名使用 `DirectDoH`。
-- **18bit**：使用 18Bit，微博登录、淘宝闪购和小米的[指定主机](../crates/processor/src/pipeline/firewall_sync.rs)（`BIT18_COMPAT_HOSTS`）改用 AliDNS。其他模式自填 18Bit 地址不会开启这些例外。
+- **18bit**：使用 18Bit，微博登录、淘宝闪购和小米的[指定主机](../crates/processor/src/pipeline/firewall_sync.rs)（`BIT18_COMPAT_HOSTS`）改用 AliDNS。Surge 在 Unified 或 Vendor 下将 `DirectDoH` 填为 `https://doh.18bit.cn/dns-query` 也会启用这些例外。FlClash RS 请选独立的 18bit 版 Helper。
+
+每日的 Update Rulesets 摘要会列出待复核的解析冲突。本地可运行 `cargo run --locked --bin validate -- --dns-audit .`，审计不会自动修改白名单。
 
 三种模式下，Apple、B 站 MCDN 和图片主机（`i0.hdslb.com`、`i1.hdslb.com`、`i2.hdslb.com`）使用 AliDNS。本地解析和引导优先，不对拦截结果再查询。RS 只展开常用主机，完整清单可改用一份 [Mihomo](../rulesets/AdBlockHelper/Mihomo) 片段，保留原默认 DNS。小火箭和 sing-box 仍为原来的双模式。
 

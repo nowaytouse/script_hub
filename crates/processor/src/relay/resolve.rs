@@ -3,6 +3,7 @@ use super::model::{
     dns,
     pipeline::{AddressFamily, ResolveError},
 };
+pub(super) use crate::dns_name::public_ip as public;
 mod http;
 mod wire;
 use http::HttpTransport;
@@ -642,38 +643,6 @@ fn select(
             } else {
                 Some(ordered[(hash % ordered.len() as u64) as usize])
             }
-        }
-    }
-}
-pub(super) fn public(ip: IpAddr) -> bool {
-    match ip {
-        IpAddr::V4(v) => {
-            let o = v.octets();
-            !(v.is_private()
-                || v.is_loopback()
-                || v.is_link_local()
-                || v.is_unspecified()
-                || v.is_multicast()
-                || v.is_broadcast()
-                || o[0] == 0
-                || o[0] >= 240
-                || (o[0] == 100 && (64..=127).contains(&o[1]))
-                || (o[0] == 192
-                    && o[1] == 0
-                    && ((o[2] == 0 && o[3] != 9 && o[3] != 10) || o[2] == 2))
-                || (o[0] == 192 && o[1] == 88 && o[2] == 99)
-                || (o[0] == 198 && (o[1] == 18 || o[1] == 19 || (o[1] == 51 && o[2] == 100)))
-                || (o[0] == 203 && o[1] == 0 && o[2] == 113))
-        }
-        IpAddr::V6(v) => {
-            let segments = v.segments();
-            // Limit to global-unicast allocation, rejecting transition and
-            // special-purpose ranges whose routing may embed another address.
-            segments[0] & 0xe000 == 0x2000
-                && !(segments[0] == 0x2001 && segments[1] <= 0x01ff)
-                && !(segments[0] == 0x2001 && segments[1] == 0x0db8)
-                && segments[0] != 0x2002
-                && !(segments[0] == 0x3fff && segments[1] <= 0x0fff)
         }
     }
 }

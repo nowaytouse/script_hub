@@ -31,7 +31,6 @@ gui = [
     "dep:zeroize",
     "dep:url",
     "dep:serde-saphyr",
-    "dep:hickory-proto",
     "dep:age",
     "dep:rhai",
     "dep:objc2-app-kit",
@@ -69,7 +68,7 @@ zeroize = { version = "1.9", optional = true, features = ["derive"] }
 url = { version = "2.5", optional = true }
 base64 = "0.23.1"
 serde-saphyr = { version = "3.1", optional = true, default-features = false, features = ["serialize", "deserialize"] }
-hickory-proto = { version = "0.26.4", optional = true, default-features = false, features = ["std"] }
+hickory-proto = { version = "0.26.4", default-features = false, features = ["std"] }
 ipnet = "2.12.3"
 # Existing relay exports and imports use age1 X25519 recipients.
 age = { version = "0.13", optional = true, default-features = false, features = ["armor", "legacy"] }

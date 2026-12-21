@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Helper DNS:** Surge applies the same exact-host exceptions when Unified or Vendor uses the official 18Bit endpoint. The daily rules update checks a rotating sample for potential conflicts without changing the allowlist.
+
 - **Helper DNS:** Unified and Vendor default to AdGuard. The 18bit mode uses exact AliDNS exceptions for Weibo, Taobao Shanguo and Xiaomi in Surge, FlClash RS and Mihomo.
 
 - **Module releases:** Stamp active Surge and FlClash RS modules by content, with same-day revisions. Reject stale or metadata-only version bumps in CI.

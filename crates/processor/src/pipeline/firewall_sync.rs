@@ -420,7 +420,7 @@ const DIRECT_RESOLVER: &str = "server:{{{DirectDoH}}}";
 const DEFAULT_DOH: &str = "https://dns.adguard-dns.com/dns-query";
 // Exact exceptions only. The published 18Bit feed list is historical, not the live policy:
 // https://www.18bit.cn/pr/dns-ad-list.html
-const BIT18_COMPAT_HOSTS: &[&str] = &[
+pub(crate) const BIT18_COMPAT_HOSTS: &[&str] = &[
     // Weibo sign-in compatibility; timeouts alone do not establish blocking.
     "login.sina.com.cn",
     "login.weibo.cn",
@@ -431,7 +431,9 @@ const BIT18_COMPAT_HOSTS: &[&str] = &[
     "api.installer.xiaomi.com",
     "auth.be.sec.miui.com",
 ];
-const BIT18_DOH: &str = "https://doh.18bit.cn/dns-query";
+pub(crate) const BIT18_DOH: &str = "https://doh.18bit.cn/dns-query";
+const BIT18_ENDPOINT: &str =
+    "^https://(?i:doh[.]18bit[.]cn)(?::443)?/dns-query/?(?:[?][A-Za-z0-9._~%+/?&=-]*)?$";
 // Don't pass bare IPs (plain DNS), credentials or comma-separated servers to server:.
 const DOH_URL: &str = "^https://(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?[.])+[A-Za-z0-9]{1,63}(?::[0-9]{1,5})?/[A-Za-z0-9._~%+/?&=-]*$";
 const UNIFIED_MODE: &str = "'{{{DNSMode}}}'!='Vendor'";
@@ -660,7 +662,11 @@ fn render_helper(
     let (mut hosts, exclusions) = helper_sections(target, upstream_hosts, split);
     if target == HelperTarget::Surge || mode == DnsMode::Bit18 {
         let prefix = if target == HelperTarget::Surge {
-            format!("{BIT18_MODE} ")
+            // Only the exact-host exceptions follow DirectDoH, never the vendor feeds.
+            format!(
+                r#"#!REQUIREMENT "'{}'=='18bit' OR '{}' MATCHES '{BIT18_ENDPOINT}'" "#,
+                "{{{DNSMode}}}", "{{{DirectDoH}}}"
+            )
         } else {
             String::new()
         };
@@ -709,7 +715,7 @@ fn render_helper(
                 r"Unified：国内清单用 DirectDoH，默认 AdGuard。\n",
                 r"Vendor：阿里、腾讯、360 用自家 DNS，其余用 DirectDoH。\n",
                 r"DirectDoH：完整 HTTPS 地址，格式不符时用 AdGuard。\n",
-                r"18bit：固定使用 18Bit，微博、闪购、小米的指定兼容主机用 AliDNS。\n",
+                r"18bit 或自填 18Bit 官方地址：微博、闪购、小米指定主机用 AliDNS。\n",
                 "Apple、B 站 MCDN 和图文图片始终用 AliDNS。"
             )
             .into(),
@@ -1327,6 +1333,7 @@ mod tests {
             super::DnsMode::Unified,
         );
         let valid = regex::Regex::new(super::DOH_URL).unwrap();
+        let bit18 = regex::Regex::new(super::BIT18_ENDPOINT).unwrap();
         for (body, prefix) in [
             (module.clone(), super::DNS_CDN),
             (
@@ -1359,6 +1366,21 @@ mod tests {
                 ("18bit", "", false),
                 ("Unified", super::BIT18_DOH, true),
                 ("Vendor", super::BIT18_DOH, true),
+                ("Vendor", "https://DOH.18BIT.CN:443/dns-query/", true),
+                (
+                    "Unified",
+                    "https://doh.18bit.cn/dns-query?client=test",
+                    true,
+                ),
+                ("Vendor", "https://doh.18bit.cn.example.org/dns-query", true),
+                (
+                    "Unified",
+                    "https://dns.example.org/doh.18bit.cn/dns-query",
+                    true,
+                ),
+                ("Vendor", "https://doh.18bit.cn:8443/dns-query", true),
+                ("Vendor", "https://doh.18bit.cn/dns-query-other", true),
+                ("Vendor", "https://doh.18bit.cn/dns-query?foo,bar", false),
                 ("Unified", super::DEFAULT_DOH, true),
                 ("Vendor", super::DEFAULT_DOH, true),
                 ("Unified", "https://dns.nextdns.io/abc123/Device", true),
@@ -1381,17 +1403,21 @@ mod tests {
                 let mut bindings = Vec::new();
                 let mut exceptions = Vec::new();
                 let check = format!("'{resolver}' MATCHES '{}'", super::DOH_URL);
+                let endpoint_check = format!("'{resolver}' MATCHES '{}'", super::BIT18_ENDPOINT);
                 for line in expanded.lines() {
                     let line = if let Some(expr) = line.strip_prefix("#!REQUIREMENT \"") {
                         let (test, item) = expr.split_once("\" ").unwrap();
-                        let enabled = test.split(" AND ").all(|clause| match clause {
-                            s if s == check => accepted,
-                            s if s == format!("NOT {check}") => !accepted,
-                            s if s == format!("'{mode}'!='Vendor'") => mode != "Vendor",
-                            s if s == format!("'{mode}'=='Vendor'") => mode == "Vendor",
-                            s if s == format!("'{mode}'=='18bit'") => mode == "18bit",
-                            s if s == format!("'{mode}'!='18bit'") => mode != "18bit",
-                            _ => panic!("invalid DNS condition"),
+                        let enabled = test.split(" OR ").any(|part| {
+                            part.split(" AND ").all(|clause| match clause {
+                                s if s == endpoint_check => bit18.is_match(resolver),
+                                s if s == check => accepted,
+                                s if s == format!("NOT {check}") => !accepted,
+                                s if s == format!("'{mode}'!='Vendor'") => mode != "Vendor",
+                                s if s == format!("'{mode}'=='Vendor'") => mode == "Vendor",
+                                s if s == format!("'{mode}'=='18bit'") => mode == "18bit",
+                                s if s == format!("'{mode}'!='18bit'") => mode != "18bit",
+                                _ => panic!("invalid DNS condition"),
+                            })
                         });
                         if !enabled {
                             continue;
@@ -1413,7 +1439,14 @@ mod tests {
                 }
                 assert_eq!(
                     exceptions,
-                    if mode == "18bit" {
+                    if mode == "18bit"
+                        || matches!(
+                            resolver,
+                            super::BIT18_DOH
+                                | "https://DOH.18BIT.CN:443/dns-query/"
+                                | "https://doh.18bit.cn/dns-query?client=test"
+                        )
+                    {
                         super::BIT18_COMPAT_HOSTS
                     } else {
                         &[]

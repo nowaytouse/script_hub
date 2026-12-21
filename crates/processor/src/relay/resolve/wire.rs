@@ -1,7 +1,6 @@
 //! RFC 8484 DNS wire codec, using Hickory for DNS name decompression.
 use super::super::model::pipeline::ResolveError;
 use super::{canonical, public};
-use hickory_proto::serialize::binary::{BinDecodable, BinDecoder};
 use hickory_proto::{
     op::{Message, MessageType, OpCode, Query, ResponseCode},
     rr::{DNSClass, Name, RData, RecordType},
@@ -34,24 +33,8 @@ pub(super) fn parse(
     kind: u16,
     require_ad: bool,
 ) -> Result<Answer, ResolveError> {
-    if bytes.len() < 12 || bytes[3] & 0x40 != 0 {
-        return Err(ResolveError::InvalidResponse);
-    }
-    let mut decoder = BinDecoder::new(bytes);
-    let message = Message::read(&mut decoder).map_err(|_| ResolveError::InvalidResponse)?;
-    if !decoder.is_empty() {
-        return Err(ResolveError::InvalidResponse);
-    }
+    let message = crate::dns_name::doh_response(bytes).ok_or(ResolveError::InvalidResponse)?;
     let header = message.metadata;
-    if header.id != 0
-        || header.message_type != MessageType::Response
-        || header.op_code != OpCode::Query
-        || header.truncation
-        || header.checking_disabled
-        || message.queries.len() != 1
-    {
-        return Err(ResolveError::InvalidResponse);
-    }
     let question = &message.queries[0];
     if question.query_class != DNSClass::IN
         || question.query_type != RecordType::from(kind)

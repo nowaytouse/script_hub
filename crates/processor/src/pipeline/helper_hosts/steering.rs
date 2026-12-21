@@ -16,7 +16,7 @@ fn data(text: &str) -> impl Iterator<Item = &str> {
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
 }
 
-fn public(name: &str) -> bool {
+pub(crate) fn public(name: &str) -> bool {
     valid_name(name)
         && name.parse::<std::net::IpAddr>().is_err()
         && psl::domain_str(name).is_some()

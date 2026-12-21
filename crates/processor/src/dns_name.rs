@@ -24,6 +24,67 @@ pub(crate) fn is_dotted_ascii_host(domain: &str) -> bool {
         })
 }
 
+/// Only accept a complete, single-question response to a zero-ID DoH query.
+pub(crate) fn doh_response(bytes: &[u8]) -> Option<hickory_proto::op::Message> {
+    use hickory_proto::{
+        op::{Message, MessageType, OpCode},
+        serialize::binary::{BinDecodable, BinDecoder},
+    };
+    if bytes.len() < 12 || bytes[3] & 0x40 != 0 {
+        return None;
+    }
+    let mut decoder = BinDecoder::new(bytes);
+    let message = Message::read(&mut decoder).ok()?;
+    if !decoder.is_empty() {
+        return None;
+    }
+    let header = message.metadata;
+    if header.id != 0
+        || header.message_type != MessageType::Response
+        || header.op_code != OpCode::Query
+        || header.truncation
+        || header.checking_disabled
+        || message.queries.len() != 1
+    {
+        return None;
+    }
+    Some(message)
+}
+
+pub(crate) fn public_ip(ip: std::net::IpAddr) -> bool {
+    use std::net::IpAddr;
+    match ip {
+        IpAddr::V4(v) => {
+            let o = v.octets();
+            !(v.is_private()
+                || v.is_loopback()
+                || v.is_link_local()
+                || v.is_unspecified()
+                || v.is_multicast()
+                || v.is_broadcast()
+                || o[0] == 0
+                || o[0] >= 240
+                || (o[0] == 100 && (64..=127).contains(&o[1]))
+                || (o[0] == 192
+                    && o[1] == 0
+                    && ((o[2] == 0 && o[3] != 9 && o[3] != 10) || o[2] == 2))
+                || (o[0] == 192 && o[1] == 88 && o[2] == 99)
+                || (o[0] == 198 && (o[1] == 18 || o[1] == 19 || (o[1] == 51 && o[2] == 100)))
+                || (o[0] == 203 && o[1] == 0 && o[2] == 113))
+        }
+        IpAddr::V6(v) => {
+            let segments = v.segments();
+            // Limit to global-unicast allocation, rejecting transition and
+            // special-purpose ranges whose routing may embed another address.
+            segments[0] & 0xe000 == 0x2000
+                && !(segments[0] == 0x2001 && segments[1] <= 0x01ff)
+                && !(segments[0] == 0x2001 && segments[1] == 0x0db8)
+                && segments[0] != 0x2002
+                && !(segments[0] == 0x3fff && segments[1] <= 0x0fff)
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -12,7 +12,9 @@ Set `DNSMode` in Surge. Enable **one** FlClash RS Helper: the original Unified l
 
 - **Unified** uses `DirectDoH` (AdGuard by default) for listed domains. Enter a complete HTTPS URL to customize it.
 - **Vendor** uses Alibaba, Tencent and 360 resolvers for their respective services and `DirectDoH` for other listed domains.
-- **18bit** uses 18Bit with [exact AliDNS exceptions](../crates/processor/src/pipeline/firewall_sync.rs) for Weibo sign-in, Taobao Shanguo and Xiaomi (`BIT18_COMPAT_HOSTS`). Entering the same URL in another mode does not enable these exceptions.
+- **18bit** uses 18Bit with [exact AliDNS exceptions](../crates/processor/src/pipeline/firewall_sync.rs) for Weibo sign-in, Taobao Shanguo and Xiaomi (`BIT18_COMPAT_HOSTS`). Surge also enables them when Unified or Vendor uses `https://doh.18bit.cn/dns-query` as `DirectDoH`. In FlClash RS use the dedicated 18bit Helper.
+
+The daily Update Rulesets summary reports potential conflicts for review. Run locally with `cargo run --locked --bin validate -- --dns-audit .`. The audit never edits the exceptions.
 
 Apple, Bilibili MCDN and three Bilibili image hosts (`i0.hdslb.com`, `i1.hdslb.com`, `i2.hdslb.com`) use AliDNS in all three modes. Bootstrap and local entries take priority. Blocked answers are not retried. RS expands common hosts only. For full feeds, merge one [Mihomo](../rulesets/AdBlockHelper/Mihomo) fragment instead and keep your default resolver. Shadowrocket and sing-box retain their two original modes.
 
