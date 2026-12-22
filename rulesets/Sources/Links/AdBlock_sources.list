@@ -96,7 +96,8 @@ https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/SpywareFilte
 https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.txt|REJECT|browser-domains|ThreatIntel
 # Original MIT source also used by Potterli20/hosts. Keep sinkholes exact, never suffixes.
 https://raw.githubusercontent.com/durablenapkin/scamblocklist/master/hosts.txt|REJECT|auto|ThreatIntel
-https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.adblock|REJECT|browser-domains|ThreatIntel
+# Verified against the publisher's SHA-256, with automatic GitHub shard fallback.
+https://phish.co.za/latest/phishing-domains-ACTIVE.adblock|REJECT|browser-domains|ThreatIntel
 # Internal exact-host privacy rules; not a public subscriber list.
 ../Privacy_Reviewed.list|REJECT|auto|Privacy
 

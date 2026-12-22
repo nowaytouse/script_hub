@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **PROMAX:** Verify the active Phishing.Database feed against its published SHA-256 and reassemble the GitHub shards if the full download fails. Never publish partial or mixed snapshots.
+
 - **PROMAX:** Review current scam hosts by tenant structure and impersonation patterns using the active keyword policy. Incomplete snapshots fail validation. Only exact hosts are admitted; withdrawn entries are not carried forward.
 
 - **PROMAX:** Lite skips IP Rewrite while retaining pre-matching and proxy fallbacks. Reviewed hosted scam and impersonation indicators apply only to exact hosts still listed by their source. Shared zones and unrelated tenants remain protected.

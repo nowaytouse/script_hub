@@ -1,3 +1,5 @@
+mod phishing;
+
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::error::Error;
 use std::fmt;
@@ -165,7 +167,13 @@ impl Downloader {
     }
 
     fn get_until(&self, url: &str, deadline: Option<Instant>) -> Result<String, DownloadError> {
-        self.get_candidates_until(url, &download_candidates(url), deadline)
+        let fetch = |target: &str| {
+            self.get_candidates_until(target, &download_candidates(target), deadline)
+        };
+        if url == super::browser_filter::PHISHING_DATABASE {
+            return phishing::snapshot(self.config.max_bytes, fetch);
+        }
+        fetch(url)
     }
 
     fn get_candidates_until(

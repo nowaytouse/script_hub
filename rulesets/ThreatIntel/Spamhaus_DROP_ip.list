@@ -1,17 +1,19 @@
 # Spamhaus DROP · destination networks
 # Source-v4: https://www.spamhaus.org/drop/drop_v4.json
-# Upstream-v4: 1797854204 (2026-12-21T11:56:44Z)
+# Upstream-v4: 1797958604 (2026-12-22T16:56:44Z)
 # Copyright-v4: (c) 2026 The Spamhaus Project SLU
 # Terms-v4: https://www.spamhaus.org/drop/terms/
 # Source-v6: https://www.spamhaus.org/drop/drop_v6.json
-# Upstream-v6: 1797596804 (2026-12-18T12:26:44Z)
+# Upstream-v6: 1797944204 (2026-12-22T12:56:44Z)
 # Copyright-v6: (c) 2026 The Spamhaus Project SLU
 # Terms-v6: https://www.spamhaus.org/drop/terms/
-# Rules: 1856
+# Rules: 1858
 
 IP-CIDR,1.10.16.0/20,no-resolve
 IP-CIDR,1.19.0.0/16,no-resolve
 IP-CIDR,1.32.128.0/18,no-resolve
+IP-CIDR,2.26.75.0/24,no-resolve
+IP-CIDR,2.27.5.0/24,no-resolve
 IP-CIDR,2.27.62.0/24,no-resolve
 IP-CIDR,2.56.192.0/22,no-resolve
 IP-CIDR,2.57.122.0/24,no-resolve
@@ -81,6 +83,7 @@ IP-CIDR,31.56.54.0/24,no-resolve
 IP-CIDR,31.57.184.0/24,no-resolve
 IP-CIDR,31.57.185.0/24,no-resolve
 IP-CIDR,31.59.163.0/24,no-resolve
+IP-CIDR,31.76.32.0/24,no-resolve
 IP-CIDR,31.129.49.0/24,no-resolve
 IP-CIDR,31.217.252.0/24,no-resolve
 IP-CIDR,31.222.236.0/24,no-resolve
@@ -188,7 +191,6 @@ IP-CIDR,45.125.65.0/24,no-resolve
 IP-CIDR,45.125.66.0/24,no-resolve
 IP-CIDR,45.129.187.0/24,no-resolve
 IP-CIDR,45.133.73.0/24,no-resolve
-IP-CIDR,45.133.246.0/24,no-resolve
 IP-CIDR,45.135.48.0/22,no-resolve
 IP-CIDR,45.135.193.0/24,no-resolve
 IP-CIDR,45.135.194.0/24,no-resolve
@@ -560,7 +562,6 @@ IP-CIDR,103.84.196.0/23,no-resolve
 IP-CIDR,103.95.180.0/22,no-resolve
 IP-CIDR,103.100.156.0/22,no-resolve
 IP-CIDR,103.101.85.0/24,no-resolve
-IP-CIDR,103.102.236.0/22,no-resolve
 IP-CIDR,103.104.0.0/21,no-resolve
 IP-CIDR,103.106.160.0/22,no-resolve
 IP-CIDR,103.107.20.0/22,no-resolve
@@ -575,6 +576,7 @@ IP-CIDR,103.118.196.0/22,no-resolve
 IP-CIDR,103.118.241.0/24,no-resolve
 IP-CIDR,103.118.244.0/22,no-resolve
 IP-CIDR,103.118.246.0/24,no-resolve
+IP-CIDR,103.119.0.0/22,no-resolve
 IP-CIDR,103.122.223.0/24,no-resolve
 IP-CIDR,103.133.136.0/23,no-resolve
 IP-CIDR,103.146.208.0/23,no-resolve
@@ -610,6 +612,7 @@ IP-CIDR,103.228.60.0/22,no-resolve
 IP-CIDR,103.228.196.0/22,no-resolve
 IP-CIDR,103.229.124.0/22,no-resolve
 IP-CIDR,103.230.24.0/22,no-resolve
+IP-CIDR,103.231.12.0/22,no-resolve
 IP-CIDR,103.232.200.0/22,no-resolve
 IP-CIDR,103.236.32.0/22,no-resolve
 IP-CIDR,103.237.86.0/23,no-resolve
@@ -1198,7 +1201,6 @@ IP-CIDR,194.156.79.0/24,no-resolve
 IP-CIDR,194.180.64.0/20,no-resolve
 IP-CIDR,195.24.237.0/24,no-resolve
 IP-CIDR,195.96.32.0/19,no-resolve
-IP-CIDR,195.133.16.0/24,no-resolve
 IP-CIDR,195.162.249.0/24,no-resolve
 IP-CIDR,195.162.250.0/23,no-resolve
 IP-CIDR,195.162.252.0/24,no-resolve

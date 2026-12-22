@@ -152,7 +152,8 @@ const BRAVE_IOS_AD_HOSTS: &[&str] = &[
     "ztulcrynw.online",
     "zygomalingers.com",
 ];
-const PHISHING_DATABASE: &str = "https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.adblock";
+pub(super) const PHISHING_DATABASE: &str =
+    "https://phish.co.za/latest/phishing-domains-ACTIVE.adblock";
 const UBO_PRIVACY: &str = "https://ublockorigin.github.io/uAssetsCDN/filters/privacy.min.txt";
 const UBO_BADWARE: &str = "https://ublockorigin.github.io/uAssetsCDN/filters/badware.min.txt";
 const UBO_REVIEWED_TRACKERS: &[&str] = &[
@@ -1036,6 +1037,17 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    #[ignore = "downloads the complete public active phishing feed"]
+    fn live_phishing_snapshot() {
+        let body = crate::promax::source::Downloader::new(Default::default())
+            .get(PHISHING_DATABASE)
+            .unwrap();
+        let rules = project(PHISHING_DATABASE, &body).unwrap();
+        assert!(!rules.is_empty());
+        println!("{} exact phishing candidates", rules.len());
     }
 
     #[test]
