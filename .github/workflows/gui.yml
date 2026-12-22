@@ -63,7 +63,7 @@ jobs:
     # Both platforms link the optimized app after the full test suite on a cold cache.
     timeout-minutes: 55
     env:
-      CARGO_BUILD_JOBS: '1'
+      CARGO_BUILD_JOBS: '2'
     steps:
       - id: checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -109,7 +109,7 @@ jobs:
           [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
           cargo install --locked --git https://github.com/nowaytouse/smart-build.git --rev "$revision" smart-build
           [[ "$(smart-build --version)" == *"($revision)" ]]
-      - name: Build and package root application
+      - name: Compile native GUI, verify package and archive
         id: package
         run: cargo app --archive
       - name: Worker smoke test without a display

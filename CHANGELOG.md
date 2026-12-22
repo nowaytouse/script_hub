@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Desktop builds:** Use two compile jobs by default, show package stage timings and report the last Cargo activity during quiet CI builds.
+
 - **Video:** The existing BiliBili and YouTube bundle defaults to Eco playback. Select Classic in Surge to restore CDN rewriting and extra BiliBili response scripts. FlClash RS uses Eco.
 - **Updates:** Retry Sukka and uBlock feeds from their publishers' repositories on download or validation failure.
 

@@ -4,9 +4,10 @@ mod windows_icon;
 
 use std::{
     fs,
-    io::Read,
+    io::{Read, Write},
     path::{Component, Path, PathBuf},
     process::Command,
+    time::Instant,
 };
 
 const REPOSITORY: &str = "https://github.com/nowaytouse/script_hub";
@@ -252,7 +253,6 @@ fn build_native_with(
         Command::new("smart-build")
             .current_dir(cargo_root)
             .args(["--config", "SmartBuild.toml", "--target", host])
-            .env("CARGO_BUILD_JOBS", "1")
             .env("CARGO_TARGET_DIR", cargo_root.join("target"))
             .env_remove("CARGO_BUILD_TARGET"),
     )?;
@@ -494,6 +494,25 @@ fn publish_with(
     })
 }
 
+fn timed<T>(phase: &'static str, run: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    let start = Instant::now();
+    eprintln!("[package] {phase}: started");
+    let result = run();
+    let state = if result.is_ok() { "passed" } else { "failed" };
+    let seconds = start.elapsed().as_secs_f64();
+    eprintln!("[package] {phase}: {state} in {seconds:.2}s");
+    if !cfg!(test)
+        && let Some(path) = std::env::var_os("GITHUB_STEP_SUMMARY")
+        && let Err(error) = fs::OpenOptions::new()
+            .append(true)
+            .open(path)
+            .and_then(|mut file| writeln!(file, "- {phase}: {state} ({seconds:.2}s)"))
+    {
+        eprintln!("[package] Cannot append stage timing: {error}");
+    }
+    result.map_err(|error| format!("{phase}: {error}"))
+}
+
 fn checked(command: &mut Command) -> Result<(), String> {
     let status = command.status().map_err(|error| {
         format!(
@@ -667,7 +686,9 @@ pub fn run(mut arguments: impl Iterator<Item = String>) -> Result<(), String> {
         .map_err(|error| format!("Another native build may be active: {error}"))?;
     let compiler = std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
     let host = native_host(&output(Command::new(&compiler).arg("-vV"))?, platform)?;
-    let input_binary = build_native_with(&root, platform, &host, checked)?;
+    let input_binary = timed("Smart Build native release", || {
+        build_native_with(&root, platform, &host, checked)
+    })?;
     let commit = output(
         Command::new("git")
             .current_dir(&root)
@@ -687,7 +708,9 @@ pub fn run(mut arguments: impl Iterator<Item = String>) -> Result<(), String> {
         &std::env::var("GITHUB_RUN_NUMBER").unwrap_or_else(|_| "1".to_owned()),
     )?;
     let directory = root.join("target/release/bundle").join(nonce());
-    stage(&root, &directory, platform, &metadata, &input_binary)?;
+    timed("Stage application resources", || {
+        stage(&root, &directory, platform, &metadata, &input_binary)
+    })?;
     let windows_ico = if platform == Platform::Windows {
         let icon = root.join("crates/processor/assets/ScriptHub.ico");
         regular(&root, &icon)?;
@@ -695,24 +718,30 @@ pub fn run(mut arguments: impl Iterator<Item = String>) -> Result<(), String> {
             return Err("Windows icon exceeds size limit".to_owned());
         }
         let bytes = context(fs::read(&icon), &icon)?;
-        windows_icon::apply(&directory.join(binary(platform)), &bytes)?;
+        timed("Embed Windows icon", || {
+            windows_icon::apply(&directory.join(binary(platform)), &bytes)
+        })?;
         Some(bytes)
     } else {
         None
     };
     if platform == Platform::MacOs {
-        checked(
-            Command::new("/usr/bin/codesign")
-                .args(["--force", "--sign", "-"])
-                .arg(directory.join("ScriptHub.app")),
-        )?;
+        timed("Sign macOS application", || {
+            checked(
+                Command::new("/usr/bin/codesign")
+                    .args(["--force", "--sign", "-"])
+                    .arg(directory.join("ScriptHub.app")),
+            )
+        })?;
     }
-    let delivery = publish_with(&root, &directory, platform, |directory| {
-        verify_package(&root, directory, platform, &metadata)?;
-        if let Some(icon) = &windows_ico {
-            windows_icon::verify(&directory.join(binary(platform)), icon)?;
-        }
-        Ok(())
+    let delivery = timed("Verify and publish application", || {
+        publish_with(&root, &directory, platform, |directory| {
+            verify_package(&root, directory, platform, &metadata)?;
+            if let Some(icon) = &windows_ico {
+                windows_icon::verify(&directory.join(binary(platform)), icon)?;
+            }
+            Ok(())
+        })
     })?;
     context(fs::remove_dir(&directory), &directory)?;
     println!(
@@ -760,7 +789,7 @@ pub fn run(mut arguments: impl Iterator<Item = String>) -> Result<(), String> {
             .arg("-C")
             .arg(&root)
             .args(entries(platform));
-        checked(&mut command)?;
+        timed("Create release archive", || checked(&mut command))?;
         regular(&root, &temporary)?;
         let previous = match fs::symlink_metadata(&destination) {
             Ok(_) => {

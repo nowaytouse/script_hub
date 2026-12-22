@@ -2,7 +2,7 @@ minimum_smart_build = "0.6.0"
 packages = ["rust_processor"]
 bins = ["script-hub-gui"]
 features = ["gui"]
-jobs = 1
+jobs = 2
 target_dir = "target"
 inputs = [
     "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo/config.toml",

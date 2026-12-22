@@ -526,6 +526,12 @@ fn compiler_host_must_be_native_and_one_safe_path_component() {
 }
 
 #[test]
+fn package_timing_preserves_failed_phases() {
+    let failure = timed("Synthetic compile", || Err::<(), _>("exit 101".to_owned()));
+    assert_eq!(failure.unwrap_err(), "Synthetic compile: exit 101");
+}
+
+#[test]
 fn native_build_selects_explicit_host_and_not_stale_flat_output() {
     let fixture = Fixture::new();
     let executable = build_native_with(&fixture.0, Platform::MacOs, MAC_HOST, |command| {
@@ -534,6 +540,7 @@ fn native_build_selects_explicit_host_and_not_stale_flat_output() {
             .map(|argument| argument.to_string_lossy().into_owned())
             .collect();
         assert_eq!(command.get_program(), "smart-build");
+        assert!(!command.get_envs().any(|(key, _)| key == "CARGO_BUILD_JOBS"));
         assert_eq!(
             arguments,
             ["--config", "SmartBuild.toml", "--target", MAC_HOST]
