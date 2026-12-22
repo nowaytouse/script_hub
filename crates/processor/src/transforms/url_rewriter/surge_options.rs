@@ -12,6 +12,11 @@ const LITE_ONLY: &str = "'{{{HubMode}}}'=='Lite'";
 const REQUIRE: &str = "#!REQUIREMENT \"";
 const ARGS: &str = "#!arguments=HubSource:Raw";
 const MODE: &str = ",HubMode:Full";
+const VIDEO: &str = ",BiliMode:Eco";
+const ECO: &str = "'{{{BiliMode}}}'!='Classic'";
+const CLASSIC: &str = "'{{{BiliMode}}}'=='Classic'";
+const VIDEO_HELP: &str =
+    r"\nBiliMode: Eco（默认）直通分片；Classic 开启 CDN 重定向和额外去广告脚本。";
 const DESC: &str = "#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。";
 const LITE: &str = r"\nHubMode: Full（默认）或 Lite（无 IP Rewrite，保留预匹配，仍需 MITM）。";
 
@@ -62,6 +67,8 @@ fn guard(out: &mut String, line: &str, channel: &str, mode: &str) {
 // switch channels. Icons, provenance, release assets and match regexes stay put.
 pub(super) fn render(path: &Path, base: &str) -> Result<String, String> {
     let promax = is_promax(path);
+    let video = path.file_name() == Path::new(crate::functional_update::VIDEO_OUTPUT).file_name()
+        && base.contains("BiliBili.Redirect.");
     let github = is_github_source(path);
     let other = module_variant(base, github);
     let mut body = String::with_capacity(base.len());
@@ -102,22 +109,54 @@ pub(super) fn render(path: &Path, base: &str) -> Result<String, String> {
                     }
                 }
             }
-        } else if line != alt {
+            continue;
+        }
+        let mode = if full {
+            FULL
+        } else if video {
+            if let Some(hosts) = text.strip_prefix("hostname = %APPEND% ") {
+                let api = hosts
+                    .split(", ")
+                    .filter(|host| {
+                        !host.contains("bilivideo.") && !host.contains("mirrorakam.akamaized.net")
+                    })
+                    .collect::<Vec<_>>();
+                if !api.is_empty() {
+                    guard(
+                        &mut body,
+                        &format!("hostname = %APPEND% {}\n", api.join(", ")),
+                        "",
+                        ECO,
+                    );
+                }
+                CLASSIC
+            } else if text.contains("/Biliverse/Redirect/")
+                || text.starts_with("bilibili.helper.")
+                || text.contains("/upgcxcode")
+                || text.starts_with("force-http-engine-hosts") && text.contains("bilivideo.")
+            {
+                CLASSIC
+            } else {
+                ""
+            }
+        } else {
+            ""
+        };
+        if line != alt {
             if (text.starts_with("#!REQUIREMENT ") && conditional(line).is_none())
                 || line.contains("//!REQUIREMENT")
             {
                 return Err("unsupported nested Surge resource condition".into());
             }
             let (raw, cdn) = if github { (line, alt) } else { (alt, line) };
-            let mode = if full { FULL } else { "" };
             guard(&mut body, raw, RAW, mode);
             if !raw.ends_with('\n') {
                 body.push('\n');
             }
             guard(&mut body, cdn, CDN, mode);
             switched = true;
-        } else if full {
-            guard(&mut body, line, "", FULL);
+        } else if !mode.is_empty() {
+            guard(&mut body, line, "", mode);
         } else {
             body.push_str(line);
         }
@@ -129,11 +168,20 @@ pub(super) fn render(path: &Path, base: &str) -> Result<String, String> {
         return Ok(base.to_owned());
     }
     let mut headers = String::new();
-    for (key, value, extra, delimiter) in [
-        ("#!arguments=", ARGS, MODE, ","),
-        ("#!arguments-desc=", DESC, LITE, r"\n"),
+    for (key, value, extra, video_extra, delimiter) in [
+        ("#!arguments=", ARGS, MODE, VIDEO, ","),
+        ("#!arguments-desc=", DESC, LITE, VIDEO_HELP, r"\n"),
     ] {
-        let prefix = format!("{value}{}", if promax { extra } else { "" });
+        let prefix = format!(
+            "{value}{}",
+            if promax {
+                extra
+            } else if video {
+                video_extra
+            } else {
+                ""
+            }
+        );
         if body.lines().any(|line| line.starts_with(key)) {
             body = body.replacen(key, &format!("{prefix}{delimiter}"), 1);
         } else {
@@ -152,23 +200,42 @@ pub(super) fn render(path: &Path, base: &str) -> Result<String, String> {
 
 // Decode only the prefixes we own. Other conditions (e.g. DNSMode) survive
 // unchanged. Round-tripping the complete publication catches missing branches.
-pub(crate) fn project(text: &str, cdn: bool, lite: bool) -> Cow<'_, str> {
+pub(crate) fn project(text: &str, cdn: bool, economy: bool) -> Cow<'_, str> {
     if !text.contains(ARGS) {
         return Cow::Borrowed(text);
     }
     let mut output = String::with_capacity(text.len());
     for line in text.split_inclusive('\n') {
         if let Some(args) = line.strip_prefix(ARGS) {
-            if let Some(rest) = args.strip_prefix(MODE).unwrap_or(args).strip_prefix(',') {
+            let video = args.strip_prefix(VIDEO);
+            if let Some(rest) = video
+                .or_else(|| args.strip_prefix(MODE))
+                .unwrap_or(args)
+                .strip_prefix(',')
+            {
                 output.push_str("#!arguments=");
-                output.push_str(rest);
+                if economy && video.is_some() {
+                    let args = crate::smart_cleanup::split_script_parameters(rest.trim_end());
+                    output.push_str(
+                        &args
+                            .into_iter()
+                            .filter(|arg| !arg.starts_with("Host."))
+                            .collect::<Vec<_>>()
+                            .join(","),
+                    );
+                    output.push('\n');
+                } else {
+                    output.push_str(rest);
+                }
             }
             continue;
         }
         if let Some(desc) = line.strip_prefix("#!arguments-desc=HubSource:") {
             // Identify owned rows by field, not by the wording of the last release.
             let mut rest = desc.split_once(r"\n").map(|(_, tail)| tail);
-            if let Some(mode) = rest.and_then(|s| s.strip_prefix("HubMode:")) {
+            if let Some(mode) =
+                rest.filter(|s| s.starts_with("HubMode:") || s.starts_with("BiliMode:"))
+            {
                 rest = mode.split_once(r"\n").map(|(_, tail)| tail);
             }
             if let Some(rest) = rest {
@@ -187,20 +254,25 @@ pub(crate) fn project(text: &str, cdn: bool, lite: bool) -> Cow<'_, str> {
         if let Some(rest) = cond.strip_prefix(if cdn { CDN } else { RAW }) {
             cond = rest.strip_prefix(" AND ").unwrap_or(rest);
         }
-        if cond == LITE_ONLY {
-            if lite {
+        if matches!(cond, LITE_ONLY | ECO) {
+            if economy {
                 output.push_str(rule);
             }
             continue;
         }
-        if let Some(rest) = cond.strip_prefix(FULL) {
-            if lite {
+        if let Some(rest) = cond
+            .strip_prefix(FULL)
+            .or_else(|| cond.strip_prefix(CLASSIC))
+        {
+            if economy {
                 continue;
             }
             cond = rest.strip_prefix(" AND ").unwrap_or(rest);
         }
         if let Some(original) = cond.strip_prefix('(').and_then(|s| s.strip_suffix(')'))
-            && (line.contains("{{{HubSource}}}") || line.contains("{{{HubMode}}}"))
+            && (line.contains("{{{HubSource}}}")
+                || line.contains("{{{HubMode}}}")
+                || line.contains("{{{BiliMode}}}"))
         {
             output.push_str(REQUIRE);
             output.push_str(original);
@@ -265,7 +337,7 @@ mod tests {
                 let name = token.split_once("}}}").unwrap().0;
                 assert!(names.contains(name), "undeclared {name} in {path:?}");
             }
-            for name in ["HubSource", "HubMode", "DNSMode", "DirectDoH"] {
+            for name in ["HubSource", "HubMode", "BiliMode", "DNSMode", "DirectDoH"] {
                 assert_eq!(
                     guide.contains(name),
                     names.contains(name),

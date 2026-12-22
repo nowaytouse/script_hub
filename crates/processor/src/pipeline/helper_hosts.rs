@@ -120,7 +120,7 @@ pub(super) fn valid_name(name: &str) -> bool {
         })
 }
 
-pub(super) fn check_sukka(source: &str) -> Result<(), String> {
+pub(crate) fn check_sukka(source: &str) -> Result<(), String> {
     if !source
         .lines()
         .rev()

@@ -274,7 +274,22 @@ impl Downloader {
                         .limit(self.config.max_bytes)
                         .read_to_string()
                     {
-                        Ok(body) if valid_source_body(&body) => return Ok(body),
+                        Ok(body) if valid_source_body(&body) => {
+                            if sukka_list(url).is_some()
+                                && let Err(reason) =
+                                    crate::pipeline::helper_hosts::check_sukka(&body)
+                            {
+                                last_error =
+                                    Some(format!("{}: {reason}", crate::redact_url(candidate)));
+                            } else if let Some((_, title)) = ubo_feed(url)
+                                && (body.lines().next() != Some(title)
+                                    || !body.lines().any(|l| l.starts_with("||")))
+                            {
+                                last_error = Some("unexpected uBlock filter header".into());
+                            } else {
+                                return Ok(body);
+                            }
+                        }
                         Ok(_) => {
                             last_error = Some(format!(
                                 "{}: empty source or HTML error response",
@@ -615,6 +630,30 @@ fn proxy_from_values(
     builder.build().ok().or(Some(proxy))
 }
 
+const UBO_PAGES: &str = "https://ublockorigin.github.io/uAssetsCDN/filters/";
+
+fn ubo_feed(url: &str) -> Option<(&str, &'static str)> {
+    let file = url.strip_prefix(UBO_PAGES)?;
+    let title = match file {
+        "privacy.min.txt" => "! Title: uBlock filters – Privacy",
+        "badware.min.txt" => "! Title: uBlock filters – Badware risks",
+        _ => return None,
+    };
+    Some((file, title))
+}
+
+fn sukka_list(url: &str) -> Option<&str> {
+    let path = url.strip_prefix("https://ruleset.skk.moe/List/")?;
+    let (kind, file) = path.split_once('/')?;
+    let name = file.strip_suffix(".conf")?;
+    (matches!(kind, "domainset" | "ip" | "non_ip")
+        && !name.is_empty()
+        && name
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_')))
+    .then_some(path)
+}
+
 pub(crate) fn download_candidates(url: &str) -> Vec<String> {
     let mut candidates = vec![url.to_string()];
     // Authenticated/signed URLs must never be forwarded to a different mirror.
@@ -632,6 +671,16 @@ pub(crate) fn download_candidates(url: &str) -> Vec<String> {
     }
     // Same publisher and file as Pages. Keep the canonical URL as the
     // provenance key for source-specific filtering and safety checks.
+    if let Some(path) = sukka_list(url) {
+        candidates.push(format!(
+            "https://raw.githubusercontent.com/SukkaLab/ruleset.skk.moe/master/List/{path}"
+        ));
+    }
+    if let Some((file, _)) = ubo_feed(url) {
+        candidates.push(format!(
+            "https://raw.githubusercontent.com/uBlockOrigin/uAssetsCDN/main/filters/{file}"
+        ));
+    }
     if url == "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt" {
         candidates.push("https://raw.githubusercontent.com/AdguardTeam/AdGuardSDNSFilter/gh-pages/Filters/filter.txt".into());
     }
@@ -1279,6 +1328,63 @@ mod tests {
             ] {
                 assert_eq!(download_candidates(&untrusted), [untrusted]);
             }
+        }
+    }
+
+    #[test]
+    fn public_rule_mirrors_are_scoped_and_do_not_accept_partial_sukka_lists() {
+        let url = "https://ruleset.skk.moe/List/domainset/reject.conf";
+        let full = "# Size: 1\nexample.org\n### EOF ###";
+        let (partial, _) = serve_once("200 OK", "# Size: 2\nexample.org\n### EOF ###");
+        let (backup, server) = serve_once("200 OK", full);
+        let mut config = test_config(1024);
+        config.attempts = 2;
+        assert_eq!(
+            Downloader::new(config)
+                .get_candidates_until(url, &[partial, backup], None)
+                .unwrap(),
+            full
+        );
+        server.join().unwrap();
+        assert_eq!(
+            download_candidates(url)[1],
+            "https://raw.githubusercontent.com/SukkaLab/ruleset.skk.moe/master/List/domainset/reject.conf"
+        );
+        let (wrong, _) = serve_once(
+            "200 OK",
+            "! Title: uBlock filters – Privacy\n||example.org^",
+        );
+        let badware = "! Title: uBlock filters – Badware risks\n||invalid.test^";
+        let (backup, server) = serve_once("200 OK", badware);
+        let mut config = test_config(1024);
+        config.attempts = 2;
+        assert_eq!(
+            Downloader::new(config)
+                .get_candidates_until(
+                    "https://ublockorigin.github.io/uAssetsCDN/filters/badware.min.txt",
+                    &[wrong, backup],
+                    None
+                )
+                .unwrap(),
+            badware
+        );
+        server.join().unwrap();
+        for feed in ["privacy", "badware"] {
+            let url = format!("https://ublockorigin.github.io/uAssetsCDN/filters/{feed}.min.txt");
+            assert_eq!(
+                download_candidates(&url)[1],
+                format!(
+                    "https://raw.githubusercontent.com/uBlockOrigin/uAssetsCDN/main/filters/{feed}.min.txt"
+                )
+            );
+        }
+        for other in [
+            "https://ruleset.skk.moe/List/domainset/../script.conf",
+            "https://ruleset.skk.moe/List/domainset/reject.conf?key=test",
+            "https://ruleset.skk.moe/List/domainset/a%2fb.conf",
+            "https://ublockorigin.github.io/uAssetsCDN/filters/unreviewed.min.txt",
+        ] {
+            assert_eq!(download_candidates(other), [other]);
         }
     }
 

@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+- **Video:** The existing BiliBili and YouTube bundle defaults to Eco playback. Select Classic in Surge to restore CDN rewriting and extra BiliBili response scripts. FlClash RS uses Eco.
+- **Updates:** Retry Sukka and uBlock feeds from their publishers' repositories on download or validation failure.
+
 - **PROMAX:** Verify the active Phishing.Database feed against its published SHA-256 and reassemble the GitHub shards if the full download fails. Never publish partial or mixed snapshots.
 
 - **PROMAX:** Review current scam hosts by tenant structure and impersonation patterns using the active keyword policy. Incomplete snapshots fail validation. Only exact hosts are admitted; withdrawn entries are not carried forward.

@@ -1,13 +1,13 @@
 #!name=📺 BiliBili + YouTube 增强合集
-#!version=2026.12.21.1
-#!desc=BiliBili 与 YouTube 功能增强；ADBlock 去广告脚本由 PROMAX 提供，需同时启用\n\n【Bundled Modules】\n✦ 🪐 Biliverse: ⚙️ Enhanced: 哔哩哔哩：增强模式\n中国站功能增强及UI自定义\n\n✦ 📺 BiliBili: 🌐 Global: 哔哩哔哩：全球模式\n中国站自动线路及全区搜索\n\n✦ 📺 BiliBili: 🔀 Redirect: 哔哩哔哩：重定向\n中国站CDN自定义\n\n✦ Bilibili Helper: 去除扰人内容 & 禁用 P2P 连接
+#!version=2026.12.23.1
+#!desc=BiliBili 与 YouTube 增强 · Eco：视频分片直通，保留防 P2P 请求头；去广告需另启用 PROMAX。
 #!author=Biliverse, Maasea
 #!icon=https://www.bilibili.com/favicon.ico
 #!category=『 🛠️ Amplify Nexus › 增幅枢纽 』
 #!tag=BiliBili, YouTube, 增强
 #!date=2026-12-13 00:36:17
-#!arguments=Home.Switch:true,Home.Tab:"2036,2037,780,545,151",Home.Tab_default:"2037",Home.Top_left:"mine",Home.Top:"messages",Home.Top_more:"categories,search",Bottom:"home,dynamic,ogv,mall,mine",Region.Switch:true,Mine.Switch:true,Mine.iPad.Switch:true,Enhanced.Storage:"Argument",LogLevel:"WARN",ForceHost:"2",Locales:"CHN,HKG,MAC,TWN",Proxies.CHN:"DIRECT",Proxies.HKG:"⛵ HK-MO-TW",Proxies.MAC:"⛵ HK-MO-TW",Proxies.TWN:"⛵ HK-MO-TW",Storage:"Argument",Host.OverseaVideo:"upos-sz-mirrorali.bilivideo.com",Host.BStar:"upos-sz-mirrorali.bilivideo.com",Host.PCDN:"upos-sz-mirrorali.bilivideo.com",Host.MCDN:"proxy-tf-all-ws.bilivideo.com",运营商:cm,网络信息:CAIQBBoGbW9iaWxl,屏蔽上传按钮:false,屏蔽选段按钮:false,屏蔽Shorts按钮:false,字幕翻译语言:off,启用调试模式:false
-#!arguments-desc=BiliBili: 各 Switch 填 true 开启或 false 关闭。多选用英文逗号。\nHome.Tab: 2036 直播、2037 推荐、780 热门、545 番剧、151 影视。\nHome.Tab_default 必须在 Home.Tab 中，默认 2037。\nLocales: CHN,HKG,MAC,TWN。Proxies 各项要与配置中的策略名一致。\nForceHost: 2 为 HTTPS（默认），1 为 HTTP，0 为 IP。\nYouTube: 屏蔽按钮填 true 隐藏、false 保留。字幕翻译语言默认 off。\n本合集提供设置面板，去广告需另启用 PROMAX。
+#!arguments=Home.Switch:true,Home.Tab:"2036,2037,780,545,151",Home.Tab_default:"2037",Home.Top_left:"mine",Home.Top:"messages",Home.Top_more:"categories,search",Bottom:"home,dynamic,ogv,mall,mine",Region.Switch:true,Mine.Switch:true,Mine.iPad.Switch:true,Enhanced.Storage:"Argument",LogLevel:"WARN",ForceHost:"2",Locales:"CHN,HKG,MAC,TWN",Proxies.CHN:"DIRECT",Proxies.HKG:"⛵ HK-MO-TW",Proxies.MAC:"⛵ HK-MO-TW",Proxies.TWN:"⛵ HK-MO-TW",Storage:"Argument",运营商:cm,网络信息:CAIQBBoGbW9iaWxl,屏蔽上传按钮:false,屏蔽选段按钮:false,屏蔽Shorts按钮:false,字幕翻译语言:off,启用调试模式:false
+#!arguments-desc=BiliBili: 各 Switch 填 true 开启或 false 关闭。多选用英文逗号。\nHome.Tab: 2036 直播、2037 推荐、780 热门、545 番剧、151 影视。\nHome.Tab_default 必须在 Home.Tab 中，默认 2037。\nLocales: CHN,HKG,MAC,TWN。Proxies 各项要与配置中的策略名一致。\nForceHost: 2 为 HTTPS（默认），1 为 HTTP，0 为 IP。\nYouTube: 屏蔽按钮填 true 隐藏、false 保留。字幕翻译语言默认 off。
 # Upstream modules merged by Script Hub (Rust)
 # - Enhanced: https://github.com/Biliverse/Enhanced/releases/latest/download/Biliverse.Enhanced.sgmodule
 # - Global: https://github.com/Biliverse/Global/releases/latest/download/BiliBili.Global.sgmodule
@@ -20,20 +20,7 @@
 # > TCP Force HTTP Hosts
 # 让 Surge 把 TCP 连接当作 HTTP 请求来处理。Surge HTTP 引擎将处理这些请求，所有的高级功能，如捕获、重写和脚本等都可以使用。
 
-force-http-engine-hosts = %APPEND% upos-sz-mirror*.bilivideo.com:80, cn-hk-eq-*.bilivideo.com:80, upos-*-mirrorakam.akamaized.net:80
 [URL Rewrite]
-^http:\/\/upos-sz-mirror[a-z0-9-]*ov\.bilivideo\.com(?::80)?\/upgcxcode\/ http://{{{Host.OverseaVideo}}}/upgcxcode/ header
-^http:\/\/cn-hk-eq-[a-z0-9-]+\.bilivideo\.com(?::80)?\/upgcxcode\/ http://{{{Host.OverseaVideo}}}/upgcxcode/ header
-^http:\/\/upos-hz-mirrorakam\.akamaized\.net(?::80)?\/upgcxcode\/ http://{{{Host.OverseaVideo}}}/upgcxcode/ header
-^http:\/\/upos-sz-mirrorakam\.akamaized\.net(?::80)?\/upgcxcode\/ http://{{{Host.OverseaVideo}}}/upgcxcode/ header
-^http:\/\/upos-sz-mirror[a-z0-9-]*bstar1\.bilivideo\.com(?::80)?\/upgcxcode\/ http://{{{Host.BStar}}}/upgcxcode/ header
-^http:\/\/upos-bstar1-mirrorakam\.akamaized\.net(?::80)?\/upgcxcode\/ http://{{{Host.BStar}}}/upgcxcode/ header
-^https:\/\/upos-sz-mirror[a-z0-9-]*ov\.bilivideo\.com(?::(?:443|4483))?\/upgcxcode\/ https://{{{Host.OverseaVideo}}}/upgcxcode/ header
-^https:\/\/cn-hk-eq-[a-z0-9-]+\.bilivideo\.com(?::(?:443|4483))?\/upgcxcode\/ https://{{{Host.OverseaVideo}}}/upgcxcode/ header
-^https:\/\/upos-hz-mirrorakam\.akamaized\.net(?::(?:443|4483))?\/upgcxcode\/ https://{{{Host.OverseaVideo}}}/upgcxcode/ header
-^https:\/\/upos-sz-mirrorakam\.akamaized\.net(?::(?:443|4483))?\/upgcxcode\/ https://{{{Host.OverseaVideo}}}/upgcxcode/ header
-^https:\/\/upos-sz-mirror[a-z0-9-]*bstar1\.bilivideo\.com(?::(?:443|4483))?\/upgcxcode\/ https://{{{Host.BStar}}}/upgcxcode/ header
-^https:\/\/upos-bstar1-mirrorakam\.akamaized\.net(?::(?:443|4483))?\/upgcxcode\/ https://{{{Host.BStar}}}/upgcxcode/ header
 
 [Map Local]
 ^https:\/\/app\.bilibili\.com\/settings\/(?:\?[^#]*)?$ data-type=file data="https://github.com/NSNanoCat/PreferencePanes/releases/latest/download/home.html" status-code=200 header="Content-Type:text/html|Cache-Control:no-store"
@@ -44,7 +31,6 @@ force-http-engine-hosts = %APPEND% upos-sz-mirror*.bilivideo.com:80, cn-hk-eq-*.
 
 ^https:\/\/(?:biliverse\.github\.io|app\.bilibili\.com)\/api\/Global(?:\?.*)?$ data-type=file data="https://github.com/Biliverse/Global/releases/download/v0.9.3/BiliBili.Global.boxjs.json" status-code=200 header="Content-Type:application/json; charset=utf-8|Cache-Control:no-store|X-PreferencePanes-Version:0.9.3"
 
-^https:\/\/(?:biliverse\.github\.io|app\.bilibili\.com)\/api\/Redirect(?:\?.*)?$ data-type=file data="https://github.com/Biliverse/Redirect/releases/download/v0.2.25/BiliBili.Redirect.boxjs.json" status-code=200 header="Content-Type:application/json; charset=utf-8|Cache-Control:no-store|X-PreferencePanes-Version:0.2.25"
 
 ^https:\/\/app\.bilibili\.com\/api\/ADBlock(?:\?.*)?$ data-type=file data="https://github.com/Biliverse/ADBlock/releases/download/v0.7.5/BiliBili.ADBlock.boxjs.json" status-code=200 header="Content-Type:application/json; charset=utf-8|Cache-Control:no-store|X-PreferencePanes-Version:0.7.5"
 
@@ -74,21 +60,7 @@ PreferencePanes.API                                   = type=http-request, patte
 📺 BiliBili.Global.space.wbi.json                      = type=http-request, pattern=^https?:\/\/api\.bili(bili\.com|api\.net)\/x\/space\/wbi\/acc\/info\?, script-path=https://github.com/Biliverse/Global/releases/download/v0.9.3/request.bundle.js, argument=ForceHost="{{{ForceHost}}}"&Locales="{{{Locales}}}"&Proxies.CHN="{{{Proxies.CHN}}}"&Proxies.HKG="{{{Proxies.HKG}}}"&Proxies.MAC="{{{Proxies.MAC}}}"&Proxies.TWN="{{{Proxies.TWN}}}"&Storage="{{{Storage}}}"&LogLevel="{{{LogLevel}}}"
 📺 BiliBili.Global.space.pc.json                       = type=http-request, pattern=^https?:\/\/api\.bili(bili\.com|api\.net)\/x\/space\/acc\/info\?, script-path=https://github.com/Biliverse/Global/releases/download/v0.9.3/request.bundle.js, argument=ForceHost="{{{ForceHost}}}"&Locales="{{{Locales}}}"&Proxies.CHN="{{{Proxies.CHN}}}"&Proxies.HKG="{{{Proxies.HKG}}}"&Proxies.MAC="{{{Proxies.MAC}}}"&Proxies.TWN="{{{Proxies.TWN}}}"&Storage="{{{Storage}}}"&LogLevel="{{{LogLevel}}}"
 
-📺 BiliBili.Redirect.CDN.upgcxcode.m4s                 = type=http-request, pattern=^https?:\/\/.+\.bilivideo\.com(?::(?:80|443|4483))?\/upgcxcode\/, script-path=https://github.com/Biliverse/Redirect/releases/download/v0.2.25/request.bundle.js, argument=Host.OverseaVideo="{{{Host.OverseaVideo}}}"&Host.BStar="{{{Host.BStar}}}"&Host.PCDN="{{{Host.PCDN}}}"&Host.MCDN="{{{Host.MCDN}}}"&Storage="{{{Storage}}}"&LogLevel="{{{LogLevel}}}"
-📺 BiliBili.Redirect.MCDN.v1.resource.m4s              = type=http-request, pattern=^https?:\/\/[adbcefxy0-9]+\.mcdn\.bilivideo\.cn(?::(?:8000|8082))?\/v1\/resource\/, script-path=https://github.com/Biliverse/Redirect/releases/download/v0.2.25/request.bundle.js, argument=Host.OverseaVideo="{{{Host.OverseaVideo}}}"&Host.BStar="{{{Host.BStar}}}"&Host.PCDN="{{{Host.PCDN}}}"&Host.MCDN="{{{Host.MCDN}}}"&Storage="{{{Storage}}}"&LogLevel="{{{LogLevel}}}"
-📺 BiliBili.Redirect.MCDN.upgcxcode.m4s                = type=http-request, pattern=^https?:\/\/[adbcefxy0-9]+\.mcdn\.bilivideo\.cn(?::(?:4483|9102))?\/upgcxcode\/, script-path=https://github.com/Biliverse/Redirect/releases/download/v0.2.25/request.bundle.js, argument=Host.OverseaVideo="{{{Host.OverseaVideo}}}"&Host.BStar="{{{Host.BStar}}}"&Host.PCDN="{{{Host.PCDN}}}"&Host.MCDN="{{{Host.MCDN}}}"&Storage="{{{Storage}}}"&LogLevel="{{{LogLevel}}}"
-📺 BiliBili.Redirect.PCDN.upgcxcode.m4s                = type=http-request, pattern=^https?:\/\/(.+):4480\/upgcxcode\/, script-path=https://github.com/Biliverse/Redirect/releases/download/v0.2.25/request.bundle.js, argument=Host.OverseaVideo="{{{Host.OverseaVideo}}}"&Host.BStar="{{{Host.BStar}}}"&Host.PCDN="{{{Host.PCDN}}}"&Host.MCDN="{{{Host.MCDN}}}"&Storage="{{{Storage}}}"&LogLevel="{{{LogLevel}}}"
-📺 BiliBili.Redirect.Akamaized.hz.upgcxcode.m4s        = type=http-request, pattern=^https?:\/\/upos-hz-mirrorakam\.akamaized\.net(?::(?:80|443|4483))?\/upgcxcode\/, script-path=https://github.com/Biliverse/Redirect/releases/download/v0.2.25/request.bundle.js, argument=Host.OverseaVideo="{{{Host.OverseaVideo}}}"&Host.BStar="{{{Host.BStar}}}"&Host.PCDN="{{{Host.PCDN}}}"&Host.MCDN="{{{Host.MCDN}}}"&Storage="{{{Storage}}}"&LogLevel="{{{LogLevel}}}"
-📺 BiliBili.Redirect.Akamaized.sz.upgcxcode.m4s        = type=http-request, pattern=^https?:\/\/upos-sz-mirrorakam\.akamaized\.net(?::(?:80|443|4483))?\/upgcxcode\/, script-path=https://github.com/Biliverse/Redirect/releases/download/v0.2.25/request.bundle.js, argument=Host.OverseaVideo="{{{Host.OverseaVideo}}}"&Host.BStar="{{{Host.BStar}}}"&Host.PCDN="{{{Host.PCDN}}}"&Host.MCDN="{{{Host.MCDN}}}"&Storage="{{{Storage}}}"&LogLevel="{{{LogLevel}}}"
-📺 BiliBili.Redirect.Akamaized.bstar1.upgcxcode.m4s    = type=http-request, pattern=^https?:\/\/upos-bstar1-mirrorakam\.akamaized\.net(?::(?:80|443|4483))?\/upgcxcode\/, script-path=https://github.com/Biliverse/Redirect/releases/download/v0.2.25/request.bundle.js, argument=Host.OverseaVideo="{{{Host.OverseaVideo}}}"&Host.BStar="{{{Host.BStar}}}"&Host.PCDN="{{{Host.PCDN}}}"&Host.MCDN="{{{Host.MCDN}}}"&Storage="{{{Storage}}}"&LogLevel="{{{LogLevel}}}"
 
-bilibili.helper.v2                                    = type=http-response,pattern=^https:\/\/app\.bilibili\.com\/x\/v2\/(splash|search\?|feed\/index),requires-body=1,max-size=-1,binary-body-mode=0,script-path=https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Bilibili/bilibili.helper.v2.js
-bilibili.helper.dmView                                = type=http-response,pattern=^https:\/\/grpc\.biliapi\.net\/bilibili\.community\.service\.dm\.v1\.DM\/DmView,requires-body=1,max-size=-1,binary-body-mode=1,script-path=https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Bilibili/bilibili.helper.js
-bilibili.helper.teenager                              = type=http-response,pattern=^https:\/\/grpc\.biliapi\.net\/bilibili\.app\.interface\.v1\.Teenagers\/ModeStatus,requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Bilibili/bilibili.helper.js
-bilibili.helper.v1.view                               = type=http-response,pattern=^https:\/\/grpc\.biliapi\.net\/bilibili\.app\.(view|viewunite)\.v1\.View\/(View|ViewProgress)$,requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Bilibili/bilibili.helper.js
-bilibili.helper.mainList                              = type=http-response,pattern=^https:\/\/grpc\.biliapi\.net\/bilibili\.main\.community\.reply\.v1\.Reply\/MainList,requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Bilibili/bilibili.helper.js
-bilibili.helper.searchAll                             = type=http-response,pattern=^https:\/\/grpc\.biliapi\.net\/bilibili\.polymer\.app\.search\.v1\.Search\/SearchAll$,requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Bilibili/bilibili.helper.js
-bilibili.helper.dynAll                                = type=http-response,pattern=^https:\/\/grpc\.biliapi\.net\/bilibili\.app\.dynamic\.v2\.Dynamic\/DynAll$,requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Bilibili/bilibili.helper.js
 
 youtube.response                                      = type=http-response,pattern=^https:\/\/youtubei\.googleapis\.com\/(youtubei\/v1\/(browse|next|player|search|reel\/reel_watch_sequence|guide|account\/get_setting|get_watch|log_event|config))(\?(.*))?$,requires-body=1,max-size=-1,binary-body-mode=1,script-path=https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Youtube/youtube.response.js,argument="{"captionLang":"{{{字幕翻译语言}}}","blockUpload":{{{屏蔽上传按钮}}},"blockImmersive":{{{屏蔽选段按钮}}},"blockShorts":{{{屏蔽Shorts按钮}}},"debug":{{{启用调试模式}}}}"
 youtube.request.log_event                             = type=http-request,pattern=^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/log_event,requires-body=1,max-size=-1,binary-body-mode=1,script-path=https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Youtube/youtube.request.js
@@ -104,4 +76,4 @@ http-request ^https:\/\/grpc\.biliapi\.net\/bilibili\.polymer\.app\.search\.v1\.
 http-request ^https:\/\/grpc\.biliapi\.net\/bilibili\.pgc\.gateway\.player\.v2\.PlayURL\/PlayView header-replace x-bili-network-bin {{{网络信息}}}
 
 [MITM]
-hostname = %APPEND% *.mcdn.bilivideo.cn, api.biliapi.net, api.bilibili.com, app.biliapi.net, app.bilibili.com, cn-hk-eq-*.bilivideo.com, cn-hk-eq-*.bilivideo.com:4483, grpc.biliapi.net, search.bilibili.com, upos-*-mirrorakam.akamaized.net, upos-*-mirrorakam.akamaized.net:4483, upos-sz-mirror*.bilivideo.com, upos-sz-mirror*.bilivideo.com:4483, www.bilibili.com, youtubei.googleapis.com
+hostname = %APPEND% api.biliapi.net, api.bilibili.com, app.biliapi.net, app.bilibili.com, grpc.biliapi.net, search.bilibili.com, www.bilibili.com, youtubei.googleapis.com

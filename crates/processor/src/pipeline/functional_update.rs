@@ -145,7 +145,8 @@ const YOUTUBE: RemoteSource = RemoteSource {
     url: "https://raw.githubusercontent.com/Maasea/sgmodule/master/YouTube.Enhance.sgmodule",
     required: true,
 };
-const VIDEO_OUTPUT: &str = "modules/surge/amplify_nexus/📺 BiliBili + YouTube 增强合集.sgmodule";
+pub(crate) const VIDEO_OUTPUT: &str =
+    "modules/surge/amplify_nexus/📺 BiliBili + YouTube 增强合集.sgmodule";
 const VIDEO_SHADOWROCKET_OUTPUT: &str =
     "modules/shadowrocket/amplify_nexus/📺 BiliBili + YouTube 增强合集.module";
 const BILIBILI_BUILD_SOURCE: &str = "rulesets/Sources/LocalModules/BiliBili.Functional.sgmodule";
@@ -865,8 +866,7 @@ fn publish_video_sources(
                     r"Home.Tab_default 必须在 Home.Tab 中，默认 2037。\n",
                     r"Locales: CHN,HKG,MAC,TWN。Proxies 各项要与配置中的策略名一致。\n",
                     r"ForceHost: 2 为 HTTPS（默认），1 为 HTTP，0 为 IP。\n",
-                    r"YouTube: 屏蔽按钮填 true 隐藏、false 保留。字幕翻译语言默认 off。\n",
-                    r"本合集提供设置面板，去广告需另启用 PROMAX。",
+                    r"YouTube: 屏蔽按钮填 true 隐藏、false 保留。字幕翻译语言默认 off。",
                 ),
             ),
             (
@@ -1397,8 +1397,12 @@ fn render_flclash(root: &Path, write: bool, helpers_only: bool) -> Result<(), St
             continue;
         }
         let content = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
-        let content =
-            crate::url_rewriter::surge_options::project(&content, false, false).into_owned();
+        let eco = content.contains("{{{BiliMode}}}");
+        let mut content =
+            crate::url_rewriter::surge_options::project(&content, false, eco).into_owned();
+        if eco && let Some(desc) = content.lines().find(|line| line.starts_with("#!desc=")) {
+            content = content.replacen(desc, "#!desc=BiliBili 与 YouTube 增强 · Eco：视频分片直通，保留防 P2P 请求头；去广告需另启用 PROMAX。", 1);
+        }
         let relative = path.strip_prefix(&source).map_err(|e| e.to_string())?;
         let target = root.join("modules/flclash-rs").join(relative);
         let content = if path.ends_with(super::firewall_sync::HELPER_SURGE_FILE)
@@ -1612,6 +1616,61 @@ mod tests {
         super::merge_devtools(&root, &downloader, &[]).unwrap();
         super::sync_shadowrocket_variants(&root).unwrap();
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn published_video_leaves_segments_and_ad_responses_to_their_owners() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        for client in ["surge", "surge-mirror", "flclash-rs"] {
+            let original = root.join(super::VIDEO_OUTPUT);
+            let path = match client {
+                "surge" => original,
+                "surge-mirror" => original
+                    .with_file_name("github")
+                    .join(original.file_name().unwrap()),
+                _ => root
+                    .join("modules/flclash-rs/amplify_nexus/github")
+                    .join(original.file_name().unwrap()),
+            };
+            let published = std::fs::read_to_string(path).unwrap();
+            let cdn = client == "surge";
+            if client != "flclash-rs" {
+                assert!(published.contains("HubSource:Raw,BiliMode:Eco,"));
+                let classic = crate::url_rewriter::surge_options::project(&published, cdn, false);
+                for feature in [
+                    "BiliBili.Redirect.",
+                    "bilibili.helper.",
+                    "/upgcxcode",
+                    "force-http-engine-hosts",
+                    "*.mcdn.bilivideo.cn",
+                ] {
+                    assert!(classic.contains(feature), "{client}: {feature}");
+                }
+            }
+            let projected = crate::url_rewriter::surge_options::project(&published, cdn, true);
+            let video = projected
+                .lines()
+                .filter(|l| !l.starts_with("# "))
+                .collect::<String>();
+            for fragment in [
+                "bilivideo.",
+                "mirrorakam",
+                "BiliBili.Redirect.",
+                "bilibili.helper.",
+                "/upgcxcode",
+            ] {
+                assert!(!video.contains(fragment), "{client}: {fragment}");
+            }
+            for feature in [
+                "BiliBili.Global.",
+                "Biliverse.Enhanced.",
+                "x-bili-network-bin",
+                "ADBlock.boxjs.json",
+                "youtube.response",
+            ] {
+                assert!(video.contains(feature), "{client}: {feature}");
+            }
+        }
     }
 
     #[test]

@@ -29,7 +29,7 @@ const SECTIONS: &[&str] = &[
 pub fn validate_surge_module(content: &str) -> Vec<ValidationError> {
     if content.contains("#!arguments=HubSource:Raw") {
         let mut errors = Vec::new();
-        let modes = if content.contains("{{{HubMode}}}") {
+        let modes = if content.contains("{{{HubMode}}}") || content.contains("{{{BiliMode}}}") {
             &[false, true][..]
         } else {
             &[false][..]
