@@ -281,6 +281,40 @@ fn missing_or_truncated_declared_functional_sources_cannot_publish() {
 }
 
 #[test]
+fn remote_promax_inputs_have_an_alternate_origin_or_a_reviewed_exception() {
+    use crate::promax::{browser_filter, drop_feed, source};
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let manager = AdBlockManager::new(root);
+    let (_, modules) = manager.load_functional_source_paths().unwrap();
+    let feeds = manager.load_source_entries();
+    assert!(feeds.iter().any(|entry| entry.is_remote()));
+    let urls = feeds
+        .iter()
+        .filter(|entry| entry.is_remote())
+        .map(|entry| &entry.source);
+    for url in urls.chain(&modules) {
+        match url.as_str() {
+            // Checked shards and a previously verified dual-stack pair, respectively.
+            browser_filter::PHISHING_DATABASE | drop_feed::DROP_V4 | drop_feed::DROP_V6 => continue,
+            // No equivalent mirror: fail closed rather than mixing in higher-risk tiers.
+            browser_filter::PHONE_A => continue,
+            _ => {}
+        }
+        let origins: HashSet<_> = source::download_candidates(url)
+            .into_iter()
+            .filter_map(|s| s.parse::<ureq::http::Uri>().ok())
+            .filter(|uri| uri.scheme_str() == Some("https"))
+            .filter_map(|uri| uri.host().map(str::to_ascii_lowercase))
+            .collect();
+        assert!(
+            origins.len() > 1,
+            "Review single-origin PROMAX input: {}",
+            crate::redact_url(url)
+        );
+    }
+}
+
+#[test]
 fn repository_functional_manifest_resolves_active_local_sources() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let (paths, remotes) = AdBlockManager::new(root)
