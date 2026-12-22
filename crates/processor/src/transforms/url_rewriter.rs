@@ -474,7 +474,7 @@ fn resources(content: &str) -> impl Iterator<Item = (usize, &str)> {
 
 pub(crate) fn validate_channel(path: &Path, content: &str) -> Result<(), String> {
     if surge_options::applies(path) {
-        let plain = surge_options::project(content, !is_github_source(path), false);
+        let plain = surge_options::canonical(content, !is_github_source(path));
         if publication_variant(path, &plain)? != content {
             return Err("missing or inconsistent Surge resource options".into());
         }
@@ -505,7 +505,7 @@ pub(crate) fn same_module_resources(cdn: &str, raw: &str) -> bool {
 }
 
 pub(crate) fn publication_variant(path: &Path, content: &str) -> Result<String, String> {
-    let plain = surge_options::project(content, false, false);
+    let plain = surge_options::canonical(content, false);
     let body = module_variant(&plain, !is_github_source(path));
     check_origin(path, &body).map_err(|error| format!("{}: {error}", path.display()))?;
     if surge_options::applies(path) {
@@ -732,7 +732,7 @@ pub fn run_url_rewrites(directory: &str) -> i32 {
             .is_some_and(|ext| ext == "sgmodule" || ext == "module")
         {
             let github = is_github_source(entry_path);
-            let plain = surge_options::project(&new_content, !github, false);
+            let plain = surge_options::canonical(&new_content, !github);
             new_content = rewrite_module(&plain, !github, !github);
             if surge_options::applies(entry_path) {
                 new_content = match publication_variant(entry_path, &new_content) {

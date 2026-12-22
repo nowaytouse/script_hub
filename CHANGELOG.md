@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Video updates:** Eco and Classic now derive from the same upstream snapshot. Redirect rules and extra Helper scripts stay in Classic even when their names or CDN endpoints change.
+
 - **Desktop builds:** Use two compile jobs by default, show package stage timings and report the last Cargo activity during quiet CI builds.
 
 - **Video:** The existing BiliBili and YouTube bundle defaults to Eco playback. Select Classic in Surge to restore CDN rewriting and extra BiliBili response scripts. FlClash RS uses Eco.

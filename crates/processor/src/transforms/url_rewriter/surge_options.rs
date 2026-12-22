@@ -44,9 +44,14 @@ fn guard(out: &mut String, line: &str, channel: &str, mode: &str) {
     }
     let mut body = line;
     if let Some((condition, rule)) = conditional(line) {
-        out.push_str(" AND (");
-        out.push_str(condition);
-        out.push(')');
+        if condition.starts_with(CLASSIC) || condition == ECO {
+            out.push_str(" AND ");
+            out.push_str(condition);
+        } else {
+            out.push_str(" AND (");
+            out.push_str(condition);
+            out.push(')');
+        }
         body = rule;
     }
     out.push_str("\" ");
@@ -63,12 +68,59 @@ fn guard(out: &mut String, line: &str, channel: &str, mode: &str) {
     }
 }
 
+// The two merges differ only by removed rows and the resulting host unions.
+pub(crate) fn video_modes(classic: &str, eco: &str) -> Result<String, String> {
+    fn key<'a>(section: &'a str, line: &'a str) -> Option<(&'a str, &'a str, &'a str)> {
+        let row = line.trim();
+        if section.is_empty()
+            || row.is_empty()
+            || (row.starts_with(['#', ';']) || row.starts_with("//")) && conditional(row).is_none()
+        {
+            return None;
+        }
+        let (name, body) = row.split_once('=').unwrap_or((row, ""));
+        Some((section, name.trim_end(), body.trim_start()))
+    }
+    let mut rows = std::collections::HashSet::new();
+    let mut section = "";
+    for line in eco.lines() {
+        if line.starts_with('[') {
+            section = line;
+        } else if let Some(k) = key(section, line) {
+            rows.insert(k);
+        }
+    }
+    let mut out = String::with_capacity(classic.len());
+    section = "";
+    for line in classic.split_inclusive('\n') {
+        if line.starts_with('[') {
+            section = line.trim_end();
+        } else if let Some(k) = key(section, line)
+            && !rows.remove(&k)
+        {
+            if matches!(k.1, "hostname" | "force-http-engine-hosts")
+                && let Some(&other) = rows.iter().find(|r| r.0 == section && r.1 == k.1)
+            {
+                guard(&mut out, &format!("{} = {}\n", other.1, other.2), "", ECO);
+                rows.remove(&other);
+            }
+            guard(&mut out, line, "", CLASSIC);
+            continue;
+        }
+        out.push_str(line);
+    }
+    if !rows.is_empty() || !out.contains(CLASSIC) {
+        return Err("unexpected Eco/Classic video merge difference".into());
+    }
+    Ok(out)
+}
+
 // 'base' is already normalized to the publication path. Only executable URLs
 // switch channels. Icons, provenance, release assets and match regexes stay put.
 pub(super) fn render(path: &Path, base: &str) -> Result<String, String> {
     let promax = is_promax(path);
     let video = path.file_name() == Path::new(crate::functional_update::VIDEO_OUTPUT).file_name()
-        && base.contains("BiliBili.Redirect.");
+        && base.contains(CLASSIC);
     let github = is_github_source(path);
     let other = module_variant(base, github);
     let mut body = String::with_capacity(base.len());
@@ -111,37 +163,7 @@ pub(super) fn render(path: &Path, base: &str) -> Result<String, String> {
             }
             continue;
         }
-        let mode = if full {
-            FULL
-        } else if video {
-            if let Some(hosts) = text.strip_prefix("hostname = %APPEND% ") {
-                let api = hosts
-                    .split(", ")
-                    .filter(|host| {
-                        !host.contains("bilivideo.") && !host.contains("mirrorakam.akamaized.net")
-                    })
-                    .collect::<Vec<_>>();
-                if !api.is_empty() {
-                    guard(
-                        &mut body,
-                        &format!("hostname = %APPEND% {}\n", api.join(", ")),
-                        "",
-                        ECO,
-                    );
-                }
-                CLASSIC
-            } else if text.contains("/Biliverse/Redirect/")
-                || text.starts_with("bilibili.helper.")
-                || text.contains("/upgcxcode")
-                || text.starts_with("force-http-engine-hosts") && text.contains("bilivideo.")
-            {
-                CLASSIC
-            } else {
-                ""
-            }
-        } else {
-            ""
-        };
+        let mode = if full { FULL } else { "" };
         if line != alt {
             if (text.starts_with("#!REQUIREMENT ") && conditional(line).is_none())
                 || line.contains("//!REQUIREMENT")
@@ -162,6 +184,9 @@ pub(super) fn render(path: &Path, base: &str) -> Result<String, String> {
         }
     }
     if !switched {
+        if video {
+            return Err("video module has no switchable resources".into());
+        }
         if promax {
             return Err("PROMAX has no switchable rule subscriptions".into());
         }
@@ -201,6 +226,15 @@ pub(super) fn render(path: &Path, base: &str) -> Result<String, String> {
 // Decode only the prefixes we own. Other conditions (e.g. DNSMode) survive
 // unchanged. Round-tripping the complete publication catches missing branches.
 pub(crate) fn project(text: &str, cdn: bool, economy: bool) -> Cow<'_, str> {
+    decode(text, cdn, Some(economy))
+}
+
+pub(super) fn canonical(text: &str, cdn: bool) -> Cow<'_, str> {
+    decode(text, cdn, None)
+}
+
+fn decode(text: &str, cdn: bool, projection: Option<bool>) -> Cow<'_, str> {
+    let economy = projection == Some(true);
     if !text.contains(ARGS) {
         return Cow::Borrowed(text);
     }
@@ -214,19 +248,7 @@ pub(crate) fn project(text: &str, cdn: bool, economy: bool) -> Cow<'_, str> {
                 .strip_prefix(',')
             {
                 output.push_str("#!arguments=");
-                if economy && video.is_some() {
-                    let args = crate::smart_cleanup::split_script_parameters(rest.trim_end());
-                    output.push_str(
-                        &args
-                            .into_iter()
-                            .filter(|arg| !arg.starts_with("Host."))
-                            .collect::<Vec<_>>()
-                            .join(","),
-                    );
-                    output.push('\n');
-                } else {
-                    output.push_str(rest);
-                }
+                output.push_str(rest);
             }
             continue;
         }
@@ -253,6 +275,13 @@ pub(crate) fn project(text: &str, cdn: bool, economy: bool) -> Cow<'_, str> {
         }
         if let Some(rest) = cond.strip_prefix(if cdn { CDN } else { RAW }) {
             cond = rest.strip_prefix(" AND ").unwrap_or(rest);
+        }
+        if projection.is_none() && (cond.starts_with(CLASSIC) || cond == ECO) {
+            output.push_str(REQUIRE);
+            output.push_str(cond);
+            output.push_str("\" ");
+            output.push_str(rule);
+            continue;
         }
         if matches!(cond, LITE_ONLY | ECO) {
             if economy {
@@ -288,6 +317,24 @@ pub(crate) fn project(text: &str, cdn: bool, economy: bool) -> Cow<'_, str> {
         } else {
             output.push_str(rule);
         }
+    }
+    if economy
+        && text.contains(VIDEO)
+        && let Some(table) = output.lines().find_map(|s| s.strip_prefix("#!arguments="))
+    {
+        let args = crate::smart_cleanup::split_script_parameters(table)
+            .into_iter()
+            .filter(|arg| {
+                arg.split_once(':')
+                    .is_some_and(|(key, _)| output.contains(&format!("{{{{{{{}}}}}}}", key.trim())))
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        output = output.replacen(
+            &format!("#!arguments={table}"),
+            &format!("#!arguments={args}"),
+            1,
+        );
     }
     Cow::Owned(output)
 }

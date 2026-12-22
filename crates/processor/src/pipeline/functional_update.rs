@@ -622,18 +622,19 @@ fn require_valid_custom_sources<T>(
 }
 
 fn strip_rule_section(content: &str) -> String {
-    let mut in_rule = false;
+    strip_section(content, "[Rule]")
+}
+
+fn strip_section(content: &str, section: &str) -> String {
+    let mut skip = false;
     let mut output = String::with_capacity(content.len().saturating_add(1));
     let mut first_line = true;
     for line in content.lines() {
         let trimmed = line.trim();
         if trimmed.starts_with('[') && trimmed.ends_with(']') {
-            in_rule = trimmed.eq_ignore_ascii_case("[Rule]");
-            if in_rule {
-                continue;
-            }
+            skip = trimmed.eq_ignore_ascii_case(section);
         }
-        if !in_rule {
+        if !skip {
             push_output_line(&mut output, &mut first_line, line);
         }
     }
@@ -855,7 +856,6 @@ fn publish_video_sources(
             url: youtube_url,
             content: harden_youtube_content(&read_staged_bundle(&youtube_path)?)?,
         });
-        feature.output_path = combined_path.to_string_lossy().into_owned();
         feature.header_meta = metadata(&[
             ("name", "📺 BiliBili + YouTube 增强合集"),
             (
@@ -878,17 +878,30 @@ fn publish_video_sources(
             ("category", "『 🛠️ Amplify Nexus › 增幅枢纽 』"),
             ("tag", "BiliBili, YouTube, 增强"),
         ]);
-        feature.sources.push(surge_pane);
-        if !process_merge_bundle(&feature) {
-            return Err("cannot build the combined video module".into());
-        }
         if let Some(rocket_pane) = rocket_pane {
-            feature.sources.pop();
             feature.sources.push(rocket_pane);
             feature.output_path = rocket_path.to_string_lossy().into_owned();
             if !process_merge_bundle(&feature) {
                 return Err("cannot build the Shadowrocket video module".into());
             }
+            feature.sources.pop();
+        }
+        feature.sources.push(surge_pane);
+        feature.output_path = combined_path.to_string_lossy().into_owned();
+        if !process_merge_bundle(&feature) {
+            return Err("cannot build the combined video module".into());
+        }
+        // Reuse the same downloads and host merger, including hosts shared by multiple sources.
+        let eco_path = staging.join("eco.sgmodule");
+        feature.sources.retain(|source| source.label != "Redirect");
+        for source in &mut feature.sources {
+            if source.label == "Helper" {
+                source.content = strip_section(&source.content, "[Script]");
+            }
+        }
+        feature.output_path = eco_path.to_string_lossy().into_owned();
+        if !process_merge_bundle(&feature) {
+            return Err("cannot build the Eco video module".into());
         }
         let functional = |path: &Path| {
             read_staged_bundle(path).map(|content| {
@@ -901,6 +914,8 @@ fn publish_video_sources(
         if !combined.contains(r"\/api\/ADBlock") {
             return Err("ADBlock pane was lost while generating the video modules".into());
         }
+        let combined =
+            crate::url_rewriter::surge_options::video_modes(&combined, &functional(&eco_path)?)?;
         let mut artifacts = vec![
             GeneratedArtifact {
                 target: root.join(VIDEO_OUTPUT),
@@ -1613,6 +1628,27 @@ mod tests {
         let downloader = super::downloader();
         super::merge_subtitles(&root, &downloader).unwrap();
         super::merge_video(&root, &downloader).unwrap();
+        let path = root.join(super::VIDEO_OUTPUT);
+        let video = std::fs::read_to_string(&path).unwrap();
+        crate::url_rewriter::validate_channel(&path, &video).unwrap();
+        assert!(video.contains("HubSource:Raw,BiliMode:Eco,"));
+        let eco = crate::url_rewriter::surge_options::project(&video, false, true);
+        assert!(!eco.contains("/upgcxcode"));
+        assert!(eco.contains("ADBlock.boxjs.json"));
+        crate::url_rewriter::copy_github_variants(root.to_str().unwrap()).unwrap();
+        super::flclash_variants(&root, true).unwrap();
+        super::flclash_variants(&root, false).unwrap();
+        let rs = std::fs::read_to_string(
+            root.join("modules/flclash-rs/amplify_nexus/github")
+                .join(path.file_name().unwrap()),
+        )
+        .unwrap();
+        assert!(rs.contains("ADBlock.boxjs.json"));
+        assert!(!rs.contains("BiliMode") && !rs.contains("/upgcxcode"));
+        assert_eq!(
+            rs.matches("script-path=").count(),
+            eco.matches("script-path=").count()
+        );
         super::merge_devtools(&root, &downloader, &[]).unwrap();
         super::sync_shadowrocket_variants(&root).unwrap();
         std::fs::remove_dir_all(root).unwrap();
@@ -1637,15 +1673,10 @@ mod tests {
             if client != "flclash-rs" {
                 assert!(published.contains("HubSource:Raw,BiliMode:Eco,"));
                 let classic = crate::url_rewriter::surge_options::project(&published, cdn, false);
-                for feature in [
-                    "BiliBili.Redirect.",
-                    "bilibili.helper.",
-                    "/upgcxcode",
-                    "force-http-engine-hosts",
-                    "*.mcdn.bilivideo.cn",
-                ] {
-                    assert!(classic.contains(feature), "{client}: {feature}");
-                }
+                let eco = crate::url_rewriter::surge_options::project(&published, cdn, true);
+                assert!(
+                    classic.matches("script-path=").count() > eco.matches("script-path=").count()
+                );
             }
             let projected = crate::url_rewriter::surge_options::project(&published, cdn, true);
             let video = projected
@@ -1779,6 +1810,17 @@ mod tests {
                     "[Script]\nBili = type=http-request,pattern=^https://bili.example.test/,script-path=https://example.test/bili.js,argument=Storage={{{Storage}}}\n",
                         "[MITM]\nhostname = %APPEND% bili.example.test, accounts.google.com\n",
                 )),
+                source("Redirect", concat!(
+                    "#!name=Edge\n#!arguments=Edge:media.example.test\n",
+                    "[General]\nforce-http-engine-hosts = %APPEND% media.example.test:80\n",
+                    "[URL Rewrite]\n^https://media.example.test/new/ https://{{{Edge}}}/ 302\n",
+                    "[Script]\nMoved = type=http-request,pattern=^https://media.example.test/,script-path=https://raw.githubusercontent.com/owner/repo/main/new.js\n",
+                    "[MITM]\nhostname = %APPEND% media.example.test, bili.example.test\n",
+                )),
+                source("Helper", concat!(
+                    "#!name=Helper\n[Header Rewrite]\nhttp-request ^https://bili.example.test/ header-del x-test\n",
+                    "[Script]\nRenamed = type=http-response,pattern=^https://bili.example.test/,script-path=https://example.test/renamed.js\n",
+                )),
                 source("Global", "#!name=Global\n#!arguments = Storage:\"PersistentStore\", ForceHost : \"1\",Locales:\"CHN,HKG,TWN\",Proxies.CHN:old,Proxies.HKG:old,Proxies.MAC:old,Proxies.TWN:old\n[Script]\nGlobal = type=http-request,pattern=^https://global.example.test/,script-path=https://example.test/global.js,argument=ForceHost={{{ForceHost}}}&Storage={{{Storage}}}&Locales={{{Locales}}}&Proxies.CHN={{{Proxies.CHN}}}&Proxies.HKG={{{Proxies.HKG}}}&Proxies.MAC={{{Proxies.MAC}}}&Proxies.TWN={{{Proxies.TWN}}}\n[MITM]\nhostname = %APPEND% global.example.test\n"),
             ],
             source("YouTube", concat!(
@@ -1792,6 +1834,23 @@ mod tests {
                 .unwrap(),
         ).unwrap();
         let combined = std::fs::read_to_string(root.join(super::VIDEO_OUTPUT)).unwrap();
+        crate::url_rewriter::validate_channel(&root.join(super::VIDEO_OUTPUT), &combined).unwrap();
+        for cdn in [false, true] {
+            let project = |eco| crate::url_rewriter::surge_options::project(&combined, cdn, eco);
+            let classic = project(false);
+            let eco = project(true);
+            for item in ["media.example.test", "Edge:", "/new.js", "/renamed.js"] {
+                assert!(classic.contains(item), "Classic lost {item}");
+                assert!(!eco.contains(item), "Eco leaked {item}");
+            }
+            assert!(eco.contains("bili.example.test:80") && eco.contains("header-del x-test"));
+            assert!(
+                eco.lines()
+                    .any(|l| l.starts_with("hostname = ") && l.contains("bili.example.test"))
+            );
+            assert_eq!(classic.matches("/new.js").count(), 1);
+            assert_eq!(classic.contains("cdn.jsdelivr.net/gh/owner/repo"), cdn);
+        }
         let rocket_path = root.join(super::VIDEO_SHADOWROCKET_OUTPUT);
         let rocket = std::fs::read_to_string(&rocket_path).unwrap();
         let bili = std::fs::read_to_string(root.join(super::BILIBILI_BUILD_SOURCE)).unwrap();
@@ -1799,7 +1858,8 @@ mod tests {
         assert!(
             combined.contains("bili.example.test") && combined.contains("youtubei.googleapis.com")
         );
-        assert!(combined.contains("Enhanced.Storage:\"Argument\",Storage:\"Argument\""));
+        assert!(combined.contains("Enhanced.Storage:\"Argument\""));
+        assert!(combined.contains(",Storage:\"Argument\""));
         assert!(combined.contains("argument=Storage={{{Enhanced.Storage}}}"));
         assert!(combined.contains("屏蔽上传按钮:false,屏蔽选段按钮:false,屏蔽Shorts按钮:false"));
         for output in [&combined, &rocket, &bili] {
