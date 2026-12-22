@@ -1,7 +1,7 @@
 # Ruleset: CDN
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 3709
+# Rules: 3713
 DOMAIN,3dna.nationbuilder.com
 DOMAIN,a-tiles.locationiq.com
 DOMAIN,a.deviantart.net
@@ -858,6 +858,7 @@ DOMAIN,cdn.wishpond.net
 DOMAIN,cdn.worldvectorlogo.com
 DOMAIN,cdn.writeas.net
 DOMAIN,cdn.xeiaso.net
+DOMAIN,cdn.xgroovy.com
 DOMAIN,cdn.yamibuy.com
 DOMAIN,cdn.yamibuy.net
 DOMAIN,cdn.yinghuazy.xyz
@@ -1077,7 +1078,6 @@ DOMAIN,data.pendo.io
 DOMAIN,data.schemaapp.com
 DOMAIN,data3.answerbase.com
 DOMAIN,db.onlinewebfonts.com
-DOMAIN,dc-cdn.cdw.com
 DOMAIN,dd.dexscreener.com
 DOMAIN,delivery.twentythree.com
 DOMAIN,demo.unified-streaming.com
@@ -1316,6 +1316,7 @@ DOMAIN,i.skiplagged.com
 DOMAIN,i.snap.as
 DOMAIN,i.typlog.com
 DOMAIN,i.vgy.me
+DOMAIN,i.xgroovy.com
 DOMAIN,i.xozilla.xxx
 DOMAIN,i.xxxshake.com
 DOMAIN,i1.xiaoyakankan.com
@@ -1983,6 +1984,7 @@ DOMAIN,practicaldev-herokuapp-com.freetls.fastly.net
 DOMAIN,prd-www-cdn.ubnt.com
 DOMAIN,prego-cache.prod.sketch.com
 DOMAIN,prettier.io
+DOMAIN,preview.xgroovy.com
 DOMAIN,previews.123rf.com
 DOMAIN,previews.fleek.co
 DOMAIN,privacy.axios.com
@@ -2520,6 +2522,7 @@ DOMAIN,static.webclicks24.com
 DOMAIN,static.websites.data-crypt.com
 DOMAIN,static.workday.com
 DOMAIN,static.wwto.net
+DOMAIN,static.xgroovy.com
 DOMAIN,static.xns.one
 DOMAIN,static.xxxshake.com
 DOMAIN,static.zanmei.ai
@@ -3220,6 +3223,7 @@ DOMAIN-SUFFIX,imgmrplay.xyz
 DOMAIN-SUFFIX,imgpng.xyz
 DOMAIN-SUFFIX,imgproxy.org
 DOMAIN-SUFFIX,imgsmail.ru
+DOMAIN-SUFFIX,imgtbl.com
 DOMAIN-SUFFIX,imgtp.com
 DOMAIN-SUFFIX,imgyzzy.com
 DOMAIN-SUFFIX,imostatic.com
