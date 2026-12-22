@@ -34,9 +34,27 @@ test('retry only the unassigned desktop or disconnected receipt checkout', async
     jobs: [record], message: network }), [record.id]);
 });
 
-test('never retry untrusted, cancelled, stale, ambiguous or already retried work', async () => {
+test('two consecutive hosted allocation failures allow only one last desktop attempt', async () => {
+  const event = { ...run, run_attempt: 2 };
+  const second = { ...mac, id: 21, run_attempt: 2 };
+  const jobs = [second, { conclusion: 'success' }, { conclusion: 'success' }];
+  assert.deepEqual(await simulate({ event, jobs }), [second.id]);
+  for (const input of [
+    { latest: { ...event, run_attempt: 3 } },
+    { latest: { ...event, id: 9 } },
+    { jobs: [mac] },
+    { jobs: [{ ...second, steps: [{ name: 'Tests', conclusion: 'failure' }] }] },
+    { jobs: [{ ...second, runner_id: 42 }] },
+    { jobs: [{ ...second, runner_id: undefined }] },
+    { message: 'Cancelled manually' },
+    { jobs: [{ ...record, run_attempt: 2 }], message: network },
+    { event: { ...event, run_attempt: 3 }, jobs: [{ ...second, run_attempt: 3 }] },
+  ]) assert.deepEqual(await simulate({ event, jobs, ...input }), []);
+});
+
+test('never retry untrusted, cancelled, stale or ambiguous work', async () => {
   for (const change of [{ event: 'pull_request' }, { head_repository: null }, { head_branch: 'topic' },
-    { conclusion: 'cancelled' }, { run_attempt: 2 }]) {
+    { conclusion: 'cancelled' }, { run_attempt: 0 }, { run_attempt: undefined }]) {
     assert.deepEqual(await simulate({ event: { ...run, ...change } }), []);
   }
   for (const input of [{ latest: { ...run, id: 9 } }, { latest: { ...run, run_attempt: 2 } },

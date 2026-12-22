@@ -41,6 +41,7 @@ jobs:
             .github/scripts
             .github/workflows
       - name: Test retention and recovery policies
+        id: policies
         run: node --test .github/scripts/retain-runs.test.cjs .github/scripts/retry-infrastructure.test.cjs
       - name: Retain newest ten runs per workflow
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
@@ -64,8 +65,8 @@ jobs:
             if (!result.dryRun && (!result.refreshed || result.remaining > 0 || protectedExcess > 0)) {
               core.setFailed(`Retention incomplete: ${result.remaining} completed candidates and ${protectedExcess} older active/current runs remain. Safe budgets are unchanged; active runs are never cancelled and the next CI completion rechecks temporary exceptions.`);
             }
-      - name: Retry a confirmed infrastructure failure once
-        if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure'
+      - name: Retry confirmed infrastructure failures within budget
+        if: ${{ !cancelled() && github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' && steps.policies.outcome == 'success' }}
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           retries: 0
