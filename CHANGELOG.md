@@ -4,7 +4,7 @@
 
 ## Unreleased
 
-- **[PROMAX Studio](docs/promax-studio.md):** One Surge module now provides 11 local switches and five presets including Max. Choose Rules, Lite or Full in the module settings. Disable older layers before switching.
+- **[PROMAX Studio](docs/promax-studio.md):** Open the console over HTTPS or HTTP. One module provides 11 switches and five presets. Optional Lite and Full extensions allow live mode switching. Explicit domain ownership and DROP exclusions prevent duplicate blocks.
 
 - **Video updates:** Eco and Classic now derive from the same upstream snapshot. Redirect rules and extra Helper scripts stay in Classic even when their names or CDN endpoints change.
 

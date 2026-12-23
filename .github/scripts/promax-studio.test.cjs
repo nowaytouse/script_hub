@@ -24,6 +24,14 @@ function profile(text, mode, source) {
 }
 
 test('both channels keep the console independent of native Full and Lite sections', () => {
+  const drop = new (require('node:net').BlockList)();
+  const family = host => host.includes(':') ? 'ipv6' : 'ipv4';
+  for (const [,host,bits] of fs.readFileSync('rulesets/ThreatIntel/Spamhaus_DROP_ip.list','utf8')
+    .matchAll(/^IP-CIDR6?,([^/]+)\/(\d+),/gm)) drop.addSubnet(host,Number(bits),family(host));
+  function outsideDrop(row) {
+    const host=row.replace(/^IP-CIDR6?,/,'').split(/[ /,]/)[0];
+    return !drop.check(host,family(host));
+  }
   const dir = 'modules/surge/head_expanse/github/';
   const classic = fs.readFileSync(dir + fs.readdirSync(dir).find(n=>n.includes('PROMAX') && n.endsWith('.sgmodule')),'utf8');
   const sections = text => Object.fromEntries(text.split(/^\[/m).filter(Boolean).map(chunk => {
@@ -33,9 +41,21 @@ test('both channels keep the console independent of native Full and Lite section
   for (const source of ['Raw','CDN']) for (const mode of ['Rules','Lite','Full']) {
     const output = profile(studio,mode,source);
     const ref = sections(profile(classic,mode,source));
+    ref['IP Rewrite'] = ref['IP Rewrite'].filter(outsideDrop);
     const actual = sections(output);
-    for (const name of ['Script','MITM','URL Rewrite','Map Local','IP Rewrite','Body Rewrite']) {
+    assert.ok(actual.Rule.filter(row=>row.startsWith('IP-CIDR')).every(outsideDrop));
+    assert.deepEqual(actual.MITM, mode==='Rules' ? ['hostname = %APPEND% promax.studio.invalid'] :
+      ref.MITM.map(row=>row+', promax.studio.invalid'));
+    assert.ok(output.includes('pattern=^https?://promax\\.studio\\.invalid/'));
+    for (const name of ['Script','URL Rewrite','Map Local','IP Rewrite','Body Rewrite']) {
       assert.deepEqual(actual[name],mode==='Rules'?[]:ref[name],mode+' '+source+' '+name);
+    }
+    if (mode!=='Rules') {
+      const addon = sections(profile(fs.readFileSync('modules/surge/studio/github/PROMAX-Studio-'+mode+'.sgmodule','utf8'),mode,source));
+      assert.deepEqual(addon.Rule,actual.Rule.filter(row=>row.startsWith('IP-CIDR')));
+      for (const name of ['Script','MITM','URL Rewrite','Map Local','IP Rewrite','Body Rewrite']) {
+        assert.deepEqual(addon[name],ref[name],mode+' extension '+name);
+      }
     }
     assert.equal(output.match(/^PROMAX Studio = /gm).length,1);
     assert.equal(output.match(/^PROMAX Studio \w+ = type=rule/gm).length,11);
@@ -64,13 +84,14 @@ test('each original layer maps exactly once to its own switch and rejection acti
     }).sort();
     for (const mode of ['Rules','Lite','Full']) {
       const actual = profile(studio,mode,source).split('\n').filter(row => row.startsWith('AND,'))
+        .map(row=>row.replace(/,\(NOT,\(\(RULE-SET,[^()]+\)\)\)/,''))
         .map(row => row.replace(/^AND,\(\(([^,]+,[^,]+)(.*?)\),\(SCRIPT,PROMAX Studio (\w+)\)\),(.+)$/, '$3:$1,$4$2'));
       assert.deepEqual(actual.sort(), expected, source + ' ' + mode);
     }
   }
 });
 
-function device(modules = [], fail = false) {
+function device(modules = [], fail = false, fixed = 'Rules') {
   const saved = new Map();
   const $persistentStore = {
     read:key => saved.get(key),
@@ -80,11 +101,16 @@ function device(modules = [], fail = false) {
     let response;
     const headers = {'X-Studio-Key':secret, Origin:origin, 'Content-Type':'application/json'};
     script.runInNewContext({
-      $argument:secret + ':Rules', $persistentStore,
+      $argument:secret + ':' + fixed, $persistentStore,
       $request:{url:origin + path, headers, method:patch ? 'POST':'GET', body:JSON.stringify(patch), ...overrides},
       $httpAPI(method, route, body, cb) {
         assert.equal(route, '/v1/modules');
-        assert.equal(method, 'GET');
+        if (method === 'POST') {
+          for (const [name,enabled] of Object.entries(body)) {
+            assert.match(name,/^PROMAX-Studio-(Lite|Full)$/);
+            if (!fail) modules.find(m=>m.name===name).enabled=enabled;
+          }
+        } else assert.equal(method,'GET');
         cb({modules});
       },
       $done(out) { assert.equal(response, undefined); response = out.response; }
@@ -102,11 +128,28 @@ function device(modules = [], fail = false) {
 }
 
 const {invoke} = device();
+test('mode changes only switch the two native extensions, never a fixed profile', () => {
+  const modules=['Lite','Full'].map(m=>({name:'PROMAX-Studio-'+m,enabled:false,header:{category:'PROMAX Studio'}}));
+  const d=device(modules);
+  const change=(from,to)=>d.invoke('/mode',{from,to});
+  assert.equal(change('Rules','Lite').status,200);
+  assert.equal(change('Rules','Full').status,409);
+  assert.equal(change('Lite','Full').status,200);
+  assert.deepEqual(modules.map(m=>m.enabled),[false,true]);
+  assert.equal(change('Full','Rules').status,200);
+  assert.equal(change('Rules','other').status,400);
+  assert.equal(device().invoke('/mode',{from:'Rules',to:'Full'}).status,409);
+  assert.equal(device(modules,true).invoke('/mode',{from:'Rules',to:'Full'}).status,409);
+  assert.equal(device(modules,false,'Full').invoke('/mode',{from:'Rules',to:'Lite'}).status,409);
+  modules.forEach(m=>m.enabled=true);
+  assert.equal(change('Lite+Full','Rules').status,200);
+  assert.deepEqual(modules.map(m=>m.enabled),[false,false]);
+});
 test('single module connects every switch and exposes the maximum preset', () => {
   const page = invoke('/');
   assert.match(page.headers['Content-Security-Policy'], /frame-ancestors 'none'/);
   new vm.Script(page.body.match(/<script>([\s\S]+)<\/script>/)[1]);
-  assert.ok(page.body.includes('全选') && !page.body.includes('install-module'));
+  assert.ok(page.body.includes('全选') && !page.body.includes('PROMAX-ads.sgmodule'));
   const state = JSON.parse(invoke('/state').body);
   assert.deepEqual(Object.keys(state.current), types);
   const resources = new Set();
@@ -117,6 +160,7 @@ test('single module connects every switch and exposes the maximum preset', () =>
   }
   for (const [,path] of studio.matchAll(/RULE-SET,https:\/\/raw\.githubusercontent\.com\/nowaytouse\/script_hub\/master\/(rulesets\/[^,]+),/g)) {
     assert.ok(!resources.has(path) && fs.existsSync(path), path);
+    if (path.endsWith('_Exceptions.list')) continue;
     resources.add(path);
   }
   assert.ok(resources.size > 20);
@@ -141,16 +185,70 @@ test('single module connects every switch and exposes the maximum preset', () =>
   }
 });
 
+test('explicit Studio hosts have one owner even with all other switches enabled', () => {
+  const hosts = new Map(), broad = [];
+  const rows = file => fs.readFileSync(file,'utf8').split('\n').filter(s=>s && !s.startsWith('#'));
+  function add(key,kind,host) {
+    if (hosts.has(host)) assert.fail('duplicate host: '+host);
+    hosts.set(host, key+(kind==='DOMAIN-SUFFIX'?'*':''));
+  }
+  for (const line of profile(studio,'Rules','Raw').split('\n')) {
+    const owner = line.match(/SCRIPT,PROMAX Studio (\w+)/)?.[1];
+    if (!owner) continue;
+    const peer = line.match(/^AND,\(\((DOMAIN(?:-SUFFIX)?),([^,]+)/);
+    if (peer) add(owner,peer[1],peer[2]);
+    const paths = Array.from(line.matchAll(/\/master\/(rulesets\/[^,]+)/g),m=>m[1]);
+    if (!paths.length) continue;
+    const patterns = [];
+    for (const row of rows(paths[0])) {
+      const [kind,host] = row.split(',');
+      if (kind==='DOMAIN' || kind==='DOMAIN-SUFFIX') add(owner,kind,host);
+      if (kind==='DOMAIN-KEYWORD' || kind==='DOMAIN-WILDCARD') {
+        const lit=host.replace(/[.+^$(){}|[\]\\]/g,'\\$&');
+        patterns.push(kind==='DOMAIN-KEYWORD'?lit:'^'+lit.replaceAll('*','.*').replaceAll('?','.')+'$');
+      }
+    }
+    if (paths[1]) assert.ok(line.includes('(NOT,((RULE-SET,') && paths[1].endsWith('_Exceptions.list'));
+    if (patterns.length) broad.push({owner,re:new RegExp(patterns.join('|'),'i'),except:new Set(paths[1]?rows(paths[1]):[])});
+  }
+  assert.ok(hosts.size>100000 && broad.length);
+  for (const [host,tag] of hosts) {
+    for(let i=host.indexOf('.');i>=0;i=host.indexOf('.',i+1)) {
+      if (hosts.get(host.slice(i+1))?.endsWith('*')) assert.fail('duplicate suffix: '+host);
+    }
+    for (const {owner,re,except} of broad) {
+      if (tag!==owner && tag!==owner+'*' && re.test(host)) {
+        assert.ok(except.delete((tag.endsWith('*')?'DOMAIN-SUFFIX,':'DOMAIN,')+host),owner+' shadows '+host);
+      }
+    }
+  }
+  for (const {except} of broad) assert.equal(except.size,0);
+});
+
 test('all switches survive re-read and are independent in the actual gate', () => {
   const {invoke,matches} = device();
   assert.ok(types.every(k=>!matches(k)));
   assert.equal(invoke('/apply',Object.fromEntries(types.map(k=>[k,true]))).status,200);
   assert.ok(types.every(matches));
+  for (const key of types) {
+    assert.equal(invoke('/apply',{[key]:false}).status,200);
+    for (const k of types) assert.equal(matches(k),k!==key);
+    assert.equal(invoke('/apply',{[key]:true}).status,200);
+  }
   assert.equal(invoke('/apply',{pcdn:false}).status,200);
   assert.equal(JSON.parse(invoke('/state').body).current.pcdn,false);
   for (const k of types) assert.equal(matches(k),k!=='pcdn');
   assert.equal(invoke('/apply',{pcdn:false}).status,409);
   assert.equal(device([],true).invoke('/apply',{ads:true}).status,409);
+});
+
+test('the console and its API stay on the same origin over HTTPS', () => {
+  const secure = 'https://promax.studio.invalid';
+  assert.equal(invoke('/',null,{url:secure+'/'}).status,200);
+  const headers = {'X-Studio-Key':secret, Origin:origin, 'Content-Type':'application/json'};
+  assert.equal(invoke('/apply',{ads:true},{url:secure+'/apply',headers}).status,403);
+  headers.Origin=secure;
+  assert.equal(invoke('/apply',{ads:true},{url:secure+'/apply',headers}).status,200);
 });
 
 test('bad writes and conflicting modules never enable a gate', () => {

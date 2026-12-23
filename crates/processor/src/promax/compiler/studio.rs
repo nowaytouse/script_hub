@@ -1,7 +1,7 @@
 use super::{CatalogJson, audit::Partitions};
 use crate::filesystem::read_public_bounded;
 use crate::promax::artifact::{ArtifactKind, GeneratedArtifact, publish_generated_artifacts};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::Path;
 
 const RAW: &str = "https://raw.githubusercontent.com/nowaytouse/script_hub/master";
@@ -105,6 +105,51 @@ fn module(root: &Path, name: &str, body: &str, out: &mut Vec<GeneratedArtifact>)
     }
 }
 
+// Only native processing and IP fallbacks belong in an extension. All domain
+// and port decisions remain with the controller, even when changing mode.
+fn native_layer(classic: &str, lite: bool, drop_nets: &[ipnet::IpNet]) -> Result<String, String> {
+    let plain = crate::url_rewriter::surge_options::project(classic, false, lite);
+    let expanded = crate::promax::inline::expand(&plain)?;
+    let mut section = "";
+    let mut native = String::new();
+    for line in expanded.as_deref().unwrap_or(&plain).lines() {
+        if line.starts_with('[') {
+            section = line;
+        } else if section.is_empty()
+            || (section == "[Rule]"
+                && !line.starts_with("IP-CIDR,")
+                && !line.starts_with("IP-CIDR6,"))
+        {
+            continue;
+        }
+        let address = match section {
+            "[IP Rewrite]" => line.split_once('=').map(|(ip, _)| ip.trim()),
+            "[Rule]" => line.split(',').nth(1),
+            _ => None,
+        };
+        if let Some(address) = address {
+            let net = address
+                .parse::<ipnet::IpNet>()
+                .or_else(|_| address.parse::<std::net::IpAddr>().map(ipnet::IpNet::from))
+                .map_err(|_| "invalid Studio IP fallback")?;
+            if drop_nets.iter().any(|other| other.contains(&net)) {
+                continue;
+            }
+            if drop_nets.iter().any(|other| net.contains(other)) {
+                return Err(format!(
+                    "Studio IP fallback overlaps a smaller DROP network: {net}"
+                ));
+            }
+        }
+        native.push_str(line);
+        native.push('\n');
+    }
+    if !native.contains("[Script]\n") || !native.contains("hostname = %APPEND% ") {
+        return Err("missing Studio native processing".into());
+    }
+    Ok(native)
+}
+
 pub(super) fn sync(
     root: &Path,
     catalog: &CatalogJson,
@@ -120,6 +165,37 @@ pub(super) fn sync(
     if peer_index(root, &index)?.content != index {
         return Err("noncanonical Studio PCDN index".into());
     }
+    // Studio applies extended-matching to the entire subscription. A second
+    // extended copy would keep matching even after the owning switch is off.
+    let mut suffixes = HashSet::new();
+    let mut plain = HashSet::new();
+    let extended: HashSet<_> = parts
+        .iter()
+        .flat_map(|(_, rows)| &rows[0])
+        .filter_map(|row| row.strip_suffix(",extended-matching"))
+        .collect();
+    for &row in parts.iter().flat_map(|(_, rows)| &rows[0]) {
+        if let Some(host) = row.strip_prefix("DOMAIN-SUFFIX,") {
+            suffixes.insert(host.split(',').next().unwrap());
+        }
+        if extended.contains(row) {
+            plain.insert(row);
+        }
+    }
+    let covered = |row: &str| {
+        let base = row.strip_suffix(",extended-matching").unwrap_or(row);
+        if base != row && plain.contains(base) {
+            return true;
+        }
+        let Some((kind, host)) = base.split_once(',') else {
+            return false;
+        };
+        matches!(kind, "DOMAIN" | "DOMAIN-SUFFIX")
+            && !host.contains(',')
+            && crate::dns_name::ancestors(host)
+                .skip(usize::from(kind == "DOMAIN-SUFFIX"))
+                .any(|p| p.contains('.') && suffixes.contains(p))
+    };
     let mut peers = Peers {
         sources: index.lines().skip(1).collect(),
         ..Default::default()
@@ -132,6 +208,8 @@ pub(super) fn sync(
     for line in classic.lines().filter(|s| s.ends_with(",REJECT-NO-DROP")) {
         peers.take(line);
     }
+    let mut patterns = BTreeMap::new();
+    let mut domains = BTreeMap::<_, Vec<_>>::new();
     // Reuse the validated, compacted publication. Only shards with moved rows need a projection.
     for (shard, (category, rows)) in catalog.shards.iter().zip(parts) {
         if shard.file.contains("_ip") {
@@ -139,7 +217,11 @@ pub(super) fn sync(
         }
         let key = layer(category)?;
         let mut file = shard.file.clone();
-        let kept: Vec<_> = rows[0].iter().copied().filter(|r| !peers.take(r)).collect();
+        let kept: Vec<_> = rows[0]
+            .iter()
+            .copied()
+            .filter(|r| !peers.take(r) && !covered(r))
+            .collect();
         if kept.is_empty() {
             continue;
         }
@@ -155,9 +237,68 @@ pub(super) fn sync(
                 kind: ArtifactKind::ExternalRuleset,
             });
         }
+        let mut broad = Vec::new();
+        for row in kept {
+            let Some((kind, rest)) = row.split_once(',') else {
+                continue;
+            };
+            let host = rest.split(',').next().unwrap();
+            match kind {
+                "DOMAIN" | "DOMAIN-SUFFIX" => domains.entry(key).or_default().push(row),
+                "DOMAIN-KEYWORD" => broad.push(regex::escape(host)),
+                "DOMAIN-WILDCARD" => broad.push(format!(
+                    "^{}$",
+                    regex::escape(host).replace(r"\*", ".*").replace(r"\?", ".")
+                )),
+                _ => {}
+            }
+        }
+        if !broad.is_empty() {
+            patterns.insert(format!("{RAW}/{file}"), (key, broad));
+        }
         groups.entry(key).or_default().push(format!("RULE-SET,{RAW}/{file},REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve"));
     }
     groups.insert("pcdn", peers.rules());
+    domains.insert("pcdn", groups["pcdn"].iter().map(String::as_str).collect());
+    // Only mask overlapping hosts in the offending matcher. This never routes
+    // traffic DIRECT and leaves the keyword intact for unclassified names.
+    let mut guards = BTreeMap::new();
+    for (url, (owner, broad)) in patterns {
+        let re = regex::RegexBuilder::new(&broad.join("|"))
+            .case_insensitive(true)
+            .build()
+            .map_err(|e| e.to_string())?;
+        let mut excluded = BTreeSet::new();
+        for (&other, entries) in &domains {
+            if other == owner {
+                continue;
+            }
+            for &entry in entries {
+                let mut fields = entry.split(',');
+                let kind = fields.next().unwrap();
+                let host = fields.next().unwrap();
+                if re.is_match(host) {
+                    excluded.insert(format!("{kind},{host}"));
+                }
+            }
+        }
+        if !excluded.is_empty() {
+            let path = format!(
+                "rulesets/Studio/{}_Exceptions.list",
+                url.rsplit('/').next().unwrap().trim_end_matches(".list")
+            );
+            guards.insert(url,format!(",(NOT,((RULE-SET,{RAW}/{path},extended-matching,update-interval=86400,no-resolve)))"));
+            out.push(GeneratedArtifact {
+                target: root.join(path),
+                content: format!(
+                    "# Studio: explicit owners outside {owner}\n# Total Rules: {}\n{}\n",
+                    excluded.len(),
+                    excluded.into_iter().collect::<Vec<_>>().join("\n")
+                ),
+                kind: ArtifactKind::ExternalRuleset,
+            });
+        }
+    }
     groups.insert(
         "ports",
         crate::firewall_sync::read_port_rules(&root.join(PORTS))?
@@ -167,7 +308,16 @@ pub(super) fn sync(
             .collect(),
     );
     let drop_list = "rulesets/ThreatIntel/Spamhaus_DROP_ip.list";
-    read_public_bounded(root, &root.join(drop_list), 4 * 1024 * 1024)?;
+    let drop_nets = read_public_bounded(root, &root.join(drop_list), 4 * 1024 * 1024)?
+        .lines()
+        .filter(|line| line.starts_with("IP-CIDR"))
+        .map(|line| {
+            line.split(',')
+                .nth(1)
+                .and_then(|ip| ip.parse().ok())
+                .ok_or("invalid Studio DROP rule")
+        })
+        .collect::<Result<Vec<ipnet::IpNet>, _>>()?;
     groups.insert(
         "drop",
         vec![format!(
@@ -199,42 +349,38 @@ pub(super) fn sync(
             let policy = fields.remove(2);
             fields.retain(|f| *f != "pre-matching");
             // Reject only if the native matcher AND the user's local switch match.
+            let guard = guards.get(fields[1]).map(String::as_str).unwrap_or("");
             rules.push_str(&format!(
-                "AND,(({}),(SCRIPT,{hook})),{policy}\n",
+                "AND,(({}){guard},(SCRIPT,{hook})),{policy}\n",
                 fields.join(",")
             ));
         }
     }
-    let plain = crate::url_rewriter::surge_options::project(&classic, false, false);
-    let expanded = crate::promax::inline::expand(&plain)?;
-    let mut section = "";
-    let mut native = String::new();
-    for line in expanded.as_deref().unwrap_or(&plain).lines() {
-        if line.starts_with('[') {
-            section = line;
-            if section == "[Rule]" {
-                native.push_str("[Rule]\n");
-                native.push_str(&rules);
-                continue;
-            }
-            if section == "[Script]" {
-                native.push_str(&format!(r"[Script]
-PROMAX Studio = type=http-request,pattern=^http://promax\.studio\.invalid/(?:state|apply)?$,requires-body=true,max-size=4096,timeout=10,argument={{{{{{StudioKey}}}}}}:{{{{{{HubMode}}}}}},script-path={RAW}/{script},script-update-interval=86400
-{scripts}"));
-                continue;
-            }
-        }
-        // Full and Lite retain native IP fallbacks, not the classic always-on domain or port rules.
-        if section.is_empty()
-            || (section == "[Rule]"
-                && !line.starts_with("IP-CIDR,")
-                && !line.starts_with("IP-CIDR6,"))
-        {
-            continue;
-        }
-        native.push_str(line);
-        native.push('\n');
+    let native = native_layer(&classic, false, &drop_nets)?;
+    for (name, layer) in [
+        ("Studio-Full", native.clone()),
+        ("Studio-Lite", native_layer(&classic, true, &drop_nets)?),
+    ] {
+        module(
+            root,
+            name,
+            &format!(
+                "#!requirement=CORE_VERSION>=6011000\n# Notices: rulesets/Sources/licenses/README.md\n{}",
+                layer.trim_end()
+            ),
+            &mut out,
+        );
     }
+    let hosts = native
+        .lines()
+        .find(|line| line.starts_with("hostname = %APPEND% "))
+        .ok_or("missing MITM hosts")?;
+    let native = native
+        .replacen("[Rule]\n", &format!("[Rule]\n{rules}"), 1)
+        .replacen(hosts, &format!("{hosts}, promax.studio.invalid"), 1)
+        .replacen("[Script]\n", &format!(r"[Script]
+PROMAX Studio = type=http-request,pattern=^https?://promax\.studio\.invalid/(?:state|apply|mode)?$,requires-body=true,max-size=4096,timeout=10,argument={{{{{{StudioKey}}}}}}:{{{{{{HubMode}}}}}},script-path={RAW}/{script},script-update-interval=86400
+{scripts}"), 1);
     if !native.contains(&scripts)
         || !native.contains(&rules)
         || !native.contains("[IP Rewrite]")
@@ -247,8 +393,9 @@ PROMAX Studio = type=http-request,pattern=^http://promax\.studio\.invalid/(?:sta
         "Studio",
         &format!(
             r"#!requirement=CORE_VERSION>=6011000
+#!homepage=https://promax.studio.invalid/
 #!arguments=HubMode:Rules,StudioKey:ChangeMe
-#!arguments-desc=StudioKey: 独立控制码，16 至 64 位字母、数字、_ 或 -。\nHubMode: Rules（默认）、Lite 或 Full。\nLite / Full 另启脚本和 MITM，Full 还包括 IP Rewrite。\n打开 http://promax.studio.invalid/
+#!arguments-desc=StudioKey: 独立控制码，16 至 64 位字母、数字、_ 或 -。\nHubMode: Rules（网页切换扩展）、Lite 或 Full（固定）。\n已信任 Surge MITM 时打开 https://promax.studio.invalid/\n否则使用系统代理打开 http://promax.studio.invalid/
 # Notices: rulesets/Sources/licenses/README.md
 
 [General]

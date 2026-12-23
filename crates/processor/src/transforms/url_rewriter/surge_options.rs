@@ -9,6 +9,7 @@ const RAW: &str = "'{{{HubSource}}}'!='CDN'";
 const CDN: &str = "'{{{HubSource}}}'=='CDN'";
 const FULL: &str = "'{{{HubMode}}}'!='Lite'";
 const STUDIO_FULL: &str = "'{{{HubMode}}}'=='Full'";
+const STUDIO_RULES: &str = "'{{{HubMode}}}'=='Rules'";
 const STUDIO_IP: &str = "'{{{HubMode}}}'=='Full' OR '{{{HubMode}}}'=='Lite'";
 const LITE_ONLY: &str = "'{{{HubMode}}}'=='Lite'";
 const REQUIRE: &str = "#!REQUIREMENT \"";
@@ -158,6 +159,14 @@ pub(super) fn render(path: &Path, base: &str) -> Result<String, String> {
         {
             body.push_str(line);
             if section && full {
+                if studio && text == "[MITM]" {
+                    guard(
+                        &mut body,
+                        "hostname = %APPEND% promax.studio.invalid\n",
+                        "",
+                        STUDIO_RULES,
+                    );
+                }
                 for (_, row) in light.iter().filter(|(heading, _)| *heading == text) {
                     let cdn = module_variant(row, true);
                     if cdn == *row {
@@ -302,6 +311,9 @@ fn decode(text: &str, cdn: bool, projection: Option<bool>) -> Cow<'_, str> {
             if economy {
                 output.push_str(rule);
             }
+            continue;
+        }
+        if cond == STUDIO_RULES {
             continue;
         }
         if cond == STUDIO_IP {

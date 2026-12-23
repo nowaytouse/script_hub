@@ -198,10 +198,15 @@ pub(super) fn rows(base: &str) -> Vec<(&'static str, String)> {
         }
     }
     if !hosts.is_empty() {
+        let console = if list.ends_with(", promax.studio.invalid") {
+            ", promax.studio.invalid"
+        } else {
+            ""
+        };
         rows.insert((
             "[MITM]",
             format!(
-                "hostname = %APPEND% {}\n",
+                "hostname = %APPEND% {}{console}\n",
                 hosts.into_iter().collect::<Vec<_>>().join(", ")
             ),
         ));
