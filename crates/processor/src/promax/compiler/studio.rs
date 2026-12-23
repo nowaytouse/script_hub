@@ -100,13 +100,13 @@ fn module(root: &Path, name: &str, body: &str, out: &mut Vec<GeneratedArtifact>)
     let timestamp = now.strftime("%Y-%m-%d %H:%M:%S");
     let desc = match name {
         "Studio" => {
-            "🚫 PROMAX Studio · https://promax.studio.invalid/「全选」只选 11 类，不切换模式。需要分类联动请用 Rules。勿叠加旧版 PROMAX。"
+            "🚫 PROMAX Studio · https://promax.studio.invalid/「全选」只选 11 类，不切换模式。Rules 仅分类；Full 另加原生处理。勿叠加旧版 PROMAX。"
         }
         "Studio-Lite" => {
-            "PROMAX Studio · Lite 扩展：精简脚本、复写和 MITM，无 IP Rewrite。主模块选 Rules，网页全选并应用后再开启。取消任一分类并应用会停用整个扩展。勿与 Full 同开。"
+            "PROMAX Studio · 旧版精简扩展，仅供已安装设备。请先关闭此扩展，再选择 Rules 或 Full。"
         }
         "Studio-Full" => {
-            "PROMAX Studio · Full 扩展：脚本、复写、MITM 和 IP Rewrite。主模块选 Rules，网页全选并应用后再开启。取消任一分类并应用会停用整个扩展。勿与 Lite 同开。"
+            "PROMAX Studio · Full 扩展：主模块选 Rules，网页切换 Full。脚本、复写、MITM 与 IP Rewrite 独立运行。切换分类不卸载扩展。"
         }
         _ => "PROMAX 旧版独立分类，不受 Studio 网页开关控制。使用 Studio 时请停用此模块。",
     };
@@ -160,13 +160,32 @@ fn scoped_owner<'a>(owner: &'a str, host: &str, httpdns: &HashSet<&str>) -> &'a 
     owner
 }
 
+// Only inspect the request authority, never a script URL or a response payload.
+fn request_host(line: &str) -> Option<String> {
+    let pattern = crate::promax::safety::functional_request_pattern(line)
+        .trim_matches('"')
+        .trim_start_matches('^')
+        .replace(r"\/", "/");
+    let (scheme, rest) = pattern.split_once("://")?;
+    if !matches!(scheme, "http" | "https" | "https?") {
+        return None;
+    }
+    let host = rest
+        .split(['/', ':', '$'])
+        .next()?
+        .replace(r"\.", ".")
+        .to_ascii_lowercase();
+    crate::dns_name::is_dotted_ascii_host(&host).then_some(host)
+}
+
 // Only native processing and IP fallbacks belong in an extension. All domain
 // and port decisions remain with the controller, even when changing mode.
 fn native_layer(
     classic: &str,
     lite: bool,
     drop_nets: &[ipnet::IpNet],
-    security_urls: &HashSet<&str>,
+    gated_urls: &HashSet<String>,
+    gated: &impl Fn(&str) -> bool,
 ) -> Result<String, String> {
     let plain = crate::url_rewriter::surge_options::project(classic, false, lite);
     let expanded = crate::promax::inline::expand(&plain)?;
@@ -182,11 +201,30 @@ fn native_layer(
         {
             continue;
         }
-        // A second unconditional reject would bypass the security switch.
+        if let Some(hosts) = line.strip_prefix("hostname = %APPEND% ") {
+            let kept = hosts
+                .split(',')
+                .map(str::trim)
+                .filter(|host| !gated(host))
+                .collect::<Vec<_>>();
+            native.push_str("hostname = %APPEND% ");
+            native.push_str(&kept.join(", "));
+            native.push('\n');
+            continue;
+        }
+        // Static handlers cannot read switches. Do not re-block hosts owned by a gate.
+        if matches!(
+            section,
+            "[URL Rewrite]" | "[Map Local]" | "[Script]" | "[Body Rewrite]" | "[Header Rewrite]"
+        ) && request_host(line).is_some_and(|host| gated(&host))
+        {
+            continue;
+        }
+        // Keep MITM for gated HTTPS paths, but never reject them unconditionally.
         if section == "[URL Rewrite]"
             && line
                 .strip_suffix(" _ reject")
-                .is_some_and(|p| security_urls.contains(p))
+                .is_some_and(|p| gated_urls.contains(&p.replace(r"\/", "/")))
         {
             continue;
         }
@@ -236,6 +274,7 @@ pub(super) fn sync(
     // Studio applies extended-matching to the entire subscription. A second
     // extended copy would keep matching even after the owning switch is off.
     let mut suffixes = HashSet::new();
+    let mut exact = HashSet::new();
     let mut plain = HashSet::new();
     let extended: HashSet<_> = parts
         .iter()
@@ -245,6 +284,9 @@ pub(super) fn sync(
     for &row in parts.iter().flat_map(|(_, rows)| &rows[0]) {
         if let Some(host) = row.strip_prefix("DOMAIN-SUFFIX,") {
             suffixes.insert(host.split(',').next().unwrap());
+        }
+        if let Some(host) = row.strip_prefix("DOMAIN,") {
+            exact.insert(host.split(',').next().unwrap());
         }
         if extended.contains(row) {
             plain.insert(row);
@@ -290,7 +332,10 @@ pub(super) fn sync(
             matches!(kind, "DOMAIN" | "DOMAIN-SUFFIX").then_some(host)
         })
         .collect();
-    let mut security_urls = HashSet::new();
+    let mut gated_urls = HashSet::new();
+    let mut ports = crate::firewall_sync::read_port_rules(&root.join(PORTS))?
+        .into_iter()
+        .collect::<BTreeSet<_>>();
     let mut moved = BTreeMap::<_, BTreeSet<_>>::new();
     // Split just the listed endpoint out of a broader mixed-list suffix.
     let mut nested = BTreeMap::<_, Vec<_>>::new();
@@ -317,11 +362,15 @@ pub(super) fn sync(
                     return false;
                 }
                 let base = r.strip_suffix(",extended-matching").unwrap_or(r);
-                if key == "security"
-                    && let Some(url) = base.strip_prefix("URL-REGEX,")
-                    && url.starts_with("^http:")
-                {
-                    security_urls.insert(url);
+                if matches!(
+                    base.split_once(','),
+                    Some(("DEST-PORT" | "IN-PORT" | "SRC-PORT", _))
+                ) {
+                    ports.insert(format!("{base},REJECT"));
+                    return false;
+                }
+                if let Some(url) = base.strip_prefix("URL-REGEX,") {
+                    gated_urls.insert(url.replace(r"\/", "/"));
                 }
                 let Some((kind @ ("DOMAIN" | "DOMAIN-SUFFIX"), host)) = base.split_once(',') else {
                     return true;
@@ -395,6 +444,7 @@ pub(super) fn sync(
     // Only mask overlapping hosts in the offending matcher. This never routes
     // traffic DIRECT and leaves the keyword intact for unclassified names.
     let mut guards = BTreeMap::new();
+    let mut broad_hosts = Vec::new();
     for (url, (owner, broad, mut excluded)) in patterns {
         if !broad.is_empty() {
             let re = regex::RegexBuilder::new(&broad.join("|"))
@@ -414,6 +464,7 @@ pub(super) fn sync(
                     }
                 }
             }
+            broad_hosts.push(re);
         }
         if !excluded.is_empty() {
             let path = format!(
@@ -432,14 +483,7 @@ pub(super) fn sync(
             });
         }
     }
-    groups.insert(
-        "ports",
-        crate::firewall_sync::read_port_rules(&root.join(PORTS))?
-            .into_iter()
-            .collect::<BTreeSet<_>>()
-            .into_iter()
-            .collect(),
-    );
+    groups.insert("ports", ports.into_iter().collect());
     let drop_list = "rulesets/ThreatIntel/Spamhaus_DROP_ip.list";
     let drop_nets = read_public_bounded(root, &root.join(drop_list), 4 * 1024 * 1024)?
         .lines()
@@ -457,6 +501,14 @@ pub(super) fn sync(
             "RULE-SET,{RAW}/{drop_list},REJECT,no-resolve,update-interval=86400"
         )],
     );
+    for row in &groups["pcdn"] {
+        let mut fields = row.split(',');
+        if fields.next() == Some("DOMAIN-SUFFIX") {
+            suffixes.insert(fields.next().unwrap());
+        } else {
+            exact.insert(fields.next().unwrap());
+        }
+    }
     if groups.len() != 11 || groups.values().any(Vec::is_empty) {
         return Err("incomplete PROMAX Studio layers".into());
     }
@@ -475,7 +527,7 @@ pub(super) fn sync(
     let gate = versioned("modules/source/scripts/promax-gate.js")?;
     let mut rules = String::new();
     let mut scripts = String::new();
-    for (name, lines) in groups {
+    for (name, lines) in &groups {
         // Keep existing subscriptions current for users migrating from separate modules.
         module(
             root,
@@ -497,19 +549,26 @@ pub(super) fn sync(
             ));
         }
     }
-    let native = native_layer(&classic, false, &drop_nets, &security_urls)?;
+    let gated = |host: &str| {
+        let host = host.split(':').next().unwrap();
+        !host.starts_with('-')
+            && (exact.contains(host)
+                || crate::dns_name::ancestors(host).any(|parent| suffixes.contains(parent))
+                || (!host.contains(['*', '?']) && broad_hosts.iter().any(|re| re.is_match(host))))
+    };
+    let native = native_layer(&classic, false, &drop_nets, &gated_urls, &gated)?;
     for (name, layer) in [
         ("Studio-Full", native.clone()),
         (
             "Studio-Lite",
-            native_layer(&classic, true, &drop_nets, &security_urls)?,
+            native_layer(&classic, true, &drop_nets, &gated_urls, &gated)?,
         ),
     ] {
         module(
             root,
             name,
             &format!(
-                "#!requirement=CORE_VERSION>=6011000\n#!arguments-desc=主模块选 Rules，网页全选并应用后选择此扩展。\\n取消任一分类并应用会停用整个扩展。\\n重新全选不自动恢复。不要同时开启两个扩展。\n# Notices: rulesets/Sources/licenses/README.md\n{}",
+                "#!requirement=CORE_VERSION>=6011000\n#!arguments-desc=只与 Rules 主模块配合，不叠加其他扩展。\\n网页切换 Rules 可停用扩展，分类选项不改变模式。\n# Notices: rulesets/Sources/licenses/README.md\n{}",
                 layer.trim_end()
             ),
             &mut out,
@@ -539,7 +598,7 @@ PROMAX Studio = type=http-request,pattern=^https?://promax\.studio\.invalid/(?:s
             r"#!requirement=CORE_VERSION>=6011000
 #!homepage=https://promax.studio.invalid/
 #!arguments=HubMode:Rules
-#!arguments-desc=本机控制台：https://promax.studio.invalid/（需信任 Surge MITM）\n系统代理也可打开 http://promax.studio.invalid/\nHubMode: Rules（默认）联动扩展；Lite 或 Full 固定原生处理。\n全选只选 11 类，点应用后生效，不切换模式。\nRules：全选后可启用扩展；取消任一类并应用会停用整个扩展。\n固定 Lite / Full：关闭分类不会停用脚本、复写或 MITM。\n固定 Full 还保留 IP Rewrite。请勿叠加扩展或旧版 PROMAX。
+#!arguments-desc=本机控制台：https://promax.studio.invalid/（需信任 Surge MITM）\n系统代理也可打开 http://promax.studio.invalid/\nHubMode: Rules（默认）仅分类，Full 加载原生处理。\n全选仅勾选 11 类。分类开关不切换模式。\nFull 另有脚本、复写、MITM 和 IP Rewrite。\n若要网页切换模式，选 Rules 并安装 Full 扩展。\n使用内置 Full 时无需扩展。勿叠加旧版 PROMAX。
 # Notices: rulesets/Sources/licenses/README.md
 
 [General]

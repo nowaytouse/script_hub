@@ -40,7 +40,6 @@ const storageKey = 'hub.promax.studio.v1';
 const mode = typeof $argument === 'string' ? $argument : '';
 const extensions = ['Lite','Full'];
 const addonName = name => 'PROMAX-Studio-' + name;
-const complete = values => keys.every(k=>values[k] === true);
 
 function switches() {
   const saved = $persistentStore.read(storageKey);
@@ -82,7 +81,7 @@ function serve() {
   if (method === 'GET' && url === origin + '/') return reply(200, page());
   const header = name => headers[Object.keys(headers).find(h => h.toLowerCase() === name)];
   if (!['Rules','Full','Lite'].includes(mode)) {
-    return reply(403, {error:'请先更新 PROMAX-Studio 模块，HubMode 只能填 Rules、Lite 或 Full。'});
+    return reply(403, {error:'请先更新 PROMAX-Studio 模块，HubMode 请填 Rules 或 Full。'});
   }
   if (header('x-studio-request') !== '1' || (header('origin') && header('origin') !== origin) ||
       (header('sec-fetch-site') && header('sec-fetch-site') !== 'same-origin')) {
@@ -110,12 +109,9 @@ function handle(method, url, origin, header, body) {
   try { patch = JSON.parse(body); } catch (_) { return reply(400, {error:'数据无效。'}); }
   if (url === origin + '/mode') {
     if (!patch || Object.keys(patch).length !== 2 || typeof patch.from !== 'string' ||
-        !['Rules',...extensions].includes(patch.to)) return reply(400, {error:'无效模式。'});
+        !['Rules','Full'].includes(patch.to)) return reply(400, {error:'无效模式。'});
     return read(state => {
       const {from,to} = patch;
-      if (to !== 'Rules' && !complete(state.current)) {
-        return reply(409,{...state,error:'请先全选并应用 11 类，再启用原生扩展。'});
-      }
       if (from !== state.active || from === to || (to !== 'Rules' &&
           (state.conflict || mode !== 'Rules' || !state.available.includes(to) || from.includes('+')))) {
         return reply(409,{...state,error:'扩展未就绪或状态已变化，请重新检查。'});
@@ -125,7 +121,7 @@ function handle(method, url, origin, header, body) {
         if (from.split('+').includes(name) !== (name===to)) changes[addonName(name)] = name===to;
       }
       $httpAPI('POST','/v1/modules',changes,()=>read(after=>{
-        const ok = after.active===to && (to==='Rules' || (after.available.includes(to) && complete(after.current)));
+        const ok = after.active===to && (to==='Rules' || (after.available.includes(to)));
         reply(ok ? 200 : 409,{...after,error:ok ? '' : '未确认切换，请重新读取。'});
       }));
     });
@@ -141,30 +137,14 @@ function handle(method, url, origin, header, body) {
       }
     }
     const next = {...state.current, ...patch};
-    const partial = !complete(next);
-    if (partial && mode !== 'Rules' && header('x-studio-rule-only') !== mode) {
-      return reply(409,{...state,error:'固定 '+mode+' 将继续处理流量。要完全隔离分类，请先将主模块改为 Rules。'});
+    // A category edit must never change the installed native layer.
+    if (state.conflict || state.active.includes('+') || (mode !== 'Rules' && state.active !== 'Rules')) {
+      return reply(409,{...state,error:'请先停用重复模块，再应用分类。'});
     }
-    function save(after) {
-      if (after.conflict || keys.some(k=>after.current[k]!==state.current[k]) ||
-          (partial && after.active!=='Rules')) {
-        return reply(409,{...after,error:'存在冲突、扩展未停用或状态已变化，分类未写入。'});
-      }
-      const written = $persistentStore.write(JSON.stringify(next), storageKey);
-      const current = switches();
-      const ok = written && keys.every(k => current[k] === next[k]);
-      const message = mode !== 'Rules' ? '分类已保存，固定 '+mode+' 仍在运行。' :
-        state.active!==after.active ? '已停用 '+state.active+' 扩展，现为 Rules。分类已保存。' : '已保存并核对全部分类。';
-      reply(ok ? 200 : 409, {...after, current, message, error:ok ? '' : '未能保存所有开关，请检查当前模式和分类。'});
-    }
-    // Surge can unload a module, not individual native handlers. Verify the
-    // entire extension is off before recording a less restrictive selection.
-    if (state.active!=='Rules' && (partial || mode!=='Rules' || state.active.includes('+'))) {
-      const off = {};
-      for (const name of state.active.split('+')) off[addonName(name)]=false;
-      return $httpAPI('POST','/v1/modules',off,()=>read(save));
-    }
-    save(state);
+    const written = $persistentStore.write(JSON.stringify(next), storageKey);
+    const current = switches();
+    const ok = written && keys.every(k => current[k] === next[k]);
+    reply(ok ? 200 : 409, {...state, current, message:'分类已保存，处理模式不变。', error:ok ? '' : '未能保存所有开关，请重新读取。'});
   });
 }
 
@@ -218,17 +198,17 @@ section,aside{min-width:0}
 
 </style>
 <main>
-<header><div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 5L16 2L28 5V14Q28 24 16 30Q4 24 4 14Z"/><path d="M10 11V19M22 11V19M10 15H22"/></svg>PROMAX Studio</div><small>Script Hub　/　Surge 本地规则版</small><a class="mobile" href="#output">查看变更 ↓</a></header>
+<header><div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 5L16 2L28 5V14Q28 24 16 30Q4 24 4 14Z"/><path d="M10 11V19M22 11V19M10 15H22"/></svg>PROMAX Studio</div><small>Script Hub　/　Surge 本地控制台</small><a class="mobile" href="#output">查看变更 ↓</a></header>
 <div id="connection"><h1>连接 Surge</h1><p role="status" id="error"></p>
 <button class="main" id="connect">重试连接</button></div>
 <div id="dashboard" hidden>
 <div class="bar"><h1>拦截策略 <small id="version"></small></h1><button id="refresh">重新读取</button></div>
 <p>选择预设或逐项调整，点击应用后生效。无需安装单独的分类模块。</p>
 <div id="notices" role="alert"></div>
-<fieldset><legend class="caption">原生处理 · <span id="native"></span></legend>
-<div id="modes" role="group" aria-label="立即切换原生模式"></div>
+<fieldset><legend class="caption">处理模式 · <span id="native"></span></legend>
+<div id="modes" role="group" aria-label="切换处理模式"></div>
 <small id="modeHelp"></small><div id="install"></div>
-<small>「全选」只选 11 类，不等于 Full。Rules 只用分类规则和控制台；Lite 增加精简脚本、复写和 MITM；Full 启用完整脚本、复写、MITM 和 IP Rewrite。</small></fieldset>
+<small>Rules 只用分类规则；Full 另加脚本、复写、MITM 和 IP Rewrite。全选只勾选分类，不切换模式。关闭分类不会停用 Full 的独立处理。</small></fieldset>
 <div class="layout"><section>
 <div class="presets" id="presets" role="group" aria-label="选择预设"></div><p id="hint"></p>
 <div id="options"></div></section>
@@ -243,8 +223,7 @@ function dashboard(groups, presets) {
   const $ = id => document.getElementById(id);
   const options = groups.flatMap(g => g[1]);
   let current = {}, conflict = false, busy = false, connected = false;
-  let mode = 'Rules', active = 'Rules';
-  const partial = () => options.some(([id])=>!$(id).checked);
+  let native = false;
   const changes = () => options.filter(([id]) => $(id).checked !== current[id]);
 
   function update() {
@@ -254,12 +233,8 @@ function dashboard(groups, presets) {
     $('status').textContent = '共 ' + options.length + ' 类';
     $('stats').textContent = options.filter(([id]) => current[id] === true).length + ' 项已开启 · ' + diff.length + ' 项待应用';
     $('changes').textContent = diff.map(([id,name]) => ($(id).checked ? '开启 ' : '关闭 ') + name).join('、');
-    const fixed = mode !== 'Rules';
-    const ruleOnly = fixed && partial();
-    $('impact').textContent = !diff.length ? '' : ruleOnly ?
-      '仅修改分类，固定 '+mode+' 仍可能拦截。需要完整停用时，请先将主模块设为 Rules。' :
-      active!=='Rules' && partial() ? '应用时会先停用 '+active+' 整个扩展。重新全选不会自动恢复扩展。' : '';
-    $('apply').textContent = ruleOnly ? '仅应用分类，保留 '+mode : '应用变更';
+    $('impact').textContent = native && diff.length && !options.some(([id])=>$(id).checked)
+      ? '仅关闭分类规则。要停止原生处理，请切换至 Rules。' : '';
     $('apply').disabled = busy || !connected || !diff.length || conflict;
     $('refresh').disabled = busy;
     $('refresh').textContent = diff.length ? '撤销并重读' : '重新读取';
@@ -267,45 +242,45 @@ function dashboard(groups, presets) {
       $(id).disabled = busy || !connected || (conflict && !current[id]);
     }
     for (const button of $('presets').children) button.disabled = busy || !connected || conflict;
-    for (const button of $('modes').children) button.disabled = busy || !connected || !!diff.length;
+    for (const button of $('modes').children) button.disabled = busy || !connected || !!diff.length || button.getAttribute('aria-pressed')==='true';
   }
 
   function render(data) {
     current = data.current;
     $('version').textContent = data.version || '';
-    conflict = data.conflict;
-    mode = data.mode;
-    active = data.active;
+    const {mode,active} = data;
     const fixed = mode !== 'Rules';
-    const all = options.every(([id])=>current[id]);
-    const stacked = active==='Lite+Full' || (fixed && active!=='Rules');
-    $('native').textContent = stacked ? '重复启用' : fixed ? data.mode+'（固定）' : active;
-    $('modeHelp').textContent = stacked ? '检测到多个原生处理层，请先停用扩展。' :
-      fixed ? '固定模式与分类叠加。网页不能关闭内置原生处理。要联动，请将主模块 HubMode 改为 Rules，按需安装扩展。' :
-      '全选并应用后可切换扩展。取消任何分类并应用，会停用整个扩展。首次安装后请重新读取。';
+    const stacked = active.includes('+') || (fixed && active!=='Rules');
+    conflict = data.conflict || stacked;
+    native = fixed || active!=='Rules';
+    $('native').textContent = stacked ? '重复启用' : fixed ? mode+'（内置）' : active;
+    $('modeHelp').textContent = stacked ? '请先停用重复扩展。' :
+      fixed ? '单模块：分类在此调整。要改用 Rules，在 Surge 的主模块参数中设置 HubMode = Rules。' :
+      data.available.includes('Full') ? '模式立即切换，不改变分类。请先应用或撤销待保存的修改。' :
+      '单模块：在 Surge 将 HubMode 改为 Full。若需网页切换，保留 Rules，安装一次 Full 扩展后重新读取。';
     $('modes').replaceChildren();
     $('install').replaceChildren();
-    for (const name of ['Rules','Lite','Full']) {
-      if (name===active || (name!=='Rules' && (fixed || conflict || stacked))) continue;
-      if (name!=='Rules' && !all) continue;
-      if (name!=='Rules' && !data.available.includes(name)) {
+    for (const name of ['Rules','Full']) {
+      if (fixed && !stacked) break;
+      if (name==='Full' && (conflict || fixed)) continue;
+      if (name==='Full' && !data.available.includes(name)) {
         const link=document.createElement('a');
-        link.href='surge:///install-module?url='+encodeURIComponent('https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/surge/studio/github/PROMAX-Studio-'+name+'.sgmodule');
-        link.textContent='安装 '+name+' 扩展';
+        link.href='surge:///install-module?url='+encodeURIComponent('https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/surge/studio/github/PROMAX-Studio-Full.sgmodule');
+        link.textContent='安装 Full 扩展（可选）';
         $('install').append(link);
         continue;
       }
       const button=document.createElement('button');
-      button.textContent=name==='Rules' ? '停用扩展' : '切换到 '+name;
+      button.textContent=stacked ? '停用重复扩展' : name;
+      button.setAttribute('aria-pressed',String(name===active));
       button.onclick=()=>request(false,{from:active,to:name});
       $('modes').append(button);
     }
     connected = true;
     $('connection').hidden = true;
     $('dashboard').hidden = false;
-    $('notices').textContent = conflict ? '原版 PROMAX、旧版分类或离线版仍在运行。请先关闭冲突模块，再重新读取。' :
-      !all && (fixed || active!=='Rules') ? '分类未全选，但原生处理仍在运行。'+
-        (fixed ? '请改为 Rules 以隔离分类。' : '请停用扩展。') : '';
+    $('notices').textContent = data.conflict ? '原版 PROMAX、旧版分类或离线版仍在运行。请先关闭冲突模块，再重新读取。' :
+      active!=='Rules' && active.split('+').some(name=>!data.available.includes(name)) ? '扩展加载异常。请切回 Rules 并更新扩展。' : '';
     $('options').replaceChildren();
     for (const [title, rows] of groups) {
       const field = document.createElement('fieldset');
@@ -348,7 +323,6 @@ function dashboard(groups, presets) {
       init.method = 'POST';
       init.body = JSON.stringify(modeChange || Object.fromEntries(changes().map(([id]) => [id, $(id).checked])));
       headers['Content-Type'] = 'application/json';
-      if (apply && mode!=='Rules' && partial()) headers['X-Studio-Rule-Only']=mode;
     }
     busy = true;
     update();
@@ -364,7 +338,7 @@ function dashboard(groups, presets) {
         $('connection').hidden = false;
       }
       ($('dashboard').hidden ? $('error') : $('feedback')).textContent =
-        data.error || data.message || (modeChange ? '已核对扩展：'+data.active : '已读取 Surge 当前状态。');
+        data.error || data.message || (modeChange ? '当前模式：'+data.active : '已读取 Surge 当前状态。');
     } catch {
       connected = false;
       info.textContent = '未能确认结果。请检查 Surge 后重新读取。';

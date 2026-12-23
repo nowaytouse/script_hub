@@ -7,18 +7,13 @@ This is a local page, not a public website. In VIF-only mode, Disable HTTP Engin
 
 **Update in place:** In Surge → Modules, select the installed PROMAX-Studio subscription and choose Update. Reopen the console and compare the version beside the heading. Updating external resources alone does not replace the module. The subscription address stays fixed; the console and switch scripts get new resource URLs when their contents change. CDN mirrors can lag.
 
-**Max / 全选** enables all 11 categories, including PCDN and ports. These may affect video, gaming or local services. Rules stay subscribed; switching changes enforcement, not downloads. DNS and other modules are independent.
+**One module:** choose `HubMode` in Surge. Use the page to change any of the 11 categories in either mode.
 
-**Select all ≠ Full.** Select all ticks 11 categories. Apply saves them without enabling an extension. Full adds native processing; it does not select categories.
+- **Rules** (default) runs the selected categories and the local console.
+- **Full** also runs native scripts, rewrites, MITM and IP Rewrite. HTTPS processing requires trusted MITM.
 
-**For category isolation**, leave the main module on **HubMode = Rules**. If needed, install the [Lite](https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/surge/studio/github/PROMAX-Studio-Lite.sgmodule) or [Full](https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/surge/studio/github/PROMAX-Studio-Full.sgmodule) extension once and leave it off. Refresh Studio, select all, apply, then enable the extension on the page. Applying a partial selection stops the entire extension first. Studio verifies shutdown before saving. Select all again and explicitly restart the extension to restore it.
+**Select all / 全选** changes only the draft categories. Apply saves them. Switching off PCDN leaves Full and the other categories running. Turning off every category does not stop Full's independent handlers. Use Rules for that. Category changes do not cancel downloads or existing connections, or affect DNS and other modules.
 
-**One module only:** Set HubMode in Surge instead. Do not combine a fixed Lite or Full mode with an active extension.
+**Optional web mode switching:** leave the main module on Rules and install or update the [Full extension](https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/surge/studio/github/PROMAX-Studio-Full.sgmodule) once. Refresh the page. Rules and Full now switch immediately without changing your categories. Do not stack the extension with built-in Full. If migrating from Lite, switch back to Rules first.
 
-- **Rules** (default): native matchers plus local switch scripts.
-- **Lite**: adds selected HTTP hooks, rewrites, MITM hosts and IP rules.
-- **Full**: full HTTP hooks, rewrites, MITM hosts and IP Rewrite with proxy fallbacks.
-
-Fixed Lite and Full keep native processing active even with every category off. The page labels these edits as rules only. Switch the main module to Rules in Surge for isolation. Do not enable extensions manually or stack classic PROMAX. Other modules, DNS filters and existing connections are independent. HTTPS rewriting requires separately configured MITM.
-
-Studio requires Surge iOS 6+ or Mac 6.11+ with core 6011000+. The updater reuses the audited PROMAX catalog and derives both native modes from the same snapshot.
+Studio requires Surge iOS 6+ or Mac 6.11+ with core 6011000+. The updater derives both forms of Full from the same audited PROMAX snapshot. It removes duplicate literal host handlers, matching URL rejects and overlapping DROP entries. Distinct paths, complex patterns and independent IP rules can still match the same service.

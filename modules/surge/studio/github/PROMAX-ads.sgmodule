@@ -1,11 +1,11 @@
 #!name=PROMAX-ads
-#!version=2026.12.23.4
+#!version=2026.12.23.5
 #!desc=PROMAX 旧版独立分类，不受 Studio 网页开关控制。使用 Studio 时请停用此模块。
 #!author=ScriptHub-Automated
 #!icon=https://raw.githubusercontent.com/luestr/IconResource/main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Privacy, Firewall, Studio
-#!date=2026-12-23 17:02:25
+#!date=2026-12-23 17:16:29
 #!arguments=HubSource:Raw
 #!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。
 [Rule]
@@ -23,5 +23,5 @@
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/Studio/AdBlock_Advertising_06.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 #!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/Studio/AdBlock_Advertising_07.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/Studio/AdBlock_Advertising_07.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
-#!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Advertising_other_extra.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
-#!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Advertising_other_extra.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
+#!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/Studio/AdBlock_Advertising_other_extra.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
+#!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/Studio/AdBlock_Advertising_other_extra.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve

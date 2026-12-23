@@ -1,11 +1,11 @@
 #!name=PROMAX-ports
-#!version=2026.12.23.3
+#!version=2026.12.23.4
 #!desc=PROMAX 旧版独立分类，不受 Studio 网页开关控制。使用 Studio 时请停用此模块。
 #!author=ScriptHub-Automated
 #!icon=https://cdn.jsdelivr.net/gh/luestr/IconResource@main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Privacy, Firewall, Studio
-#!date=2026-12-23 17:02:25
+#!date=2026-12-23 17:16:29
 [Rule]
 DEST-PORT,1025,REJECT-DROP
 DEST-PORT,1026,REJECT-DROP
@@ -74,6 +74,7 @@ DEST-PORT,6712,REJECT-DROP
 DEST-PORT,6713,REJECT-DROP
 DEST-PORT,6771,REJECT-DROP
 DEST-PORT,7,REJECT-DROP
+DEST-PORT,7680,REJECT
 DEST-PORT,7777,REJECT-DROP
 DEST-PORT,8076,REJECT-DROP
 DEST-PORT,8333,REJECT-DROP

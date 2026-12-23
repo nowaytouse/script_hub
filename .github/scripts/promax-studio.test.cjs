@@ -23,6 +23,35 @@ function profile(text, mode, source) {
 }
 
 test('both channels keep the console independent of native Full and Lite sections', () => {
+  const exact = new Set(), suffixes = new Set(), broad = [], urls = new Set();
+  function index(row) {
+    const [kind,host] = row.split(',');
+    if (kind==='URL-REGEX') urls.add(row.slice(10).replace(/,extended-matching$/,'').replaceAll('\\/','/')+' _ reject');
+    if (kind==='DOMAIN') exact.add(host);
+    if (kind==='DOMAIN-SUFFIX') suffixes.add(host);
+    if (kind==='DOMAIN-KEYWORD' || kind==='DOMAIN-WILDCARD') {
+      const literal=host.replace(/[.+^$(){}|[\]\\]/g,'\\$&');
+      broad.push(kind==='DOMAIN-KEYWORD'?literal:'^'+literal.replaceAll('*','.*').replaceAll('?','.')+'$');
+    }
+  }
+  for (const line of profile(studio,'Rules','Raw').split('\n')) {
+    if (!line.startsWith('AND,((')) continue;
+    const path=line.match(/^AND,\(\(RULE-SET,.*?\/master\/(rulesets\/[^,]+)/)?.[1];
+    if (path) fs.readFileSync(path,'utf8').split('\n').forEach(index);
+    else index(line.slice(6));
+  }
+  const keywords = new RegExp(broad.join('|'),'i');
+  function gated(host) {
+    if (!host || host.startsWith('-')) return false;
+    host=host.split(':')[0].toLowerCase();
+    if (exact.has(host) || (!/[*?]/.test(host) && keywords.test(host))) return true;
+    return host.split('.').some((_,i,a)=>suffixes.has(a.slice(i).join('.')));
+  }
+  function nativeOnly(line) {
+    const request=line.includes(' = type=') ? line.split('pattern=')[1]?.split(',')[0].replace(/"$/,'') : line.replace(/^http-\S+ /,'').split(' ')[0];
+    const host=request?.replace(/"$/,'').replaceAll('\\/','/').replaceAll('\\.','.').match(/^"?\^?http(?:s\??)?:\/\/([\w.-]+\.[a-z]+)(?=[:/$]|$)/i)?.[1];
+    return !gated(host);
+  }
   const drop = new (require('node:net').BlockList)();
   const family = host => host.includes(':') ? 'ipv6' : 'ipv4';
   for (const [,host,bits] of fs.readFileSync('rulesets/ThreatIntel/Spamhaus_DROP_ip.list','utf8')
@@ -40,12 +69,15 @@ test('both channels keep the console independent of native Full and Lite section
   for (const source of ['Raw','CDN']) for (const mode of ['Rules','Lite','Full']) {
     const output = profile(studio,mode,source);
     const ref = sections(profile(classic,mode,source));
-    // Only security-owned, plain HTTP rejects may be omitted from native processing.
-    const security = new Set(fs.readFileSync('rulesets/AdBlock/AdBlock_Security_other_extra.list','utf8')
-      .split('\n').filter(x => x.startsWith('URL-REGEX,^http:')).map(x => x.slice(10)+' _ reject'));
-    ref['URL Rewrite'] = ref['URL Rewrite'].filter(row=>!security.has(row));
+    for (const name of ['Script','URL Rewrite','Map Local','Body Rewrite']) {
+      ref[name]=ref[name].filter(nativeOnly);
+    }
+    ref.MITM = ref.MITM.map(row=>'hostname = %APPEND% '+row.split('%APPEND% ')[1].split(', ').filter(h=>!gated(h)).join(', '));
+    ref['URL Rewrite'] = ref['URL Rewrite'].filter(row=>!urls.has(row.replaceAll('\\/','/')));
     ref['IP Rewrite'] = ref['IP Rewrite'].filter(outsideDrop);
     const actual = sections(output);
+    assert.doesNotMatch(output,/device-box\\?\.onethingpcs/);
+    assert.ok(actual.Rule.includes('AND,((DEST-PORT,7680),(SCRIPT,PROMAX Studio ports)),REJECT'));
     assert.ok(actual.Rule.filter(row=>row.startsWith('IP-CIDR')).every(outsideDrop));
     assert.deepEqual(actual.MITM, mode==='Rules' ? ['hostname = %APPEND% promax.studio.invalid'] :
       ref.MITM.map(row=>row+', promax.studio.invalid'));
@@ -113,6 +145,7 @@ function device(modules = [], fail = false, fixed = 'Rules') {
         }
         assert.equal(route, '/v1/modules');
         if (method === 'POST') {
+          assert.ok(!overrides.forbidModules);
           for (const [name,enabled] of Object.entries(body)) {
             assert.match(name,/^PROMAX-Studio-(Lite|Full)$/);
             if (!fail && !overrides.failModules) modules.find(m=>m.name===name).enabled=enabled;
@@ -136,59 +169,44 @@ function device(modules = [], fail = false, fixed = 'Rules') {
 const {invoke} = device();
 const allOn = Object.fromEntries(types.map(k=>[k,true]));
 const addon = (name, enabled=false) => ({name:'PROMAX-Studio-'+name,enabled,header:{category:'PROMAX Studio'}});
-test('deselecting any category stops managed native layers before committing and never re-enables them', () => {
-  for (const mode of ['Lite','Full']) {
-    const modules=[addon(mode)], d=device(modules);
-    const enable=()=>d.invoke('/mode',{from:'Rules',to:mode});
-    assert.equal(enable().status,409);
-    assert.equal(d.invoke('/apply',allOn).status,200);
+test('Full and every gate are independent, including when only some categories are saved', () => {
+  for (const embedded of [false,true]) {
+    const modules=embedded ? [] : [addon('Full')];
+    const d=device(modules,false,embedded?'Full':'Rules');
+    assert.equal(d.invoke('/apply',{apps:true}).status,200);
+    if (!embedded) assert.equal(d.invoke('/mode',{from:'Rules',to:'Full'}).status,200);
+    assert.equal(d.matches('pcdn'),false);
+    const {apps,...rest}=allOn;
+    assert.equal(d.invoke('/apply',rest).status,200);
     for (const key of types) {
-      assert.equal(enable().status,200);
-      const result=d.invoke('/apply',{[key]:false});
+      const result=d.invoke('/apply',{[key]:false},{forbidModules:true});
       assert.equal(result.status,200);
-      assert.equal(JSON.parse(result.body).active,'Rules');
-      assert.equal(modules[0].enabled,false);
+      const state=JSON.parse(result.body);
+      assert.equal(embedded?state.mode:state.active,'Full');
       for (const k of types) assert.equal(d.matches(k),k!==key);
-      assert.equal(d.invoke('/apply',{[key]:true}).status,200);
-      assert.equal(modules[0].enabled,false);
+      assert.equal(d.invoke('/apply',{[key]:true},{forbidModules:true}).status,200);
+    }
+    if (!embedded) {
+      assert.equal(d.invoke('/mode',{from:'Full',to:'Rules'}).status,200);
+      assert.ok(types.every(d.matches));
     }
   }
 });
-test('failed module shutdown cannot be reported as a successful category change', () => {
-  const modules=[addon('Full',true)];
+test('failed and stale switches are not reported as successful, old Lite can only be stopped', () => {
+  const modules=[addon('Lite'),addon('Full')];
   const d=device(modules);
-  assert.equal(d.invoke('/apply',allOn).status,200);
-  assert.equal(d.invoke('/apply',{ads:false},{failModules:true}).status,409);
-  assert.equal(d.matches('ads'),true);
-  assert.equal(modules[0].enabled,true);
-});
-test('fixed native processing persists and partial edits need explicit acknowledgment', () => {
-  for (const fixed of ['Full','Lite']) {
-    const d=device([],false,fixed);
-    assert.equal(d.invoke('/apply',allOn).status,200);
-    assert.equal(d.invoke('/apply',{apps:false}).status,409);
-    assert.equal(d.matches('apps'),true);
-    const result=d.invoke('/apply',{apps:false},{headers:{'X-Studio-Request':'1',Origin:origin,'Content-Type':'application/json','X-Studio-Rule-Only':fixed}});
-    assert.equal(result.status,200);
-    assert.equal(JSON.parse(result.body).mode,fixed);
-    assert.equal(d.matches('apps'),false);
-  }
-});
-test('mode changes only switch the two native extensions, never a fixed profile', () => {
-  const modules=['Lite','Full'].map(m=>({name:'PROMAX-Studio-'+m,enabled:false,header:{category:m==='Full'?'『 🔝 Head Expanse › 首端扩域 』':'PROMAX Studio'}}));
-  const d=device(modules);
-  assert.equal(d.invoke('/apply',allOn).status,200);
   const change=(from,to)=>d.invoke('/mode',{from,to});
-  assert.equal(change('Rules','Lite').status,200);
-  assert.equal(change('Rules','Full').status,409);
-  assert.equal(change('Lite','Full').status,200);
-  assert.deepEqual(modules.map(m=>m.enabled),[false,true]);
-  assert.equal(change('Full','Rules').status,200);
+  assert.equal(change('Rules','Lite').status,400);
+  assert.equal(change('Full','Rules').status,409);
   assert.equal(change('Rules','other').status,400);
   assert.equal(device().invoke('/mode',{from:'Rules',to:'Full'}).status,409);
   assert.equal(d.invoke('/mode',{from:'Rules',to:'Full'},{failModules:true}).status,409);
-  assert.equal(device(modules,false,'Full').invoke('/mode',{from:'Rules',to:'Lite'}).status,409);
-  modules.forEach(m=>m.enabled=true);
+  assert.equal(device(modules,false,'Full').invoke('/mode',{from:'Rules',to:'Full'}).status,409);
+  modules[0].enabled=true;
+  assert.equal(change('Lite','Full').status,200);
+  assert.deepEqual(modules.map(m=>m.enabled),[false,true]);
+  modules[0].enabled=true;
+  assert.equal(d.invoke('/apply',{ads:true}).status,409);
   assert.equal(change('Lite+Full','Rules').status,200);
   assert.deepEqual(modules.map(m=>m.enabled),[false,false]);
 });

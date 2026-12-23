@@ -1,13 +1,13 @@
 #!name=PROMAX-Studio-Lite
-#!version=2026.12.23.3
-#!desc=PROMAX Studio · Lite 扩展：精简脚本、复写和 MITM，无 IP Rewrite。主模块选 Rules，网页全选并应用后再开启。取消任一分类并应用会停用整个扩展。勿与 Full 同开。
+#!version=2026.12.23.4
+#!desc=PROMAX Studio · 旧版精简扩展，仅供已安装设备。请先关闭此扩展，再选择 Rules 或 Full。
 #!author=ScriptHub-Automated
 #!icon=https://cdn.jsdelivr.net/gh/luestr/IconResource@main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Privacy, Firewall, Studio
-#!date=2026-12-23 17:02:25
+#!date=2026-12-23 17:16:29
 #!requirement=CORE_VERSION>=6011000
-#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。\n主模块选 Rules，网页全选并应用后选择此扩展。\n取消任一分类并应用会停用整个扩展。\n重新全选不自动恢复。不要同时开启两个扩展。
+#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。\n只与 Rules 主模块配合，不叠加其他扩展。\n网页切换 Rules 可停用扩展，分类选项不改变模式。
 #!arguments=HubSource:Raw
 # Notices: rulesets/Sources/licenses/README.md
 [IP Rewrite]
@@ -1593,7 +1593,6 @@ IP-CIDR6,2409:8702:4860:10::4d/128,REJECT,no-resolve,pre-matching
 
 [Map Local]
 ^https://acs\.m\.goofish\.com/gw/mtop\.taobao\.idlecommerce\.splash\.ads/ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https://dsp\.fcbox\.com/adSearch/ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?://api-one-wscn\.awtmt\.com/apiv1/advertising/ads/[0-9]+/materials data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?://rms\.meituan\.com/api/v\d/rmsmina/c/queryWechatAdvertisement(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 
@@ -1635,4 +1634,4 @@ IP-CIDR6,2409:8702:4860:10::4d/128,REJECT,no-resolve,pre-matching
 http-response-jq ^https://app\.bilibili\.com/x/v2/splash/(list|show|event/list2)\? '.data |= with_entries(if .key | IN("show", "event_list") then .value = [] else . end)'
 
 [MITM]
-hostname = %APPEND% acs.m.goofish.com, api-one-wscn.awtmt.com, api.pinduoduo.com, api.prod.dj.mstand.cn, app-v1.ecoliving168.com, app.bilibili.com, cloud.189.cn, cmsapi.dmall.com, cn-acs.m.cainiao.com, coco-com.e.verystar.net, common.diditaxi.com.cn, conf.diditaxi.com.cn, dsp.fcbox.com, fmapp.chinafamilymart.com.cn, htwkop.xiaojukeji.com, lawsonapi.yorentown.com, m.tuniu.com, miniapp.sexytea2013.com, minifm.maxxipoint.com, pic.edaijia.cn, res.xiaojukeji.com, rms.meituan.com, ump.ems.com.cn, www.bodivis.com.cn, zone.guiderank-app.com
+hostname = %APPEND% acs.m.goofish.com, api-one-wscn.awtmt.com, api.pinduoduo.com, api.prod.dj.mstand.cn, app-v1.ecoliving168.com, app.bilibili.com, cloud.189.cn, cmsapi.dmall.com, cn-acs.m.cainiao.com, coco-com.e.verystar.net, common.diditaxi.com.cn, conf.diditaxi.com.cn, fmapp.chinafamilymart.com.cn, htwkop.xiaojukeji.com, lawsonapi.yorentown.com, m.tuniu.com, miniapp.sexytea2013.com, minifm.maxxipoint.com, pic.edaijia.cn, res.xiaojukeji.com, rms.meituan.com, ump.ems.com.cn, www.bodivis.com.cn, zone.guiderank-app.com
