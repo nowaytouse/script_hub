@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **PROMAX:** Reject gaps and mismatched shard metadata before export. Normalize Unicode scam hosts to exact DNS names and report invalid feed rows by source and line.
+
 - **PROMAX:** Preserve retired shard URLs used by frozen Shadowrocket modules while excluding those shards from current routing, cleanup and generated subscriptions.
 
 - **PROMAX Studio:** Rules and Full now keep the same category switches. Turning off PCDN no longer unloads Full. Remove overlapping native handlers and URL rejects on each rebuild; keep port rules under Ports.

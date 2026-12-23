@@ -71,7 +71,18 @@ pub(crate) fn compatibility_shards(root: &Path) -> Result<HashSet<PathBuf>, Stri
     let catalog: CatalogJson =
         serde_json::from_str(&read_public_bounded(root, &path, 4 * 1024 * 1024)?)
             .map_err(|e| format!("invalid PROMAX catalog: {e}"))?;
+    Ok(classify(root, &catalog)?.frozen)
+}
+
+pub(super) struct Inventory<'a> {
+    pub(super) frozen: HashSet<PathBuf>,
+    series: std::collections::BTreeMap<&'a str, usize>,
+}
+
+pub(super) fn classify<'a>(root: &Path, catalog: &'a CatalogJson) -> Result<Inventory<'a>, String> {
+    let dir = root.join("rulesets/AdBlock");
     let mut active = HashSet::new();
+    let mut series = std::collections::BTreeMap::<&str, usize>::new();
     for shard in &catalog.shards {
         let name = shard
             .file
@@ -80,17 +91,48 @@ pub(crate) fn compatibility_shards(root: &Path) -> Result<HashSet<PathBuf>, Stri
         if !AdBlockManager::is_known_shard_filename(name) || !active.insert(name) {
             return Err(format!("invalid or duplicate PROMAX shard: {name}"));
         }
+        let index = super::SHARD_INDEX_RE
+            .captures(name)
+            .map_or(Some(1), |caps| {
+                let prefix = &name[..caps.get(0).unwrap().start()];
+                *series.entry(prefix).or_default() += 1;
+                caps[1].parse::<usize>().ok()
+            });
+        if AdBlockManager::category_from_filename(name) != shard.category
+            || index != Some(shard.shard_index)
+            || shard.shard_index == 0
+            || shard.rule_count == 0
+            || shard.rule_count > catalog.rules_per_shard_max
+        {
+            return Err(format!(
+                "PROMAX catalog metadata mismatch: {name} (category={}, index={}, rules={})",
+                shard.category, shard.shard_index, shard.rule_count
+            ));
+        }
+        let path = dir.join(name);
+        if !present(&path)? || !path.is_file() {
+            return Err(format!("missing active PROMAX shard: {name}"));
+        }
     }
-    classify(root, &active)
-}
-
-pub(super) fn classify(root: &Path, active: &HashSet<&str>) -> Result<HashSet<PathBuf>, String> {
     if active.is_empty() {
         return Err("empty PROMAX catalog".into());
     }
-    let dir = root.join("rulesets/AdBlock");
+    // Frozen URLs can account for a retired tail, never a hole in the active series.
+    for (prefix, &count) in &series {
+        if active.contains(format!("{prefix}.list").as_str()) {
+            return Err(format!("mixed split and unsplit PROMAX shards: {prefix}"));
+        }
+        for i in 1..=count {
+            let expected = format!("{prefix}_{i:02}.list");
+            if !active.contains(expected.as_str()) {
+                return Err(format!(
+                    "missing active PROMAX shard in catalog: {expected}"
+                ));
+            }
+        }
+    }
     let mut frozen = frozen_shards(root)?;
-    for name in active {
+    for name in &active {
         frozen.remove(&dir.join(name));
     }
     for file in &frozen {
@@ -115,7 +157,27 @@ pub(super) fn classify(root: &Path, active: &HashSet<&str>) -> Result<HashSet<Pa
             return Err(format!("unlisted PROMAX shard: {name}"));
         }
     }
-    Ok(frozen)
+    Ok(Inventory { frozen, series })
+}
+
+impl Inventory<'_> {
+    pub(super) fn check_header(&self, shard: &super::ShardItem, text: &str) -> Result<(), String> {
+        let name = shard.file.rsplit('/').next().unwrap();
+        for line in text.lines().take_while(|line| line.starts_with('#')) {
+            if let Some(label) = line.strip_prefix("# Shard: ") {
+                let key = super::SHARD_INDEX_RE.replace(name, "");
+                let count = self.series.get(key.as_ref()).copied().unwrap_or(1);
+                let expected = format!("{}/{count}", shard.shard_index);
+                if label != expected {
+                    return Err(format!(
+                        "PROMAX shard header mismatch: {} (catalog {expected}, file {label})",
+                        shard.file
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
 }
 
 // A retired shard can also have Studio projections. Frozen clients use the

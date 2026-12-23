@@ -777,7 +777,7 @@ impl AdBlockManager {
         "Other"
     }
 
-    fn category_from_filename(&self, filename: &str) -> &'static str {
+    fn category_from_filename(filename: &str) -> &'static str {
         let stem = filename.replace(".list", "");
         if !stem.starts_with("AdBlock_") {
             return "Other";
@@ -1556,13 +1556,25 @@ impl AdBlockManager {
                 entry.display_name(&self.root_dir)
             };
 
-            if entry.source == super::browser_filter::SCAM_HOSTS
-                && (entry.kind != "auto"
-                    || entry.policy != "REJECT"
-                    || category != "ThreatIntel"
-                    || !super::browser_filter::verify_scam_hosts(mod_text))
-            {
-                failures.push("Invalid or incomplete scam hosts feed".into());
+            if entry.source == super::browser_filter::SCAM_HOSTS {
+                if entry.kind != "auto" || entry.policy != "REJECT" || category != "ThreatIntel" {
+                    failures.push("Scam Blocklist: unreviewed source settings".into());
+                    continue;
+                }
+                match super::browser_filter::scam_hosts(mod_text) {
+                    Ok(rules) => {
+                        println!(
+                            "[INFO] Verified Scam Blocklist: {} unique hosts",
+                            rules.len()
+                        );
+                        self.current_source = provenance;
+                        for (line, rule) in rules {
+                            self.current_line = line;
+                            self.add_rule_line(&rule, &entry.policy, &category);
+                        }
+                    }
+                    Err(error) => failures.push(format!("Scam Blocklist: {error}")),
+                }
                 continue;
             }
 
@@ -2627,7 +2639,7 @@ impl AdBlockManager {
         let mut shards = Vec::new();
         for rs_path in generated_rulesets {
             let filename = rs_path.split('/').next_back().unwrap();
-            let category = self.category_from_filename(filename);
+            let category = Self::category_from_filename(filename);
             let meta = CATEGORY_META.get(category).unwrap();
             let shard_index = SHARD_INDEX_RE
                 .captures(filename)
@@ -2897,7 +2909,7 @@ impl AdBlockManager {
 
         let mut shards_by_category: HashMap<String, Vec<String>> = HashMap::new();
         for rs_path in generated_rulesets {
-            let cat = self.category_from_filename(rs_path.split('/').next_back().unwrap());
+            let cat = Self::category_from_filename(rs_path.split('/').next_back().unwrap());
             shards_by_category
                 .entry(cat.to_string())
                 .or_default()
@@ -3289,6 +3301,9 @@ impl AdBlockManager {
         }
 
         if !failures.is_empty() {
+            for reason in &failures {
+                eprintln!("[ERROR] PROMAX source: {reason}");
+            }
             println!(
                 "\x1b[0;31m[ERROR]\x1b[0m Refusing partial PROMAX build after {} source failure(s).",
                 failures.len()
@@ -3533,23 +3548,14 @@ pub fn refresh_published_index(root: &Path) -> Result<(), String> {
     {
         return Err("PROMAX catalog is missing published shards or modules".to_string());
     }
-    let mut files = HashSet::new();
+    let inventory = inventory::classify(&root, &catalog)?;
     for shard in &catalog.shards {
         let relative = Path::new(&shard.file);
-        if relative.parent() != Some(Path::new("rulesets/AdBlock"))
-            || !relative
-                .file_name()
-                .and_then(|name| name.to_str())
-                .is_some_and(AdBlockManager::is_known_shard_filename)
-            || !CATEGORIES.contains(&shard.category.as_str())
-            || !files.insert(&shard.file)
-        {
-            return Err(format!("invalid PROMAX catalog shard: {}", shard.file));
-        }
         let target = root.join(relative);
         ensure_migration_target_inside_root(&root, &target)?;
         let content = fs::read_to_string(&target)
             .map_err(|error| format!("cannot read published shard {}: {error}", shard.file))?;
+        inventory.check_header(shard, &content)?;
         let count = content
             .lines()
             .map(str::trim)
@@ -3652,7 +3658,7 @@ pub fn migrate_published_rule_layout(root: &Path) -> Result<(), String> {
             || name.contains('\\')
             || !AdBlockManager::is_known_shard_filename(name)
             || Path::new(file).parent() != Some(Path::new("rulesets/AdBlock"))
-            || manager.category_from_filename(name) != category
+            || AdBlockManager::category_from_filename(name) != category
             || old_categories
                 .insert(file.to_string(), category.to_string())
                 .is_some()

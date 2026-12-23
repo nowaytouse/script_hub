@@ -566,8 +566,19 @@ fn scam_feed_review_follows_new_hosts_and_withdrawals() {
         rules,
         HashSet::from(["DOMAIN,replaced-fixture.vercel.app".into()])
     );
+    let (errors, rules) = refresh(
+        3,
+        "0.0.0.0 𝚋yest𝚊r.test\n0.0.0.0 www.𝚋yest𝚊r.test\n0.0.0.0 bücher.test\n",
+    );
+    assert!(errors.is_empty(), "{errors:?}");
+    for host in ["byestar.test", "www.byestar.test", "xn--bcher-kva.test"] {
+        assert!(rules.contains(&format!("DOMAIN,{host}")), "{rules:?}");
+    }
     for malformed in [
         rows,
+        "0.0.0.0 𝚋yest𝚊r.test\n0.0.0.0 byestar.test\n",
+        "0.0.0.0 valid.test\n0.0.0.0 bad，REJECT.test\n",
+        "0.0.0.0 valid.test\n0.0.0.0 １２７.0.0.1\n",
         "DOMAIN-SUFFIX,pages.dev\n",
         "0.0.0.0 a.pages.dev\n0.0.0.0 a.pages.dev\n",
     ] {

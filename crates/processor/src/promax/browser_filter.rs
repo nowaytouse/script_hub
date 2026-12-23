@@ -306,34 +306,47 @@ pub(super) const SCAM_HOSTS: &str =
 
 // Validate before admission: a partial or repurposed hosts file must not
 // silently withdraw protections or introduce arbitrary rule syntax.
-pub(super) fn verify_scam_hosts(text: &str) -> bool {
-    let mut lines = text.lines();
-    if lines.next() != Some("# Scam Blocklist by DurableNapkin") {
-        return false;
+pub(super) fn scam_hosts(text: &str) -> Result<Vec<(usize, String)>, String> {
+    let mut lines = text.lines().enumerate();
+    if lines.next().map(|(_, line)| line) != Some("# Scam Blocklist by DurableNapkin") {
+        return Err("unexpected feed title".into());
     }
     let Some(count) = lines
         .next()
-        .and_then(|l| l.strip_prefix("# Domains: "))
+        .and_then(|(_, l)| l.strip_prefix("# Domains: "))
         .and_then(|n| n.parse::<usize>().ok())
         .filter(|n| *n > 0)
     else {
-        return false;
+        return Err("missing or invalid domain count".into());
     };
     let mut license = false;
     let mut seen = HashSet::new();
-    for line in lines.map(str::trim) {
+    let mut rules = Vec::new();
+    for (index, line) in lines {
+        let line = line.trim();
         if line.is_empty() || line.starts_with('#') {
             license |= line == "# License: MIT (https://mit-license.org/)";
             continue;
         }
-        let Some(name) = line.strip_prefix("0.0.0.0 ").and_then(host) else {
-            return false;
-        };
-        if !seen.insert(name) {
-            return false;
+        let number = index + 1;
+        // Validate and emit the same DNS identity, including Unicode aliases.
+        let name = line
+            .strip_prefix("0.0.0.0 ")
+            .and_then(|raw| idna::domain_to_ascii_strict(raw).ok())
+            .and_then(|ascii| host(&ascii))
+            .ok_or_else(|| format!("invalid host at line {number}"))?;
+        if !seen.insert(name.clone()) {
+            return Err(format!("duplicate normalized host at line {number}"));
         }
+        rules.push((number, format!("DOMAIN,{name}")));
     }
-    license && seen.len() == count
+    if !license {
+        return Err("missing MIT notice".into());
+    }
+    if rules.len() != count {
+        return Err(format!("expected {count} hosts, got {}", rules.len()));
+    }
+    Ok(rules)
 }
 
 // Return only the parent zone whose blanket protection may be ignored.

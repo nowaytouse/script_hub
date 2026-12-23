@@ -370,34 +370,32 @@ pub(crate) fn reconcile_audit(root: &Path, write: bool) -> Result<(), String> {
     {
         return Err("PROMAX exception lost its service route, rebuild from upstream".into());
     }
-    let mut files = HashSet::new();
+    let inventory = super::inventory::classify(root, &catalog)?;
     let mut sources = Vec::new();
     for shard in &catalog.shards {
-        let name = shard
-            .file
-            .strip_prefix("rulesets/AdBlock/")
-            .ok_or("invalid PROMAX path")?;
         let category = CATEGORIES
             .iter()
             .copied()
             .find(|c| *c == shard.category)
             .ok_or("invalid PROMAX category")?;
-        if !AdBlockManager::is_known_shard_filename(name) || !files.insert(name) {
-            return Err(format!("invalid or duplicate PROMAX shard: {name}"));
-        }
-        let text = read_public_bounded(root, &dir.join(name), 64 * 1024 * 1024)?;
-        sources.push((category, text, shard.rule_count));
+        let text = read_public_bounded(root, &root.join(&shard.file), 64 * 1024 * 1024)?;
+        inventory.check_header(shard, &text)?;
+        sources.push((category, text, shard));
     }
-    let frozen = super::inventory::classify(root, &files)?;
     let mut parts = Vec::new();
-    for (category, text, count) in &sources {
+    for (category, text, shard) in &sources {
         let rows: Vec<_> = text
             .lines()
             .map(str::trim)
             .filter(|r| !r.is_empty() && !r.starts_with('#'))
             .collect();
-        if rows.len() != *count {
-            return Err(format!("PROMAX shard count mismatch: {category}"));
+        if rows.len() != shard.rule_count {
+            return Err(format!(
+                "PROMAX shard count mismatch: {} (expected {}, got {})",
+                shard.file,
+                shard.rule_count,
+                rows.len()
+            ));
         }
         parts.push((*category, [rows, Vec::new(), Vec::new()]));
     }
@@ -431,11 +429,11 @@ pub(crate) fn reconcile_audit(root: &Path, write: bool) -> Result<(), String> {
     }
     super::studio::sync(root, &catalog, &parts, write)?;
     if write {
-        super::inventory::prune_projections(root, &frozen)?;
+        super::inventory::prune_projections(root, &inventory.frozen)?;
     }
     println!(
         "[AUDIT] checked {} PROMAX shards, {} reviewed blocks, {} pending reviews",
-        files.len(),
+        catalog.shards.len(),
         current.reviewed_blocked.len(),
         current.review_only.len()
     );
@@ -515,6 +513,17 @@ mod tests {
         }).to_string()).unwrap();
         fs::write(&file, "DOMAIN-SUFFIX,example.test\nDOMAIN,other.test\n").unwrap();
         reconcile_audit(&root, false).unwrap();
+        let index = dir.join("catalog.json");
+        let good = fs::read_to_string(&index).unwrap();
+        for wrong in [
+            good.replace("\"Advertising\"", "\"Privacy\""),
+            good.replace("\"shard_index\":1", "\"shard_index\":2"),
+        ] {
+            fs::write(&index, wrong).unwrap();
+            assert!(reconcile_audit(&root, false).is_err());
+            assert!(crate::promax::compatibility_shards(&root).is_err());
+        }
+        fs::write(&index, good).unwrap();
         fs::write(
             root.join("rulesets/RULE-SET/Gaming_Web.list"),
             "DOMAIN,login.example.test\n",
@@ -553,7 +562,12 @@ mod tests {
         for i in 1..=7 {
             let name = format!("AdBlock_Advertising_{i:02}.list");
             let file = format!("rulesets/AdBlock/{name}");
-            fs::write(dir.join(&name), format!("DOMAIN,ad{i}.test\n")).unwrap();
+            let header = if i <= 4 {
+                format!("# Shard: {i}/4\n")
+            } else {
+                String::new()
+            };
+            fs::write(dir.join(&name), format!("{header}DOMAIN,ad{i}.test\n")).unwrap();
             old.push(serde_json::json!({"file":file}));
             if i <= 4 {
                 rows.push(serde_json::json!({"file":file,"category":"Advertising","label_zh":"","purpose":"","shard_index":i,"rule_count":1,"cdn_url":"","github_url":""}));
@@ -615,6 +629,21 @@ mod tests {
         }
         reconcile_audit(&root, false).unwrap();
         assert_eq!(crate::promax::compatibility_shards(&root).unwrap().len(), 3);
+        // A frozen subscriber may still reference a missing middle shard.
+        let valid = fs::read(&index).unwrap();
+        let mut broken: serde_json::Value = serde_json::from_slice(&valid).unwrap();
+        broken["shards"].as_array_mut().unwrap().remove(1);
+        fs::write(&index, broken.to_string()).unwrap();
+        assert!(
+            reconcile_audit(&root, false)
+                .unwrap_err()
+                .contains("Advertising_02")
+        );
+        let mut missing_tail: serde_json::Value = serde_json::from_slice(&valid).unwrap();
+        missing_tail["shards"].as_array_mut().unwrap().pop();
+        fs::write(&index, missing_tail.to_string()).unwrap();
+        assert!(reconcile_audit(&root, false).unwrap_err().contains("1/4"));
+        fs::write(&index, valid).unwrap();
         fs::create_dir_all(dir.join("github")).unwrap();
         let stale_mirror = dir.join("github/AdBlock_Advertising_05.list");
         fs::write(&stale_mirror, "DOMAIN,stale.test\n").unwrap();
