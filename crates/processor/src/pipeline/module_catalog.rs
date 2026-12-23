@@ -100,7 +100,7 @@ fn scan_modules(root: &Path, platform: &str, extension: &str) -> Result<Vec<Modu
                     .trim_end_matches('.')
                     .to_string(),
                 filename,
-                category: category.to_string(),
+                category: crate::module_header::display_category(category).to_string(),
                 path: rel,
                 has_arguments: meta.contains_key("arguments"),
                 merged_into: if deprecated {

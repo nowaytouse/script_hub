@@ -1,7 +1,11 @@
 #!name=PROMAX-intel
-#!version=2026.12.23.1
-#!category=PROMAX Studio
-#!desc=Manage at http://promax.studio.invalid/ · Do not combine with classic PROMAX.
+#!version=2026.12.23.2
+#!desc=PROMAX 旧版独立分类。使用 Studio 时请停用此模块。
+#!author=ScriptHub-Automated
+#!icon=https://cdn.jsdelivr.net/gh/luestr/IconResource@main/Other_icon/120px/KeLee.png
+#!category=『 🔝 Head Expanse › 首端扩域 』
+#!tag=AdBlock, Privacy, Firewall, Studio
+#!date=2026-12-23 16:18:35
 #!arguments=HubSource:Raw
 #!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。
 [Rule]

@@ -4,7 +4,7 @@
 
 ## Unreleased
 
-- **[PROMAX Studio](docs/promax-studio.md):** Open the console over HTTPS or HTTP. One module provides 11 switches and five presets. Optional Lite and Full extensions allow live mode switching. Explicit domain ownership and DROP exclusions prevent duplicate blocks.
+- **[PROMAX Studio](docs/promax-studio.md):** Update the installed module in place. Studio is now the main PROMAX entry under Head Expanse. Local requests connect without a code, the page shows the installed version, and script changes refresh resource URLs. One module provides 11 switches and five presets. Optional Lite and Full extensions allow live mode switching. Explicit domain ownership and DROP exclusions prevent duplicate blocks.
 
 - **Video updates:** Eco and Classic now derive from the same upstream snapshot. Redirect rules and extra Helper scripts stay in Classic even when their names or CDN endpoints change.
 

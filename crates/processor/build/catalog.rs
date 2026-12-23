@@ -83,6 +83,7 @@ pub fn modules(root: &Path, platform: &str, extension: &str) -> std::io::Result<
                 });
             let relative = format!("modules/{platform}/{category}/{filename}");
             let (cdn, raw) = module_header::install_urls(&path, &relative)?;
+            let category = module_header::display_category(category);
             modules.push(json!({"name":name,"desc":metadata.get("desc").cloned().unwrap_or_default(),"category":category,"author":metadata.get("author").cloned().unwrap_or_default(),"date":metadata.get("date").cloned().unwrap_or_default(),"filename":filename,"merged_into":if retired {"PROMAX"}else{""},"install_url":cdn,"github_install_url":raw}));
         }
     }

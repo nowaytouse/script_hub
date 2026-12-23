@@ -530,6 +530,11 @@ fn rewrite_module(content: &str, cdn: bool, normalize_mocks: bool) -> String {
         let rewritten = RESOURCE_URL.replace_all(resources, |caps: &regex::Captures<'_>| {
             let prefix = &caps[1];
             let original = &caps[0][prefix.len()..];
+            // Only preserve generated content stamps, never forward arbitrary query parameters.
+            let original = original.split_once("?v=").filter(|(_, v)| {
+                v.len() == 16 && v.bytes().all(|b| b.is_ascii_hexdigit())
+            }).map_or(original, |(base, _)| base);
+            let stamp = &caps[0][prefix.len() + original.len()..];
             if original.contains(['?', '#', '[', ']', '{', '}', '$', '^', '*', '|']) {
                 return caps[0].to_owned();
             }
@@ -545,10 +550,10 @@ fn rewrite_module(content: &str, cdn: bool, normalize_mocks: bool) -> String {
                 return caps[0].to_owned();
             };
             if cdn {
-                format!("{prefix}https://cdn.jsdelivr.net/gh/{owner}/{repo}@{reference}/{path}")
+                format!("{prefix}https://cdn.jsdelivr.net/gh/{owner}/{repo}@{reference}/{path}{stamp}")
             } else {
                 format!(
-                    "{prefix}https://raw.githubusercontent.com/{owner}/{repo}/{reference}/{path}"
+                    "{prefix}https://raw.githubusercontent.com/{owner}/{repo}/{reference}/{path}{stamp}"
                 )
             }
         });

@@ -1,7 +1,11 @@
 #!name=PROMAX-ports
-#!version=2026.12.23.1
-#!category=PROMAX Studio
-#!desc=Manage at http://promax.studio.invalid/ · Do not combine with classic PROMAX.
+#!version=2026.12.23.2
+#!desc=PROMAX 旧版独立分类。使用 Studio 时请停用此模块。
+#!author=ScriptHub-Automated
+#!icon=https://raw.githubusercontent.com/luestr/IconResource/main/Other_icon/120px/KeLee.png
+#!category=『 🔝 Head Expanse › 首端扩域 』
+#!tag=AdBlock, Privacy, Firewall, Studio
+#!date=2026-12-23 16:18:35
 [Rule]
 DEST-PORT,1025,REJECT-DROP
 DEST-PORT,1026,REJECT-DROP

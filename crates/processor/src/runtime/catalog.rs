@@ -224,7 +224,8 @@ mod bundled_tests {
                 let studio: Vec<_> = bundled
                     .modules
                     .iter()
-                    .filter(|m| m.category == "studio")
+                    .filter(|m| m.name.contains("PROMAX") && m.merged_into.is_empty())
+                    .inspect(|m| assert_eq!(m.category, "head_expanse"))
                     .map(|m| m.name.as_str())
                     .collect();
                 assert_eq!(studio, ["PROMAX-Studio"]);

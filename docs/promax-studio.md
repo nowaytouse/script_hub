@@ -1,10 +1,11 @@
 # PROMAX Studio
 
 1. Install or update [PROMAX-Studio](https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/surge/studio/github/PROMAX-Studio.sgmodule) in Surge. Disable classic PROMAX, offline exports and the old individual Studio layers. Keep scripting and resource updates enabled.
-2. Set **StudioKey** to a unique random code (16 to 64 letters, digits, `_` or `-`). Never reuse an API key. Use a trusted device, not a shared proxy.
-3. Open [Studio over HTTPS](https://promax.studio.invalid/) in Safari on the same device if Surge MITM is enabled and trusted. Otherwise use [Studio over HTTP](http://promax.studio.invalid/) with Surge System Proxy enabled. Enter the code, choose a preset and apply. Fresh installs start with all switches off.
+2. Open [Studio over HTTPS](https://promax.studio.invalid/) in Safari on the same device if Surge MITM is enabled and trusted. Otherwise use [Studio over HTTP](http://promax.studio.invalid/) with Surge System Proxy enabled. Choose a preset and apply. Fresh installs start with all switches off.
 
-This is a local page, not a public website. In VIF-only mode, Disable HTTP Engine prevents HTTP interception. Use HTTPS instead. Do not bypass certificate warnings or share the control code.
+This is a local page, not a public website. In VIF-only mode, Disable HTTP Engine prevents HTTP interception. Use HTTPS instead. Do not bypass certificate warnings. No control code is required. Studio checks the request ID, URL and local flag against Surge's active requests and refuses access if it cannot verify a local connection.
+
+**Update in place:** In Surge → Modules, select the installed PROMAX-Studio subscription and choose Update. Reopen the console and compare the version beside the heading. Updating external resources alone does not replace the module. The subscription address stays fixed; the console and switch scripts get new resource URLs when their contents change. CDN mirrors can lag.
 
 **Max / 全选** enables all 11 categories, including PCDN and ports. These may affect video, gaming or local services. Rules stay subscribed; switching changes enforcement, not downloads. DNS and other modules are independent.
 

@@ -37,7 +37,7 @@ function reply(status, data) {
 }
 
 const storageKey = 'hub.promax.studio.v1';
-const [code, mode] = typeof $argument === 'string' ? $argument.split(':') : [];
+const mode = typeof $argument === 'string' ? $argument : '';
 const extensions = ['Lite','Full'];
 const addonName = name => 'PROMAX-Studio-' + name;
 
@@ -61,11 +61,12 @@ function read(callback) {
         keys.some(k => name === 'PROMAX-' + k)));
     const available = [], enabled = [];
     for (const name of extensions) {
-      const addon = result.modules.find(m=>m.name===addonName(name) && m.header?.category==='PROMAX Studio');
+      const addon = result.modules.find(m=>m.name===addonName(name) && ['『 🔝 Head Expanse › 首端扩域 』','PROMAX Studio'].includes(m.header?.category));
       if (addon?.enabled) enabled.push(name);
       if (addon && !addon['load-error']) available.push(name);
     }
-    callback({current:switches(), mode, conflict, available, active:enabled.join('+') || 'Rules'});
+    const version = result.modules.find(m => m.name === 'PROMAX-Studio')?.header?.version;
+    callback({current:switches(), mode, version, conflict, available, active:enabled.join('+') || 'Rules'});
   });
 }
 
@@ -78,12 +79,23 @@ function serve() {
   if (!['Rules','Full','Lite'].includes(mode)) {
     return reply(403, {error:'请先更新 PROMAX-Studio 模块，HubMode 只能填 Rules、Lite 或 Full。'});
   }
-  if (!code || !/^[a-zA-Z0-9_-]{16,64}$/.test(code)) {
-    return reply(403, {error:'请先在控制台模块参数中设置 StudioKey：16 至 64 位字母、数字、下划线或短横线。'});
+  if (header('x-studio-request') !== '1' || (header('origin') && header('origin') !== origin) ||
+      (header('sec-fetch-site') && header('sec-fetch-site') !== 'same-origin')) {
+    return reply(403, {error:'请直接从本机打开 Studio。'});
   }
-  if (header('x-studio-key') !== code || (header('origin') && header('origin') !== origin)) {
-    return reply(403, {error:'控制码不正确或请求来源无效。'});
-  }
+  // Surge prefixes the numeric request ID with the engine start time on macOS.
+  const id = String($request.id).match(/^(?:\d+-)?(\d+)$/)?.[1];
+  $httpAPI('GET', '/v1/requests/active', null, result => {
+    const matches = Array.isArray(result?.requests) && id &&
+      result.requests.filter(r => String(r.id) === id && r.URL === url);
+    if (!matches || matches.length !== 1 || matches[0].local !== true) {
+      return reply(403, {error:'Surge 未确认本机连接。请在本机重新打开控制台并重试。'});
+    }
+    handle(method, url, origin, header, body);
+  });
+}
+
+function handle(method, url, origin, header, body) {
   if (method === 'GET' && url === origin + '/state') return read(state => reply(200, state));
   if (method !== 'POST' || ![origin + '/apply',origin + '/mode'].includes(url) || header('origin') !== origin ||
       header('content-type') !== 'application/json' || typeof body !== 'string' || body.length > 4096) {
@@ -175,15 +187,14 @@ footer{border-top:1px solid var(--line);margin-top:30px;padding-top:18px}
 @media(forced-colors:active){input[type=checkbox]{appearance:auto}input::before{display:none!important}button[aria-pressed=true]{outline:2px solid Highlight}}
 section,aside{min-width:0}
 @media(max-width:420px){.presets button,.mobile{font-size:14px}.actions button{padding-inline:5px}#status{font-size:13px}.bar{gap:6px;flex-wrap:wrap}}
-#key{display:block;width:100%;margin:10px 0;padding:12px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;font-size:16px}#feedback{overflow-wrap:anywhere}a{color:var(--accent)}.install{padding:8px;font-size:14px}.row:has(input:disabled){cursor:default}.row input:disabled{opacity:.45}#apply{width:100%}#notices{color:#ffce91}#options:empty{border-bottom:1px solid var(--line)}#connection{max-width:440px;margin:7vh auto;padding:26px;background:var(--panel);border-radius:20px}#connection button{width:100%} [hidden]{display:none!important}
+
 </style>
 <main>
 <header><div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 5L16 2L28 5V14Q28 24 16 30Q4 24 4 14Z"/><path d="M10 11V19M22 11V19M10 15H22"/></svg>PROMAX Studio</div><small>Script Hub　/　Surge 本地规则版</small><a class="mobile" href="#output">查看变更 ↓</a></header>
-<div id="connection"><h1>连接 Surge</h1><p>首次使用，请在 PROMAX-Studio 的模块参数里设置独立的 StudioKey，使用 16 至 64 位字母、数字、下划线或短横线。不要使用 API 密钥。</p>
-<label for="key">控制码</label><input id="key" type="password" maxlength="64" autocomplete="off" spellcheck="false">
-<button class="main" id="connect">读取本机模块</button><p role="status" id="error"></p></div>
+<div id="connection"><h1>连接 Surge</h1><p role="status" id="error"></p>
+<button class="main" id="connect">重试连接</button></div>
 <div id="dashboard" hidden>
-<div class="bar"><h1>拦截策略</h1><button id="refresh">重新读取</button></div>
+<div class="bar"><h1>拦截策略 <small id="version"></small></h1><button id="refresh">重新读取</button></div>
 <p>选择预设或逐项调整，点击应用后生效。无需安装单独的分类模块。</p>
 <div id="notices" role="alert"></div>
 <fieldset><legend class="caption">原生处理 · <span id="native"></span></legend>
@@ -225,6 +236,7 @@ function dashboard(groups, presets) {
 
   function render(data) {
     current = data.current;
+    $('version').textContent = data.version || '';
     conflict = data.conflict;
     const fixed = data.mode !== 'Rules';
     const active = data.active;
@@ -289,7 +301,7 @@ function dashboard(groups, presets) {
 
   async function request(apply, modeChange) {
     if (busy) return;
-    const headers = {'X-Studio-Key': $('key').value};
+    const headers = {'X-Studio-Request':'1'};
     const init = {headers, cache:'no-store', redirect:'error', signal:AbortSignal.timeout(12000)};
     if (apply || modeChange) {
       init.method = 'POST';
@@ -326,6 +338,7 @@ function dashboard(groups, presets) {
     $('presets').append(button);
   });
   $('connect').onclick = $('refresh').onclick = () => request(false);
-  $('key').onkeydown = e => { if (e.key === 'Enter') request(false); };
+
   $('apply').onclick = () => request(true);
+  request(false);
 }

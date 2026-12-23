@@ -9,7 +9,21 @@ pub const MAX_CDN_FILE_BYTES: u64 = 20_000_000;
 
 // Legacy layer URLs still update, but new installations need only the controller.
 pub fn catalog_entry(category: &str, path: &Path) -> bool {
-    category != "studio" || path.ends_with("PROMAX-Studio.sgmodule")
+    match category {
+        "studio" => path.ends_with("PROMAX-Studio.sgmodule"),
+        "head_expanse" => !path.ends_with(
+            "🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).sgmodule",
+        ),
+        _ => true,
+    }
+}
+
+pub fn display_category(category: &str) -> &str {
+    if category == "studio" {
+        "head_expanse"
+    } else {
+        category
+    }
 }
 
 pub fn install_urls(path: &Path, relative: &str) -> io::Result<(String, String)> {

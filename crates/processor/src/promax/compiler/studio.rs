@@ -95,11 +95,37 @@ impl Peers<'_> {
 }
 
 fn module(root: &Path, name: &str, body: &str, out: &mut Vec<GeneratedArtifact>) {
-    let date = crate::publication_now().strftime("%Y.%m.%d");
+    let now = crate::publication_now();
+    let date = now.strftime("%Y.%m.%d");
+    let timestamp = now.strftime("%Y-%m-%d %H:%M:%S");
+    let desc = match name {
+        "Studio" => {
+            "🚫 PROMAX Studio · 11 类防护，5 种预设。打开 https://promax.studio.invalid/ 管理本机拦截。请停用旧版 PROMAX。"
+        }
+        "Studio-Lite" => {
+            "PROMAX Studio · 轻量扩展。精简脚本与复写，无 IP Rewrite。由主模块切换，请勿与 Full 同开。"
+        }
+        "Studio-Full" => {
+            "PROMAX Studio · 完整扩展。含脚本、复写与 IP Rewrite。由主模块切换，请勿与 Lite 同开。"
+        }
+        _ => "PROMAX 旧版独立分类。使用 Studio 时请停用此模块。",
+    };
     for mirror in ["", "github/"] {
         out.push(GeneratedArtifact {
-            target: root.join(format!("modules/surge/studio/{mirror}PROMAX-{name}.sgmodule")),
-            content: format!("#!name=PROMAX-{name}\n#!category=PROMAX Studio\n#!version={date}.1\n#!desc=Manage at http://promax.studio.invalid/ · Do not combine with classic PROMAX.\n{body}\n"),
+            target: root.join(format!(
+                "modules/surge/studio/{mirror}PROMAX-{name}.sgmodule"
+            )),
+            content: format!(
+                "#!name=PROMAX-{name}
+#!version={date}.1
+#!desc={desc}
+#!author=ScriptHub-Automated
+#!icon=https://raw.githubusercontent.com/luestr/IconResource/main/Other_icon/120px/KeLee.png
+#!category=『 🔝 Head Expanse › 首端扩域 』
+#!tag=AdBlock, Privacy, Firewall, Studio
+#!date={timestamp}
+{body}\n"
+            ),
             kind: ArtifactKind::Surge,
         });
     }
@@ -327,11 +353,19 @@ pub(super) fn sync(
     if groups.len() != 11 || groups.values().any(Vec::is_empty) {
         return Err("incomplete PROMAX Studio layers".into());
     }
-    let script = "modules/source/scripts/promax-studio.js";
-    let gate = "modules/source/scripts/promax-gate.js";
-    for asset in [script, gate] {
-        read_public_bounded(root, &root.join(asset), 256 * 1024)?;
-    }
+    // Surge caches script resources independently of the module subscription.
+    let versioned = |path: &str| -> Result<String, String> {
+        use sha2::{Digest, Sha256};
+        let code = read_public_bounded(root, &root.join(path), 256 * 1024)?;
+        use std::fmt::Write;
+        let mut url = format!("{path}?v=");
+        for byte in &Sha256::digest(code.as_bytes())[..8] {
+            write!(url, "{byte:02x}").expect("writing to a string cannot fail");
+        }
+        Ok(url)
+    };
+    let script = versioned("modules/source/scripts/promax-studio.js")?;
+    let gate = versioned("modules/source/scripts/promax-gate.js")?;
     let mut rules = String::new();
     let mut scripts = String::new();
     for (name, lines) in groups {
@@ -379,7 +413,7 @@ pub(super) fn sync(
         .replacen("[Rule]\n", &format!("[Rule]\n{rules}"), 1)
         .replacen(hosts, &format!("{hosts}, promax.studio.invalid"), 1)
         .replacen("[Script]\n", &format!(r"[Script]
-PROMAX Studio = type=http-request,pattern=^https?://promax\.studio\.invalid/(?:state|apply|mode)?$,requires-body=true,max-size=4096,timeout=10,argument={{{{{{StudioKey}}}}}}:{{{{{{HubMode}}}}}},script-path={RAW}/{script},script-update-interval=86400
+PROMAX Studio = type=http-request,pattern=^https?://promax\.studio\.invalid/(?:state|apply|mode)?$,requires-body=true,max-size=4096,timeout=10,argument={{{{{{HubMode}}}}}},script-path={RAW}/{script},script-update-interval=86400
 {scripts}"), 1);
     if !native.contains(&scripts)
         || !native.contains(&rules)
@@ -394,8 +428,8 @@ PROMAX Studio = type=http-request,pattern=^https?://promax\.studio\.invalid/(?:s
         &format!(
             r"#!requirement=CORE_VERSION>=6011000
 #!homepage=https://promax.studio.invalid/
-#!arguments=HubMode:Rules,StudioKey:ChangeMe
-#!arguments-desc=StudioKey: 独立控制码，16 至 64 位字母、数字、_ 或 -。\nHubMode: Rules（网页切换扩展）、Lite 或 Full（固定）。\n已信任 Surge MITM 时打开 https://promax.studio.invalid/\n否则使用系统代理打开 http://promax.studio.invalid/
+#!arguments=HubMode:Rules
+#!arguments-desc=本机控制台：https://promax.studio.invalid/（需信任 Surge MITM）\n系统代理也可打开 http://promax.studio.invalid/\nHubMode: Rules（默认，网页切换扩展）、Lite 或 Full（单模块固定模式）。\n首次使用请选择预设并应用，勿叠加旧版或重复启用扩展。
 # Notices: rulesets/Sources/licenses/README.md
 
 [General]

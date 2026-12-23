@@ -4,14 +4,13 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const script = new vm.Script(fs.readFileSync('modules/source/scripts/promax-studio.js', 'utf8'));
 const origin = 'http://promax.studio.invalid';
-const secret = 'test-only-synthetic-key';
 const gate = new vm.Script(fs.readFileSync('modules/source/scripts/promax-gate.js', 'utf8'));
 const types = 'apps ads pcdn privacy tracking security intel drop ports anti ultimate'.split(' ');
 const studio = fs.readFileSync('modules/surge/studio/github/PROMAX-Studio.sgmodule','utf8');
 
 // Evaluate the published switches independently of the Rust serializer.
 function profile(text, mode, source) {
-  const vars = {HubMode:mode, HubSource:source, StudioKey:secret};
+  const vars = {HubMode:mode, HubSource:source};
   return text.replace(/\{\{\{(\w+)\}\}\}/g, (_,name) => vars[name]).split('\n').map(line => {
     const m = line.match(/^#!REQUIREMENT "([^"]+)" (.+)$/);
     if (!m) return line;
@@ -99,11 +98,15 @@ function device(modules = [], fail = false, fixed = 'Rules') {
   };
   function invoke(path, patch, overrides = {}) {
     let response;
-    const headers = {'X-Studio-Key':secret, Origin:origin, 'Content-Type':'application/json'};
+    const headers = {'X-Studio-Request':'1', Origin:origin, 'Content-Type':'application/json'};
     script.runInNewContext({
-      $argument:secret + ':' + fixed, $persistentStore,
-      $request:{url:origin + path, headers, method:patch ? 'POST':'GET', body:JSON.stringify(patch), ...overrides},
+      $argument:fixed, $persistentStore,
+      $request:{id:'123-456',url:origin + path, headers, method:patch ? 'POST':'GET', body:JSON.stringify(patch), ...overrides},
       $httpAPI(method, route, body, cb) {
+        if (route === '/v1/requests/active') {
+          assert.equal(method,'GET');
+          return cb({requests:[{id:456,URL:overrides.url || origin + path,local:true,...overrides.connection}]});
+        }
         assert.equal(route, '/v1/modules');
         if (method === 'POST') {
           for (const [name,enabled] of Object.entries(body)) {
@@ -116,7 +119,6 @@ function device(modules = [], fail = false, fixed = 'Rules') {
       $done(out) { assert.equal(response, undefined); response = out.response; }
     });
     assert.ok(response);
-    assert.ok(!response.body.includes(secret));
     return response;
   }
   function matches(key) {
@@ -129,7 +131,7 @@ function device(modules = [], fail = false, fixed = 'Rules') {
 
 const {invoke} = device();
 test('mode changes only switch the two native extensions, never a fixed profile', () => {
-  const modules=['Lite','Full'].map(m=>({name:'PROMAX-Studio-'+m,enabled:false,header:{category:'PROMAX Studio'}}));
+  const modules=['Lite','Full'].map(m=>({name:'PROMAX-Studio-'+m,enabled:false,header:{category:m==='Full'?'『 🔝 Head Expanse › 首端扩域 』':'PROMAX Studio'}}));
   const d=device(modules);
   const change=(from,to)=>d.invoke('/mode',{from,to});
   assert.equal(change('Rules','Lite').status,200);
@@ -152,11 +154,20 @@ test('single module connects every switch and exposes the maximum preset', () =>
   assert.ok(page.body.includes('全选') && !page.body.includes('PROMAX-ads.sgmodule'));
   const state = JSON.parse(invoke('/state').body);
   assert.deepEqual(Object.keys(state.current), types);
+  assert.ok(!page.body.includes('type="password"') && !studio.includes('StudioKey'));
+  assert.match(studio,/^#!category=『 🔝 Head Expanse › 首端扩域 』$/m);
+  const asset = name => {
+    const file = name+'.js';
+    const hash = require('node:crypto').createHash('sha256')
+      .update(fs.readFileSync('modules/source/scripts/'+file)).digest('hex').slice(0,16);
+    return file+'?v='+hash;
+  };
+  assert.ok(studio.includes(asset('promax-studio')+','));
   const resources = new Set();
   for (const key of types) {
     assert.ok(studio.includes('(SCRIPT,PROMAX Studio ' + key + '))'));
     assert.ok(studio.includes('PROMAX Studio ' + key + ' = type=rule,'));
-    assert.ok(studio.includes('promax-gate.js,argument=' + key + ','));
+    assert.ok(studio.includes(asset('promax-gate')+',argument=' + key + ','));
   }
   for (const [,path] of studio.matchAll(/RULE-SET,https:\/\/raw\.githubusercontent\.com\/nowaytouse\/script_hub\/master\/(rulesets\/[^,]+),/g)) {
     assert.ok(!resources.has(path) && fs.existsSync(path), path);
@@ -245,15 +256,20 @@ test('all switches survive re-read and are independent in the actual gate', () =
 test('the console and its API stay on the same origin over HTTPS', () => {
   const secure = 'https://promax.studio.invalid';
   assert.equal(invoke('/',null,{url:secure+'/'}).status,200);
-  const headers = {'X-Studio-Key':secret, Origin:origin, 'Content-Type':'application/json'};
+  const headers = {'X-Studio-Request':'1', Origin:origin, 'Content-Type':'application/json'};
   assert.equal(invoke('/apply',{ads:true},{url:secure+'/apply',headers}).status,403);
   headers.Origin=secure;
   assert.equal(invoke('/apply',{ads:true},{url:secure+'/apply',headers}).status,200);
 });
 
 test('bad writes and conflicting modules never enable a gate', () => {
+  for (const connection of [{local:false},{local:undefined},{id:457},{URL:origin+'/other'}]) {
+    const d = device();
+    assert.equal(d.invoke('/apply',{ads:true},{connection}).status,403);
+    assert.equal(d.matches('ads'),false);
+  }
   for (const patch of [{arbitrary:true},{ads:1},{},[]]) assert.equal(invoke('/apply',patch).status,400);
-  for (const headers of [{},{Origin:'https://another.invalid','X-Studio-Key':secret,'Content-Type':'application/json'}]) {
+  for (const headers of [{},{Origin:'https://another.invalid','X-Studio-Request':'1','Content-Type':'application/json'}]) {
     assert.equal(invoke('/apply',{ads:true},{headers}).status,403);
   }
   for (const name of ['🚫 Universal Ad-Blocking Rules (PROMAX)','PROMAX-ads']) {
@@ -265,7 +281,7 @@ test('bad writes and conflicting modules never enable a gate', () => {
 
 test('first connection works before any switches exist', async () => {
   const page = invoke('/').body;
-  const elements = {dashboard:{hidden:true}, connection:{}, connect:{}, refresh:{}, key:{value:secret},
+  const elements = {dashboard:{hidden:true}, connection:{}, connect:{}, refresh:{},
     error:{}, apply:{}, presets:{append(){}}};
   let fetched = false;
   vm.runInNewContext(page.match(/<script>([\s\S]+)<\/script>/)[1], {
@@ -275,7 +291,7 @@ test('first connection works before any switches exist', async () => {
       return {status:403,json:async()=>({error:'invalid'})};
     }
   });
-  await elements.connect.onclick();
+  await new Promise(resolve=>setImmediate(resolve));
   assert.ok(fetched);
   assert.equal(elements.error.textContent,'invalid');
   assert.equal(elements.connect.disabled,false);
