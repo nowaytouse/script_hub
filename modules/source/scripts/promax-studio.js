@@ -16,14 +16,15 @@ const groups=[
  ['anti','Anti-AD','混合清单，已分离识别出的视频 PCDN。'],
  ['ultimate','HaGeZi Ultimate','混合广告、追踪和安全规则，误拦风险较高。']]]
 ];
+const keys = groups.flatMap(group => group[1].map(option => option[0]));
 const presets=[
- ['省电','apps ads security intel drop','保留广告与安全防护，减少订阅数量。不代表实测续航提升。'],
+ ['省电','apps ads security intel drop','保留广告与安全拦截。若要减少脚本处理，请搭配 Rules。'],
  ['均衡','apps ads privacy tracking security intel drop','日常使用。广告、隐私和安全分别控制，默认不限制视频分发。'],
  ['隐私','apps ads pcdn privacy tracking security intel drop','额外限制部分视频 PCDN，减少第三方分发连接。'],
- ['安全优先','security intel drop','只加载基础安全、威胁情报和风险网段，适合排查误拦。']
+ ['安全优先','security intel drop','只开启基础安全、威胁情报和风险网段，适合排查误拦。'],
+ ['全选',keys.join(' '),'全部 11 类，含端口限制和综合清单。可能影响游戏、视频与局域网；需要完整脚本和 IP Rewrite 时，另将 HubMode 设为 Full。']
 ];
 
-const keys = groups.flatMap(group => group[1].map(option => option[0]));
 const origin = 'http://promax.studio.invalid';
 
 function reply(status, data) {
@@ -36,23 +37,28 @@ function reply(status, data) {
   }, body: html ? data : JSON.stringify(data)}});
 }
 
+const storageKey = 'hub.promax.studio.v1';
+const [code, mode] = typeof $argument === 'string' ? $argument.split(':') : [];
+
+function switches() {
+  const saved = $persistentStore.read(storageKey);
+  let values;
+  try { values = saved ? JSON.parse(saved) : {}; } catch (_) { values = {}; }
+  const current = {};
+  for (const key of keys) current[key] = values?.[key] === true;
+  return current;
+}
+
 function read(callback) {
   $httpAPI('GET', '/v1/modules', null, result => {
     if (!result || !Array.isArray(result.modules)) {
-      return reply(503, {error:'无法读取模块。请使用 Surge iOS 6 或 Mac 6.11 及以上版本。'});
-    }
-    const current = {};
-    for (const key of keys) {
-      const name = 'PROMAX-' + key;
-      const matches = result.modules.filter(m => m.name === name);
-      const m = matches[0];
-      current[key] = !m ? null : matches.length !== 1 || m['load-error'] ||
-        !m.header || m.header.name !== name || m.header.category !== 'PROMAX Studio' ||
-        typeof m.enabled !== 'boolean' ? 'error' : m.enabled;
+      return reply(503, {error:'无法读取 Surge 模块，请检查本机服务。'});
     }
     const conflict = result.modules.some(m => m.enabled &&
-      /Universal Ad-Blocking Rules.*PROMAX|PROMAX Studio \(Local\)/i.test(m.name + ' ' + (m.header || {}).name));
-    callback({current, conflict});
+      [m.name, m.header?.name].some(name =>
+        /Universal Ad-Blocking Rules.*PROMAX|PROMAX Studio \(Local\)/i.test(name) ||
+        keys.some(k => name === 'PROMAX-' + k)));
+    callback({current:switches(), mode, conflict});
   });
 }
 
@@ -60,10 +66,13 @@ function serve() {
   const {method, url, headers, body} = $request;
   if (method === 'GET' && url === origin + '/') return reply(200, page());
   const header = name => headers[Object.keys(headers).find(h => h.toLowerCase() === name)];
-  if (typeof $argument !== 'string' || !/^[a-zA-Z0-9_-]{16,64}$/.test($argument)) {
+  if (!['Rules','Full','Lite'].includes(mode)) {
+    return reply(403, {error:'请先更新 PROMAX-Studio 模块，HubMode 只能填 Rules、Lite 或 Full。'});
+  }
+  if (!code || !/^[a-zA-Z0-9_-]{16,64}$/.test(code)) {
     return reply(403, {error:'请先在控制台模块参数中设置 StudioKey：16 至 64 位字母、数字、下划线或短横线。'});
   }
-  if (header('x-studio-key') !== $argument || (header('origin') && header('origin') !== origin)) {
+  if (header('x-studio-key') !== code || (header('origin') && header('origin') !== origin)) {
     return reply(403, {error:'控制码不正确或请求来源无效。'});
   }
   if (method === 'GET' && url === origin + '/state') return read(state => reply(200, state));
@@ -78,17 +87,16 @@ function serve() {
     return reply(400, {error:'仅支持 Studio 分类开关。'});
   }
   read(state => {
-    const updates = {};
     for (const [key, value] of Object.entries(patch)) {
-      if (state.current[key] !== !value || (state.conflict && value)) {
-        return reply(409, { ...state, error:'模块状态有变化或存在冲突，已重新读取。'});
+      if (state.current[key] === value || (state.conflict && value)) {
+        return reply(409, { ...state, error:'状态有变化或存在冲突，已重新读取。'});
       }
-      updates['PROMAX-' + key] = value;
     }
-    $httpAPI('POST', '/v1/modules', updates, () => read(after => {
-      const ok = Object.keys(patch).every(k => after.current[k] === patch[k]);
-      reply(ok ? 200 : 409, ok ? after : {...after, error:'部分开关未生效。已显示实际状态，请检查 Surge 模块。'});
-    }));
+    const next = {...state.current, ...patch};
+    const written = $persistentStore.write(JSON.stringify(next), storageKey);
+    const current = switches();
+    const ok = written && keys.every(k => current[k] === next[k]);
+    reply(ok ? 200 : 409, {...state, current, error:ok ? '' : '未能保存所有开关，已重新读取。'});
   });
 }
 
@@ -112,7 +120,7 @@ button:hover:not(:disabled),select:hover{border-color:var(--accent)}button:disab
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .layout{display:grid;grid-template-columns:1.55fr 1fr;gap:32px;align-items:start;margin-top:24px}
 fieldset{border:0;padding:0;margin:0;min-width:0}
-.presets{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);padding:5px;border-radius:14px;gap:4px}
+.presets{display:grid;grid-template-columns:repeat(5,1fr);background:var(--panel);padding:5px;border-radius:14px;gap:4px}
 .presets button{background:transparent;font-weight:600;padding:10px 3px}
 .presets [aria-pressed=true],.main{background:var(--accent);color:#251842;font-weight:650}
 #hint{padding:10px 2px 0;min-height:54px}
@@ -146,7 +154,7 @@ section,aside{min-width:0}
 <button class="main" id="connect">读取本机模块</button><p role="status" id="error"></p></div>
 <div id="dashboard" hidden>
 <div class="bar"><h1>拦截策略</h1><button id="refresh">重新读取</button></div>
-<p>选择预设或逐项调整，点击应用后生效。首次安装分类会跳转到 Surge，安装后可能立即启用，返回后请重新读取。</p>
+<p>选择预设或逐项调整，点击应用后生效。无需安装单独的分类模块。</p>
 <div id="notices" role="alert"></div>
 <div class="layout"><section>
 <div class="presets" id="presets" role="group" aria-label="选择预设"></div><p id="hint"></p>
@@ -154,7 +162,7 @@ section,aside{min-width:0}
 <aside id="output"><div class="bar"><h2>本机模块</h2><span id="status"></span></div>
 <p id="stats"></p><div id="changes"></div><button id="apply" class="main">应用变更</button>
 <p id="feedback" role="status"></p>
-<p>只控制已安装的 Studio 分类。无需 HTTPS 解密，不修改 DNS 或默认出口。模块启用不代表远程清单已成功下载。</p>
+<p><span id="native"></span> 在 Surge 模块参数里修改 HubMode：Rules 仅分类规则；Lite 附加精简脚本、复写与 MITM；Full 另含完整脚本和 IP Rewrite。分类开关不控制这些原生功能。</p>
 <a class="mobile" href="#dashboard">回到分类 ↑</a></aside></div></div></main>
 <script>(${dashboard.toString()})(${JSON.stringify(groups)},${JSON.stringify(presets)})</script></html>`;
 }
@@ -163,33 +171,32 @@ function dashboard(groups, presets) {
   const $ = id => document.getElementById(id);
   const options = groups.flatMap(g => g[1]);
   let current = {}, conflict = false, busy = false, connected = false;
-  const installed = id => typeof current[id] === 'boolean';
-  const changes = () => options.filter(([id]) => installed(id) && $(id).checked !== current[id]);
+  const changes = () => options.filter(([id]) => $(id).checked !== current[id]);
 
   function update() {
     $('connect').disabled = busy;
     if ($('dashboard').hidden) return;
     const diff = changes();
-    const count = options.filter(([id]) => installed(id)).length;
-    $('status').textContent = count + ' / ' + options.length + ' 已安装';
+    $('status').textContent = '共 ' + options.length + ' 类';
     $('stats').textContent = options.filter(([id]) => current[id] === true).length + ' 项已开启 · ' + diff.length + ' 项待应用';
     $('changes').textContent = diff.map(([id,name]) => ($(id).checked ? '开启 ' : '关闭 ') + name).join('、');
     $('apply').disabled = busy || !connected || !diff.length;
     $('refresh').disabled = busy;
     $('refresh').textContent = diff.length ? '撤销并重读' : '重新读取';
     for (const [id] of options) {
-      $(id).disabled = busy || !connected || !installed(id) || (conflict && !current[id]);
+      $(id).disabled = busy || !connected || (conflict && !current[id]);
     }
-    for (const button of $('presets').children) button.disabled = busy || !connected || conflict || !count;
+    for (const button of $('presets').children) button.disabled = busy || !connected || conflict;
   }
 
   function render(data) {
     current = data.current;
     conflict = data.conflict;
+    $('native').textContent = '当前模式：' + data.mode + '。';
     connected = true;
     $('connection').hidden = true;
     $('dashboard').hidden = false;
-    $('notices').textContent = conflict ? '原版 PROMAX 或离线版仍在运行。请先将其关闭再重新读取，目前仅允许关闭分类。' : '';
+    $('notices').textContent = conflict ? '原版 PROMAX、旧版分类或离线版仍在运行。请先关闭冲突模块，再重新读取。' : '';
     $('options').replaceChildren();
     for (const [title, rows] of groups) {
       const field = document.createElement('fieldset');
@@ -202,23 +209,6 @@ function dashboard(groups, presets) {
         input.checked = current[id] === true;
         input.onchange = () => { select(-1); update(); };
         field.append(row);
-        if (!installed(id)) {
-          input.hidden = true;
-          const link = document.createElement('a');
-          link.className = 'install';
-          link.textContent = current[id] === null ? '订阅地址' : '异常 · 检查订阅';
-          link.href = 'https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/surge/studio/github/PROMAX-' + id + '.sgmodule';
-          link.setAttribute('aria-label', name + ' ' + link.textContent);
-          if (current[id] === null) {
-            const install = document.createElement('a');
-            install.className = 'install';
-            install.textContent = '在 Surge 安装';
-            install.setAttribute('aria-label', '安装' + name);
-            install.href = 'surge:///install-module?url=' + encodeURIComponent(link.href);
-            field.append(install);
-          }
-          field.append(link);
-        }
       }
       $('options').append(field);
     }
@@ -227,16 +217,17 @@ function dashboard(groups, presets) {
 
   function select(index) {
     $('feedback').textContent = '';
+    if (index < 0) {
+      index = presets.findIndex(([,keys]) => {
+        const wanted = keys.split(' ');
+        return options.every(([id]) => $(id).checked === wanted.includes(id));
+      });
+    }
     Array.from($('presets').children).forEach((b,i) => b.setAttribute('aria-pressed', String(i === index)));
-    $('hint').textContent = index < 0 ? '预设仅调整已安装的分类，不会自动安装缺失项。' : presets[index][2];
+    $('hint').textContent = index < 0 ? '预设只改变分类规则。可单独调整任意一项。' : presets[index][2];
     if (index < 0) return;
     const wanted = presets[index][1].split(' ');
-    const missing = [];
-    for (const [id, name] of options) {
-      if (installed(id)) $(id).checked = wanted.includes(id);
-      else if (wanted.includes(id)) missing.push(name);
-    }
-    if (missing.length) $('hint').textContent += ' 已跳过：' + missing.join('、');
+    for (const [id] of options) $(id).checked = wanted.includes(id);
     update();
   }
 
@@ -263,7 +254,7 @@ function dashboard(groups, presets) {
         $('connection').hidden = false;
       }
       ($('dashboard').hidden ? $('error') : $('feedback')).textContent =
-        data.error || (apply ? '已应用，Surge 回读一致。' : '已读取 Surge 当前状态。');
+        data.error || (apply ? '已保存，11 个开关回读一致。' : '已读取 Surge 当前状态。');
     } catch {
       connected = false;
       info.textContent = '未能确认结果。请检查 Surge 后重新读取。';

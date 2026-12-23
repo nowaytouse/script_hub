@@ -41,7 +41,9 @@ pub fn modules(root: &Path, platform: &str, extension: &str) -> std::io::Result<
             .collect::<Result<Vec<_>, _>>()?;
         paths.sort();
         for path in paths {
-            if path.extension().is_none_or(|e| e != extension) {
+            if path.extension().is_none_or(|e| e != extension)
+                || !module_header::catalog_entry(category, &path)
+            {
                 continue;
             }
             if !fs::symlink_metadata(&path)?.is_file() {

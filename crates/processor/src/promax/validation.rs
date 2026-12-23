@@ -1340,7 +1340,7 @@ fn validate_surge_script(line_number: usize, line: &str, errors: &mut Vec<Valida
                     .iter()
                     .any(|key| parameter(&params, key).is_some())
         }
-        Some("event" | "generic" | "network-changed") => script_path.is_some(),
+        Some("event" | "generic" | "network-changed" | "rule") => script_path.is_some(),
         _ => false,
     };
     if !valid {

@@ -59,6 +59,7 @@ fn scan_modules(root: &Path, platform: &str, extension: &str) -> Result<Vec<Modu
             .into_iter()
             .map(|entry| entry.path())
             .filter(|path| path.is_file() && path.extension().is_some_and(|ext| ext == extension))
+            .filter(|path| crate::module_header::catalog_entry(category, path))
             .collect();
         paths.sort();
         for path in paths {

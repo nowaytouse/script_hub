@@ -1,14 +1,17 @@
 # PROMAX Studio
 
-Surge iOS 6+ or Mac 6.11+. Rule layers only. Keep classic PROMAX instead if you need its response scripts, MITM or IP Rewrite.
+1. Install or update [PROMAX-Studio](https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/surge/studio/github/PROMAX-Studio.sgmodule) in Surge. Disable classic PROMAX, offline exports and the old individual Studio layers. Keep scripting and resource updates enabled.
+2. Set **StudioKey** to a unique random code (16 to 64 letters, digits, `_` or `-`). Never reuse an API key. Use a trusted device, not a shared proxy.
+3. Open **http://promax.studio.invalid/** through Surge on that device. Enter the code, choose a preset and apply. Fresh installs start with all switches off.
 
-1. Install [PROMAX-Studio](https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/surge/studio/github/PROMAX-Studio.sgmodule) in Surge. Set **StudioKey** in its arguments to a unique random code (16 to 64 letters, digits, `_` or `-`). Don't reuse any credential.
-2. Open **http://promax.studio.invalid/** through Surge on the same device. Enter the code. No external API server or HTTPS decryption is required. Use only a trusted device, not a shared HTTP proxy.
-3. Disable classic PROMAX and the offline Studio export. Install the [layers](../modules/surge/studio/github) you want once using their subscription links. Installation may enable a layer immediately. Return to Studio and refresh.
-4. Choose a preset or adjust switches, then apply. Missing layers are skipped. Studio reads the result back from Surge. Check remote resource downloads separately in Surge.
+**Max / 全选** enables all 11 categories, including PCDN and ports. These may affect video, gaming or local services. Rules stay subscribed; switching changes enforcement, not downloads. DNS and other modules are independent.
 
-Surge retains each module's enabled state. Keep module updates enabled for new shard layouts. To revert, disable all Studio layers and the controller before enabling classic PROMAX.
+**HubMode** is a separate Surge module setting, not a page switch:
 
-PCDN includes some game updates and STUN. Port blocking can affect local services. Turning off a layer does not override DNS filters or other modules.
+- **Rules** (default): native matchers plus local switch scripts.
+- **Lite**: adds selected HTTP hooks, rewrites, MITM hosts and IP rules.
+- **Full**: full HTTP hooks, rewrites, MITM hosts and IP Rewrite with proxy fallbacks.
 
-The updater projects the audited PROMAX catalog into Studio. Anti-AD's PCDN feed supplies classification hints only. Unchanged shards are shared. Rebuild locally with `cargo run --locked --bin update -- --root . --execute --exports-only`.
+The last two modes keep native processing active even with all categories off. HTTPS rewriting requires separately configured MITM. Use Rules for category isolation, Full plus Max for maximum coverage. Disable the module to stop both.
+
+Studio requires Surge iOS 6+ or Mac 6.11+ with core 6011000+. The updater reuses the audited PROMAX catalog and derives both native modes from the same snapshot.

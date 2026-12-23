@@ -7,6 +7,11 @@ use std::{
 
 pub const MAX_CDN_FILE_BYTES: u64 = 20_000_000;
 
+// Legacy layer URLs still update, but new installations need only the controller.
+pub fn catalog_entry(category: &str, path: &Path) -> bool {
+    category != "studio" || path.ends_with("PROMAX-Studio.sgmodule")
+}
+
 pub fn install_urls(path: &Path, relative: &str) -> io::Result<(String, String)> {
     use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
     let (dir, name) = relative

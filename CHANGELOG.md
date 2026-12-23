@@ -4,7 +4,7 @@
 
 ## Unreleased
 
-- **[PROMAX Studio](docs/promax-studio.md):** Switch Surge rule layers from a local page, with four presets, conflict detection and verified module state. The existing PROMAX subscription stays independent.
+- **[PROMAX Studio](docs/promax-studio.md):** One Surge module now provides 11 local switches and five presets including Max. Choose Rules, Lite or Full in the module settings. Disable older layers before switching.
 
 - **Video updates:** Eco and Classic now derive from the same upstream snapshot. Redirect rules and extra Helper scripts stay in Classic even when their names or CDN endpoints change.
 

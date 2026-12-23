@@ -8,6 +8,8 @@ mod lite;
 const RAW: &str = "'{{{HubSource}}}'!='CDN'";
 const CDN: &str = "'{{{HubSource}}}'=='CDN'";
 const FULL: &str = "'{{{HubMode}}}'!='Lite'";
+const STUDIO_FULL: &str = "'{{{HubMode}}}'=='Full'";
+const STUDIO_IP: &str = "'{{{HubMode}}}'=='Full' OR '{{{HubMode}}}'=='Lite'";
 const LITE_ONLY: &str = "'{{{HubMode}}}'=='Lite'";
 const REQUIRE: &str = "#!REQUIREMENT \"";
 const ARGS: &str = "#!arguments=HubSource:Raw";
@@ -119,19 +121,24 @@ pub(crate) fn video_modes(classic: &str, eco: &str) -> Result<String, String> {
 // switch channels. Icons, provenance, release assets and match regexes stay put.
 pub(super) fn render(path: &Path, base: &str) -> Result<String, String> {
     let promax = is_promax(path);
+    let studio = path.ends_with("PROMAX-Studio.sgmodule");
     let video = path.file_name() == Path::new(crate::functional_update::VIDEO_OUTPUT).file_name()
         && base.contains(CLASSIC);
     let github = is_github_source(path);
     let other = module_variant(base, github);
     let mut body = String::with_capacity(base.len());
-    let light = if promax { lite::rows(base) } else { Vec::new() };
+    let light = if promax || studio {
+        lite::rows(base)
+    } else {
+        Vec::new()
+    };
     let mut full = false;
     let mut switched = false;
     for (line, alt) in base.split_inclusive('\n').zip(other.split_inclusive('\n')) {
         let text = line.trim();
         let section = text.starts_with('[') && text.ends_with(']');
         if section {
-            full = promax
+            full = (promax || studio)
                 && matches!(
                     text,
                     "[IP Rewrite]"
@@ -163,7 +170,15 @@ pub(super) fn render(path: &Path, base: &str) -> Result<String, String> {
             }
             continue;
         }
-        let mode = if full { FULL } else { "" };
+        let mode = if studio && (text.starts_with("IP-CIDR,") || text.starts_with("IP-CIDR6,")) {
+            STUDIO_IP
+        } else if studio && full && !text.starts_with("PROMAX Studio ") {
+            STUDIO_FULL
+        } else if promax && full {
+            FULL
+        } else {
+            ""
+        };
         if line != alt {
             if (text.starts_with("#!REQUIREMENT ") && conditional(line).is_none())
                 || line.contains("//!REQUIREMENT")
@@ -289,8 +304,12 @@ fn decode(text: &str, cdn: bool, projection: Option<bool>) -> Cow<'_, str> {
             }
             continue;
         }
+        if cond == STUDIO_IP {
+            cond = "";
+        }
         if let Some(rest) = cond
             .strip_prefix(FULL)
+            .or_else(|| cond.strip_prefix(STUDIO_FULL))
             .or_else(|| cond.strip_prefix(CLASSIC))
         {
             if economy {

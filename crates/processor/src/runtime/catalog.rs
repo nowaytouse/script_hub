@@ -220,6 +220,15 @@ mod bundled_tests {
             let bundled = Catalog::bundled(platform);
             let live = Catalog::load_platform(&root, platform).unwrap();
             assert!(!bundled.modules.is_empty());
+            if namespace == "modules/surge/" {
+                let studio: Vec<_> = bundled
+                    .modules
+                    .iter()
+                    .filter(|m| m.category == "studio")
+                    .map(|m| m.name.as_str())
+                    .collect();
+                assert_eq!(studio, ["PROMAX-Studio"]);
+            }
             let indices = (0..bundled.modules.len()).collect();
             let live_indices = (0..live.modules.len()).collect();
             let urls = selected_module_urls(&bundled.modules, &indices, true);

@@ -177,22 +177,79 @@ pub(super) fn sync(
     if groups.len() != 11 || groups.values().any(Vec::is_empty) {
         return Err("incomplete PROMAX Studio layers".into());
     }
+    let script = "modules/source/scripts/promax-studio.js";
+    let gate = "modules/source/scripts/promax-gate.js";
+    for asset in [script, gate] {
+        read_public_bounded(root, &root.join(asset), 256 * 1024)?;
+    }
+    let mut rules = String::new();
+    let mut scripts = String::new();
     for (name, lines) in groups {
+        // Keep existing subscriptions current for users migrating from separate modules.
         module(
             root,
             name,
             &format!("[Rule]\n{}", lines.join("\n")),
             &mut out,
         );
+        let hook = format!("PROMAX Studio {name}");
+        scripts.push_str(&format!("{hook} = type=rule,script-path={RAW}/{gate},argument={name},script-update-interval=86400\n"));
+        for row in lines {
+            let mut fields: Vec<_> = row.split(',').collect();
+            let policy = fields.remove(2);
+            fields.retain(|f| *f != "pre-matching");
+            // Reject only if the native matcher AND the user's local switch match.
+            rules.push_str(&format!(
+                "AND,(({}),(SCRIPT,{hook})),{policy}\n",
+                fields.join(",")
+            ));
+        }
     }
-    let script = "modules/source/scripts/promax-studio.js";
-    read_public_bounded(root, &root.join(script), 256 * 1024)?;
+    let plain = crate::url_rewriter::surge_options::project(&classic, false, false);
+    let expanded = crate::promax::inline::expand(&plain)?;
+    let mut section = "";
+    let mut native = String::new();
+    for line in expanded.as_deref().unwrap_or(&plain).lines() {
+        if line.starts_with('[') {
+            section = line;
+            if section == "[Rule]" {
+                native.push_str("[Rule]\n");
+                native.push_str(&rules);
+                continue;
+            }
+            if section == "[Script]" {
+                native.push_str(&format!(r"[Script]
+PROMAX Studio = type=http-request,pattern=^http://promax\.studio\.invalid/(?:state|apply)?$,requires-body=true,max-size=4096,timeout=10,argument={{{{{{StudioKey}}}}}}:{{{{{{HubMode}}}}}},script-path={RAW}/{script},script-update-interval=86400
+{scripts}"));
+                continue;
+            }
+        }
+        // Full and Lite retain native IP fallbacks, not the classic always-on domain or port rules.
+        if section.is_empty()
+            || (section == "[Rule]"
+                && !line.starts_with("IP-CIDR,")
+                && !line.starts_with("IP-CIDR6,"))
+        {
+            continue;
+        }
+        native.push_str(line);
+        native.push('\n');
+    }
+    if !native.contains(&scripts)
+        || !native.contains(&rules)
+        || !native.contains("[IP Rewrite]")
+        || !native.contains("[MITM]")
+    {
+        return Err("incomplete Studio native sections".into());
+    }
     module(
         root,
         "Studio",
         &format!(
-            r"#!arguments=StudioKey:ChangeMe
-#!arguments-desc=StudioKey: 独立控制码，16 至 64 位字母、数字、_ 或 -。\n打开 http://promax.studio.invalid/
+            r"#!requirement=CORE_VERSION>=6011000
+#!arguments=HubMode:Rules,StudioKey:ChangeMe
+#!arguments-desc=StudioKey: 独立控制码，16 至 64 位字母、数字、_ 或 -。\nHubMode: Rules（默认）、Lite 或 Full。\nLite / Full 另启脚本和 MITM，Full 还包括 IP Rewrite。\n打开 http://promax.studio.invalid/
+# Notices: rulesets/Sources/licenses/README.md
 
 [General]
 force-http-engine-hosts = %APPEND% promax.studio.invalid:80
@@ -200,8 +257,8 @@ force-http-engine-hosts = %APPEND% promax.studio.invalid:80
 [Host]
 promax.studio.invalid = 192.0.2.1
 
-[Script]
-PROMAX Studio = type=http-request,pattern=^http://promax\.studio\.invalid/(?:state|apply)?$,requires-body=true,max-size=4096,timeout=10,argument={{{{{{StudioKey}}}}}},script-path={RAW}/{script},script-update-interval=86400"
+{}",
+            native.trim_end()
         ),
         &mut out,
     );
