@@ -1,11 +1,11 @@
 #!name=PROMAX-security
-#!version=2026.12.23.2
-#!desc=PROMAX 旧版独立分类。使用 Studio 时请停用此模块。
+#!version=2026.12.23.3
+#!desc=PROMAX 旧版独立分类，不受 Studio 网页开关控制。使用 Studio 时请停用此模块。
 #!author=ScriptHub-Automated
 #!icon=https://cdn.jsdelivr.net/gh/luestr/IconResource@main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Privacy, Firewall, Studio
-#!date=2026-12-23 16:18:35
+#!date=2026-12-23 17:02:25
 #!arguments=HubSource:Raw
 #!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。
 [Rule]
@@ -13,3 +13,42 @@
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Security.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 #!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Security_other_extra.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Security_other_extra.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
+DOMAIN,httpdns-v6.gslb.yy.com,REJECT,extended-matching
+DOMAIN,httpdns.alicdn.com,REJECT,extended-matching
+DOMAIN,httpdns.push.oppomobile.com,REJECT,extended-matching
+DOMAIN,httpdns.yunxindns.com,REJECT,extended-matching
+DOMAIN-SUFFIX,dns.jd.com,REJECT,extended-matching
+DOMAIN-SUFFIX,dns.weixin.qq.com.cn,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns-api.aliyuncs.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns-browser.platform.dbankcloud.cn,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns-euex-push.heytapmobile.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns-ocloud.heytapmobile.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns-push.heytapmobile.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns-sc.aliyuncs.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns-sdk.n.netease.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.aliyuncs.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.baidu.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.baidubce.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.bcelive.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.c.163.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.c.cdnhwc2.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.calorietech.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.cctv.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.danuoyi.tbcache.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.gslb.yy.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.huaweicloud.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.kg.qq.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.kwd.inkuai.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.n.netease.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.n.shifen.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.ocloud.heytapmobi.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.ocloud.oppomobile.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.platform.dbankcloud.cn,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.platform.dbankcloud.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.pro,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.push.heytapmobi.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.qcloud.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.volcengineapi.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.volces.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpdns.zybang.com,REJECT,extended-matching
+DOMAIN-SUFFIX,httpsdns.baidu.com,REJECT,extended-matching

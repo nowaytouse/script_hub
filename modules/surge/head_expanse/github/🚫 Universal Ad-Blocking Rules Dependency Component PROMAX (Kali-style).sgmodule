@@ -1,5 +1,5 @@
 #!name=🚫 Universal Ad-Blocking Rules (PROMAX) - [2026-12-23]
-#!version=2026.12.23.1
+#!version=2026.12.23.2
 #!desc=按用途分片(24片) + 应用内去广告(Port Reject=77, IP Rewrite=1572, URL Rewrite=543, Map Local=1245, Script=268, Body Rewrite=88, MITM=780); 索引 rulesets/AdBlock/catalog.json
 #!author=ScriptHub-Automated
 #!icon=https://raw.githubusercontent.com/luestr/IconResource/main/Other_icon/120px/KeLee.png
@@ -8,7 +8,7 @@
 #!date=2026-12-23 01:38:29
 #!requirement=CORE_VERSION>=6010000
 #!arguments=HubSource:Raw,HubMode:Full
-#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。\nHubMode: Full（默认）或 Lite（无 IP Rewrite，保留预匹配，仍需 MITM）。
+#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。\nHubMode: Full 含 IP Rewrite；Lite 无。均独立于 Studio，勿叠加。
 # app2smile/rules + AdGuard CNAME + Steven Black original hosts: MIT; notices: rulesets/Sources/licenses/README.md
 
 [IP Rewrite]
@@ -1660,7 +1660,7 @@ RULE-SET,Script Hub PROMAX IP pre-match 04,REJECT,no-resolve,pre-matching
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_ThreatIntel.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 #!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/ThreatIntel/Spamhaus_DROP_ip.list,REJECT,no-resolve,update-interval=86400
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/ThreatIntel/Spamhaus_DROP_ip.list,REJECT,no-resolve,update-interval=86400
-# Merged REJECT complex rules (209)
+# Merged REJECT complex rules (207)
 DEST-PORT,7680,REJECT
 PROCESS-NAME,"Tencent Lemon",REJECT
 PROCESS-NAME,LemonAgent,REJECT
@@ -1707,7 +1707,6 @@ URL-REGEX,^http:\/\/180\.76\.76\.112\/v\d\/,REJECT
 URL-REGEX,^http:\/\/180\.76\.76\.112\/v\d\/resolve,REJECT
 URL-REGEX,^http:\/\/180\.76\.76\.220\/v\d\/resolve,REJECT
 URL-REGEX,^http:\/\/182\.254\.116\.116\/d,REJECT
-URL-REGEX,^http:\/\/182\.256\.116\.116\/d,REJECT
 URL-REGEX,^http:\/\/203\.107\.1\.33\/191607\/resolve\?,REJECT
 URL-REGEX,^http:\/\/47\.100\.123\.169\/resolve,REJECT
 URL-REGEX,^http:\/\/47\.101\.175\.206\/resolve,REJECT
@@ -1717,7 +1716,6 @@ URL-REGEX,^http:\/\/cdn\.wup\.huya\.com\/launch\/queryHttpDns,REJECT
 URL-REGEX,^http:\/\/cdn\.wup\.huya\.com\/launch\/queryHttpDns$,REJECT,extended-matching
 URL-REGEX,^http:\/\/p\.kuaidi100\.com\/advertisement\/,REJECT,extended-matching
 URL-REGEX,^http:\/\/p\.kuaidi100\.com\/mobile\/mobileapi\.do,REJECT,extended-matching
-URL-REGEX,^http:\/\/xmc\.ximalaya\.com\/xmlymain-login-web\/login\/,REJECT
 URL-REGEX,^https://app\.variflight\.com/v4/advert/,REJECT
 URL-REGEX,^https://img-ys011\.didistatic\.com/static/ad_oss/,REJECT
 URL-REGEX,^https?://(114\.115\.217\.129|home\.umetrip\.com)/gateway/api/umetrip/native$,REJECT
@@ -1870,7 +1868,7 @@ URL-REGEX,^https?:\/\/update\.pan\.baidu\.com\/statistics,REJECT
 USER-AGENT,AVOS*,REJECT
 USER-AGENT,SogouInput,REJECT
 USER-AGENT,com.sogou.sogouinput.BaseKeyboard,REJECT
-# Merged REJECT-DROP complex rules (104)
+# Merged REJECT-DROP complex rules (102)
 DOMAIN,aepxlg.adobe.com,REJECT-DROP
 DOMAIN,api.segment.io,REJECT-DROP
 DOMAIN,nom.telemetrydeck.com,REJECT-DROP
@@ -1946,7 +1944,6 @@ DOMAIN-SUFFIX,jpush.cn,REJECT-DROP
 DOMAIN-SUFFIX,jpush.io,REJECT-DROP
 DOMAIN-SUFFIX,lofter.httpdns.c.163.com,REJECT-DROP
 DOMAIN-SUFFIX,music.httpdns.c.163.com,REJECT-DROP
-DOMAIN-SUFFIX,null,REJECT-DROP
 DOMAIN-SUFFIX,ocloud-httpdns-cn.heytapmobi.com,REJECT-DROP
 DOMAIN-SUFFIX,passport.dns.iqiyi.com,REJECT-DROP
 DOMAIN-SUFFIX,resolver.gslb.mi-idc.com,REJECT-DROP
@@ -1959,7 +1956,6 @@ DOMAIN-SUFFIX,static.dns.qiyipic.iqiyi.com,REJECT-DROP
 DOMAIN-SUFFIX,trace.qq.com,REJECT-DROP
 DOMAIN-SUFFIX,tracking.intl.miui.com,REJECT-DROP
 DOMAIN-SUFFIX,tracking.miui.com,REJECT-DROP
-DOMAIN-SUFFIX,undefined,REJECT-DROP
 DOMAIN-SUFFIX,union-httpdns.gslb.yy.com,REJECT-DROP
 DOMAIN-SUFFIX,yuyin-httpdns.gslb.yy.com,REJECT-DROP
 DOMAIN-WILDCARD,f-log*.grammarly.io,REJECT-DROP

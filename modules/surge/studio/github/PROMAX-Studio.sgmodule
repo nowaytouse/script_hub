@@ -1,15 +1,15 @@
 #!name=PROMAX-Studio
-#!version=2026.12.23.4
-#!desc=🚫 PROMAX Studio · 11 类防护，5 种预设。打开 https://promax.studio.invalid/ 管理本机拦截。请停用旧版 PROMAX。
+#!version=2026.12.23.5
+#!desc=🚫 PROMAX Studio · https://promax.studio.invalid/「全选」只选 11 类，不切换模式。需要分类联动请用 Rules。勿叠加旧版 PROMAX。
 #!author=ScriptHub-Automated
 #!icon=https://raw.githubusercontent.com/luestr/IconResource/main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Privacy, Firewall, Studio
-#!date=2026-12-23 16:18:36
+#!date=2026-12-23 17:02:25
 #!requirement=CORE_VERSION>=6011000
 #!homepage=https://promax.studio.invalid/
 #!arguments=HubSource:Raw,HubMode:Rules
-#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。\n本机控制台：https://promax.studio.invalid/（需信任 Surge MITM）\n系统代理也可打开 http://promax.studio.invalid/\nHubMode: Rules（默认，网页切换扩展）、Lite 或 Full（单模块固定模式）。\n首次使用请选择预设并应用，勿叠加旧版或重复启用扩展。
+#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。\n本机控制台：https://promax.studio.invalid/（需信任 Surge MITM）\n系统代理也可打开 http://promax.studio.invalid/\nHubMode: Rules（默认）联动扩展；Lite 或 Full 固定原生处理。\n全选只选 11 类，点应用后生效，不切换模式。\nRules：全选后可启用扩展；取消任一类并应用会停用整个扩展。\n固定 Lite / Full：关闭分类不会停用脚本、复写或 MITM。\n固定 Full 还保留 IP Rewrite。请勿叠加扩展或旧版 PROMAX。
 # Notices: rulesets/Sources/licenses/README.md
 
 [General]
@@ -1728,10 +1728,59 @@ AND,((IN-PORT,8076),(SCRIPT,PROMAX Studio ports)),REJECT-DROP
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN'" AND,((RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Privacy.list,extended-matching,update-interval=86400,no-resolve),(SCRIPT,PROMAX Studio privacy)),REJECT
 #!REQUIREMENT "'{{{HubSource}}}'!='CDN'" AND,((RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Privacy_other_extra.list,extended-matching,update-interval=86400,no-resolve),(SCRIPT,PROMAX Studio privacy)),REJECT
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN'" AND,((RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Privacy_other_extra.list,extended-matching,update-interval=86400,no-resolve),(SCRIPT,PROMAX Studio privacy)),REJECT
+AND,((DOMAIN,analytics.tuhu.com,extended-matching),(SCRIPT,PROMAX Studio privacy)),REJECT
+AND,((DOMAIN,feedback.uc.cn,extended-matching),(SCRIPT,PROMAX Studio privacy)),REJECT
+AND,((DOMAIN-SUFFIX,analytics.meituan.net,extended-matching),(SCRIPT,PROMAX Studio privacy)),REJECT
+AND,((DOMAIN-SUFFIX,analytics.query.yahoo.com,extended-matching),(SCRIPT,PROMAX Studio privacy)),REJECT
+AND,((DOMAIN-SUFFIX,log.aliyuncs.com,extended-matching),(SCRIPT,PROMAX Studio privacy)),REJECT
+AND,((DOMAIN-SUFFIX,log.cs.pp.cn,extended-matching),(SCRIPT,PROMAX Studio privacy)),REJECT
+AND,((DOMAIN-SUFFIX,log.hunantv.com,extended-matching),(SCRIPT,PROMAX Studio privacy)),REJECT
+AND,((DOMAIN-SUFFIX,log.web.kugou.com,extended-matching),(SCRIPT,PROMAX Studio privacy)),REJECT
+AND,((DOMAIN-SUFFIX,log.yex.youdao.com,extended-matching),(SCRIPT,PROMAX Studio privacy)),REJECT
+AND,((DOMAIN-SUFFIX,metrics.cnn.com,extended-matching),(SCRIPT,PROMAX Studio privacy)),REJECT
 #!REQUIREMENT "'{{{HubSource}}}'!='CDN'" AND,((RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Security.list,extended-matching,update-interval=86400,no-resolve),(SCRIPT,PROMAX Studio security)),REJECT
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN'" AND,((RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Security.list,extended-matching,update-interval=86400,no-resolve),(SCRIPT,PROMAX Studio security)),REJECT
 #!REQUIREMENT "'{{{HubSource}}}'!='CDN'" AND,((RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Security_other_extra.list,extended-matching,update-interval=86400,no-resolve),(SCRIPT,PROMAX Studio security)),REJECT
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN'" AND,((RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Security_other_extra.list,extended-matching,update-interval=86400,no-resolve),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN,httpdns-v6.gslb.yy.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN,httpdns.alicdn.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN,httpdns.push.oppomobile.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN,httpdns.yunxindns.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,dns.jd.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,dns.weixin.qq.com.cn,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns-api.aliyuncs.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns-browser.platform.dbankcloud.cn,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns-euex-push.heytapmobile.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns-ocloud.heytapmobile.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns-push.heytapmobile.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns-sc.aliyuncs.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns-sdk.n.netease.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.aliyuncs.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.baidu.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.baidubce.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.bcelive.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.c.163.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.c.cdnhwc2.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.calorietech.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.cctv.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.danuoyi.tbcache.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.gslb.yy.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.huaweicloud.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.kg.qq.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.kwd.inkuai.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.n.netease.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.n.shifen.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.ocloud.heytapmobi.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.ocloud.oppomobile.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.platform.dbankcloud.cn,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.platform.dbankcloud.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.pro,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.push.heytapmobi.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.qcloud.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.volcengineapi.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.volces.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpdns.zybang.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
+AND,((DOMAIN-SUFFIX,httpsdns.baidu.com,extended-matching),(SCRIPT,PROMAX Studio security)),REJECT
 #!REQUIREMENT "'{{{HubSource}}}'!='CDN'" AND,((RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Privacy_CNAME_01.list,extended-matching,update-interval=86400,no-resolve),(SCRIPT,PROMAX Studio tracking)),REJECT
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN'" AND,((RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Privacy_CNAME_01.list,extended-matching,update-interval=86400,no-resolve),(SCRIPT,PROMAX Studio tracking)),REJECT
 #!REQUIREMENT "'{{{HubSource}}}'!='CDN'" AND,((RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Privacy_CNAME_02.list,extended-matching,update-interval=86400,no-resolve),(SCRIPT,PROMAX Studio tracking)),REJECT
@@ -1742,8 +1791,8 @@ AND,((IN-PORT,8076),(SCRIPT,PROMAX Studio ports)),REJECT-DROP
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN'" AND,((RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Privacy_CNAME_04.list,extended-matching,update-interval=86400,no-resolve),(SCRIPT,PROMAX Studio tracking)),REJECT
 #!REQUIREMENT "'{{{HubSource}}}'!='CDN'" AND,((RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/Studio/AdBlock_ThreatIntel_Ultimate_01.list,extended-matching,update-interval=86400,no-resolve),(SCRIPT,PROMAX Studio ultimate)),REJECT
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN'" AND,((RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/Studio/AdBlock_ThreatIntel_Ultimate_01.list,extended-matching,update-interval=86400,no-resolve),(SCRIPT,PROMAX Studio ultimate)),REJECT
-#!REQUIREMENT "'{{{HubSource}}}'!='CDN'" AND,((RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/Studio/AdBlock_ThreatIntel_Ultimate_02.list,extended-matching,update-interval=86400,no-resolve),(SCRIPT,PROMAX Studio ultimate)),REJECT
-#!REQUIREMENT "'{{{HubSource}}}'=='CDN'" AND,((RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/Studio/AdBlock_ThreatIntel_Ultimate_02.list,extended-matching,update-interval=86400,no-resolve),(SCRIPT,PROMAX Studio ultimate)),REJECT
+#!REQUIREMENT "'{{{HubSource}}}'!='CDN'" AND,((RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/Studio/AdBlock_ThreatIntel_Ultimate_02.list,extended-matching,update-interval=86400,no-resolve),(NOT,((RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/Studio/AdBlock_ThreatIntel_Ultimate_02_Exceptions.list,extended-matching,update-interval=86400,no-resolve))),(SCRIPT,PROMAX Studio ultimate)),REJECT
+#!REQUIREMENT "'{{{HubSource}}}'=='CDN'" AND,((RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/Studio/AdBlock_ThreatIntel_Ultimate_02.list,extended-matching,update-interval=86400,no-resolve),(NOT,((RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/Studio/AdBlock_ThreatIntel_Ultimate_02_Exceptions.list,extended-matching,update-interval=86400,no-resolve))),(SCRIPT,PROMAX Studio ultimate)),REJECT
 #!REQUIREMENT "'{{{HubMode}}}'=='Full' OR '{{{HubMode}}}'=='Lite'" IP-CIDR,101.36.166.17/32,REJECT-DROP,no-resolve
 #!REQUIREMENT "'{{{HubMode}}}'=='Full' OR '{{{HubMode}}}'=='Lite'" IP-CIDR,101.36.166.18/32,REJECT-DROP,no-resolve
 #!REQUIREMENT "'{{{HubMode}}}'=='Full' OR '{{{HubMode}}}'=='Lite'" IP-CIDR,101.36.166.19/32,REJECT-DROP,no-resolve
@@ -3836,9 +3885,6 @@ AND,((IN-PORT,8076),(SCRIPT,PROMAX Studio ports)),REJECT-DROP
 #!REQUIREMENT "'{{{HubMode}}}'=='Full'" ^https://info\.mina\.xiaoaisound\.com/advertise/ _ reject
 #!REQUIREMENT "'{{{HubMode}}}'=='Full'" ^http?:\/\/(discardrp|startup)\.umetrip\.com\/gateway\/api\/umetrip\/native _ reject
 #!REQUIREMENT "'{{{HubMode}}}'=='Full'" ^http:\/\/x\.seeyouyima\.com\/adx\/staticstics\? _ reject
-#!REQUIREMENT "'{{{HubMode}}}'=='Full'" ^http:\/\/54\.222\.159\.138:8053\/httpdns\/ _ reject
-#!REQUIREMENT "'{{{HubMode}}}'=='Full'" ^http:\/\/139\.196\.12\.179:8053\/httpdns\/ _ reject
-#!REQUIREMENT "'{{{HubMode}}}'=='Full'" ^http:\/\/106\.55\.220\.18:8053\/httpdns\/ _ reject
 #!REQUIREMENT "'{{{HubMode}}}'=='Full'" ^http:\/\/101\.42\.130\.147\/httpdns\/resolve\/ _ reject
 #!REQUIREMENT "'{{{HubMode}}}'=='Full'" ^https?://[^\x2f\x3f\x23]+\.doubleclick\.net/instream/ad_status\.js https://ruleset.skk.moe/Mock/doubleclick-net_instream_ad_status.js 302
 #!REQUIREMENT "'{{{HubMode}}}'=='Full'" ^https?://cdn\.ampproject\.org/v0\.js https://ruleset.skk.moe/Mock/ampproject-org_v0.js 302
@@ -6274,8 +6320,8 @@ AND,((IN-PORT,8076),(SCRIPT,PROMAX Studio ports)),REJECT-DROP
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN' AND '{{{HubMode}}}'=='Lite'" Lite Qingju = type=http-response,pattern=^https://htwkop\.xiaojukeji\.com/gateway\?api=hm\.fa\.homeConfig(?:&|$),requires-body=true,max-size=131072,script-path=https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/scripts/raw_githubusercontent_com_b80858_Qingju.js
 #!REQUIREMENT "'{{{HubSource}}}'!='CDN' AND '{{{HubMode}}}'=='Lite'" Lite Sexy Tea = type=http-response,pattern=^https://miniapp\.sexytea2013\.com/cms/slot/queryByCodes\?codes=INDEX_TOP_BANNER(?:&|$),requires-body=true,max-size=131072,script-path=https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/raw_githubusercontent_com_d9bf0b_Chayanyuese.js
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN' AND '{{{HubMode}}}'=='Lite'" Lite Sexy Tea = type=http-response,pattern=^https://miniapp\.sexytea2013\.com/cms/slot/queryByCodes\?codes=INDEX_TOP_BANNER(?:&|$),requires-body=true,max-size=131072,script-path=https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/scripts/raw_githubusercontent_com_d9bf0b_Chayanyuese.js
-#!REQUIREMENT "'{{{HubSource}}}'!='CDN'" PROMAX Studio = type=http-request,pattern=^https?://promax\.studio\.invalid/(?:state|apply|mode)?$,requires-body=true,max-size=4096,timeout=10,argument={{{HubMode}}},script-path=https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/promax-studio.js?v=27fa5e9eb656102b,script-update-interval=86400
-#!REQUIREMENT "'{{{HubSource}}}'=='CDN'" PROMAX Studio = type=http-request,pattern=^https?://promax\.studio\.invalid/(?:state|apply|mode)?$,requires-body=true,max-size=4096,timeout=10,argument={{{HubMode}}},script-path=https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/scripts/promax-studio.js?v=27fa5e9eb656102b,script-update-interval=86400
+#!REQUIREMENT "'{{{HubSource}}}'!='CDN'" PROMAX Studio = type=http-request,pattern=^https?://promax\.studio\.invalid/(?:state|apply|mode)?$,requires-body=true,max-size=4096,timeout=10,argument={{{HubMode}}},script-path=https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/promax-studio.js?v=b938efabd0f44b52,script-update-interval=86400
+#!REQUIREMENT "'{{{HubSource}}}'=='CDN'" PROMAX Studio = type=http-request,pattern=^https?://promax\.studio\.invalid/(?:state|apply|mode)?$,requires-body=true,max-size=4096,timeout=10,argument={{{HubMode}}},script-path=https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/scripts/promax-studio.js?v=b938efabd0f44b52,script-update-interval=86400
 #!REQUIREMENT "'{{{HubSource}}}'!='CDN'" PROMAX Studio ads = type=rule,script-path=https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/promax-gate.js?v=89f9f6130ca5b402,argument=ads,script-update-interval=86400
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN'" PROMAX Studio ads = type=rule,script-path=https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/scripts/promax-gate.js?v=89f9f6130ca5b402,argument=ads,script-update-interval=86400
 #!REQUIREMENT "'{{{HubSource}}}'!='CDN'" PROMAX Studio anti = type=rule,script-path=https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/promax-gate.js?v=89f9f6130ca5b402,argument=anti,script-update-interval=86400

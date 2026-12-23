@@ -40,6 +40,10 @@ test('both channels keep the console independent of native Full and Lite section
   for (const source of ['Raw','CDN']) for (const mode of ['Rules','Lite','Full']) {
     const output = profile(studio,mode,source);
     const ref = sections(profile(classic,mode,source));
+    // Only security-owned, plain HTTP rejects may be omitted from native processing.
+    const security = new Set(fs.readFileSync('rulesets/AdBlock/AdBlock_Security_other_extra.list','utf8')
+      .split('\n').filter(x => x.startsWith('URL-REGEX,^http:')).map(x => x.slice(10)+' _ reject'));
+    ref['URL Rewrite'] = ref['URL Rewrite'].filter(row=>!security.has(row));
     ref['IP Rewrite'] = ref['IP Rewrite'].filter(outsideDrop);
     const actual = sections(output);
     assert.ok(actual.Rule.filter(row=>row.startsWith('IP-CIDR')).every(outsideDrop));
@@ -111,7 +115,7 @@ function device(modules = [], fail = false, fixed = 'Rules') {
         if (method === 'POST') {
           for (const [name,enabled] of Object.entries(body)) {
             assert.match(name,/^PROMAX-Studio-(Lite|Full)$/);
-            if (!fail) modules.find(m=>m.name===name).enabled=enabled;
+            if (!fail && !overrides.failModules) modules.find(m=>m.name===name).enabled=enabled;
           }
         } else assert.equal(method,'GET');
         cb({modules});
@@ -130,9 +134,50 @@ function device(modules = [], fail = false, fixed = 'Rules') {
 }
 
 const {invoke} = device();
+const allOn = Object.fromEntries(types.map(k=>[k,true]));
+const addon = (name, enabled=false) => ({name:'PROMAX-Studio-'+name,enabled,header:{category:'PROMAX Studio'}});
+test('deselecting any category stops managed native layers before committing and never re-enables them', () => {
+  for (const mode of ['Lite','Full']) {
+    const modules=[addon(mode)], d=device(modules);
+    const enable=()=>d.invoke('/mode',{from:'Rules',to:mode});
+    assert.equal(enable().status,409);
+    assert.equal(d.invoke('/apply',allOn).status,200);
+    for (const key of types) {
+      assert.equal(enable().status,200);
+      const result=d.invoke('/apply',{[key]:false});
+      assert.equal(result.status,200);
+      assert.equal(JSON.parse(result.body).active,'Rules');
+      assert.equal(modules[0].enabled,false);
+      for (const k of types) assert.equal(d.matches(k),k!==key);
+      assert.equal(d.invoke('/apply',{[key]:true}).status,200);
+      assert.equal(modules[0].enabled,false);
+    }
+  }
+});
+test('failed module shutdown cannot be reported as a successful category change', () => {
+  const modules=[addon('Full',true)];
+  const d=device(modules);
+  assert.equal(d.invoke('/apply',allOn).status,200);
+  assert.equal(d.invoke('/apply',{ads:false},{failModules:true}).status,409);
+  assert.equal(d.matches('ads'),true);
+  assert.equal(modules[0].enabled,true);
+});
+test('fixed native processing persists and partial edits need explicit acknowledgment', () => {
+  for (const fixed of ['Full','Lite']) {
+    const d=device([],false,fixed);
+    assert.equal(d.invoke('/apply',allOn).status,200);
+    assert.equal(d.invoke('/apply',{apps:false}).status,409);
+    assert.equal(d.matches('apps'),true);
+    const result=d.invoke('/apply',{apps:false},{headers:{'X-Studio-Request':'1',Origin:origin,'Content-Type':'application/json','X-Studio-Rule-Only':fixed}});
+    assert.equal(result.status,200);
+    assert.equal(JSON.parse(result.body).mode,fixed);
+    assert.equal(d.matches('apps'),false);
+  }
+});
 test('mode changes only switch the two native extensions, never a fixed profile', () => {
   const modules=['Lite','Full'].map(m=>({name:'PROMAX-Studio-'+m,enabled:false,header:{category:m==='Full'?'『 🔝 Head Expanse › 首端扩域 』':'PROMAX Studio'}}));
   const d=device(modules);
+  assert.equal(d.invoke('/apply',allOn).status,200);
   const change=(from,to)=>d.invoke('/mode',{from,to});
   assert.equal(change('Rules','Lite').status,200);
   assert.equal(change('Rules','Full').status,409);
@@ -141,7 +186,7 @@ test('mode changes only switch the two native extensions, never a fixed profile'
   assert.equal(change('Full','Rules').status,200);
   assert.equal(change('Rules','other').status,400);
   assert.equal(device().invoke('/mode',{from:'Rules',to:'Full'}).status,409);
-  assert.equal(device(modules,true).invoke('/mode',{from:'Rules',to:'Full'}).status,409);
+  assert.equal(d.invoke('/mode',{from:'Rules',to:'Full'},{failModules:true}).status,409);
   assert.equal(device(modules,false,'Full').invoke('/mode',{from:'Rules',to:'Lite'}).status,409);
   modules.forEach(m=>m.enabled=true);
   assert.equal(change('Lite+Full','Rules').status,200);
@@ -197,7 +242,7 @@ test('single module connects every switch and exposes the maximum preset', () =>
 });
 
 test('explicit Studio hosts have one owner even with all other switches enabled', () => {
-  const hosts = new Map(), broad = [];
+  const hosts = new Map(), broad = [], masks = new Map();
   const rows = file => fs.readFileSync(file,'utf8').split('\n').filter(s=>s && !s.startsWith('#'));
   function add(key,kind,host) {
     if (hosts.has(host)) assert.fail('duplicate host: '+host);
@@ -220,20 +265,48 @@ test('explicit Studio hosts have one owner even with all other switches enabled'
       }
     }
     if (paths[1]) assert.ok(line.includes('(NOT,((RULE-SET,') && paths[1].endsWith('_Exceptions.list'));
-    if (patterns.length) broad.push({owner,re:new RegExp(patterns.join('|'),'i'),except:new Set(paths[1]?rows(paths[1]):[])});
+    const except = new Set(paths[1]?rows(paths[1]):[]);
+    if (paths[1]) {
+      const parents = new Set(rows(paths[0]).filter(r=>r.startsWith('DOMAIN-SUFFIX,')).map(r=>r.split(',')[1]));
+      for (const row of except) {
+        if (!row.startsWith('DOMAIN,')) continue;
+        const host = row.slice(7);
+        for(let i=host.indexOf('.');i>=0;i=host.indexOf('.',i+1)) {
+          const parent = host.slice(i+1);
+          if (parents.has(parent)) masks.set(host,{parent,owner,except});
+        }
+      }
+    }
+    if (patterns.length) broad.push({owner,re:new RegExp(patterns.join('|'),'i'),except});
+    else if (except.size) assert.ok(Array.from(except).every(r=>masks.get(r.slice(7))?.except===except));
   }
   assert.ok(hosts.size>100000 && broad.length);
+  // The reference feed is not a mandate to block new or withdrawn endpoints.
+  for (const row of rows('rulesets/AdBlock/HTTPDNS_Hijack.list')) {
+    const host = row.split(',')[1];
+    const labels = host.split('.');
+    const tag = hosts.get(host) || labels.slice(1).map((_,i)=>hosts.get(labels.slice(i+1).join('.'))).find(t=>t?.endsWith('*'));
+    if (tag) assert.match(tag,/^(security|intel)\*?$/,host);
+  }
+  for (const host of ['safebrowsing.g.applimg.com','api.iqiyi.com','mapi.m.jd.com']) {
+    assert.ok(!hosts.has(host),host);
+  }
   for (const [host,tag] of hosts) {
     for(let i=host.indexOf('.');i>=0;i=host.indexOf('.',i+1)) {
-      if (hosts.get(host.slice(i+1))?.endsWith('*')) assert.fail('duplicate suffix: '+host);
+      const parent = host.slice(i+1);
+      if (!hosts.get(parent)?.endsWith('*')) continue;
+      const mask=masks.get(host);
+      assert.ok(mask?.parent===parent && tag==='security' && mask.owner+'*'===hosts.get(parent),'unguarded suffix: '+host);
+      mask.except.delete('DOMAIN,'+host);
     }
     for (const {owner,re,except} of broad) {
-      if (tag!==owner && tag!==owner+'*' && re.test(host)) {
+      if (tag!==owner && tag!==owner+'*' && (re.test(host) || tag==='pcdn*')) {
         assert.ok(except.delete((tag.endsWith('*')?'DOMAIN-SUFFIX,':'DOMAIN,')+host),owner+' shadows '+host);
       }
     }
   }
   for (const {except} of broad) assert.equal(except.size,0);
+  for (const {except} of masks.values()) assert.equal(except.size,0);
 });
 
 test('all switches survive re-read and are independent in the actual gate', () => {

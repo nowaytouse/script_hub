@@ -22,7 +22,7 @@ const presets=[
  ['均衡','apps ads privacy tracking security intel drop','日常使用。广告、隐私和安全分别控制，默认不限制视频分发。'],
  ['隐私','apps ads pcdn privacy tracking security intel drop','额外限制部分视频 PCDN，减少第三方分发连接。'],
  ['安全优先','security intel drop','只开启基础安全、威胁情报和风险网段，适合排查误拦。'],
- ['全选',keys.join(' '),'全部 11 类，含端口限制和综合清单。可能影响游戏、视频与局域网；需要完整脚本和 IP Rewrite 时，另将 HubMode 设为 Full。']
+ ['全选',keys.join(' '),'勾选全部 11 类，包括端口、PCDN 和混合清单。应用后生效，不切换模式。可能影响游戏、视频与局域网。']
 ];
 
 
@@ -40,6 +40,7 @@ const storageKey = 'hub.promax.studio.v1';
 const mode = typeof $argument === 'string' ? $argument : '';
 const extensions = ['Lite','Full'];
 const addonName = name => 'PROMAX-Studio-' + name;
+const complete = values => keys.every(k=>values[k] === true);
 
 function switches() {
   const saved = $persistentStore.read(storageKey);
@@ -61,7 +62,11 @@ function read(callback) {
         keys.some(k => name === 'PROMAX-' + k)));
     const available = [], enabled = [];
     for (const name of extensions) {
-      const addon = result.modules.find(m=>m.name===addonName(name) && ['『 🔝 Head Expanse › 首端扩域 』','PROMAX Studio'].includes(m.header?.category));
+      const candidates = result.modules.filter(m=>m.name===addonName(name));
+      const addon = candidates[0];
+      if (candidates.length>1 || (addon && !['『 🔝 Head Expanse › 首端扩域 』','PROMAX Studio'].includes(addon.header?.category))) {
+        return reply(409,{error:'扩展重复或来源无法确认，请检查 Surge 模块列表。'});
+      }
       if (addon?.enabled) enabled.push(name);
       if (addon && !addon['load-error']) available.push(name);
     }
@@ -108,8 +113,11 @@ function handle(method, url, origin, header, body) {
         !['Rules',...extensions].includes(patch.to)) return reply(400, {error:'无效模式。'});
     return read(state => {
       const {from,to} = patch;
+      if (to !== 'Rules' && !complete(state.current)) {
+        return reply(409,{...state,error:'请先全选并应用 11 类，再启用原生扩展。'});
+      }
       if (from !== state.active || from === to || (to !== 'Rules' &&
-          (state.conflict || mode !== 'Rules' || !state.available.includes(to)))) {
+          (state.conflict || mode !== 'Rules' || !state.available.includes(to) || from.includes('+')))) {
         return reply(409,{...state,error:'扩展未就绪或状态已变化，请重新检查。'});
       }
       const changes = {};
@@ -117,7 +125,7 @@ function handle(method, url, origin, header, body) {
         if (from.split('+').includes(name) !== (name===to)) changes[addonName(name)] = name===to;
       }
       $httpAPI('POST','/v1/modules',changes,()=>read(after=>{
-        const ok = after.active===to && (to==='Rules' || after.available.includes(to));
+        const ok = after.active===to && (to==='Rules' || (after.available.includes(to) && complete(after.current)));
         reply(ok ? 200 : 409,{...after,error:ok ? '' : '未确认切换，请重新读取。'});
       }));
     });
@@ -133,10 +141,30 @@ function handle(method, url, origin, header, body) {
       }
     }
     const next = {...state.current, ...patch};
-    const written = $persistentStore.write(JSON.stringify(next), storageKey);
-    const current = switches();
-    const ok = written && keys.every(k => current[k] === next[k]);
-    reply(ok ? 200 : 409, {...state, current, error:ok ? '' : '未能保存所有开关，已重新读取。'});
+    const partial = !complete(next);
+    if (partial && mode !== 'Rules' && header('x-studio-rule-only') !== mode) {
+      return reply(409,{...state,error:'固定 '+mode+' 将继续处理流量。要完全隔离分类，请先将主模块改为 Rules。'});
+    }
+    function save(after) {
+      if (after.conflict || keys.some(k=>after.current[k]!==state.current[k]) ||
+          (partial && after.active!=='Rules')) {
+        return reply(409,{...after,error:'存在冲突、扩展未停用或状态已变化，分类未写入。'});
+      }
+      const written = $persistentStore.write(JSON.stringify(next), storageKey);
+      const current = switches();
+      const ok = written && keys.every(k => current[k] === next[k]);
+      const message = mode !== 'Rules' ? '分类已保存，固定 '+mode+' 仍在运行。' :
+        state.active!==after.active ? '已停用 '+state.active+' 扩展，现为 Rules。分类已保存。' : '已保存并核对全部分类。';
+      reply(ok ? 200 : 409, {...after, current, message, error:ok ? '' : '未能保存所有开关，请检查当前模式和分类。'});
+    }
+    // Surge can unload a module, not individual native handlers. Verify the
+    // entire extension is off before recording a less restrictive selection.
+    if (state.active!=='Rules' && (partial || mode!=='Rules' || state.active.includes('+'))) {
+      const off = {};
+      for (const name of state.active.split('+')) off[addonName(name)]=false;
+      return $httpAPI('POST','/v1/modules',off,()=>read(save));
+    }
+    save(state);
   });
 }
 
@@ -200,12 +228,12 @@ section,aside{min-width:0}
 <fieldset><legend class="caption">原生处理 · <span id="native"></span></legend>
 <div id="modes" role="group" aria-label="立即切换原生模式"></div>
 <small id="modeHelp"></small><div id="install"></div>
-<small>Rules 仅开启控制台和分类规则。Lite 增加精简脚本、复写与 MITM；Full 还启用完整脚本和 IP Rewrite。关闭分类不会关闭原生处理。</small></fieldset>
+<small>「全选」只选 11 类，不等于 Full。Rules 只用分类规则和控制台；Lite 增加精简脚本、复写和 MITM；Full 启用完整脚本、复写、MITM 和 IP Rewrite。</small></fieldset>
 <div class="layout"><section>
 <div class="presets" id="presets" role="group" aria-label="选择预设"></div><p id="hint"></p>
 <div id="options"></div></section>
 <aside id="output"><div class="bar"><h2>本机模块</h2><span id="status"></span></div>
-<p id="stats"></p><div id="changes"></div><button id="apply" class="main">应用变更</button>
+<p id="stats"></p><div id="changes"></div><p id="impact" role="status"></p><button id="apply" class="main">应用变更</button>
 <p id="feedback" role="status"></p>
 <a class="mobile" href="#dashboard">回到分类 ↑</a></aside></div></div></main>
 <script>(${dashboard.toString()})(${JSON.stringify(groups)},${JSON.stringify(presets)})</script></html>`;
@@ -215,6 +243,8 @@ function dashboard(groups, presets) {
   const $ = id => document.getElementById(id);
   const options = groups.flatMap(g => g[1]);
   let current = {}, conflict = false, busy = false, connected = false;
+  let mode = 'Rules', active = 'Rules';
+  const partial = () => options.some(([id])=>!$(id).checked);
   const changes = () => options.filter(([id]) => $(id).checked !== current[id]);
 
   function update() {
@@ -224,7 +254,13 @@ function dashboard(groups, presets) {
     $('status').textContent = '共 ' + options.length + ' 类';
     $('stats').textContent = options.filter(([id]) => current[id] === true).length + ' 项已开启 · ' + diff.length + ' 项待应用';
     $('changes').textContent = diff.map(([id,name]) => ($(id).checked ? '开启 ' : '关闭 ') + name).join('、');
-    $('apply').disabled = busy || !connected || !diff.length;
+    const fixed = mode !== 'Rules';
+    const ruleOnly = fixed && partial();
+    $('impact').textContent = !diff.length ? '' : ruleOnly ?
+      '仅修改分类，固定 '+mode+' 仍可能拦截。需要完整停用时，请先将主模块设为 Rules。' :
+      active!=='Rules' && partial() ? '应用时会先停用 '+active+' 整个扩展。重新全选不会自动恢复扩展。' : '';
+    $('apply').textContent = ruleOnly ? '仅应用分类，保留 '+mode : '应用变更';
+    $('apply').disabled = busy || !connected || !diff.length || conflict;
     $('refresh').disabled = busy;
     $('refresh').textContent = diff.length ? '撤销并重读' : '重新读取';
     for (const [id] of options) {
@@ -238,17 +274,20 @@ function dashboard(groups, presets) {
     current = data.current;
     $('version').textContent = data.version || '';
     conflict = data.conflict;
-    const fixed = data.mode !== 'Rules';
-    const active = data.active;
+    mode = data.mode;
+    active = data.active;
+    const fixed = mode !== 'Rules';
+    const all = options.every(([id])=>current[id]);
     const stacked = active==='Lite+Full' || (fixed && active!=='Rules');
     $('native').textContent = stacked ? '重复启用' : fixed ? data.mode+'（固定）' : active;
     $('modeHelp').textContent = stacked ? '检测到多个原生处理层，请先停用扩展。' :
-      fixed ? '如需网页切换，请先将主模块的 HubMode 改为 Rules。固定模式不需要扩展。' :
-      '点击立即切换，不改变分类。请先保存或撤销待应用的修改。首次使用需安装对应扩展，安装后重新读取。';
+      fixed ? '固定模式与分类叠加。网页不能关闭内置原生处理。要联动，请将主模块 HubMode 改为 Rules，按需安装扩展。' :
+      '全选并应用后可切换扩展。取消任何分类并应用，会停用整个扩展。首次安装后请重新读取。';
     $('modes').replaceChildren();
     $('install').replaceChildren();
     for (const name of ['Rules','Lite','Full']) {
       if (name===active || (name!=='Rules' && (fixed || conflict || stacked))) continue;
+      if (name!=='Rules' && !all) continue;
       if (name!=='Rules' && !data.available.includes(name)) {
         const link=document.createElement('a');
         link.href='surge:///install-module?url='+encodeURIComponent('https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/surge/studio/github/PROMAX-Studio-'+name+'.sgmodule');
@@ -264,7 +303,9 @@ function dashboard(groups, presets) {
     connected = true;
     $('connection').hidden = true;
     $('dashboard').hidden = false;
-    $('notices').textContent = conflict ? '原版 PROMAX、旧版分类或离线版仍在运行。请先关闭冲突模块，再重新读取。' : '';
+    $('notices').textContent = conflict ? '原版 PROMAX、旧版分类或离线版仍在运行。请先关闭冲突模块，再重新读取。' :
+      !all && (fixed || active!=='Rules') ? '分类未全选，但原生处理仍在运行。'+
+        (fixed ? '请改为 Rules 以隔离分类。' : '请停用扩展。') : '';
     $('options').replaceChildren();
     for (const [title, rows] of groups) {
       const field = document.createElement('fieldset');
@@ -307,6 +348,7 @@ function dashboard(groups, presets) {
       init.method = 'POST';
       init.body = JSON.stringify(modeChange || Object.fromEntries(changes().map(([id]) => [id, $(id).checked])));
       headers['Content-Type'] = 'application/json';
+      if (apply && mode!=='Rules' && partial()) headers['X-Studio-Rule-Only']=mode;
     }
     busy = true;
     update();
@@ -322,7 +364,7 @@ function dashboard(groups, presets) {
         $('connection').hidden = false;
       }
       ($('dashboard').hidden ? $('error') : $('feedback')).textContent =
-        data.error || (modeChange ? '已核对原生模式：'+data.active : apply ? '已保存，11 个开关回读一致。' : '已读取 Surge 当前状态。');
+        data.error || data.message || (modeChange ? '已核对扩展：'+data.active : '已读取 Surge 当前状态。');
     } catch {
       connected = false;
       info.textContent = '未能确认结果。请检查 Surge 后重新读取。';

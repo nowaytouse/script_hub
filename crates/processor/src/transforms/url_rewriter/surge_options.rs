@@ -21,7 +21,7 @@ const CLASSIC: &str = "'{{{BiliMode}}}'=='Classic'";
 const VIDEO_HELP: &str =
     r"\nBiliMode: Eco（默认）直通分片；Classic 开启 CDN 重定向和额外去广告脚本。";
 const DESC: &str = "#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。";
-const LITE: &str = r"\nHubMode: Full（默认）或 Lite（无 IP Rewrite，保留预匹配，仍需 MITM）。";
+const LITE: &str = r"\nHubMode: Full 含 IP Rewrite；Lite 无。均独立于 Studio，勿叠加。";
 
 pub(super) fn applies(path: &Path) -> bool {
     path.extension().is_some_and(|ext| ext == "sgmodule")

@@ -1,11 +1,11 @@
 #!name=PROMAX-privacy
-#!version=2026.12.23.2
-#!desc=PROMAX 旧版独立分类。使用 Studio 时请停用此模块。
+#!version=2026.12.23.3
+#!desc=PROMAX 旧版独立分类，不受 Studio 网页开关控制。使用 Studio 时请停用此模块。
 #!author=ScriptHub-Automated
 #!icon=https://raw.githubusercontent.com/luestr/IconResource/main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Privacy, Firewall, Studio
-#!date=2026-12-23 16:18:35
+#!date=2026-12-23 17:02:25
 #!arguments=HubSource:Raw
 #!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。
 [Rule]
@@ -13,3 +13,13 @@
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Privacy.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 #!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Privacy_other_extra.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Privacy_other_extra.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
+DOMAIN,analytics.tuhu.com,REJECT,extended-matching
+DOMAIN,feedback.uc.cn,REJECT,extended-matching
+DOMAIN-SUFFIX,analytics.meituan.net,REJECT,extended-matching
+DOMAIN-SUFFIX,analytics.query.yahoo.com,REJECT,extended-matching
+DOMAIN-SUFFIX,log.aliyuncs.com,REJECT,extended-matching
+DOMAIN-SUFFIX,log.cs.pp.cn,REJECT,extended-matching
+DOMAIN-SUFFIX,log.hunantv.com,REJECT,extended-matching
+DOMAIN-SUFFIX,log.web.kugou.com,REJECT,extended-matching
+DOMAIN-SUFFIX,log.yex.youdao.com,REJECT,extended-matching
+DOMAIN-SUFFIX,metrics.cnn.com,REJECT,extended-matching

@@ -1,14 +1,14 @@
 #!name=PROMAX-Studio-Full
-#!version=2026.12.23.2
-#!desc=PROMAX Studio · 完整扩展。含脚本、复写与 IP Rewrite。由主模块切换，请勿与 Lite 同开。
+#!version=2026.12.23.3
+#!desc=PROMAX Studio · Full 扩展：脚本、复写、MITM 和 IP Rewrite。主模块选 Rules，网页全选并应用后再开启。取消任一分类并应用会停用整个扩展。勿与 Lite 同开。
 #!author=ScriptHub-Automated
 #!icon=https://cdn.jsdelivr.net/gh/luestr/IconResource@main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Privacy, Firewall, Studio
-#!date=2026-12-23 16:18:36
+#!date=2026-12-23 17:02:25
 #!requirement=CORE_VERSION>=6011000
+#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。\n主模块选 Rules，网页全选并应用后选择此扩展。\n取消任一分类并应用会停用整个扩展。\n重新全选不自动恢复。不要同时开启两个扩展。
 #!arguments=HubSource:Raw
-#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。
 # Notices: rulesets/Sources/licenses/README.md
 [IP Rewrite]
 101.36.166.17 = drop
@@ -3657,9 +3657,6 @@ IP-CIDR6,2409:8702:4860:10::4d/128,REJECT,no-resolve,pre-matching
 ^https://info\.mina\.xiaoaisound\.com/advertise/ _ reject
 ^http?:\/\/(discardrp|startup)\.umetrip\.com\/gateway\/api\/umetrip\/native _ reject
 ^http:\/\/x\.seeyouyima\.com\/adx\/staticstics\? _ reject
-^http:\/\/54\.222\.159\.138:8053\/httpdns\/ _ reject
-^http:\/\/139\.196\.12\.179:8053\/httpdns\/ _ reject
-^http:\/\/106\.55\.220\.18:8053\/httpdns\/ _ reject
 ^http:\/\/101\.42\.130\.147\/httpdns\/resolve\/ _ reject
 ^https?://[^\x2f\x3f\x23]+\.doubleclick\.net/instream/ad_status\.js https://ruleset.skk.moe/Mock/doubleclick-net_instream_ad_status.js 302
 ^https?://cdn\.ampproject\.org/v0\.js https://ruleset.skk.moe/Mock/ampproject-org_v0.js 302

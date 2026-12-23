@@ -127,6 +127,45 @@ pub struct SurgeRule {
 }
 
 impl SurgeRule {
+    // Syntax and upstream data quality are separate: these strings are valid
+    // rule syntax, but should not become new blocking targets.
+    pub(super) fn parse_source(line: &str) -> Result<Self, RuleError> {
+        let rule = Self::parse(line)?;
+        let payload = rule.payload.as_str();
+        // Only inspect anchored literal IPv4 authorities, never general regex patterns.
+        if rule.kind == RuleKind::UrlRegex
+            && let Some(rest) = payload.strip_prefix(r"^http:\/\/")
+            && let Some((host, _)) = rest.split_once(r"\/")
+            && host.split(r"\.").count() == 4
+            && host
+                .split(r"\.")
+                .all(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+            && host
+                .replace(r"\.", ".")
+                .parse::<std::net::Ipv4Addr>()
+                .is_err()
+        {
+            return Err(RuleError("invalid literal IPv4 in URL rule".into()));
+        }
+        if matches!(rule.kind, RuleKind::Domain | RuleKind::DomainSuffix) {
+            // Template placeholders and policy fragments are not hostnames. Do not
+            // guess a corrected target: a typo must never create a new block.
+            if payload.eq_ignore_ascii_case("null")
+                || payload.eq_ignore_ascii_case("undefined")
+                || payload.rsplit_once('.').is_some_and(|(_, label)| {
+                    ["-NO-DROP", "-REJECT-DROP", "-REJECT"].iter().any(|s| {
+                        label
+                            .get(label.len().saturating_sub(s.len())..)
+                            .is_some_and(|tail| tail.eq_ignore_ascii_case(s))
+                    })
+                })
+            {
+                return Err(RuleError("placeholder or misplaced domain policy".into()));
+            }
+        }
+        Ok(rule)
+    }
+
     pub fn parse(line: &str) -> Result<Self, RuleError> {
         // Most published provider lines are two unquoted fields with no policy or options.
         if let Some((kind, payload)) = line.split_once(',')

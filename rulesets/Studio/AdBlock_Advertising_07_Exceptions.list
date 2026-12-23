@@ -1,5 +1,5 @@
 # Studio: explicit owners outside ads
-# Total Rules: 569
+# Total Rules: 607
 DOMAIN,ads-img-al.xhscdn.com
 DOMAIN,ads-img-bak.xhscdn.com
 DOMAIN,ads-img-qc.xhscdn.com
@@ -148,6 +148,7 @@ DOMAIN-SUFFIX,browser-intake-uk1-datadoghq.com
 DOMAIN-SUFFIX,browser-intake-us3-datadoghq.com
 DOMAIN-SUFFIX,browser-intake-us5-datadoghq.com
 DOMAIN-SUFFIX,browser-intake-us8-datadoghq.com
+DOMAIN-SUFFIX,bsccdn.net
 DOMAIN-SUFFIX,buzzer.xhamster.com
 DOMAIN-SUFFIX,c2hit.zerkalo.io
 DOMAIN-SUFFIX,cdn-01.gravityfield.ai
@@ -262,6 +263,8 @@ DOMAIN-SUFFIX,collector-ua-3.notino.luigisbox.com
 DOMAIN-SUFFIX,collector-ua.notino.luigisbox.com
 DOMAIN-SUFFIX,data-track-global.yingxiong.com
 DOMAIN-SUFFIX,data-track.yingxiong.com
+DOMAIN-SUFFIX,dyp2p-ali.douyucdn.cn
+DOMAIN-SUFFIX,dyp2p-hw.douyucdn.cn
 DOMAIN-SUFFIX,eflbundles.aktifbank.com.tr
 DOMAIN-SUFFIX,eu-datareceiver.aki-game.net
 DOMAIN-SUFFIX,event.ca.karrotmarket.com
@@ -305,6 +308,7 @@ DOMAIN-SUFFIX,faro-collector-prod-us-east-2.grafana.net
 DOMAIN-SUFFIX,faro-collector-prod-us-east-3.grafana.net
 DOMAIN-SUFFIX,faro-collector-prod-us-east-4.aws-us-east-1-1.grafana.net
 DOMAIN-SUFFIX,faro-collector-prod-us-west-0.grafana.net
+DOMAIN-SUFFIX,fileserverpcdn.cdn.huya.com
 DOMAIN-SUFFIX,gbxreport-prod.wf.com
 DOMAIN-SUFFIX,gonews1.net
 DOMAIN-SUFFIX,gonews2.net
@@ -322,6 +326,7 @@ DOMAIN-SUFFIX,htm7.hepsiburada.com
 DOMAIN-SUFFIX,htm8.hepsiburada.com
 DOMAIN-SUFFIX,htm9.hepsiburada.com
 DOMAIN-SUFFIX,i-eu.ci360.sas.com
+DOMAIN-SUFFIX,ietheivaicai.com
 DOMAIN-SUFFIX,impservice-test.dictapp.youdao.com
 DOMAIN-SUFFIX,impservice.dictapp.youdao.com
 DOMAIN-SUFFIX,impservice.youdao.com
@@ -333,6 +338,8 @@ DOMAIN-SUFFIX,ja.gamersky.com
 DOMAIN-SUFFIX,ja1.gamersky.com
 DOMAIN-SUFFIX,ja34.apppure.net
 DOMAIN-SUFFIX,jp-datareceiver.aki-game.net
+DOMAIN-SUFFIX,kuiniuca.com
+DOMAIN-SUFFIX,livewebbs2pcdn.msstatic.com
 DOMAIN-SUFFIX,log-cfg.oss-accelerate.aliyuncs.com
 DOMAIN-SUFFIX,log-dr16-normal-useast5.tiktokv.us
 DOMAIN-SUFFIX,log-dr16-normal-useast8.tiktokv.us
@@ -426,6 +433,8 @@ DOMAIN-SUFFIX,nelonenmedia-pmd-ads-audio.nm-stream.nelonenmedia.fi
 DOMAIN-SUFFIX,nelonenmedia-pmd-ads-manual.nm-stream.nelonenmedia.fi
 DOMAIN-SUFFIX,nelonenmedia-pmd-ads-spotgate.nm-stream.nelonenmedia.fi
 DOMAIN-SUFFIX,netdreamersad.durasite.net
+DOMAIN-SUFFIX,nexusedgeio.com
+DOMAIN-SUFFIX,onethingpcs.com
 DOMAIN-SUFFIX,orbit.lun.ua
 DOMAIN-SUFFIX,orderana0763.spankbang.com
 DOMAIN-SUFFIX,orderana1072.spankbang.com
@@ -451,14 +460,36 @@ DOMAIN-SUFFIX,orderana8785.spankbang.com
 DOMAIN-SUFFIX,orderana9927.spankbang.com
 DOMAIN-SUFFIX,p-ae1-adapt-beacon.awsprodops.movetv.com
 DOMAIN-SUFFIX,p-aw2-adapt-beacon.awsprodops.movetv.com
+DOMAIN-SUFFIX,p2p-ali.douyucdn.cn
+DOMAIN-SUFFIX,p2p.huya.com
+DOMAIN-SUFFIX,p2p.qq.com
+DOMAIN-SUFFIX,p2p.tracker.tv.sohu.com
+DOMAIN-SUFFIX,p2pchunk-hw.douyucdn.cn
+DOMAIN-SUFFIX,p2pchunk-table.douyucdn.cn
+DOMAIN-SUFFIX,p2pchunk-ws.douyucdn.cn
+DOMAIN-SUFFIX,p2perrorlog.douyucdn.cn
+DOMAIN-SUFFIX,p2plive-ali.douyucdn.cn
+DOMAIN-SUFFIX,p2plive-ws.douyucdn.cn
+DOMAIN-SUFFIX,p2plog.douyucdn.cn
+DOMAIN-SUFFIX,p2ptun.qq.com
+DOMAIN-SUFFIX,p2pupdate.gamedl.qq.com
+DOMAIN-SUFFIX,p2pupgrade.gamedl.qq.com
+DOMAIN-SUFFIX,p2pvod-ws.douyucdn.cn
+DOMAIN-SUFFIX,pcdn.xmcdn.com
+DOMAIN-SUFFIX,pcdn.yximgs.com
 DOMAIN-SUFFIX,piwik.rta.vn
 DOMAIN-SUFFIX,pixel.production-public.tubi.io
 DOMAIN-SUFFIX,pixel4.production-public.tubi.io
+DOMAIN-SUFFIX,pkoplink.com
 DOMAIN-SUFFIX,powa-ingest-prod-us-east-1.video-player.arcpublishing.com
+DOMAIN-SUFFIX,pp-cdnfile1pcdn.msstatic.com
 DOMAIN-SUFFIX,prebid-cache-canary.ifunny.co
 DOMAIN-SUFFIX,prebid-cache-k8s.ifunny.co
 DOMAIN-SUFFIX,putrri.com
 DOMAIN-SUFFIX,px102.mediahills.ru
+DOMAIN-SUFFIX,qn-cdnfile1pcdn.msstatic.com
+DOMAIN-SUFFIX,qn-fileserverpcdn.cdn.huya.com
+DOMAIN-SUFFIX,qn-livewebbs2pcdn.msstatic.com
 DOMAIN-SUFFIX,qpb0.sohu.com
 DOMAIN-SUFFIX,report.cms.qq.com
 DOMAIN-SUFFIX,report.gamecenter.qq.com
@@ -486,6 +517,7 @@ DOMAIN-SUFFIX,rumstat-02.cdnvideo.ru
 DOMAIN-SUFFIX,rumstat-03.cdnvideo.ru
 DOMAIN-SUFFIX,rumstat.cdnvideo.ru
 DOMAIN-SUFFIX,sankei2ad.durasite.net
+DOMAIN-SUFFIX,saxysec.com
 DOMAIN-SUFFIX,servo-report.keepstreams.com
 DOMAIN-SUFFIX,st-lb.dynamicyield.com
 DOMAIN-SUFFIX,stat-r1.1internet.tv
@@ -497,7 +529,11 @@ DOMAIN-SUFFIX,stat2.1internet.tv
 DOMAIN-SUFFIX,stat3.1internet.tv
 DOMAIN-SUFFIX,stat4.1internet.tv
 DOMAIN-SUFFIX,stat5.1internet.tv
+DOMAIN-SUFFIX,stun.douyucdn.cn
+DOMAIN-SUFFIX,stun.hitv.com
+DOMAIN-SUFFIX,stun1.douyucdn.cn
 DOMAIN-SUFFIX,suite.linximpulse.net
+DOMAIN-SUFFIX,szbdyd.com
 DOMAIN-SUFFIX,t1.zcvh.net
 DOMAIN-SUFFIX,t2.zcvh.net
 DOMAIN-SUFFIX,t3.zcvh.net
@@ -536,6 +572,7 @@ DOMAIN-SUFFIX,track-eu.hungrypanda.co
 DOMAIN-SUFFIX,track-na.hungrypanda.co
 DOMAIN-SUFFIX,tracking.eu.miui.com
 DOMAIN-SUFFIX,tracking.intl.miui.com
+DOMAIN-SUFFIX,uhabo.com
 DOMAIN-SUFFIX,ulog-hb1az1.v4.ksapisrv.com
 DOMAIN-SUFFIX,ulog-hb1az2.v4.gifshow.com
 DOMAIN-SUFFIX,ulog-hb1az3.v4.ksapisrv.com
@@ -569,3 +606,4 @@ DOMAIN-SUFFIX,wslog-global-dual.coolacloud.com
 DOMAIN-SUFFIX,wslog-global-dual.coolfcloud.com
 DOMAIN-SUFFIX,wslog-global-dual.coolhcloud.com
 DOMAIN-SUFFIX,wslog-global-dual.coolzcloud.com
+DOMAIN-SUFFIX,xycdn.com

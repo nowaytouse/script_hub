@@ -376,6 +376,36 @@ hostname = %APPEND% x.com";
 }
 
 #[test]
+fn quarantine_broken_hosts_and_shared_service_entries() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut manager = AdBlockManager::new(root);
+    manager.load_whitelist().unwrap();
+    for row in [
+        "DOMAIN-SUFFIX,null,REJECT-DROP",
+        "DOMAIN-SUFFIX,undefined,REJECT-DROP",
+        "DOMAIN,tmead.y.qq.com-NO-DROP,REJECT",
+        "DOMAIN-KEYWORD,m.suning.com",
+        "DOMAIN,safebrowsing.g.applimg.com",
+        "DOMAIN,api.iqiyi.com",
+        "DOMAIN-SUFFIX,mapi.m.jd.com",
+        r"URL-REGEX,^http:\/\/xmc\.ximalaya\.com\/xmlymain-login-web\/login\/",
+        r"URL-REGEX,^http:\/\/182\.256\.116\.116\/d",
+    ] {
+        let before = manager.quarantine.len();
+        manager.add_rule_line(row, "REJECT", "Local");
+        assert_eq!(manager.quarantine.len(), before + 1, "{row}");
+    }
+    for row in [
+        "DOMAIN,undefined.example.org",
+        "DOMAIN-SUFFIX,mads.suning.com",
+        "DOMAIN,tmead.y.qq.com",
+    ] {
+        manager.add_rule_line(row, "REJECT", "Local");
+        assert!(manager.rules["REJECT"]["Local"].contains(row), "{row}");
+    }
+}
+
+#[test]
 fn duplicate_domain_has_one_stable_owner_in_either_feed_order() {
     let rule = "DOMAIN,known-threat.example.org";
     for order in [

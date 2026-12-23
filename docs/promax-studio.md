@@ -9,7 +9,9 @@ This is a local page, not a public website. In VIF-only mode, Disable HTTP Engin
 
 **Max / 全选** enables all 11 categories, including PCDN and ports. These may affect video, gaming or local services. Rules stay subscribed; switching changes enforcement, not downloads. DNS and other modules are independent.
 
-**Switch modes on the page:** Leave the main module on **HubMode = Rules**. Install the optional [Lite](https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/surge/studio/github/PROMAX-Studio-Lite.sgmodule) and [Full](https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/surge/studio/github/PROMAX-Studio-Full.sgmodule) extensions once, then refresh Studio. Keep them off until selected. Changing modes does not reset categories.
+**Select all ≠ Full.** Select all ticks 11 categories. Apply saves them without enabling an extension. Full adds native processing; it does not select categories.
+
+**For category isolation**, leave the main module on **HubMode = Rules**. If needed, install the [Lite](https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/surge/studio/github/PROMAX-Studio-Lite.sgmodule) or [Full](https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/surge/studio/github/PROMAX-Studio-Full.sgmodule) extension once and leave it off. Refresh Studio, select all, apply, then enable the extension on the page. Applying a partial selection stops the entire extension first. Studio verifies shutdown before saving. Select all again and explicitly restart the extension to restore it.
 
 **One module only:** Set HubMode in Surge instead. Do not combine a fixed Lite or Full mode with an active extension.
 
@@ -17,6 +19,6 @@ This is a local page, not a public website. In VIF-only mode, Disable HTTP Engin
 - **Lite**: adds selected HTTP hooks, rewrites, MITM hosts and IP rules.
 - **Full**: full HTTP hooks, rewrites, MITM hosts and IP Rewrite with proxy fallbacks.
 
-The last two modes keep native processing active even with all categories off. HTTPS rewriting requires separately configured MITM. Use Rules for category isolation, Full plus Max for maximum coverage. Disable the module to stop both.
+Fixed Lite and Full keep native processing active even with every category off. The page labels these edits as rules only. Switch the main module to Rules in Surge for isolation. Do not enable extensions manually or stack classic PROMAX. Other modules, DNS filters and existing connections are independent. HTTPS rewriting requires separately configured MITM.
 
 Studio requires Surge iOS 6+ or Mac 6.11+ with core 6011000+. The updater reuses the audited PROMAX catalog and derives both native modes from the same snapshot.

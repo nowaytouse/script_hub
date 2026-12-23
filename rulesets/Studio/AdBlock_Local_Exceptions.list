@@ -1,5 +1,5 @@
 # Studio: explicit owners outside apps
-# Total Rules: 243
+# Total Rules: 281
 DOMAIN,monitor-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,99youmeng.com
 DOMAIN-SUFFIX,adash.man.aliyuncs.com
@@ -47,6 +47,7 @@ DOMAIN-SUFFIX,au-nrt-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,au-ort-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,au-pnrt-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,blumengretel.de
+DOMAIN-SUFFIX,bsccdn.net
 DOMAIN-SUFFIX,btrace.qq.com
 DOMAIN-SUFFIX,cl-api-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,cl-monitor-stsdk.vivoglobal.com
@@ -74,6 +75,8 @@ DOMAIN-SUFFIX,co-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,configurationspectrumengineer.com
 DOMAIN-SUFFIX,crumengoldy.com
 DOMAIN-SUFFIX,deadform.net
+DOMAIN-SUFFIX,dyp2p-ali.douyucdn.cn
+DOMAIN-SUFFIX,dyp2p-hw.douyucdn.cn
 DOMAIN-SUFFIX,email.email.momentumengine.co.uk
 DOMAIN-SUFFIX,email.mail.beloel.leadform.se
 DOMAIN-SUFFIX,email.mail.elians.leadform.se
@@ -86,10 +89,12 @@ DOMAIN-SUFFIX,eu-ort-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,eu-pnrt-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,eu-prt-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,eu-stsdk.vivoglobal.com
+DOMAIN-SUFFIX,fileserverpcdn.cdn.huya.com
 DOMAIN-SUFFIX,gf.umenglog.com
 DOMAIN-SUFFIX,gromore.pangolin-sdk-toutiao.com.230b2a2545cfa773.queniuck.com
 DOMAIN-SUFFIX,gromore.pangolin-sdk-toutiao.com.bytedns1.com
 DOMAIN-SUFFIX,gurumengajar.id
+DOMAIN-SUFFIX,ietheivaicai.com
 DOMAIN-SUFFIX,iflyad.bj.openstorage.cn
 DOMAIN-SUFFIX,il-api-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,il-onrt-stsdk.vivoglobal.com
@@ -118,6 +123,7 @@ DOMAIN-SUFFIX,in-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,in-vpushonrt-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,in-vpushort-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,iyes.youku.com
+DOMAIN-SUFFIX,kuiniuca.com
 DOMAIN-SUFFIX,kumeng.cc
 DOMAIN-SUFFIX,kz-api-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,kz-monitor-stsdk.vivoglobal.com
@@ -126,6 +132,7 @@ DOMAIN-SUFFIX,kz-ort-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,kz-pnrt-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,kz-prt-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,kz-stsdk.vivoglobal.com
+DOMAIN-SUFFIX,livewebbs2pcdn.msstatic.com
 DOMAIN-SUFFIX,lkme.cc
 DOMAIN-SUFFIX,log-api.pangolin-sdk-toutiao-b.com.bytedns1.com
 DOMAIN-SUFFIX,log-api.pangolin-sdk-toutiao.com.bytedns1.com
@@ -148,14 +155,33 @@ DOMAIN-SUFFIX,mx-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,nbcollect.kugou.com
 DOMAIN-SUFFIX,nbcollectretry.kugou.com
 DOMAIN-SUFFIX,next-qiumenghui.com
+DOMAIN-SUFFIX,nexusedgeio.com
+DOMAIN-SUFFIX,onethingpcs.com
 DOMAIN-SUFFIX,onrt-stsdk.vivo.com.cn
 DOMAIN-SUFFIX,onrt-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,ort-stsdk.vivo.com.cn
 DOMAIN-SUFFIX,out.pladform.ru
+DOMAIN-SUFFIX,p2p-ali.douyucdn.cn
+DOMAIN-SUFFIX,p2p.huya.com
+DOMAIN-SUFFIX,p2p.qq.com
+DOMAIN-SUFFIX,p2p.tracker.tv.sohu.com
+DOMAIN-SUFFIX,p2pchunk-hw.douyucdn.cn
+DOMAIN-SUFFIX,p2pchunk-table.douyucdn.cn
+DOMAIN-SUFFIX,p2pchunk-ws.douyucdn.cn
+DOMAIN-SUFFIX,p2perrorlog.douyucdn.cn
+DOMAIN-SUFFIX,p2plive-ali.douyucdn.cn
+DOMAIN-SUFFIX,p2plive-ws.douyucdn.cn
+DOMAIN-SUFFIX,p2plog.douyucdn.cn
+DOMAIN-SUFFIX,p2ptun.qq.com
+DOMAIN-SUFFIX,p2pupdate.gamedl.qq.com
+DOMAIN-SUFFIX,p2pupgrade.gamedl.qq.com
+DOMAIN-SUFFIX,p2pvod-ws.douyucdn.cn
 DOMAIN-SUFFIX,pangolin-sdk-toutiao-b.com
 DOMAIN-SUFFIX,pangolin-sdk-toutiao.com
 DOMAIN-SUFFIX,pangolin-sdk-toutiao1.com
 DOMAIN-SUFFIX,partner.pladform.ru
+DOMAIN-SUFFIX,pcdn.xmcdn.com
+DOMAIN-SUFFIX,pcdn.yximgs.com
 DOMAIN-SUFFIX,pe-api-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,pe-monitor-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,pe-nrt-stsdk.vivoglobal.com
@@ -165,12 +191,17 @@ DOMAIN-SUFFIX,pe-prt-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,pe-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,pglstatp-toutiao-b.com
 DOMAIN-SUFFIX,pglstatp-toutiao.com
+DOMAIN-SUFFIX,pkoplink.com
 DOMAIN-SUFFIX,pnrt-stsdk.vivo.com.cn
 DOMAIN-SUFFIX,pork.2tumeng.com
+DOMAIN-SUFFIX,pp-cdnfile1pcdn.msstatic.com
 DOMAIN-SUFFIX,prt-stsdk.vivo.com.cn
 DOMAIN-SUFFIX,qiumenghui-club-live.com.cn
 DOMAIN-SUFFIX,qiumenghui-kline.com.cn
 DOMAIN-SUFFIX,qiumenghui-quark.com.cn
+DOMAIN-SUFFIX,qn-cdnfile1pcdn.msstatic.com
+DOMAIN-SUFFIX,qn-fileserverpcdn.cdn.huya.com
+DOMAIN-SUFFIX,qn-livewebbs2pcdn.msstatic.com
 DOMAIN-SUFFIX,rt-m.kugou.com
 DOMAIN-SUFFIX,rtmretry.kugou.com
 DOMAIN-SUFFIX,ru-api-stsdk.vivoglobal.com
@@ -197,6 +228,7 @@ DOMAIN-SUFFIX,ru-rt-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,ru-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,s2.adform.net.cn-v1.edgekey.net
 DOMAIN-SUFFIX,satisfactorybroadformidable.com
+DOMAIN-SUFFIX,saxysec.com
 DOMAIN-SUFFIX,seadform.net
 DOMAIN-SUFFIX,sf3-fe-tos.pglstatp-toutiao.com.queniuuf.com
 DOMAIN-SUFFIX,sg-cfg-stsdk.vivoglobal.com
@@ -204,7 +236,11 @@ DOMAIN-SUFFIX,splashimgbssdl.yun.kugou.com
 DOMAIN-SUFFIX,star-qiumenghui.com
 DOMAIN-SUFFIX,stsdk.vivo.com.cn
 DOMAIN-SUFFIX,stsdk.vivoglobal.com
+DOMAIN-SUFFIX,stun.douyucdn.cn
+DOMAIN-SUFFIX,stun.hitv.com
+DOMAIN-SUFFIX,stun1.douyucdn.cn
 DOMAIN-SUFFIX,sumengen.org
+DOMAIN-SUFFIX,szbdyd.com
 DOMAIN-SUFFIX,tr-api-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,tr-monitor-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,tr-onrt-stsdk.vivoglobal.com
@@ -214,6 +250,7 @@ DOMAIN-SUFFIX,tr-prt-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,tr-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,trace.qq.com
 DOMAIN-SUFFIX,tracker.kugou.com
+DOMAIN-SUFFIX,uhabo.com
 DOMAIN-SUFFIX,uk-monitor-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,uk-nrt-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,uk-prt-stsdk.vivoglobal.com
@@ -225,6 +262,7 @@ DOMAIN-SUFFIX,umengcloud.com
 DOMAIN-SUFFIX,umengcloud.com.gds.alibabadns.com
 DOMAIN-SUFFIX,umengjmacs.m.taobao.com
 DOMAIN-SUFFIX,xianzhi-monitor.umeng100.com
+DOMAIN-SUFFIX,xycdn.com
 DOMAIN-SUFFIX,youmengchuangxiang.com
 DOMAIN-SUFFIX,yumengzi3.shop
 DOMAIN-SUFFIX,yumengzi4.shop

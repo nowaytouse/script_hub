@@ -1,4 +1,10 @@
 # AdBlock Whitelist - 白名单配置
+# Shared service endpoints, not ad hosts. Keep sibling ad domains eligible.
+DOMAIN,safebrowsing.g.applimg.com
+DOMAIN,m.suning.com
+DOMAIN,api.iqiyi.com
+DOMAIN,mapi.m.jd.com
+DOMAIN,xmc.ximalaya.com
 # Douyin Pay needs its payment scripts and static assets before the page accepts input.
 DOMAIN,lf6-pay.bytefae.com
 DOMAIN,lf6-static.bytefae.com

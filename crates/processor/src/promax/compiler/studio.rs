@@ -100,15 +100,15 @@ fn module(root: &Path, name: &str, body: &str, out: &mut Vec<GeneratedArtifact>)
     let timestamp = now.strftime("%Y-%m-%d %H:%M:%S");
     let desc = match name {
         "Studio" => {
-            "🚫 PROMAX Studio · 11 类防护，5 种预设。打开 https://promax.studio.invalid/ 管理本机拦截。请停用旧版 PROMAX。"
+            "🚫 PROMAX Studio · https://promax.studio.invalid/「全选」只选 11 类，不切换模式。需要分类联动请用 Rules。勿叠加旧版 PROMAX。"
         }
         "Studio-Lite" => {
-            "PROMAX Studio · 轻量扩展。精简脚本与复写，无 IP Rewrite。由主模块切换，请勿与 Full 同开。"
+            "PROMAX Studio · Lite 扩展：精简脚本、复写和 MITM，无 IP Rewrite。主模块选 Rules，网页全选并应用后再开启。取消任一分类并应用会停用整个扩展。勿与 Full 同开。"
         }
         "Studio-Full" => {
-            "PROMAX Studio · 完整扩展。含脚本、复写与 IP Rewrite。由主模块切换，请勿与 Lite 同开。"
+            "PROMAX Studio · Full 扩展：脚本、复写、MITM 和 IP Rewrite。主模块选 Rules，网页全选并应用后再开启。取消任一分类并应用会停用整个扩展。勿与 Lite 同开。"
         }
-        _ => "PROMAX 旧版独立分类。使用 Studio 时请停用此模块。",
+        _ => "PROMAX 旧版独立分类，不受 Studio 网页开关控制。使用 Studio 时请停用此模块。",
     };
     for mirror in ["", "github/"] {
         out.push(GeneratedArtifact {
@@ -131,9 +131,43 @@ fn module(root: &Path, name: &str, body: &str, out: &mut Vec<GeneratedArtifact>)
     }
 }
 
+// Reassign existing blocks only. A reference feed must not introduce a new
+// reject, turn an exact match into a suffix, or weaken a threat verdict.
+fn scoped_owner<'a>(owner: &'a str, host: &str, httpdns: &HashSet<&str>) -> &'a str {
+    if matches!(owner, "apps" | "ads" | "anti" | "ultimate" | "privacy")
+        && (httpdns.contains(host)
+            || host.split('.').any(|label| {
+                matches!(label, "httpdns" | "httpsdns") || label.starts_with("httpdns-")
+            }))
+    {
+        return "security";
+    }
+    if owner == "apps"
+        && (host.starts_with("analytics.")
+            || host.starts_with("metrics.")
+            || matches!(
+                host,
+                "feedback.uc.cn"
+                    | "log.aliyuncs.com"
+                    | "log.cs.pp.cn"
+                    | "log.hunantv.com"
+                    | "log.web.kugou.com"
+                    | "log.yex.youdao.com"
+            ))
+    {
+        return "privacy";
+    }
+    owner
+}
+
 // Only native processing and IP fallbacks belong in an extension. All domain
 // and port decisions remain with the controller, even when changing mode.
-fn native_layer(classic: &str, lite: bool, drop_nets: &[ipnet::IpNet]) -> Result<String, String> {
+fn native_layer(
+    classic: &str,
+    lite: bool,
+    drop_nets: &[ipnet::IpNet],
+    security_urls: &HashSet<&str>,
+) -> Result<String, String> {
     let plain = crate::url_rewriter::surge_options::project(classic, false, lite);
     let expanded = crate::promax::inline::expand(&plain)?;
     let mut section = "";
@@ -145,6 +179,14 @@ fn native_layer(classic: &str, lite: bool, drop_nets: &[ipnet::IpNet]) -> Result
             || (section == "[Rule]"
                 && !line.starts_with("IP-CIDR,")
                 && !line.starts_with("IP-CIDR6,"))
+        {
+            continue;
+        }
+        // A second unconditional reject would bypass the security switch.
+        if section == "[URL Rewrite]"
+            && line
+                .strip_suffix(" _ reject")
+                .is_some_and(|p| security_urls.contains(p))
         {
             continue;
         }
@@ -236,6 +278,29 @@ pub(super) fn sync(
     }
     let mut patterns = BTreeMap::new();
     let mut domains = BTreeMap::<_, Vec<_>>::new();
+    let reference = read_public_bounded(
+        root,
+        &root.join("rulesets/AdBlock/HTTPDNS_Hijack.list"),
+        1024 * 1024,
+    )?;
+    let httpdns: HashSet<_> = reference
+        .lines()
+        .filter_map(|row| {
+            let (kind, host) = row.split_once(',')?;
+            matches!(kind, "DOMAIN" | "DOMAIN-SUFFIX").then_some(host)
+        })
+        .collect();
+    let mut security_urls = HashSet::new();
+    let mut moved = BTreeMap::<_, BTreeSet<_>>::new();
+    // Split just the listed endpoint out of a broader mixed-list suffix.
+    let mut nested = BTreeMap::<_, Vec<_>>::new();
+    for &host in &httpdns {
+        if let Some(parent) = crate::dns_name::ancestors(host).find(|s| suffixes.contains(s))
+            && scoped_owner("ads", parent, &httpdns) != "security"
+        {
+            nested.entry(parent).or_default().push(host);
+        }
+    }
     // Reuse the validated, compacted publication. Only shards with moved rows need a projection.
     for (shard, (category, rows)) in catalog.shards.iter().zip(parts) {
         if shard.file.contains("_ip") {
@@ -243,10 +308,41 @@ pub(super) fn sync(
         }
         let key = layer(category)?;
         let mut file = shard.file.clone();
+        let mut excluded = BTreeSet::new();
         let kept: Vec<_> = rows[0]
             .iter()
             .copied()
-            .filter(|r| !peers.take(r) && !covered(r))
+            .filter(|&r| {
+                if peers.take(r) || covered(r) {
+                    return false;
+                }
+                let base = r.strip_suffix(",extended-matching").unwrap_or(r);
+                if key == "security"
+                    && let Some(url) = base.strip_prefix("URL-REGEX,")
+                    && url.starts_with("^http:")
+                {
+                    security_urls.insert(url);
+                }
+                let Some((kind @ ("DOMAIN" | "DOMAIN-SUFFIX"), host)) = base.split_once(',') else {
+                    return true;
+                };
+                let target = scoped_owner(key, host, &httpdns);
+                if target != key {
+                    moved.entry(target).or_default().insert(base.to_owned());
+                    return false;
+                }
+                if kind == "DOMAIN-SUFFIX"
+                    && matches!(key, "ultimate" | "anti" | "ads" | "apps")
+                    && let Some(children) = nested.get(host)
+                {
+                    for child in children {
+                        let exact = format!("DOMAIN,{child}");
+                        excluded.insert(exact.clone());
+                        moved.entry("security").or_default().insert(exact);
+                    }
+                }
+                true
+            })
             .collect();
         if kept.is_empty() {
             continue;
@@ -279,32 +375,43 @@ pub(super) fn sync(
                 _ => {}
             }
         }
-        if !broad.is_empty() {
-            patterns.insert(format!("{RAW}/{file}"), (key, broad));
+        if !broad.is_empty() || !excluded.is_empty() {
+            patterns.insert(format!("{RAW}/{file}"), (key, broad, excluded));
         }
         groups.entry(key).or_default().push(format!("RULE-SET,{RAW}/{file},REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve"));
     }
     groups.insert("pcdn", peers.rules());
+    for (&owner, rows) in &moved {
+        domains
+            .entry(owner)
+            .or_default()
+            .extend(rows.iter().map(String::as_str));
+        groups.entry(owner).or_default().extend(
+            rows.iter()
+                .map(|row| format!("{row},REJECT,extended-matching")),
+        );
+    }
     domains.insert("pcdn", groups["pcdn"].iter().map(String::as_str).collect());
     // Only mask overlapping hosts in the offending matcher. This never routes
     // traffic DIRECT and leaves the keyword intact for unclassified names.
     let mut guards = BTreeMap::new();
-    for (url, (owner, broad)) in patterns {
-        let re = regex::RegexBuilder::new(&broad.join("|"))
-            .case_insensitive(true)
-            .build()
-            .map_err(|e| e.to_string())?;
-        let mut excluded = BTreeSet::new();
-        for (&other, entries) in &domains {
-            if other == owner {
-                continue;
-            }
-            for &entry in entries {
-                let mut fields = entry.split(',');
-                let kind = fields.next().unwrap();
-                let host = fields.next().unwrap();
-                if re.is_match(host) {
-                    excluded.insert(format!("{kind},{host}"));
+    for (url, (owner, broad, mut excluded)) in patterns {
+        if !broad.is_empty() {
+            let re = regex::RegexBuilder::new(&broad.join("|"))
+                .case_insensitive(true)
+                .build()
+                .map_err(|e| e.to_string())?;
+            for (&other, entries) in &domains {
+                if other == owner {
+                    continue;
+                }
+                for &entry in entries {
+                    let mut fields = entry.split(',');
+                    let kind = fields.next().unwrap();
+                    let host = fields.next().unwrap();
+                    if re.is_match(host) || (other == "pcdn" && kind == "DOMAIN-SUFFIX") {
+                        excluded.insert(format!("{kind},{host}"));
+                    }
                 }
             }
         }
@@ -390,16 +497,19 @@ pub(super) fn sync(
             ));
         }
     }
-    let native = native_layer(&classic, false, &drop_nets)?;
+    let native = native_layer(&classic, false, &drop_nets, &security_urls)?;
     for (name, layer) in [
         ("Studio-Full", native.clone()),
-        ("Studio-Lite", native_layer(&classic, true, &drop_nets)?),
+        (
+            "Studio-Lite",
+            native_layer(&classic, true, &drop_nets, &security_urls)?,
+        ),
     ] {
         module(
             root,
             name,
             &format!(
-                "#!requirement=CORE_VERSION>=6011000\n# Notices: rulesets/Sources/licenses/README.md\n{}",
+                "#!requirement=CORE_VERSION>=6011000\n#!arguments-desc=主模块选 Rules，网页全选并应用后选择此扩展。\\n取消任一分类并应用会停用整个扩展。\\n重新全选不自动恢复。不要同时开启两个扩展。\n# Notices: rulesets/Sources/licenses/README.md\n{}",
                 layer.trim_end()
             ),
             &mut out,
@@ -429,7 +539,7 @@ PROMAX Studio = type=http-request,pattern=^https?://promax\.studio\.invalid/(?:s
             r"#!requirement=CORE_VERSION>=6011000
 #!homepage=https://promax.studio.invalid/
 #!arguments=HubMode:Rules
-#!arguments-desc=本机控制台：https://promax.studio.invalid/（需信任 Surge MITM）\n系统代理也可打开 http://promax.studio.invalid/\nHubMode: Rules（默认，网页切换扩展）、Lite 或 Full（单模块固定模式）。\n首次使用请选择预设并应用，勿叠加旧版或重复启用扩展。
+#!arguments-desc=本机控制台：https://promax.studio.invalid/（需信任 Surge MITM）\n系统代理也可打开 http://promax.studio.invalid/\nHubMode: Rules（默认）联动扩展；Lite 或 Full 固定原生处理。\n全选只选 11 类，点应用后生效，不切换模式。\nRules：全选后可启用扩展；取消任一类并应用会停用整个扩展。\n固定 Lite / Full：关闭分类不会停用脚本、复写或 MITM。\n固定 Full 还保留 IP Rewrite。请勿叠加扩展或旧版 PROMAX。
 # Notices: rulesets/Sources/licenses/README.md
 
 [General]
@@ -470,6 +580,30 @@ promax.studio.invalid = 192.0.2.1
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn scope_is_label_bounded_and_never_demotes_threat_intel() {
+        let reference = HashSet::from(["dns.jd.com"]);
+        for host in [
+            "dns.jd.com",
+            "httpdns.alicdn.com",
+            "httpdns-sc.aliyuncs.com",
+        ] {
+            assert_eq!(scoped_owner("ads", host, &reference), "security");
+            assert_eq!(scoped_owner("intel", host, &reference), "intel");
+        }
+        for host in [
+            "dns.jd.com.example.org",
+            "nothttpdns.example.org",
+            "analytics-login.example.org",
+        ] {
+            assert_eq!(scoped_owner("apps", host, &reference), "apps");
+        }
+        assert_eq!(
+            scoped_owner("apps", "analytics.tuhu.com", &reference),
+            "privacy"
+        );
+    }
+
     #[test]
     fn peers_have_one_owner_across_sources() {
         let mut peers = Peers::default();

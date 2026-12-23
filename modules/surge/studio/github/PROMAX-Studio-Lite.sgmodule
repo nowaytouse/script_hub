@@ -1,14 +1,14 @@
 #!name=PROMAX-Studio-Lite
-#!version=2026.12.23.2
-#!desc=PROMAX Studio · 轻量扩展。精简脚本与复写，无 IP Rewrite。由主模块切换，请勿与 Full 同开。
+#!version=2026.12.23.3
+#!desc=PROMAX Studio · Lite 扩展：精简脚本、复写和 MITM，无 IP Rewrite。主模块选 Rules，网页全选并应用后再开启。取消任一分类并应用会停用整个扩展。勿与 Full 同开。
 #!author=ScriptHub-Automated
 #!icon=https://raw.githubusercontent.com/luestr/IconResource/main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Privacy, Firewall, Studio
-#!date=2026-12-23 16:18:36
+#!date=2026-12-23 17:02:25
 #!requirement=CORE_VERSION>=6011000
+#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。\n主模块选 Rules，网页全选并应用后选择此扩展。\n取消任一分类并应用会停用整个扩展。\n重新全选不自动恢复。不要同时开启两个扩展。
 #!arguments=HubSource:Raw
-#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。
 # Notices: rulesets/Sources/licenses/README.md
 [IP Rewrite]
 

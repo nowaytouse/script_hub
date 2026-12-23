@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- **PROMAX Studio:** Select all controls the 11 categories, not the processing mode. With the main module on Rules, applying fewer categories stops the entire Lite or Full extension first. Fixed modes now label rule-only changes explicitly.
+
+- **PROMAX:** Studio assigns existing HTTPDNS blocks to Security and selected analytics to Privacy. Matching HTTP rejects no longer run again in Full, and PCDN suffixes are isolated from ad keywords. Filter malformed feed entries and protect shared service endpoints.
+
 - **AdBlock Helper:** Surge iOS now enables device compatibility by default. Set iOSExtras to false to disable Google DNS interception, console and Windows real-IP exceptions, scoped HTTP download handling and the HTTP router shortcut.
 
 - **[PROMAX Studio](docs/promax-studio.md):** Update the installed module in place. Studio is now the main PROMAX entry under Head Expanse. Local requests connect without a code, the page shows the installed version, and script changes refresh resource URLs. One module provides 11 switches and five presets. Optional Lite and Full extensions allow live mode switching. Explicit domain ownership and DROP exclusions prevent duplicate blocks.

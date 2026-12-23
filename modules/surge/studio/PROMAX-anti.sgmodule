@@ -1,11 +1,11 @@
 #!name=PROMAX-anti
-#!version=2026.12.23.2
-#!desc=PROMAX 旧版独立分类。使用 Studio 时请停用此模块。
+#!version=2026.12.23.3
+#!desc=PROMAX 旧版独立分类，不受 Studio 网页开关控制。使用 Studio 时请停用此模块。
 #!author=ScriptHub-Automated
 #!icon=https://cdn.jsdelivr.net/gh/luestr/IconResource@main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Privacy, Firewall, Studio
-#!date=2026-12-23 16:18:35
+#!date=2026-12-23 17:02:25
 #!arguments=HubSource:Raw
 #!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。
 [Rule]

@@ -962,7 +962,7 @@ impl AdBlockManager {
             };
             Cow::Owned(normalized)
         };
-        let parsed = match crate::promax::rule::SurgeRule::parse(&parse_candidate) {
+        let parsed = match crate::promax::rule::SurgeRule::parse_source(&parse_candidate) {
             Ok(rule) => rule,
             Err(parse_error) => {
                 self.quarantine
