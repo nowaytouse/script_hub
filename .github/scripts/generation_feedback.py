@@ -17,6 +17,7 @@ PRODUCTS = {
     "modules/shadowrocket/": "Shadowrocket modules",
     "modules/source/": "Module sources and scripts",
     "rulesets/AdBlock/": "AdBlock",
+    "rulesets/Studio/": "Studio rules",
     "rulesets/AdBlockHelper/": "Helper rules",
     "rulesets/ThreatIntel/": "Threat intelligence",
     "rulesets/GeoData/": "Geo databases",

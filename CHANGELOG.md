@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **[PROMAX Studio](docs/promax-studio.md):** Switch Surge rule layers from a local page, with four presets, conflict detection and verified module state. The existing PROMAX subscription stays independent.
+
 - **Video updates:** Eco and Classic now derive from the same upstream snapshot. Redirect rules and extra Helper scripts stay in Classic even when their names or CDN endpoints change.
 
 - **Desktop builds:** Use two compile jobs by default, show package stage timings and report the last Cargo activity during quiet CI builds.

@@ -93,6 +93,8 @@ static CATEGORIES: &[&str] = &[
     "Other",
 ];
 
+mod studio;
+
 struct CategoryMeta {
     label_zh: &'static str,
     desc: &'static str,
@@ -324,7 +326,7 @@ pub struct AdBlockManager {
     content_service_roots: HashSet<String>,
     quarantine: Vec<crate::promax::safety::QuarantineRecord>,
     rules: HashMap<String, HashMap<String, HashSet<String>>>, // policy -> category -> rules
-    seen_rules: HashMap<String, HashSet<String>>,             // policy -> rules
+    seen_rules: HashMap<String, HashMap<String, usize>>,      // policy -> rule -> owner priority
     source_exceptions: HashSet<String>,                       // AdGuard/ABP @@ domain exceptions
     reviewed_ip_drops: HashSet<String>,
     ip_rewrite_candidates: HashMap<String, HashSet<String>>,
@@ -358,7 +360,7 @@ impl AdBlockManager {
                 cats.insert(cat.to_string(), HashSet::new());
             }
             rules.insert(policy.to_string(), cats);
-            seen_rules.insert(policy.to_string(), HashSet::new());
+            seen_rules.insert(policy.to_string(), HashMap::new());
         }
 
         let mut sections = HashMap::new();
@@ -1107,19 +1109,40 @@ impl AdBlockManager {
         }
 
         self.evidence.observe(&parsed, policy, category);
-        let seen_bucket = self.seen_rules.get_mut(policy).unwrap();
-        if seen_bucket.contains(&rendered) {
-            return;
+        // Stable ownership for identical domain blocks without reordering scripts or policy rules.
+        const OWNERS: &[&str] = &[
+            "Security",
+            "ThreatIntel_TIF",
+            "ThreatIntel",
+            "Local",
+            "Privacy_CNAME",
+            "Privacy",
+            "Advertising",
+            "AntiAD",
+            "ThreatIntel_Ultimate",
+            "Other",
+        ];
+        let rank = OWNERS
+            .iter()
+            .position(|&c| c == category)
+            .expect("known source category");
+        let seen = self.seen_rules.get_mut(policy).unwrap();
+        let buckets = self.rules.get_mut(policy).unwrap();
+        if let Some(&old) = seen.get(&rendered) {
+            if policy != "REJECT"
+                || rank >= old
+                || !matches!(
+                    parsed.kind,
+                    crate::promax::rule::RuleKind::Domain
+                        | crate::promax::rule::RuleKind::DomainSuffix
+                )
+            {
+                return;
+            }
+            buckets.get_mut(OWNERS[old]).unwrap().remove(&rendered);
         }
-
-        let cat_bucket = self
-            .rules
-            .get_mut(policy)
-            .unwrap()
-            .get_mut(category)
-            .unwrap();
-        cat_bucket.insert(rendered.clone());
-        seen_bucket.insert(rendered);
+        buckets.get_mut(category).unwrap().insert(rendered.clone());
+        seen.insert(rendered, rank);
     }
 
     fn add_section_line(&mut self, section_name: &str, line: &str) {
@@ -1484,7 +1507,7 @@ impl AdBlockManager {
         let mut failures = Vec::new();
         let mut category_sources = HashMap::<String, usize>::new();
         self.verified_rolling_feeds.clear();
-        // Network feeds own a literal rule when browser feeds provide the same rule.
+        // Project browser feeds after network feeds so suffix coverage is known.
         let (network, browser): (Vec<_>, Vec<_>) = source_entries
             .iter()
             .filter(|entry| !matches!(entry.kind.as_str(), "spamhaus-drop" | "ip-consensus"))
@@ -1566,7 +1589,7 @@ impl AdBlockManager {
                                 && let Some(host) = rule.strip_prefix("DOMAIN,")
                                 && crate::dns_name::ancestors(host).any(|suffix| {
                                     self.seen_rules["REJECT"]
-                                        .contains(&format!("DOMAIN-SUFFIX,{suffix}"))
+                                        .contains_key(&format!("DOMAIN-SUFFIX,{suffix}"))
                                 })
                             {
                                 continue;
@@ -3360,6 +3383,15 @@ impl AdBlockManager {
                 }
             };
             artifacts.extend([surge_cdn, surge_github]);
+            if let Some(text) = remote_contents.get("https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/discretion/pcdn.txt") {
+                match studio::peer_index(&self.root_dir, text) {
+                    Ok(index) => artifacts.push(index),
+                    Err(error) => {
+                        eprintln!("[ERROR] Cannot publish Studio provenance: {error}");
+                        return false;
+                    }
+                }
+            }
             let stale_shards = match self.stale_ruleset_shard_paths(&generated_rulesets) {
                 Ok(paths) => paths,
                 Err(error) => {

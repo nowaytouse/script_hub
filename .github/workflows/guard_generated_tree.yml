@@ -68,7 +68,7 @@ jobs:
           fi
 
       - name: Test browser and module scripts
-        run: node --test .github/scripts/userscripts.test.cjs .github/scripts/response-scripts.test.cjs .github/scripts/full-response.test.cjs .github/scripts/manual-routing.test.cjs
+        run: node --test .github/scripts/userscripts.test.cjs .github/scripts/response-scripts.test.cjs .github/scripts/full-response.test.cjs .github/scripts/manual-routing.test.cjs .github/scripts/promax-studio.test.cjs
 
       - name: Test generation feedback
         if: steps.changes.outputs.relevant == 'true'

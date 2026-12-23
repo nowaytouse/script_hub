@@ -84,6 +84,7 @@ impl Hub {
     fn category_label<'a>(&self, category: &'a str) -> &'a str {
         match category {
             "amplify_nexus" => self.local("App enhancements", "应用增强", "アプリ拡張"),
+            "studio" => "PROMAX Studio",
             "head_expanse" => self.local(
                 "Network and filtering",
                 "网络与过滤",

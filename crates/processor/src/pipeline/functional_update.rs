@@ -1402,6 +1402,7 @@ fn render_flclash(root: &Path, write: bool, helpers_only: bool) -> Result<(), St
         let entry = entry.map_err(|e| e.to_string())?;
         let path = entry.path();
         if !entry.file_type().is_file()
+            || path.starts_with(source.join("studio"))
             || (helpers_only && !path.ends_with(super::firewall_sync::HELPER_SURGE_FILE))
             || path.extension().is_none_or(|ext| ext != "sgmodule")
             || path

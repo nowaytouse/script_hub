@@ -1,0 +1,16 @@
+#!name=PROMAX-Studio
+#!version=2026.12.23.1
+#!category=PROMAX Studio
+#!desc=Manage at http://promax.studio.invalid/ · Do not combine with classic PROMAX.
+#!arguments=HubSource:Raw,StudioKey:ChangeMe
+#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。\nStudioKey: 独立控制码，16 至 64 位字母、数字、_ 或 -。\n打开 http://promax.studio.invalid/
+
+[General]
+force-http-engine-hosts = %APPEND% promax.studio.invalid:80
+
+[Host]
+promax.studio.invalid = 192.0.2.1
+
+[Script]
+#!REQUIREMENT "'{{{HubSource}}}'!='CDN'" PROMAX Studio = type=http-request,pattern=^http://promax\.studio\.invalid/(?:state|apply)?$,requires-body=true,max-size=4096,timeout=10,argument={{{StudioKey}}},script-path=https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/promax-studio.js,script-update-interval=86400
+#!REQUIREMENT "'{{{HubSource}}}'=='CDN'" PROMAX Studio = type=http-request,pattern=^http://promax\.studio\.invalid/(?:state|apply)?$,requires-body=true,max-size=4096,timeout=10,argument={{{StudioKey}}},script-path=https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/scripts/promax-studio.js,script-update-interval=86400

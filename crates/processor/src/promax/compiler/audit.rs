@@ -183,7 +183,7 @@ impl Evidence {
     }
 }
 
-type Partitions<'a> = (&'static str, [Vec<&'a str>; 3]);
+pub(super) type Partitions<'a> = (&'static str, [Vec<&'a str>; 3]);
 
 // Use a separate bit for extended matching. All other option combinations,
 // IP ranges, regexes and logical rules retain their original semantics.
@@ -438,6 +438,7 @@ pub(crate) fn reconcile_audit(root: &Path, write: bool) -> Result<(), String> {
     if write && current != previous {
         crate::promax::artifact::publish_generated_artifacts(root, &[current.artifact(root)?])?;
     }
+    super::studio::sync(root, &catalog, &parts, write)?;
     println!(
         "[AUDIT] checked {} PROMAX shards, {} reviewed blocks, {} pending reviews",
         files.len(),

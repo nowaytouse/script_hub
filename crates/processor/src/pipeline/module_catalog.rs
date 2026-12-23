@@ -3,10 +3,11 @@ use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const CATEGORIES: [(&str, &str); 3] = [
+const CATEGORIES: [(&str, &str); 4] = [
     ("amplify_nexus", "🛠️ Amplify Nexus › 增幅枢纽"),
     ("head_expanse", "🔝 Head Expanse › 首端扩域"),
     ("narrow_pierce", "🎯 Narrow Pierce › 窄域穿刺"),
+    ("studio", "PROMAX Studio"),
 ];
 
 #[derive(Clone, Serialize)]

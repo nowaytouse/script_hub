@@ -1,0 +1,15 @@
+#!name=PROMAX-tracking
+#!version=2026.12.23.1
+#!category=PROMAX Studio
+#!desc=Manage at http://promax.studio.invalid/ · Do not combine with classic PROMAX.
+#!arguments=HubSource:Raw
+#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。
+[Rule]
+#!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Privacy_CNAME_01.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
+#!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Privacy_CNAME_01.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
+#!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Privacy_CNAME_02.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
+#!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Privacy_CNAME_02.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
+#!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Privacy_CNAME_03.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
+#!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Privacy_CNAME_03.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
+#!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Privacy_CNAME_04.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
+#!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Privacy_CNAME_04.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve

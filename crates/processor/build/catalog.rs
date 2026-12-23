@@ -27,7 +27,7 @@ pub fn rules(root: &Path) -> std::io::Result<Vec<u8>> {
 
 pub fn modules(root: &Path, platform: &str, extension: &str) -> std::io::Result<Value> {
     let mut modules = Vec::new();
-    for category in ["amplify_nexus", "head_expanse", "narrow_pierce"] {
+    for category in ["amplify_nexus", "head_expanse", "narrow_pierce", "studio"] {
         let directory = root.join("modules").join(platform).join(category);
         let entries = match fs::read_dir(&directory) {
             Ok(entries) => entries,

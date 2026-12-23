@@ -376,6 +376,28 @@ hostname = %APPEND% x.com";
 }
 
 #[test]
+fn duplicate_domain_has_one_stable_owner_in_either_feed_order() {
+    let rule = "DOMAIN,known-threat.example.org";
+    for order in [
+        ["AntiAD", "Advertising", "Security"],
+        ["Security", "Advertising", "AntiAD"],
+    ] {
+        let mut manager = AdBlockManager::new(std::env::temp_dir().join("studio-ownership"));
+        for category in order {
+            manager.add_rule_line(rule, "REJECT", category);
+        }
+        assert!(manager.rules["REJECT"]["Security"].contains(rule));
+        assert_eq!(
+            manager.rules["REJECT"]
+                .values()
+                .filter(|rows| rows.contains(rule))
+                .count(),
+            1
+        );
+    }
+}
+
+#[test]
 fn reviewed_browser_host_survives_a_network_suffix_in_another_category() {
     let browser = "https://raw.githubusercontent.com/kargig/greek-adblockplus-filter/master/void-gr-filters.txt";
     let network = "https://example.test/compiled.list";

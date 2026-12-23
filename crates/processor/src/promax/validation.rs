@@ -969,6 +969,8 @@ fn is_compiled_adblock_ruleset(url: &str) -> bool {
         return true;
     }
     const PREFIXES: &[&str] = &[
+        "https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/Studio/AdBlock_",
+        "https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/Studio/AdBlock_",
         "https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/",
         "https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/",
     ];
