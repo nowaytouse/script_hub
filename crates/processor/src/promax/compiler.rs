@@ -316,6 +316,8 @@ impl SourceEntry {
 }
 
 mod audit;
+mod inventory;
+pub(crate) use inventory::compatibility_shards;
 mod ip_consensus;
 pub(crate) use audit::reconcile_audit;
 
@@ -1891,37 +1893,15 @@ impl AdBlockManager {
     }
 
     fn prune_legacy_and_stale_rulesets(&self, stale_shards: &[PathBuf]) -> Result<(), String> {
-        let mut frozen = String::new();
-        let frozen_dir = self.root_dir.join("modules/shadowrocket");
-        if frozen_dir.exists() {
-            for entry in walkdir::WalkDir::new(&frozen_dir) {
-                let entry = entry.map_err(|error| error.to_string())?;
-                if entry.file_type().is_symlink() {
-                    return Err(format!(
-                        "unexpected symlink in frozen modules: {}",
-                        entry.path().display()
-                    ));
-                }
-                if entry.file_type().is_file()
-                    && entry.path().extension().is_some_and(|ext| ext == "module")
-                {
-                    frozen.push_str(
-                        &fs::read_to_string(entry.path()).map_err(|error| error.to_string())?,
-                    );
-                    frozen.push('\n');
-                }
-            }
-        }
+        let frozen = inventory::frozen_shards(&self.root_dir)?;
+        inventory::prune_projections(&self.root_dir, stale_shards)?;
         let mut retired = stale_shards.to_vec();
         retired.extend([
             self.root_dir.join("rulesets/RULE-SET/AdBlock.list"),
             self.root_dir.join("rulesets/RULE-SET/github/AdBlock.list"),
         ]);
         for path in retired {
-            if path
-                .file_name()
-                .is_some_and(|name| frozen.contains(&name.to_string_lossy().to_string()))
-            {
+            if frozen.contains(&path) {
                 continue;
             }
             let parent = path.parent().ok_or_else(|| {

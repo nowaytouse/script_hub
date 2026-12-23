@@ -365,6 +365,13 @@ pub fn run_srs_generator(root_path: &str, singbox_path: &str) -> bool {
         (root_dir.join("rulesets/AdBlock"), true),
     ];
 
+    let frozen = match crate::promax::compatibility_shards(root_dir) {
+        Ok(files) => files,
+        Err(error) => {
+            eprintln!("[ERROR] Cannot check PROMAX sources: {error}");
+            return false;
+        }
+    };
     let mut list_files: Vec<PathBuf> = Vec::new();
 
     for (dir, required) in source_dirs {
@@ -411,6 +418,7 @@ pub fn run_srs_generator(root_path: &str, singbox_path: &str) -> bool {
                 if path
                     .extension()
                     .is_some_and(|extension| extension == "list")
+                    && !frozen.contains(&path)
                     && !is_input_manifest(&path)
                 {
                     list_files.push(path);

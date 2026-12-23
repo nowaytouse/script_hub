@@ -130,8 +130,12 @@ fn exclusions(root: &Path, boundary: RuleBoundary, mut skip: Rules) -> Result<Ru
             skip.insert(rule.to_owned());
         }
     };
+    let frozen = crate::promax::compatibility_shards(root)?;
     for entry in fs::read_dir(root.join("rulesets/AdBlock")).map_err(|e| e.to_string())? {
         let path = entry.map_err(|e| e.to_string())?.path();
+        if frozen.contains(&path) {
+            continue;
+        }
         if path.extension().is_some_and(|e| e == "list") {
             for rule in fs::read_to_string(path).map_err(|e| e.to_string())?.lines() {
                 consider(rule.trim());

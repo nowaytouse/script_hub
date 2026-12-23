@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **PROMAX:** Preserve retired shard URLs used by frozen Shadowrocket modules while excluding those shards from current routing, cleanup and generated subscriptions.
+
 - **PROMAX Studio:** Rules and Full now keep the same category switches. Turning off PCDN no longer unloads Full. Remove overlapping native handlers and URL rejects on each rebuild; keep port rules under Ports.
 
 - **PROMAX:** Studio assigns existing HTTPDNS blocks to Security and selected analytics to Privacy. Matching HTTP rejects no longer run again in Full, and PCDN suffixes are isolated from ad keywords. Filter malformed feed entries and protect shared service endpoints.

@@ -1973,8 +1973,12 @@ fn read_adblock_boundary(
 ) -> Result<(RuleBoundary, usize), String> {
     let mut boundary = RuleBoundary::default();
     let mut apple_overlaps = 0;
+    let frozen = crate::promax::compatibility_shards(root)?;
     for entry in fs::read_dir(root.join("rulesets/AdBlock")).map_err(|error| error.to_string())? {
         let path = entry.map_err(|error| error.to_string())?.path();
+        if frozen.contains(&path) {
+            continue;
+        }
         if path.extension().and_then(|value| value.to_str()) == Some("list") {
             let rules = read_rules(&path)?;
             if let Some(apple) = apple {

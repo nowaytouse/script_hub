@@ -567,6 +567,7 @@ pub fn copy_github_variants(root_dir: &str) -> Result<(), String> {
     let modules_dir = root.join("modules");
     let rulesets_dir = root.join("rulesets");
 
+    let frozen = crate::promax::compatibility_shards(root)?;
     let dirs_to_copy = vec![
         modules_dir.join("surge").join("amplify_nexus"),
         modules_dir.join("surge").join("head_expanse"),
@@ -602,7 +603,7 @@ pub fn copy_github_variants(root_dir: &str) -> Result<(), String> {
             let file_name_os = entry.file_name();
             let file_name = file_name_os.to_string_lossy();
 
-            if file_type.is_dir() || file_name == "github" {
+            if file_type.is_dir() || file_name == "github" || frozen.contains(&entry.path()) {
                 continue;
             }
 
@@ -671,6 +672,17 @@ pub fn run_url_rewrites(directory: &str) -> i32 {
         return 0;
     }
 
+    let frozen = if let Some(root) = path.parent().filter(|_| path.ends_with("rulesets")) {
+        match crate::promax::compatibility_shards(root) {
+            Ok(paths) => paths,
+            Err(error) => {
+                eprintln!("[ERROR] Cannot check frozen PROMAX inputs: {error}");
+                return -1;
+            }
+        }
+    } else {
+        HashSet::new()
+    };
     let valid_exts: HashSet<&str> = ["sgmodule", "module", "list", "conf", "json", "md"]
         .iter()
         .cloned()
@@ -686,6 +698,9 @@ pub fn run_url_rewrites(directory: &str) -> i32 {
             }
         };
         let entry_path = entry.path();
+        if frozen.contains(entry_path) {
+            continue;
+        }
         if entry_path
             .components()
             .any(|part| part.as_os_str() == "shadowrocket")

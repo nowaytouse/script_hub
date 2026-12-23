@@ -388,16 +388,7 @@ pub(crate) fn reconcile_audit(root: &Path, write: bool) -> Result<(), String> {
         let text = read_public_bounded(root, &dir.join(name), 64 * 1024 * 1024)?;
         sources.push((category, text, shard.rule_count));
     }
-    if sources.is_empty() {
-        return Err("empty PROMAX catalog".into());
-    }
-    for item in fs::read_dir(&dir).map_err(|e| e.to_string())? {
-        let name = item.map_err(|e| e.to_string())?.file_name();
-        let name = name.to_string_lossy();
-        if AdBlockManager::is_known_shard_filename(&name) && !files.contains(name.as_ref()) {
-            return Err(format!("unlisted PROMAX shard: {name}"));
-        }
-    }
+    let frozen = super::inventory::classify(root, &files)?;
     let mut parts = Vec::new();
     for (category, text, count) in &sources {
         let rows: Vec<_> = text
@@ -439,6 +430,9 @@ pub(crate) fn reconcile_audit(root: &Path, write: bool) -> Result<(), String> {
         crate::promax::artifact::publish_generated_artifacts(root, &[current.artifact(root)?])?;
     }
     super::studio::sync(root, &catalog, &parts, write)?;
+    if write {
+        super::inventory::prune_projections(root, &frozen)?;
+    }
     println!(
         "[AUDIT] checked {} PROMAX shards, {} reviewed blocks, {} pending reviews",
         files.len(),
@@ -538,6 +532,134 @@ mod tests {
                 .contains("redundant")
         );
         assert_eq!(checked, fs::read_to_string(&report).unwrap());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn retired_shards_are_only_available_to_exact_frozen_urls() {
+        let root = std::env::temp_dir().join(format!("frozen-export-{}", std::process::id()));
+        let dir = root.join("rulesets/AdBlock");
+        fs::create_dir_all(&dir).unwrap();
+        fs::create_dir_all(root.join("rulesets/RULE-SET")).unwrap();
+        fs::write(
+            dir.join("audit.json"),
+            serde_json::to_string(&Report::default()).unwrap(),
+        )
+        .unwrap();
+        let mut rows = Vec::new();
+        let mut frozen = vec!["[Rule]\n".to_owned(); 2];
+        let mut active = Vec::new();
+        let mut old = Vec::new();
+        for i in 1..=7 {
+            let name = format!("AdBlock_Advertising_{i:02}.list");
+            let file = format!("rulesets/AdBlock/{name}");
+            fs::write(dir.join(&name), format!("DOMAIN,ad{i}.test\n")).unwrap();
+            old.push(serde_json::json!({"file":file}));
+            if i <= 4 {
+                rows.push(serde_json::json!({"file":file,"category":"Advertising","label_zh":"","purpose":"","shard_index":i,"rule_count":1,"cdn_url":"","github_url":""}));
+                active.push(file.clone());
+            }
+            let prefix = [
+                "https://raw.githubusercontent.com/nowaytouse/script_hub/master/",
+                "https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/",
+            ][i % 2];
+            frozen[i % 2].push_str(&format!("RULE-SET,{prefix}{file},REJECT,no-resolve\n"));
+        }
+        let orphan = dir.join("AdBlock_Advertising_08.list");
+        old.push(serde_json::json!({"file":"rulesets/AdBlock/AdBlock_Advertising_08.list"}));
+        fs::write(&orphan, "DOMAIN,orphan.test\n").unwrap();
+        let index = dir.join("catalog.json");
+        fs::write(&index, serde_json::json!({"shards":old}).to_string()).unwrap();
+        let manager = AdBlockManager::new(root.clone());
+        let stale = manager.stale_ruleset_shard_paths(&active).unwrap();
+        let raw =
+            "https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/";
+        let name = "AdBlock_Advertising_08.list";
+        frozen[0].push_str(&format!("# RULE-SET,{raw}{name},REJECT\nRULE-SET,https://example.test/{name},REJECT\nRULE-SET,{raw}../{name},REJECT\nRULE-SET,{raw}{name}?foo,REJECT\n[Script]\nRULE-SET,{raw}{name},REJECT\n"));
+        for (product, body) in crate::promax::published_products()
+            .iter()
+            .skip(2)
+            .zip(frozen)
+        {
+            let path = root.join(product.path);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, body).unwrap();
+        }
+        fs::write(&index,serde_json::json!({"updated":"fixture","rules_per_shard_max":100000,"modules":{},"manifest":"","functional_manifest":"","functional_sections":{},"shards":rows}).to_string()).unwrap();
+        let studio = root.join("rulesets/Studio");
+        fs::create_dir_all(&studio).unwrap();
+        let projected = studio.join("AdBlock_Advertising_05.list");
+        let guard = studio.join("AdBlock_Advertising_05_Exceptions.list");
+        let current = studio.join("AdBlock_Advertising_04.list");
+        let manual = studio.join("AdBlock_Advertising_06.list");
+        let old_projection = "# PROMAX Studio · ads\n# Total Rules: 1\nDOMAIN,stale.test\n";
+        fs::write(&projected, old_projection).unwrap();
+        fs::write(&current, old_projection).unwrap();
+        fs::write(&manual, "DOMAIN,manual.test\n").unwrap();
+        fs::write(
+            &guard,
+            "# Studio: explicit owners outside ads\n# Total Rules: 1\nDOMAIN,guard.test\n",
+        )
+        .unwrap();
+        manager.prune_legacy_and_stale_rulesets(&stale).unwrap();
+        assert!(!orphan.exists());
+        assert!(!projected.exists() && !guard.exists());
+        assert_eq!(fs::read_to_string(current).unwrap(), old_projection);
+        assert_eq!(fs::read_to_string(manual).unwrap(), "DOMAIN,manual.test\n");
+        fs::write(dir.join("HTTPDNS_Hijack.list"), "DOMAIN,dns.test\n").unwrap();
+        for i in 5..=7 {
+            assert_eq!(
+                fs::read_to_string(dir.join(format!("AdBlock_Advertising_{i:02}.list"))).unwrap(),
+                format!("DOMAIN,ad{i}.test\n")
+            );
+        }
+        reconcile_audit(&root, false).unwrap();
+        assert_eq!(crate::promax::compatibility_shards(&root).unwrap().len(), 3);
+        fs::create_dir_all(dir.join("github")).unwrap();
+        let stale_mirror = dir.join("github/AdBlock_Advertising_05.list");
+        fs::write(&stale_mirror, "DOMAIN,stale.test\n").unwrap();
+        crate::url_rewriter::copy_github_variants(root.to_str().unwrap()).unwrap();
+        assert!(!stale_mirror.exists());
+        assert!(dir.join("github/AdBlock_Advertising_04.list").exists());
+        assert!(dir.join("github/HTTPDNS_Hijack.list").exists());
+        assert_eq!(
+            fs::read_to_string(dir.join("AdBlock_Advertising_05.list")).unwrap(),
+            "DOMAIN,ad5.test\n"
+        );
+        crate::pipeline::mihomo_generator::run_generator(&root).unwrap();
+        crate::pipeline::mihomo_generator::validate_generated(&root).unwrap();
+        assert!(dir.join("Mihomo/HTTPDNS_Hijack.yaml").is_file());
+        for i in 1..=7 {
+            assert_eq!(
+                dir.join(format!("Mihomo/AdBlock_Advertising_{i:02}.yaml"))
+                    .exists(),
+                i <= 4
+            );
+        }
+        fs::write(&orphan, "DOMAIN,orphan.test\n").unwrap();
+        assert!(
+            reconcile_audit(&root, true)
+                .unwrap_err()
+                .contains("unlisted")
+        );
+        fs::remove_file(&orphan).unwrap();
+        fs::remove_file(dir.join("AdBlock_Advertising_05.list")).unwrap();
+        assert!(reconcile_audit(&root, false).is_err());
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(
+                dir.join("AdBlock_Advertising_01.list"),
+                dir.join("AdBlock_Advertising_05.list"),
+            )
+            .unwrap();
+            assert!(
+                reconcile_audit(&root, false)
+                    .unwrap_err()
+                    .contains("symlink")
+            );
+        }
+        fs::remove_file(index).unwrap();
+        assert!(crate::promax::compatibility_shards(&root).is_err());
         fs::remove_dir_all(root).unwrap();
     }
 

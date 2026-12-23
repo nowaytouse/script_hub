@@ -517,6 +517,7 @@ pub fn run_cleanup(root_dir: &str) -> Result<HashMap<String, i32>, String> {
     let mut file_paths = HashMap::new();
     let mut adblock_matchers = HashSet::new();
     let adblock_dir = root.join("rulesets").join("AdBlock");
+    let frozen = crate::promax::compatibility_shards(root)?;
     let mut reject_lists = Vec::new();
     let entries = fs::read_dir(&adblock_dir)
         .map_err(|error| format!("cannot list {}: {error}", adblock_dir.display()))?;
@@ -527,6 +528,9 @@ pub fn run_cleanup(root_dir: &str) -> Result<HashMap<String, i32>, String> {
             .file_type()
             .map_err(|error| format!("cannot inspect {}: {error}", entry.path().display()))?;
         let path = entry.path();
+        if frozen.contains(&path) {
+            continue;
+        }
         let filename = entry.file_name();
         let filename = filename.to_string_lossy();
         if file_type.is_file()

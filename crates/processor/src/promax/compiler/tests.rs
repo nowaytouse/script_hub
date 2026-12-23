@@ -2458,11 +2458,11 @@ fn published_current_shards_prune_only_catalogued_stale_and_legacy_rulesets() {
     fs::write(&stale_other, "old stale rules\n").unwrap();
     fs::write(&stale_ip, "old stale IP rules\n").unwrap();
     fs::write(&stale_extra, "old stale extra rules\n").unwrap();
-    let frozen = root.join("modules/shadowrocket/head_expanse/frozen.module");
+    let frozen = root.join(crate::promax::published_products()[2].path);
     fs::create_dir_all(frozen.parent().unwrap()).unwrap();
     fs::write(
         &frozen,
-        "RULE-SET,https://example.test/AdBlock_Other.list,REJECT\n",
+        "[Rule]\nRULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Other.list,REJECT\n",
     )
     .unwrap();
     let unknown = root.join("rulesets/AdBlock/AdBlock_Unknown.list");

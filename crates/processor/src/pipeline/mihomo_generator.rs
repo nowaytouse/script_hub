@@ -117,6 +117,7 @@ pub fn render_classical(input: &str) -> Result<Option<Rendered>, String> {
 
 fn plan(root: &Path) -> Result<BTreeMap<PathBuf, String>, String> {
     let mut outputs = BTreeMap::new();
+    let frozen = crate::promax::compatibility_shards(root)?;
     let mut source_count = 0;
     for (source, destination) in [
         (root.join("rulesets/RULE-SET"), root.join("rulesets/Mihomo")),
@@ -131,6 +132,9 @@ fn plan(root: &Path) -> Result<BTreeMap<PathBuf, String>, String> {
             let entry =
                 entry.map_err(|e| format!("cannot read {} entry: {e}", source.display()))?;
             let path = entry.path();
+            if frozen.contains(&path) {
+                continue;
+            }
             if path.extension().is_none_or(|extension| extension != "list") {
                 continue;
             }
