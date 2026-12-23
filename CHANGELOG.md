@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **AdBlock Helper:** Surge iOS now enables device compatibility by default. Set iOSExtras to false to disable Google DNS interception, console and Windows real-IP exceptions, scoped HTTP download handling and the HTTP router shortcut.
+
 - **[PROMAX Studio](docs/promax-studio.md):** Update the installed module in place. Studio is now the main PROMAX entry under Head Expanse. Local requests connect without a code, the page shows the installed version, and script changes refresh resource URLs. One module provides 11 switches and five presets. Optional Lite and Full extensions allow live mode switching. Explicit domain ownership and DROP exclusions prevent duplicate blocks.
 
 - **Video updates:** Eco and Classic now derive from the same upstream snapshot. Redirect rules and extra Helper scripts stay in Classic even when their names or CDN endpoints change.

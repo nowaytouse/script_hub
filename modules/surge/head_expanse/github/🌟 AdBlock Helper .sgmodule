@@ -1,11 +1,20 @@
 #!name=🌟 AdBlock Helper
-#!version=2026.12.21.5
-#!desc=保留全局 DNS 与分流。局域网名称及本地反查区交给系统 DNS，为常用 DoH 提供双栈引导地址；*.node.daacc.org 使用 Crush Cloud DoH，*.silverleafglow.com 使用 AshNet DoH。默认统一使用 AdGuard，可选厂商优先或 18bit。Apple、B 站 MCDN 和图文图片使用 AliDNS。
+#!version=2026.12.23.1
+#!desc=保留全局 DNS 与分流。局域网名称及本地反查区交给系统 DNS，为常用 DoH 提供双栈引导地址；*.node.daacc.org 使用 Crush Cloud DoH，*.silverleafglow.com 使用 AshNet DoH。默认统一使用 AdGuard，可选厂商优先或 18bit。Apple、B 站 MCDN 和图文图片使用 AliDNS。iOS 可在参数中关闭设备兼容增强。
 #!author=ScriptHub
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, DNS, Apple Safety
-#!arguments=HubSource:Raw,DNSMode:Unified,DirectDoH:"https://dns.adguard-dns.com/dns-query"
-#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。\nDNSMode: Unified（默认） / Vendor / 18bit\nUnified：国内清单用 DirectDoH，默认 AdGuard。\nVendor：阿里、腾讯、360 用自家 DNS，其余用 DirectDoH。\nDirectDoH：完整 HTTPS 地址，格式不符时用 AdGuard。\n18bit 或自填 18Bit 官方地址：微博、闪购、小米指定主机用 AliDNS。\nApple、B 站 MCDN 和图文图片始终用 AliDNS。
+#!arguments=HubSource:Raw,DNSMode:Unified,DirectDoH:"https://dns.adguard-dns.com/dns-query",iOSExtras:true
+#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。\nDNSMode: Unified（默认） / Vendor / 18bit\nUnified：国内清单用 DirectDoH；Vendor：阿里、腾讯、360 优先自家 DNS。\nDirectDoH：完整 HTTPS 地址，默认或填错时用 AdGuard。\n18bit 或自填 18Bit 官方地址：微博、闪购、小米指定主机用 AliDNS。\nApple、B 站 MCDN 和图文图片始终用 AliDNS。\niOSExtras：true（默认）/ false，仅 iOS。接管 Google DNS :53。\n兼容主机 STUN、Windows 联网检测与分片下载；http://router.com/ 打开网关。
+
+[General]
+#!REQUIREMENT "SYSTEM=='iOS' AND '{{{iOSExtras}}}'=='true'" hijack-dns = %APPEND% 8.8.8.8:53, 8.8.4.4:53
+#!REQUIREMENT "SYSTEM=='iOS' AND '{{{iOSExtras}}}'=='true'" always-real-ip = %APPEND% *.srv.nintendo.net, *.stun.playstation.net, xbox.*.microsoft.com, *.xboxlive.com, dns.msftncsi.com, lancache.steamcontent.com
+#!REQUIREMENT "SYSTEM=='iOS' AND '{{{iOSExtras}}}'=='true'" always-raw-tcp-hosts = %APPEND% *.windowsupdate.com:80, *.steamcontent.com:80, *.dl.playstation.net:80, assets1.xboxlive.com:80, assets2.xboxlive.com:80, packagespc.xboxlive.com:80, xvcf1.xboxlive.com:80, xvcf2.xboxlive.com:80
+#!REQUIREMENT "SYSTEM=='iOS' AND '{{{iOSExtras}}}'=='true'" force-http-engine-hosts = %APPEND% router.com, www.router.com
+
+[URL Rewrite]
+#!REQUIREMENT "SYSTEM=='iOS' AND '{{{iOSExtras}}}'=='true'" ^http://(?:www\.)?router\.com(?::80)?/?$ http://{{{GATEWAY_ADDRESS}}} 302
 
 [Host]
 # Local names selected from SukkaW/Surge (source data: AGPL-3.0): https://ruleset.skk.moe/Modules/Rules/sukka_local_dns_mapping/lan_without_real_ip.conf

@@ -413,9 +413,20 @@ mod tests {
             }
             for token in body.split("{{{").skip(1) {
                 let name = token.split_once("}}}").unwrap().0;
+                // Surge resolves the current gateway when applying a 302/307 rewrite.
+                if name == "GATEWAY_ADDRESS" {
+                    continue;
+                }
                 assert!(names.contains(name), "undeclared {name} in {path:?}");
             }
-            for name in ["HubSource", "HubMode", "BiliMode", "DNSMode", "DirectDoH"] {
+            for name in [
+                "HubSource",
+                "HubMode",
+                "BiliMode",
+                "DNSMode",
+                "DirectDoH",
+                "iOSExtras",
+            ] {
                 assert_eq!(
                     guide.contains(name),
                     names.contains(name),

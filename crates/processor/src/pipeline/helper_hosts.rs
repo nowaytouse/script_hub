@@ -542,6 +542,7 @@ mod tests {
         assert!(flclash.contains("*.node.daacc.org = server:https://next.daacc.org/v2/query"));
         assert!(flclash.contains("*.apple.com = server:https://dns.alidns.com/dns-query"));
         assert!(flclash.contains("DirectDoH") && !flclash.contains("RULE-SET:"));
+        assert!(!flclash.contains("[General]") && !flclash.contains("iOSExtras"));
         for (dir, ext) in [("surge", "sgmodule")] {
             for prefix in ["", "github/"] {
                 let path = format!("modules/{dir}/head_expanse/{prefix}🌟 AdBlock Helper .{ext}");
@@ -551,7 +552,7 @@ mod tests {
                 for removed in [
                     "fixture.daacc.org",
                     "*.apple.com = server:system",
-                    "[General]",
+                    "dns-server = 1.1.1.1",
                     "[Rule]",
                 ] {
                     assert!(!body.contains(removed));

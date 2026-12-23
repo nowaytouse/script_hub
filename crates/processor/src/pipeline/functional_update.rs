@@ -1741,6 +1741,7 @@ mod tests {
                     .filter(|line| !line.starts_with('#') || line.starts_with("#!REQUIREMENT "))
                     .flat_map(|line| tokens.captures_iter(line))
                     .map(|captures| captures.get(1).unwrap().as_str())
+                    .filter(|name| !(client == "surge" && *name == "GATEWAY_ADDRESS"))
                     .collect::<std::collections::BTreeSet<_>>();
                 assert_eq!(declared, used, "{}", path.display());
             }

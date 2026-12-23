@@ -650,6 +650,18 @@ fn helper_sections(
     (hosts, exclusions)
 }
 
+// iOS has host-based raw TCP, not the Mac request-keyword exceptions.
+// Keep each General key unique: Surge merges module settings by key.
+const IOS_EXTRAS: &str = r#"SYSTEM=='iOS' AND '{{{iOSExtras}}}'=='true'"#;
+const IOS_GENERAL: &[&str] = &[
+    "hijack-dns = %APPEND% 8.8.8.8:53, 8.8.4.4:53",
+    "always-real-ip = %APPEND% *.srv.nintendo.net, *.stun.playstation.net, xbox.*.microsoft.com, *.xboxlive.com, dns.msftncsi.com, lancache.steamcontent.com",
+    "always-raw-tcp-hosts = %APPEND% *.windowsupdate.com:80, *.steamcontent.com:80, *.dl.playstation.net:80, assets1.xboxlive.com:80, assets2.xboxlive.com:80, packagespc.xboxlive.com:80, xvcf1.xboxlive.com:80, xvcf2.xboxlive.com:80",
+    "force-http-engine-hosts = %APPEND% router.com, www.router.com",
+];
+const ROUTER_SHORTCUT: &str =
+    r"^http://(?:www\.)?router\.com(?::80)?/?$ http://{{{GATEWAY_ADDRESS}}} 302";
+
 fn render_helper(
     target: HelperTarget,
     version: &str,
@@ -685,7 +697,7 @@ fn render_helper(
     let prefix = if shadowrocket { "[🚀SR] " } else { "" };
     let dns_description = match (target, mode) {
         (HelperTarget::Surge, _) => {
-            "默认统一使用 AdGuard，可选厂商优先或 18bit。Apple、B 站 MCDN 和图文图片使用 AliDNS。"
+            "默认统一使用 AdGuard，可选厂商优先或 18bit。Apple、B 站 MCDN 和图文图片使用 AliDNS。iOS 可在参数中关闭设备兼容增强。"
         }
         (_, DnsMode::Bit18) => {
             "18bit：国内清单使用 18Bit，微博、闪购、小米的指定兼容主机及 Apple、B 站媒体例外使用 AliDNS。只启用一份 Helper。"
@@ -707,19 +719,28 @@ fn render_helper(
     ];
     if target == HelperTarget::Surge {
         output.push(format!(
-            r#"#!arguments=DNSMode:Unified,DirectDoH:"{DEFAULT_DOH}""#
+            r#"#!arguments=DNSMode:Unified,DirectDoH:"{DEFAULT_DOH}",iOSExtras:true"#
         ));
         output.push(
             concat!(
                 r"#!arguments-desc=DNSMode: Unified（默认） / Vendor / 18bit\n",
-                r"Unified：国内清单用 DirectDoH，默认 AdGuard。\n",
-                r"Vendor：阿里、腾讯、360 用自家 DNS，其余用 DirectDoH。\n",
-                r"DirectDoH：完整 HTTPS 地址，格式不符时用 AdGuard。\n",
+                r"Unified：国内清单用 DirectDoH；Vendor：阿里、腾讯、360 优先自家 DNS。\n",
+                r"DirectDoH：完整 HTTPS 地址，默认或填错时用 AdGuard。\n",
                 r"18bit 或自填 18Bit 官方地址：微博、闪购、小米指定主机用 AliDNS。\n",
-                "Apple、B 站 MCDN 和图文图片始终用 AliDNS。"
+                r"Apple、B 站 MCDN 和图文图片始终用 AliDNS。\n",
+                r"iOSExtras：true（默认）/ false，仅 iOS。接管 Google DNS :53。\n",
+                "兼容主机 STUN、Windows 联网检测与分片下载；http://router.com/ 打开网关。"
             )
             .into(),
         );
+        let guarded = |line: &str| format!(r#"#!REQUIREMENT "{IOS_EXTRAS}" {line}"#);
+        output.extend([String::new(), "[General]".into()]);
+        output.extend(IOS_GENERAL.iter().map(|line| guarded(line)));
+        output.extend([
+            String::new(),
+            "[URL Rewrite]".into(),
+            guarded(ROUTER_SHORTCUT),
+        ]);
     }
     if target == HelperTarget::FlClash && mode != DnsMode::Bit18 {
         output.push(format!(r#"#!arguments=DirectDoH:"{DEFAULT_DOH}""#));
@@ -1103,6 +1124,70 @@ mod tests {
     }
 
     #[test]
+    fn ios_device_settings_are_scoped_and_do_not_redirect_lookalikes() {
+        let split = super::crush_cloud::parse(
+            "[Host]\n*.node.daacc.org = server:https://fixture.daacc.org/dns-query",
+        )
+        .unwrap();
+        let module = render_helper(
+            HelperTarget::Surge,
+            "test",
+            &[],
+            &split,
+            &super::Zones::default(),
+            super::DnsMode::Unified,
+        );
+        let settings = module
+            .split_once("[General]\n")
+            .unwrap()
+            .1
+            .split_once("[Host]")
+            .unwrap()
+            .0;
+        let mut names = HashSet::new();
+        for line in settings
+            .lines()
+            .filter(|s| !s.is_empty() && !s.starts_with('['))
+        {
+            let (condition, item) = crate::url_rewriter::surge_options::conditional(line).unwrap();
+            assert_eq!(condition, "SYSTEM=='iOS' AND '{{{iOSExtras}}}'=='true'");
+            if item == super::ROUTER_SHORTCUT {
+                assert!(names.insert("router"));
+                continue;
+            }
+            let (key, value) = item.split_once(" = %APPEND% ").unwrap();
+            assert!(names.insert(key));
+            match key {
+                "hijack-dns" => assert_eq!(value, "8.8.8.8:53, 8.8.4.4:53"),
+                "always-real-ip" => assert!(value.contains("dns.msftncsi.com")),
+                "always-raw-tcp-hosts" => assert!(
+                    value
+                        .split(", ")
+                        .all(|host| host.ends_with(":80") && host.contains('.'))
+                ),
+                "force-http-engine-hosts" => assert_eq!(value, "router.com, www.router.com"),
+                _ => panic!("unexpected iOS setting: {key}"),
+            }
+        }
+        assert_eq!(names.len(), 5);
+        let (pattern, target) = super::ROUTER_SHORTCUT.split_once(' ').unwrap();
+        assert_eq!(target, "http://{{{GATEWAY_ADDRESS}}} 302");
+        let pattern = regex::Regex::new(pattern).unwrap();
+        for url in ["http://router.com/", "http://www.router.com:80/"] {
+            assert!(pattern.is_match(url));
+        }
+        for url in [
+            "http://router.com.invalid/",
+            "http://router.com@other.test/",
+            "http://router.com/admin",
+            "https://router.com/",
+            "http://promax.studio.invalid/",
+        ] {
+            assert!(!pattern.is_match(url));
+        }
+    }
+
+    #[test]
     fn helper_preserves_the_users_dns_provider() {
         let split = super::crush_cloud::parse(
             "[Host]\n*.node.daacc.org = server:https://fixture.daacc.org/dns-query",
@@ -1132,7 +1217,12 @@ mod tests {
                 &super::Zones::default(),
                 super::DnsMode::Unified,
             );
-            assert!(!module.contains("[General]"));
+            assert_eq!(module.contains("[General]"), surge);
+            assert_eq!(module.contains("[URL Rewrite]"), surge);
+            assert_eq!(module.contains("iOSExtras:true"), surge);
+            assert!(!module.contains("always-raw-tcp-keywords"));
+            assert!(!module.contains("encrypted-dns-server ="));
+            assert!(!module.contains("\ndns-server ="));
             assert!(!module.contains("use-local-host-item-for-proxy"));
             assert!(!module.contains("force-syslib"));
             let (_, host_section) = module.split_once("[Host]\n").unwrap();
