@@ -1,11 +1,12 @@
 # Ruleset: KR
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 47
+# Rules: 52
 DOMAIN,chinese.joins.com
 DOMAIN,japanese.joins.com
 DOMAIN,koreajoongangdaily.joins.com
 DOMAIN-SUFFIX,11st.co.kr
+DOMAIN-SUFFIX,airport.kr
 DOMAIN-SUFFIX,chosun.com
 DOMAIN-SUFFIX,coupang.com
 DOMAIN-SUFFIX,coupangcdn.com
@@ -17,6 +18,7 @@ DOMAIN-SUFFIX,ebaycbt.co.kr
 DOMAIN-SUFFIX,epost.go.kr
 DOMAIN-SUFFIX,gmarket.co.kr
 DOMAIN-SUFFIX,gov.kr
+DOMAIN-SUFFIX,hani.co.kr
 DOMAIN-SUFFIX,hankyung.com
 DOMAIN-SUFFIX,heraldcorp.com
 DOMAIN-SUFFIX,joongang.co.kr
@@ -26,6 +28,7 @@ DOMAIN-SUFFIX,kakaocdn.net
 DOMAIN-SUFFIX,kakaocorp.com
 DOMAIN-SUFFIX,kakaomobility.com
 DOMAIN-SUFFIX,kakaopay.com
+DOMAIN-SUFFIX,khan.co.kr
 DOMAIN-SUFFIX,korail.com
 DOMAIN-SUFFIX,korea.kr
 DOMAIN-SUFFIX,koreaherald.com
@@ -41,6 +44,7 @@ DOMAIN-SUFFIX,navercorp.com
 DOMAIN-SUFFIX,naverfincorp.com
 DOMAIN-SUFFIX,naverlabs.com
 DOMAIN-SUFFIX,news1.kr
+DOMAIN-SUFFIX,newsis.com
 DOMAIN-SUFFIX,onkakao.net
 DOMAIN-SUFFIX,pinterest.co.kr
 DOMAIN-SUFFIX,pinterest.kr
@@ -49,3 +53,4 @@ DOMAIN-SUFFIX,seoul.go.kr
 DOMAIN-SUFFIX,seoulmetro.co.kr
 DOMAIN-SUFFIX,yahoo.co.kr
 DOMAIN-SUFFIX,yna.co.kr
+DOMAIN-SUFFIX,yonhapnews.co.kr

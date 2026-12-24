@@ -1,10 +1,13 @@
 # Ruleset: SG
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 17
+# Rules: 27
+DOMAIN,cassette.sphdigital.com.sg
 DOMAIN-SUFFIX,aboutamazon.sg
 DOMAIN-SUFFIX,amazon.sg
 DOMAIN-SUFFIX,ask.gov.sg
+DOMAIN-SUFFIX,businesstimes.com.sg
+DOMAIN-SUFFIX,changiairport.com
 DOMAIN-SUFFIX,courts.com.sg
 DOMAIN-SUFFIX,ebay.com.sg
 DOMAIN-SUFFIX,ebay.sg
@@ -13,9 +16,16 @@ DOMAIN-SUFFIX,hdb.gov.sg
 DOMAIN-SUFFIX,ica.gov.sg
 DOMAIN-SUFFIX,lazada.sg
 DOMAIN-SUFFIX,lta.gov.sg
+DOMAIN-SUFFIX,mothership.sg
 DOMAIN-SUFFIX,shopee.sg
 DOMAIN-SUFFIX,singpass.gov.sg
 DOMAIN-SUFFIX,singpost.com
 DOMAIN-SUFFIX,smrt.com.sg
+DOMAIN-SUFFIX,straitstimes.com
+DOMAIN-SUFFIX,straitstimes.com.sg
+DOMAIN-SUFFIX,todayonline.com
 DOMAIN-SUFFIX,yahoo.com.sg
 DOMAIN-SUFFIX,yahoo.sg
+DOMAIN-SUFFIX,zaobao.com
+DOMAIN-SUFFIX,zaobao.com.sg
+DOMAIN-SUFFIX,zaobao.sg

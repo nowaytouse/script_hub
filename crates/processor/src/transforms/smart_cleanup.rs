@@ -1,4 +1,4 @@
-use crate::rulesets::REGIONAL_SERVICES;
+use crate::rulesets::{REGIONAL_INPUTS, REGIONAL_SERVICES};
 use once_cell::sync::Lazy;
 use regex::Regex;
 use std::collections::{HashMap, HashSet};
@@ -678,6 +678,7 @@ pub fn run_cleanup(root_dir: &str) -> Result<HashMap<String, i32>, String> {
     let order = PRIORITY_ORDER
         .iter()
         .chain(REGIONAL_SERVICES)
+        .chain(REGIONAL_INPUTS)
         .chain(BROAD_FEEDS);
     for p in order.clone() {
         let is_fb_prefix = fallback_rulesets.iter().any(|fb| fb.starts_with(p));
@@ -723,7 +724,11 @@ pub fn run_cleanup(root_dir: &str) -> Result<HashMap<String, i32>, String> {
     priority.extend(final_fallback);
 
     let mut effective_semantic_coverage = HashSet::new();
-    for p in SEMANTIC_COVERAGE_RULESETS.iter().chain(REGIONAL_SERVICES) {
+    for p in SEMANTIC_COVERAGE_RULESETS
+        .iter()
+        .chain(REGIONAL_SERVICES)
+        .chain(REGIONAL_INPUTS)
+    {
         for filename in &all_lists {
             if filename.starts_with(p) {
                 effective_semantic_coverage.insert(filename.clone());

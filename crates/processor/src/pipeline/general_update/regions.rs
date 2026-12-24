@@ -29,7 +29,24 @@ fn destination(rule: &str) -> Option<String> {
             && host != "fmcoprc.gov.mo")
             .then_some(region);
     }
-    let brand = site.split_once('.')?.0;
+    // A brand label in an unrelated or privately hosted namespace is not a storefront.
+    let (brand, zone) = site.split_once('.')?;
+    if zone.contains('.')
+        && !matches!(
+            zone,
+            "co.uk"
+                | "co.jp"
+                | "ne.jp"
+                | "co.kr"
+                | "com.hk"
+                | "com.tw"
+                | "com.sg"
+                | "com.my"
+                | "co.in"
+        )
+    {
+        return None;
+    }
     let media = matches!(
         brand,
         "disney"
@@ -152,12 +169,16 @@ pub(super) fn plan(
 
 #[cfg(test)]
 mod tests {
-    use super::super::read_rules;
+    use super::super::{CONSOLIDATED_REGIONS, REGIONAL_SERVICES, read_rules};
     use std::path::Path;
 
     #[test]
     fn regional_projection_preserves_host_scope_and_excludes_shared_services() {
-        let data = "api.amazon.co.jp\n+.ebay.co.uk\n+.apple.jp\n+.youtube.kr\n+.yimg.jp\n+.gov.uk\n+.flic.kr\n+.amazon.co.jp.invalid\n+.ookla.lancashire.gov.uk\nDOMAIN-KEYWORD,amazon\n";
+        let data = concat!(
+            "api.amazon.co.jp\n+.ebay.co.uk\n+.apple.jp\n+.youtube.kr\n+.yimg.jp\n",
+            "+.gov.uk\n+.flic.kr\n+.amazon.co.jp.invalid\n+.ookla.lancashire.gov.uk\n",
+            "+.amazon.org.uk\n+.pinterest.me.uk\n+.disney.org.uk\nDOMAIN-KEYWORD,amazon\n",
+        );
         assert_eq!(
             super::project(data).unwrap(),
             "DOMAIN,api.amazon.co.jp\nDOMAIN-SUFFIX,ebay.co.uk\n"
@@ -209,6 +230,23 @@ mod tests {
             .iter()
             .filter_map(|r| r.strip_prefix("DOMAIN-KEYWORD,"))
             .collect();
+        let fallback = super::RuleBoundary::from_rules(&proxy);
+        for file in REGIONAL_SERVICES.iter().chain(CONSOLIDATED_REGIONS) {
+            let path = dir.join("../Sources/custom").join(format!("Region_{file}"));
+            let output = read_rules(&dir.join(file)).unwrap();
+            for rule in read_rules(&path).unwrap() {
+                let host = rule.split_once(',').unwrap().1;
+                assert!(
+                    output.contains(&rule),
+                    "missing or broadened {rule} in {file}"
+                );
+                assert!(!fallback.intersects(&rule), "fallback overlaps {rule}");
+                assert!(
+                    !keywords.iter().any(|kw| host.contains(kw)),
+                    "proxy keyword shadows {host}"
+                );
+            }
+        }
         for rules in super::groups(&dir.join("../..")).unwrap().values() {
             for rule in rules {
                 let host = rule.split_once(',').unwrap().1;
@@ -225,6 +263,10 @@ mod tests {
             ("KR", "heraldcorp.com"),
             ("KR", "yna.co.kr"),
             ("KR", "kakao.com"),
+            ("JP", "asahi.com"),
+            ("HK", "i-scmp.com"),
+            ("SG", "zaobao.com.sg"),
+            ("GB", "guim.co.uk"),
             ("TW", "pinterest.tw"),
             ("HK", "hongkongpost.gov.hk"),
             ("MO", "www.gov.mo"),

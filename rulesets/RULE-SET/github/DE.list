@@ -1,16 +1,21 @@
 # Ruleset: DE
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 19
+# Rules: 28
 DOMAIN,service.berlin.de
 DOMAIN-SUFFIX,aboutamazon.de
 DOMAIN-SUFFIX,amazon.de
 DOMAIN-SUFFIX,arbeitsagentur.de
 DOMAIN-SUFFIX,bahn.de
+DOMAIN-SUFFIX,bild.de
 DOMAIN-SUFFIX,bundesregierung.de
 DOMAIN-SUFFIX,bvg.de
+DOMAIN-SUFFIX,deutschebahn.com
 DOMAIN-SUFFIX,deutschepost.de
 DOMAIN-SUFFIX,ebay.de
+DOMAIN-SUFFIX,faz.net
+DOMAIN-SUFFIX,frankfurt-airport.com
+DOMAIN-SUFFIX,handelsblatt.com
 DOMAIN-SUFFIX,hvv.de
 DOMAIN-SUFFIX,idealo.de
 DOMAIN-SUFFIX,kleinanzeigen.de
@@ -19,5 +24,9 @@ DOMAIN-SUFFIX,mvv-muenchen.de
 DOMAIN-SUFFIX,oraios-software.de
 DOMAIN-SUFFIX,otto.de
 DOMAIN-SUFFIX,pinterest.de
+DOMAIN-SUFFIX,spiegel.de
+DOMAIN-SUFFIX,sueddeutsche.de
 DOMAIN-SUFFIX,verwaltung.bund.de
+DOMAIN-SUFFIX,welt.de
 DOMAIN-SUFFIX,yahoo.de
+DOMAIN-SUFFIX,zeit.de

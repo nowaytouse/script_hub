@@ -1,7 +1,7 @@
 # Ruleset: StreamJP
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 80
+# Rules: 78
 DOMAIN-KEYWORD,abematv.akamaized.net
 DOMAIN-KEYWORD,voddazn
 DOMAIN-SUFFIX,20thcenturystudios.jp
@@ -18,7 +18,6 @@ DOMAIN-SUFFIX,bucketeer.jp
 DOMAIN-SUFFIX,chobit.cc
 DOMAIN-SUFFIX,ci-en.jp
 DOMAIN-SUFFIX,ci-en.net
-DOMAIN-SUFFIX,control.kochava.com
 DOMAIN-SUFFIX,d151l6v8er5bdm.cloudfront.net
 DOMAIN-SUFFIX,d1sgwhnao7452x.cloudfront.net
 DOMAIN-SUFFIX,dazn-api.com
@@ -54,7 +53,6 @@ DOMAIN-SUFFIX,indazn.com
 DOMAIN-SUFFIX,indaznlab.com
 DOMAIN-SUFFIX,ktv.jp
 DOMAIN-SUFFIX,linear-abematv.akamaized.net
-DOMAIN-SUFFIX,logx.optimizely.com
 DOMAIN-SUFFIX,mbs.jp
 DOMAIN-SUFFIX,nhk.jp
 DOMAIN-SUFFIX,nhk.or.jp

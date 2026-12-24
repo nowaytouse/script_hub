@@ -1,7 +1,7 @@
 # Ruleset: StreamGB
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 49
+# Rules: 47
 DOMAIN,aod-dash-uk-live.akamaized.net
 DOMAIN,aod-hls-uk-live.akamaized.net
 DOMAIN,aod-pod-uk-live.akamaized.net
@@ -47,7 +47,5 @@ DOMAIN-SUFFIX,espn.co.uk
 DOMAIN-SUFFIX,itv.com
 DOMAIN-SUFFIX,itvstatic.com
 DOMAIN-SUFFIX,my5.tv
-DOMAIN-SUFFIX,rm-script.dotmetrics.net
 DOMAIN-SUFFIX,sky.com
 DOMAIN-SUFFIX,skygo.com
-DOMAIN-SUFFIX,uk-script.dotmetrics.net

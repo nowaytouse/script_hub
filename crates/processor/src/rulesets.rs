@@ -10,6 +10,14 @@ use std::fs;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
+// These regional sites are combined with existing subscription inputs after cleanup.
+pub(crate) const REGIONAL_INPUTS: &[&str] = &[
+    "RegionJP.list",
+    "RegionHK.list",
+    "RegionMO.list",
+    "RegionTW.list",
+];
+
 // Optional regions share stable domain-only entry points across all clients.
 pub(crate) const REGIONAL_SERVICES: &[&str] = &[
     "KR.list", "SG.list", "MY.list", "IN.list", "DE.list", "FR.list", "GB.list", "NL.list",

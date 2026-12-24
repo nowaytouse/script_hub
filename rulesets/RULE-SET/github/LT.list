@@ -1,16 +1,23 @@
 # Ruleset: LT
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 12
+# Rules: 19
+DOMAIN-SUFFIX,15min.lt
 DOMAIN-SUFFIX,autobusubilietai.lt
+DOMAIN-SUFFIX,delfi.lt
+DOMAIN-SUFFIX,diena.lt
 DOMAIN-SUFFIX,ebay.lt
 DOMAIN-SUFFIX,epaslaugos.lt
 DOMAIN-SUFFIX,judu.lt
+DOMAIN-SUFFIX,lrytas.lt
 DOMAIN-SUFFIX,ltglink.lt
+DOMAIN-SUFFIX,ltou.lt
 DOMAIN-SUFFIX,pigu.lt
 DOMAIN-SUFFIX,post.lt
 DOMAIN-SUFFIX,senukai.lt
 DOMAIN-SUFFIX,sodra.lt
 DOMAIN-SUFFIX,varle.lt
+DOMAIN-SUFFIX,vilnius-airport.lt
 DOMAIN-SUFFIX,vilnius.lt
+DOMAIN-SUFFIX,vz.lt
 DOMAIN-SUFFIX,yahoo.lt

@@ -1,7 +1,7 @@
 # Ruleset: JP
 # Policy: USER-DEFINED
 # Description: Current consolidated subscription; policy selected by consumer
-# Rules: 87
+# Rules: 113
 DOMAIN,jp.pinterest.com
 DOMAIN-SUFFIX,18comic-god.cc
 DOMAIN-SUFFIX,18comic-god.club
@@ -11,9 +11,13 @@ DOMAIN-SUFFIX,18comic.company
 DOMAIN-SUFFIX,18comic.ink
 DOMAIN-SUFFIX,18comic.org
 DOMAIN-SUFFIX,18comic.vip
+DOMAIN-SUFFIX,47news.jp
 DOMAIN-SUFFIX,aboutamazon.jp
 DOMAIN-SUFFIX,amazon.co.jp
 DOMAIN-SUFFIX,amazon.jp
+DOMAIN-SUFFIX,asagaku.com
+DOMAIN-SUFFIX,asahi.com
+DOMAIN-SUFFIX,asahicom.jp
 DOMAIN-SUFFIX,asjmapihost.cc
 DOMAIN-SUFFIX,bunka.go.jp
 DOMAIN-SUFFIX,cdnblackmyth.club
@@ -27,7 +31,9 @@ DOMAIN-SUFFIX,elegra.ph
 DOMAIN-SUFFIX,exloli.org
 DOMAIN-SUFFIX,gov-online.go.jp
 DOMAIN-SUFFIX,hentai-sharing.net
+DOMAIN-SUFFIX,japantimes.co.jp
 DOMAIN-SUFFIX,jfc.go.jp
+DOMAIN-SUFFIX,jiji.com
 DOMAIN-SUFFIX,jm-comic2.cc
 DOMAIN-SUFFIX,jm18c-bbm.cc
 DOMAIN-SUFFIX,jm18c-bbm.net
@@ -66,15 +72,30 @@ DOMAIN-SUFFIX,jmcomic1.me
 DOMAIN-SUFFIX,jmcomic1.mobi
 DOMAIN-SUFFIX,jmcomic1.rocks
 DOMAIN-SUFFIX,jmcomic2.moe
+DOMAIN-SUFFIX,jr-central.co.jp
+DOMAIN-SUFFIX,jr-odekake.net
+DOMAIN-SUFFIX,jreast.co.jp
 DOMAIN-SUFFIX,jstage.jst.go.jp
+DOMAIN-SUFFIX,kyodoimages.jp
+DOMAIN-SUFFIX,kyodonews.jp
+DOMAIN-SUFFIX,kyodonews.net
 DOMAIN-SUFFIX,linegame.jp
+DOMAIN-SUFFIX,mainichi.jp
 DOMAIN-SUFFIX,mercari.jp
 DOMAIN-SUFFIX,misskey.io
 DOMAIN-SUFFIX,misskeyusercontent.jp
 DOMAIN-SUFFIX,mlit.go.jp
 DOMAIN-SUFFIX,mofa.go.jp
 DOMAIN-SUFFIX,mstdn.jp
+DOMAIN-SUFFIX,narita-airport.jp
 DOMAIN-SUFFIX,nii.ac.jp
+DOMAIN-SUFFIX,nikkansports.com
+DOMAIN-SUFFIX,nikkei.co.jp
+DOMAIN-SUFFIX,nikkei.com
+DOMAIN-SUFFIX,nikkei.jp
+DOMAIN-SUFFIX,nikkei4946.com
+DOMAIN-SUFFIX,nikkeibp.co.jp
+DOMAIN-SUFFIX,nna.jp
 DOMAIN-SUFFIX,npa.go.jp
 DOMAIN-SUFFIX,ntp.nc.u-tokyo.ac.jp
 DOMAIN-SUFFIX,ntp.tohoku.ac.jp
@@ -87,5 +108,10 @@ DOMAIN-SUFFIX,rakuten-bank.co.jp
 DOMAIN-SUFFIX,rakuten.co.jp
 DOMAIN-SUFFIX,rakuten.ne.jp
 DOMAIN-SUFFIX,s2csntp.miz.nao.ac.jp
+DOMAIN-SUFFIX,sankei.com
 DOMAIN-SUFFIX,tachimanga.app
+DOMAIN-SUFFIX,tokyo-haneda.com
+DOMAIN-SUFFIX,tokyometro.jp
+DOMAIN-SUFFIX,tokyoweekender.com
 DOMAIN-SUFFIX,yahoo.co.jp
+DOMAIN-SUFFIX,yomiuri.co.jp

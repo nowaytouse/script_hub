@@ -4,7 +4,7 @@ use super::geo_rulesets::model::{Kind, parse_geosite, v2fly_host_rules};
 use super::source_registry::FeedUse;
 use crate::promax::safety::IpNetwork;
 use crate::promax::source::{DownloadConfig, Downloader};
-use crate::rulesets::REGIONAL_SERVICES;
+use crate::rulesets::{REGIONAL_INPUTS, REGIONAL_SERVICES};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -94,6 +94,10 @@ struct Manifest {
 }
 
 const INTERNAL_RULESETS: &[&str] = &[
+    "RegionJP",
+    "RegionHK",
+    "RegionMO",
+    "RegionTW",
     "StreamHK",
     "StreamMO",
     "StreamTW",
@@ -579,6 +583,59 @@ fn reviewed_v2fly_rules(category: &str, source: &str) -> Option<&'static [(Kind,
             "MY" => &[(DomainSuffix, "shopee.com.my")],
             _ => return None,
         },
+        "asahi" if category == "RegionJP" => &[
+            (DomainSuffix, "asagaku.com"),
+            (DomainSuffix, "asahi.com"),
+            (DomainSuffix, "asahicom.jp"),
+            (DomainSuffix, "nikkansports.com"),
+        ],
+        "kyodonews" if category == "RegionJP" => &[
+            (DomainSuffix, "47news.jp"),
+            (DomainSuffix, "kyodoimages.jp"),
+            (DomainSuffix, "kyodonews.jp"),
+            (DomainSuffix, "kyodonews.net"),
+            (DomainSuffix, "nna.jp"),
+        ],
+        "nikkei" if category == "RegionJP" => &[
+            (DomainSuffix, "nikkei.co.jp"),
+            (DomainSuffix, "nikkei.com"),
+            (DomainSuffix, "nikkei.jp"),
+            (DomainSuffix, "nikkei4946.com"),
+            (DomainSuffix, "nikkeibp.co.jp"),
+        ],
+        "scmp" if category == "RegionHK" => {
+            &[(DomainSuffix, "i-scmp.com"), (DomainSuffix, "scmp.com")]
+        }
+        "singtaonewscorp" if category == "RegionHK" => &[
+            (DomainSuffix, "eastweek.com.hk"),
+            (DomainSuffix, "hkheadline.com"),
+            (DomainSuffix, "singtao.com"),
+            (DomainSuffix, "singtaonewscorp.com"),
+            (DomainSuffix, "stheadline.com"),
+            (DomainSuffix, "thestandard.com.hk"),
+        ],
+        "zaobao" if category == "SG" => &[
+            (DomainSuffix, "zaobao.com"),
+            (DomainSuffix, "zaobao.com.sg"),
+            (DomainSuffix, "zaobao.sg"),
+        ],
+        "ft" if category == "GB" => &[
+            (DomainSuffix, "ft.com"),
+            (DomainSuffix, "ftadviser.com"),
+            (DomainSuffix, "investorschronicle.co.uk"),
+        ],
+        "theguardian" if category == "GB" => &[
+            (DomainSuffix, "guardianapis.com"),
+            (DomainSuffix, "guim.co.uk"),
+            (DomainSuffix, "guimcode.co.uk"),
+            (DomainSuffix, "theguardian.com"),
+        ],
+        "thetimes" if category == "GB" => &[
+            (DomainSuffix, "mytimesplus.co.uk"),
+            (DomainSuffix, "thesundaytimes.co.uk"),
+            (DomainSuffix, "thetimes.co.uk"),
+            (DomainSuffix, "timesmembership.com"),
+        ],
         "coupang" if category == "KR" => &[
             (DomainSuffix, "coupang.com"),
             (DomainSuffix, "coupangcdn.com"),
@@ -720,6 +777,36 @@ fn regional_feeds_cannot_expand_to_other_stores_or_shared_infrastructure() {
     );
     assert!(portable_geosite("SG", &amazon, feeds).is_err());
     assert!(portable_geosite("KR", &amazon, feeds).is_err());
+    for (category, source, accepted, excluded) in [
+        ("GB", "ft", "ft.com", "ftchinese.com"),
+        ("GB", "thetimes", "thetimes.co.uk", "thetimes.ie"),
+        (
+            "GB",
+            "theguardian",
+            "theguardian.com",
+            "gu-web.net\nguardianapps.co.uk",
+        ),
+        (
+            "RegionHK",
+            "singtaonewscorp",
+            "singtao.com",
+            "singtaousa.com",
+        ),
+        (
+            "RegionJP",
+            "asahi",
+            "asahi.com",
+            "full:asahishimbun.sc.omtrdc.net",
+        ),
+    ] {
+        let url = format!("{V2FLY_GEOSITE}{source}");
+        let mixed = format!("{accepted}\n{excluded}\nunknown.example\n");
+        assert_eq!(
+            portable_geosite(category, &url, &mixed).unwrap(),
+            format!("DOMAIN-SUFFIX,{accepted}\n")
+        );
+        assert!(portable_geosite("KR", &url, &mixed).is_err());
+    }
     let kakao = format!("{V2FLY_GEOSITE}kakao");
     assert_eq!(
         portable_geosite(
@@ -1187,17 +1274,19 @@ fn read_optional_rules(path: &Path) -> Result<BTreeSet<String>, String> {
 }
 
 const CONSOLIDATED_RULESETS: &[(&str, &[&str])] = &[
-    ("JP", &[]),
+    ("JP", &["RegionJP"]),
     ("Crypto", &["Binance"]),
-    ("HK", &["StreamHK"]),
-    ("MO", &["StreamMO"]),
-    ("TW", &["StreamTW"]),
+    ("HK", &["RegionHK", "StreamHK"]),
+    ("MO", &["RegionMO", "StreamMO"]),
+    ("TW", &["RegionTW", "StreamTW"]),
     ("Apple", &["Apple", "AppleNews"]),
     (
         "GlobalProxy",
         &["GlobalProxy", "CDN", "Cloudflare", "substore"],
     ),
 ];
+
+const CONSOLIDATED_REGIONS: &[&str] = &["JP.list", "HK.list", "MO.list", "TW.list"];
 
 /// An input to a final ruleset. A contributor is not a guarantee that every
 /// rule survives classification, ownership and deduplication.
@@ -1264,6 +1353,9 @@ pub(crate) fn template_categories(final_name: &str) -> (&str, Vec<&str>) {
             "Gaming_Play" | "Gaming_Web" => vec!["Gaming"],
             _ => vec![base],
         });
+    if base != final_name {
+        categories.retain(|name| !name.starts_with("Region"));
+    }
     categories.sort_unstable();
     categories.dedup();
     (base, categories)
@@ -1615,7 +1707,10 @@ pub fn consolidate_rulesets(root: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn validate_consolidated_rulesets(root: &Path) -> Result<Vec<String>, String> {
+fn validate_consolidated_rulesets(
+    root: &Path,
+    adblock: &RuleBoundary,
+) -> Result<Vec<String>, String> {
     let directory = root.join("rulesets/RULE-SET");
     if !root
         .join("rulesets/Sources/custom/JP_manual.list")
@@ -1646,11 +1741,6 @@ fn validate_consolidated_rulesets(root: &Path) -> Result<Vec<String>, String> {
     }
     let proxy_apple = RuleBoundary::from_rules(&read_apple_ownership_rules(root)?);
     let jp = RuleBoundary::from_rules(&read_jp_ownership(root)?);
-    let proxy_adblock = if root.join("rulesets/AdBlock").is_dir() {
-        read_adblock_boundary(root, None)?.0
-    } else {
-        RuleBoundary::default()
-    };
     for (target, inputs) in CONSOLIDATED_RULESETS {
         let output = read_rules(&directory.join(format!("{target}.list")))?;
         let output_ip = read_optional_rules(&directory.join(format!("{target}_ip.list")))?;
@@ -1662,11 +1752,17 @@ fn validate_consolidated_rulesets(root: &Path) -> Result<Vec<String>, String> {
         for input in *inputs {
             let domains = read_rules(&input_path(root, input, ""))?;
             let missing_domains = domains.difference(&output).any(|rule| {
+                // A classification-only run reads the unfiltered internal snapshot.
+                if (input.starts_with("Region") || input.starts_with("Stream"))
+                    && adblock.covers(rule)
+                {
+                    return false;
+                }
                 proxy.as_ref().is_none_or(|published| {
                     !(published.covers(rule)
                         || proxy_specialized.covers(rule)
                         || proxy_apple.covers(rule)
-                        || proxy_adblock.covers(rule)
+                        || adblock.covers(rule)
                         || jp_covers(&jp, rule))
                 })
             });
@@ -2035,6 +2131,7 @@ fn read_nsfw_protected_rules(root: &Path) -> Result<BTreeSet<String>, String> {
     for name in NSFW_PROTECTED_CATEGORY_FILES
         .iter()
         .chain(REGIONAL_SERVICES)
+        .chain(REGIONAL_INPUTS)
     {
         let stem = name.trim_end_matches(".list");
         let path = input_path(root, stem, "");
@@ -2342,26 +2439,39 @@ fn blocked_whitelist_hosts(root: &Path, adblock: &RuleBoundary) -> Result<Vec<St
     Ok(conflicts.into_iter().collect())
 }
 
-fn regional_conflicts(directory: &Path, direct: &RuleBoundary) -> Result<Vec<String>, String> {
+fn regional_conflicts(
+    directory: &Path,
+    direct: &RuleBoundary,
+    adblock: &RuleBoundary,
+) -> Result<Vec<String>, String> {
     let mut errors = Vec::new();
     let mut claimed = RuleBoundary::default();
     // Check all media lists before services, regardless of the template's country order.
-    for file in REGIONAL_SERVICES {
-        for rule in read_optional_rules(&directory.join(format!("Stream{file}")))? {
+    for file in REGIONAL_SERVICES.iter().chain(&["JP.list", "US.list"]) {
+        let stream = format!("Stream{file}");
+        for rule in read_optional_rules(&directory.join(&stream))? {
+            if adblock.covers(&rule) {
+                errors.push(format!("{stream} is shadowed by AdBlock: {rule}"));
+            }
             claimed.insert(&rule);
         }
     }
-    for file in REGIONAL_SERVICES {
+    for file in REGIONAL_SERVICES.iter().chain(CONSOLIDATED_REGIONS) {
         let services = read_optional_rules(&directory.join(file))?;
         for rule in &services {
             match rule.split_once(',') {
                 Some(("DOMAIN" | "DOMAIN-SUFFIX", host)) if psl::domain_str(host).is_some() => {
-                    if direct.covers(rule) || claimed.intersects(rule) {
+                    // A blocked tracker below a publisher is fine; a blocked publisher is not.
+                    if adblock.covers(rule) {
+                        errors.push(format!("{file} is shadowed by AdBlock: {rule}"));
+                    }
+                    if direct.intersects(rule) || claimed.intersects(rule) {
                         errors.push(format!(
                             "{file} conflicts with Direct, media or another region: {rule}"
                         ));
                     }
                 }
+                Some(("DOMAIN-KEYWORD", "nowtv100" | "rthklive")) if *file == "HK.list" => (),
                 _ => errors.push(format!(
                     "{file} contains a non-host or public suffix: {rule}"
                 )),
@@ -2387,10 +2497,10 @@ pub fn validate_category_boundaries(root: &Path) -> Result<Vec<String>, String> 
         None
     };
     let (adblock, apple_adblock) = read_adblock_boundary(root, apple.as_ref())?;
-    let mut errors = validate_consolidated_rulesets(root)?;
+    let mut errors = validate_consolidated_rulesets(root, &adblock)?;
     errors.extend(blocked_whitelist_hosts(root, &adblock)?);
     let direct_domains = RuleBoundary::from_rules(&direct);
-    errors.extend(regional_conflicts(&directory, &direct_domains)?);
+    errors.extend(regional_conflicts(&directory, &direct_domains, &adblock)?);
     let mut mainland = mainland_games(root)?;
     remove_covered(&mut mainland, &adblock);
     if mainland
@@ -2723,12 +2833,17 @@ pub fn enforce_category_boundaries(root: &Path) -> Result<(usize, usize, usize, 
         let mut rules = read_rules(&path)?;
         let original_len = rules.len();
         let removed = remove_covered(&mut rules, &apple);
-        if (name.starts_with("Stream") && !name.contains('_'))
-            || path
-                .file_name()
-                .and_then(|f| f.to_str())
-                .is_some_and(|file| REGIONAL_SERVICES.contains(&file))
-        {
+        let file = path
+            .file_name()
+            .and_then(|f| f.to_str())
+            .unwrap_or_default();
+        let regional_input = (name.starts_with("Stream") && !name.contains('_'))
+            || REGIONAL_SERVICES.contains(&file)
+            || REGIONAL_INPUTS.contains(&file);
+        if regional_input || CONSOLIDATED_REGIONS.contains(&file) {
+            remove_covered(&mut rules, &adblock);
+        }
+        if regional_input {
             compact_domains(&mut rules);
         }
         if rules.len() != original_len {
@@ -2773,19 +2888,40 @@ mod tests {
         fs::write(dir.join("StreamFR.list"), "DOMAIN,play.media.example\n").unwrap();
         fs::write(dir.join("KR.list"), "DOMAIN-SUFFIX,portal.example\n").unwrap();
         fs::write(dir.join("DE.list"), "DOMAIN,train.example\n").unwrap();
-        assert!(super::regional_conflicts(&dir, &direct).unwrap().is_empty());
+        let adblock = super::RuleBoundary::from_rules(&[
+            "DOMAIN-SUFFIX,ads.portal.example".to_owned(),
+            "DOMAIN-SUFFIX,blocked.example".to_owned(),
+        ]);
+        assert!(
+            super::regional_conflicts(&dir, &direct, &adblock)
+                .unwrap()
+                .is_empty()
+        );
         fs::write(
             dir.join("DE.list"),
             concat!(
                 "DOMAIN-SUFFIX,media.example\n",
                 "DOMAIN-SUFFIX,co.uk\n",
                 "DOMAIN,login.portal.example\n",
+                "DOMAIN,img.blocked.example\n",
                 "DOMAIN,pay.local.example\n",
                 "DOMAIN-KEYWORD,amazon\n",
             ),
         )
         .unwrap();
-        assert_eq!(super::regional_conflicts(&dir, &direct).unwrap().len(), 5);
+        fs::write(dir.join("HK.list"), "DOMAIN,bank.portal.example\n").unwrap();
+        fs::write(dir.join("TW.list"), "DOMAIN-SUFFIX,example.tw\n").unwrap();
+        let direct = super::RuleBoundary::from_rules(&[
+            "DOMAIN-SUFFIX,local.example".to_owned(),
+            "DOMAIN,login.example.tw".to_owned(),
+        ]);
+        let issues = super::regional_conflicts(&dir, &direct, &adblock).unwrap();
+        assert_eq!(issues.len(), 8);
+        assert!(
+            issues
+                .iter()
+                .any(|s| s.contains("shadowed by AdBlock: DOMAIN,img.blocked.example"))
+        );
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -3014,6 +3150,10 @@ mod tests {
         for name in [
             "NSFW",
             "Pixiv",
+            "RegionJP",
+            "RegionHK",
+            "RegionMO",
+            "RegionTW",
             "StreamJP",
             "StreamTW",
             "StreamHK",
@@ -3235,7 +3375,7 @@ mod tests {
         for _ in 0..2 {
             super::consolidate_rulesets(&root).unwrap();
             assert!(
-                !super::validate_consolidated_rulesets(&root)
+                !super::validate_consolidated_rulesets(&root, &Default::default())
                     .unwrap()
                     .is_empty()
             );
@@ -3246,14 +3386,14 @@ mod tests {
                 super::BTreeSet::from(["USER-AGENT,Other*".to_string()])
             );
             assert!(
-                super::validate_consolidated_rulesets(&root)
+                super::validate_consolidated_rulesets(&root, &Default::default())
                     .unwrap()
                     .is_empty()
             );
         }
         fs::remove_file(dir.join("HK_extra.list")).unwrap();
         assert!(
-            super::validate_consolidated_rulesets(&root)
+            super::validate_consolidated_rulesets(&root, &Default::default())
                 .unwrap()
                 .iter()
                 .any(|msg| msg.contains("GlobalProxy is missing consolidated CDN"))
@@ -3275,13 +3415,16 @@ mod tests {
         fs::write(rules.join("CDN_extra.list"), "USER-AGENT,Example*\n").unwrap();
         super::consolidate_rulesets(&root).unwrap();
         let jp = read_rules(&rules.join("JP.list")).unwrap();
-        assert_eq!(jp.len(), 1);
+        assert_eq!(jp.len(), 2);
+        assert!(jp.contains("DOMAIN-SUFFIX,regionjp.example.test"));
         assert!(jp.contains("DOMAIN-SUFFIX,misskey.io"));
         for region in ["HK", "MO", "TW"] {
             let source = format!("Stream{region}");
+            let mut expected = read_rules(&rules.join(format!("{source}.list"))).unwrap();
+            expected.extend(read_rules(&rules.join(format!("Region{region}.list"))).unwrap());
             assert_eq!(
                 read_rules(&rules.join(format!("{region}.list"))).unwrap(),
-                read_rules(&rules.join(format!("{source}.list"))).unwrap()
+                expected
             );
             assert_eq!(
                 super::template_categories(&format!("{region}_extra")).1,
@@ -3306,13 +3449,13 @@ mod tests {
         super::consolidate_rulesets(&root).unwrap();
         assert_eq!(fs::read(rules.join("JP.list")).unwrap(), before);
         assert!(
-            super::validate_consolidated_rulesets(&root)
+            super::validate_consolidated_rulesets(&root, &Default::default())
                 .unwrap()
                 .is_empty()
         );
         fs::remove_file(rules.join("GlobalProxy_extra.list")).unwrap();
         assert!(
-            super::validate_consolidated_rulesets(&root)
+            super::validate_consolidated_rulesets(&root, &Default::default())
                 .unwrap()
                 .iter()
                 .any(|error| error.contains("GlobalProxy is missing consolidated CDN"))
@@ -3397,7 +3540,7 @@ mod tests {
         assert!(current.contains("DOMAIN-SUFFIX,new-spotify.example.test"));
         assert!(!current.contains("DOMAIN-SUFFIX,spotify.example.test"));
         assert!(
-            super::validate_consolidated_rulesets(&root)
+            super::validate_consolidated_rulesets(&root, &Default::default())
                 .unwrap()
                 .is_empty()
         );
@@ -3410,7 +3553,7 @@ mod tests {
         let root = consolidation_fixture();
         let rules = root.join("rulesets/RULE-SET");
         super::consolidate_rulesets(&root).unwrap();
-        for name in ["Binance", "CDN", "AppleNews"] {
+        for name in ["Binance", "CDN", "AppleNews", "RegionHK", "RegionJP"] {
             fs::write(
                 rules.join(format!("{name}.list")),
                 format!(
@@ -3436,6 +3579,8 @@ mod tests {
             ("Crypto", "binance"),
             ("Apple", "applenews"),
             ("GlobalProxy", "cdn"),
+            ("HK", "regionhk"),
+            ("JP", "regionjp"),
         ] {
             let content = read_rules(&rules.join(format!("{target}.list"))).unwrap();
             assert!(!content.contains(&format!("DOMAIN-SUFFIX,{removed}.example.test")));
@@ -3479,7 +3624,7 @@ mod tests {
             assert_eq!(read_rules(&rules.join("NSFW.list")).unwrap(), nsfw);
             assert_eq!(read_rules(&rules.join("StreamHK.list")).unwrap(), hk);
             assert!(
-                super::validate_consolidated_rulesets(&root)
+                super::validate_consolidated_rulesets(&root, &Default::default())
                     .unwrap()
                     .is_empty()
             );
@@ -3497,7 +3642,7 @@ mod tests {
         )
         .unwrap();
         assert!(
-            !super::validate_consolidated_rulesets(&root)
+            !super::validate_consolidated_rulesets(&root, &Default::default())
                 .unwrap()
                 .is_empty()
         );
@@ -3551,7 +3696,7 @@ mod tests {
         super::retire_ruleset_inputs(&root).unwrap();
         assert_eq!(before, fs::read(directory.join("JP.list")).unwrap());
         assert!(
-            super::validate_consolidated_rulesets(&root)
+            super::validate_consolidated_rulesets(&root, &Default::default())
                 .unwrap()
                 .is_empty()
         );
@@ -3589,7 +3734,7 @@ mod tests {
         assert!(!global.contains("DOMAIN-WILDCARD,cdn-msp?.18comic.vip"));
         assert!(global.contains("DOMAIN-WILDCARD,cdn-msp?.vip"));
         assert!(
-            super::validate_consolidated_rulesets(&root)
+            super::validate_consolidated_rulesets(&root, &Default::default())
                 .unwrap()
                 .is_empty()
         );
@@ -3973,12 +4118,17 @@ mod tests {
         for (name, hosts) in [
             ("StreamJP", ["www.fujitv.co.jp", "www.ntv.co.jp"]),
             ("StreamDE", ["www.zdf.de", "www.ardmediathek.de"]),
+            ("StreamDE", ["www.dw.com", "www1.wdr.de"]),
+            ("StreamDE", ["www.rbb-online.de", "www.rbb24.de"]),
             ("StreamFR", ["www.france.tv", "www.tf1.fr"]),
+            ("StreamFR", ["www.bfmtv.com", "www.francetvinfo.fr"]),
             ("StreamGB", ["www.bbc.co.uk", "www.itv.com"]),
             ("StreamIN", ["www.indiatoday.in", "www.ndtv.com"]),
             ("StreamLT", ["www.lrt.lt", "www.tv3.lt"]),
             ("StreamMY", ["www.astro.com.my", "tv1.rtm.gov.my"]),
             ("StreamNL", ["npo.nl", "www.rtl.nl"]),
+            ("StreamNL", ["www.sbs6.nl", "www.kijk.nl"]),
+            ("StreamNL", ["nos.nl", "www.nos.nl"]),
             ("StreamSG", ["www.channelnewsasia.com", "www.mewatch.sg"]),
             ("HK", ["hoy.tv", "www.rthk.hk"]),
             ("MO", ["www.tdm.com.mo", "www.macaucabletv.com"]),
@@ -4379,6 +4529,55 @@ mod tests {
         assert!(boundary.intersects("DOMAIN-SUFFIX,lookup.example"));
         assert!(!boundary.intersects("DOMAIN-SUFFIX,tracker.lookup.example"));
         assert!(!boundary.covers("DOMAIN-SUFFIX,lookup.example"));
+    }
+
+    #[test]
+    fn regional_cleanup_drops_blocked_descendants_not_playback_or_parent_sites() {
+        let root = consolidation_fixture();
+        let dir = root.join("rulesets/RULE-SET");
+        fs::create_dir_all(root.join("rulesets/AdBlock")).unwrap();
+        fs::write(
+            root.join("rulesets/AdBlock/Privacy.list"),
+            "DOMAIN-SUFFIX,tracker.test\nDOMAIN,ads.publisher.test\n",
+        )
+        .unwrap();
+        fs::write(dir.join("Direct.list"), "DOMAIN,local.test\n").unwrap();
+        fs::write(
+            dir.join("StreamHK.list"),
+            "DOMAIN,vod.tv.test\nDOMAIN,metrics.tracker.test\n",
+        )
+        .unwrap();
+        fs::write(
+            dir.join("StreamUS.list"),
+            "DOMAIN,play.tv.test\nDOMAIN-SUFFIX,us.tracker.test\n",
+        )
+        .unwrap();
+        fs::write(
+            dir.join("GB.list"),
+            "DOMAIN-SUFFIX,publisher.test\nDOMAIN,stats.tracker.test\n",
+        )
+        .unwrap();
+        super::prepare_ruleset_inputs(&root).unwrap();
+        super::retire_ruleset_inputs(&root).unwrap();
+        for _ in 0..2 {
+            super::consolidate_rulesets(&root).unwrap();
+            enforce_category_boundaries(&root).unwrap();
+            for (file, keep) in [
+                ("HK", "DOMAIN,vod.tv.test"),
+                ("StreamUS", "DOMAIN,play.tv.test"),
+                ("GB", "DOMAIN-SUFFIX,publisher.test"),
+            ] {
+                let output = read_rules(&dir.join(format!("{file}.list"))).unwrap();
+                assert!(output.contains(keep));
+                assert!(
+                    !output.iter().any(|r| r.ends_with(".tracker.test")),
+                    "{file}"
+                );
+            }
+            let issues = validate_category_boundaries(&root).unwrap();
+            assert!(issues.is_empty(), "{issues:?}");
+        }
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

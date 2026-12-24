@@ -1,22 +1,33 @@
 # Ruleset: FR
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 18
+# Rules: 29
+DOMAIN-SUFFIX,20minutes.fr
 DOMAIN-SUFFIX,aboutamazon.fr
 DOMAIN-SUFFIX,amazon.fr
 DOMAIN-SUFFIX,cdiscount.com
 DOMAIN-SUFFIX,darty.com
 DOMAIN-SUFFIX,ebay.fr
 DOMAIN-SUFFIX,franceconnect.gouv.fr
+DOMAIN-SUFFIX,groupe-sncf.com
 DOMAIN-SUFFIX,iledefrance-mobilites.fr
 DOMAIN-SUFFIX,impots.gouv.fr
 DOMAIN-SUFFIX,interieur.gouv.fr
 DOMAIN-SUFFIX,laposte.fr
 DOMAIN-SUFFIX,leboncoin.fr
+DOMAIN-SUFFIX,lefigaro.fr
+DOMAIN-SUFFIX,lemde.fr
+DOMAIN-SUFFIX,lemonde.fr
+DOMAIN-SUFFIX,lesechos.fr
+DOMAIN-SUFFIX,liberation.fr
+DOMAIN-SUFFIX,mediapart.fr
+DOMAIN-SUFFIX,ouest-france.fr
+DOMAIN-SUFFIX,parisaeroport.fr
 DOMAIN-SUFFIX,pinterest.fr
 DOMAIN-SUFFIX,ratp.fr
 DOMAIN-SUFFIX,service-public.fr
 DOMAIN-SUFFIX,service-public.gouv.fr
 DOMAIN-SUFFIX,shopee.fr
 DOMAIN-SUFFIX,sncf-connect.com
+DOMAIN-SUFFIX,sncf.com
 DOMAIN-SUFFIX,yahoo.fr

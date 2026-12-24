@@ -1,7 +1,7 @@
 # Ruleset: GB
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 18
+# Rules: 36
 DOMAIN,www.gov.scot
 DOMAIN,www.gov.uk
 DOMAIN,www.gov.wales
@@ -10,13 +10,31 @@ DOMAIN-SUFFIX,aboutamazon.co.uk
 DOMAIN-SUFFIX,amazon.co.uk
 DOMAIN-SUFFIX,argos.co.uk
 DOMAIN-SUFFIX,ebay.co.uk
+DOMAIN-SUFFIX,ft.com
+DOMAIN-SUFFIX,ftadviser.com
+DOMAIN-SUFFIX,gatwickairport.com
+DOMAIN-SUFFIX,guardianapis.com
+DOMAIN-SUFFIX,guim.co.uk
+DOMAIN-SUFFIX,guimcode.co.uk
 DOMAIN-SUFFIX,gwr.com
+DOMAIN-SUFFIX,heathrow.com
+DOMAIN-SUFFIX,independent.co.uk
+DOMAIN-SUFFIX,investorschronicle.co.uk
 DOMAIN-SUFFIX,johnlewis.com
 DOMAIN-SUFFIX,lner.co.uk
+DOMAIN-SUFFIX,mirror.co.uk
+DOMAIN-SUFFIX,mytimesplus.co.uk
 DOMAIN-SUFFIX,nationalrail.co.uk
 DOMAIN-SUFFIX,pinterest.co.uk
 DOMAIN-SUFFIX,pinterest.uk
 DOMAIN-SUFFIX,postoffice.co.uk
 DOMAIN-SUFFIX,royalmail.com
+DOMAIN-SUFFIX,standard.co.uk
+DOMAIN-SUFFIX,telegraph.co.uk
 DOMAIN-SUFFIX,tfl.gov.uk
+DOMAIN-SUFFIX,theguardian.com
+DOMAIN-SUFFIX,thesundaytimes.co.uk
+DOMAIN-SUFFIX,thetimes.co.uk
+DOMAIN-SUFFIX,thetimes.com
+DOMAIN-SUFFIX,timesmembership.com
 DOMAIN-SUFFIX,yahoo.co.uk

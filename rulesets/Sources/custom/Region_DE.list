@@ -5,6 +5,8 @@ DOMAIN,service.berlin.de
 DOMAIN-SUFFIX,verwaltung.bund.de
 
 # Transport
+DOMAIN-SUFFIX,deutschebahn.com
+DOMAIN-SUFFIX,frankfurt-airport.com
 DOMAIN-SUFFIX,bahn.de
 DOMAIN-SUFFIX,bvg.de
 DOMAIN-SUFFIX,hvv.de
@@ -21,3 +23,12 @@ DOMAIN-SUFFIX,deutschepost.de
 
 # Oraios / Serena first-party site (not the separate analytics domain).
 DOMAIN-SUFFIX,oraios-software.de
+
+# News and publisher assets
+DOMAIN-SUFFIX,bild.de
+DOMAIN-SUFFIX,faz.net
+DOMAIN-SUFFIX,handelsblatt.com
+DOMAIN-SUFFIX,spiegel.de
+DOMAIN-SUFFIX,sueddeutsche.de
+DOMAIN-SUFFIX,welt.de
+DOMAIN-SUFFIX,zeit.de
