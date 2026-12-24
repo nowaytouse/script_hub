@@ -31,6 +31,19 @@ fn sign_in_rule(rule: &str) -> bool {
             .any(|name| host.eq_ignore_ascii_case(name))
 }
 
+// Akamai zones serve unrelated customers. Keep named tenants in their own lists.
+fn defer_shared_cdn(rules: &mut BTreeSet<String>, fallback: &mut BTreeSet<String>) {
+    for zone in [
+        "DOMAIN-SUFFIX,akadns.net",
+        "DOMAIN-SUFFIX,edgekey.net",
+        "DOMAIN-SUFFIX,edgesuite.net",
+    ] {
+        if let Some(rule) = rules.take(zone) {
+            fallback.insert(rule);
+        }
+    }
+}
+
 fn reviewed_domains(root: &Path, source: &str, required: &str) -> Result<BTreeSet<String>, String> {
     let rules = read_rules(&root.join(source))?;
     if !rules.contains(required)
@@ -78,6 +91,8 @@ pub(super) fn plan(root: &Path) -> Result<Vec<Change>, String> {
     };
     let proxy_path = directory.join("Microsoft_proxy.list");
     let mut proxy = read_optional_rules(&proxy_path)?;
+    let mut shared_cdn = BTreeSet::new();
+    defer_shared_cdn(&mut proxy, &mut shared_cdn);
     proxy.retain(|rule| !is_github(rule) && !sign_in_rule(rule));
     proxy.extend(github);
     proxy.extend(microsoft);
@@ -97,12 +112,14 @@ pub(super) fn plan(root: &Path) -> Result<Vec<Change>, String> {
         }
     }
 
-    let categories = apple_ownership_category_paths(&directory)?;
+    let mut categories = apple_ownership_category_paths(&directory)?;
     for required in ["Direct", "GlobalProxy"] {
         if !categories.iter().any(|(name, _)| name == required) {
             return Err(format!("missing {required}.list for service ownership"));
         }
     }
+    // Collect from both sources before writing the fallback, including partial updates.
+    categories.sort_by_key(|(name, _)| name == "GlobalProxy");
     for (name, path) in categories {
         if matches!(
             name.as_str(),
@@ -130,11 +147,18 @@ pub(super) fn plan(root: &Path) -> Result<Vec<Change>, String> {
         }
         let mut rules = read_optional_rules(&path)?;
         let initial_count = rules.len();
+        if name == "Direct" {
+            defer_shared_cdn(&mut rules, &mut shared_cdn);
+        }
         // Keep shared parent suffixes. Templates match the exact sign-in hosts first.
         rules.retain(|rule| {
             !is_github(rule) && !microsoft_boundary.covers(rule) && !sign_in_rule(rule)
         });
-        if initial_count != rules.len() {
+        let removed = initial_count != rules.len();
+        if name == "GlobalProxy" {
+            rules.extend(shared_cdn.iter().cloned());
+        }
+        if removed || initial_count != rules.len() {
             changes.push(Change { name, path, rules });
         }
     }

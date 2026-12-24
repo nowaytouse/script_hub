@@ -2446,38 +2446,75 @@ fn regional_conflicts(
 ) -> Result<Vec<String>, String> {
     let mut errors = Vec::new();
     let mut claimed = RuleBoundary::default();
-    // Check all media lists before services, regardless of the template's country order.
-    for file in REGIONAL_SERVICES.iter().chain(&["JP.list", "US.list"]) {
-        let stream = format!("Stream{file}");
-        for rule in read_optional_rules(&directory.join(&stream))? {
-            if adblock.covers(&rule) {
-                errors.push(format!("{stream} is shadowed by AdBlock: {rule}"));
-            }
-            claimed.insert(&rule);
+    let mut earlier = RuleBoundary::default();
+    let mut keywords: Vec<_> = direct
+        .other
+        .iter()
+        .filter_map(|r| r.strip_prefix("DOMAIN-KEYWORD,").map(str::to_owned))
+        .collect();
+    // Only an earlier provider can shadow a service. Reuse the profile's actual order.
+    for &stem in manual_routing::AUTOMATIC
+        .iter()
+        .flat_map(|(_, names)| *names)
+    {
+        if matches!(stem, "Direct" | "GlobalProxy") {
+            continue;
         }
-    }
-    for file in REGIONAL_SERVICES.iter().chain(CONSOLIDATED_REGIONS) {
-        let services = read_optional_rules(&directory.join(file))?;
+        let file = format!("{stem}.list");
+        let services = read_optional_rules(&directory.join(&file))?;
+        let stream = stem.starts_with("Stream");
+        if !stream
+            && !REGIONAL_SERVICES.contains(&file.as_str())
+            && !CONSOLIDATED_REGIONS.contains(&file.as_str())
+        {
+            for rule in services {
+                if let Some(key) = rule.strip_prefix("DOMAIN-KEYWORD,") {
+                    keywords.push(key.to_owned());
+                } else if stem != "Apple" {
+                    // The dedicated Apple ownership audit already reports these literals.
+                    earlier.insert(&rule);
+                }
+            }
+            continue;
+        }
         for rule in &services {
+            // A blocked tracker below a publisher is fine; a blocked publisher is not.
+            if adblock.covers(rule) {
+                errors.push(format!("{file} is shadowed by AdBlock: {rule}"));
+            }
+            if earlier.covers(rule)
+                || rule
+                    .split_once(',')
+                    .is_some_and(|(_, host)| keywords.iter().any(|k| host.contains(k)))
+            {
+                errors.push(format!("{file} is shadowed by an earlier service: {rule}"));
+            }
+            if stream {
+                if direct.covers(rule) || claimed.intersects(rule) {
+                    errors.push(format!(
+                        "{file} conflicts with Direct or another region: {rule}"
+                    ));
+                }
+                continue;
+            }
             match rule.split_once(',') {
                 Some(("DOMAIN" | "DOMAIN-SUFFIX", host)) if psl::domain_str(host).is_some() => {
-                    // A blocked tracker below a publisher is fine; a blocked publisher is not.
-                    if adblock.covers(rule) {
-                        errors.push(format!("{file} is shadowed by AdBlock: {rule}"));
-                    }
                     if direct.intersects(rule) || claimed.intersects(rule) {
                         errors.push(format!(
                             "{file} conflicts with Direct, media or another region: {rule}"
                         ));
                     }
                 }
-                Some(("DOMAIN-KEYWORD", "nowtv100" | "rthklive")) if *file == "HK.list" => (),
+                Some(("DOMAIN-KEYWORD", "nowtv100" | "rthklive")) if file == "HK.list" => (),
                 _ => errors.push(format!(
                     "{file} contains a non-host or public suffix: {rule}"
                 )),
             }
         }
         for rule in services {
+            if let Some(key) = rule.strip_prefix("DOMAIN-KEYWORD,") {
+                keywords.push(key.to_owned());
+            }
             claimed.insert(&rule);
         }
     }
@@ -2922,6 +2959,36 @@ mod tests {
                 .iter()
                 .any(|s| s.contains("shadowed by AdBlock: DOMAIN,img.blocked.example"))
         );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn regional_routes_check_earlier_services_but_not_later_fallbacks() {
+        let root = consolidation_fixture();
+        let dir = root.join("rulesets/RULE-SET");
+        fs::write(
+            dir.join("StreamUS.list"),
+            "DOMAIN-SUFFIX,abcnews.edgesuite.net\n",
+        )
+        .unwrap();
+        fs::write(dir.join("HK.list"), "DOMAIN,news.portal.example\n").unwrap();
+        fs::write(
+            dir.join("GlobalProxy.list"),
+            "DOMAIN-SUFFIX,edgesuite.net\n",
+        )
+        .unwrap();
+        let check =
+            || super::regional_conflicts(&dir, &Default::default(), &Default::default()).unwrap();
+        assert!(check().is_empty());
+        fs::write(
+            dir.join("Microsoft_proxy.list"),
+            "DOMAIN-SUFFIX,edgesuite.net\n",
+        )
+        .unwrap();
+        fs::write(dir.join("SocialMedia.list"), "DOMAIN-KEYWORD,portal\n").unwrap();
+        let errors = check();
+        assert!(errors.iter().any(|s| s.contains("abcnews.edgesuite.net")));
+        assert!(errors.iter().any(|s| s.contains("news.portal.example")));
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -4664,13 +4731,13 @@ mod tests {
             ("Microsoft_extra", "PROCESS-NAME,Retired\n"),
             (
                 "Microsoft_proxy",
-                "DOMAIN-SUFFIX,githubusercontent.com\nDOMAIN-SUFFIX,github-cloud.s3.amazonaws.com\nDOMAIN-SUFFIX,microsoftonline.com\nDOMAIN-SUFFIX,windows.net\nDOMAIN,login.microsoftonline.com\n",
+                "DOMAIN-SUFFIX,githubusercontent.com\nDOMAIN-SUFFIX,github-cloud.s3.amazonaws.com\nDOMAIN-SUFFIX,microsoftonline.com\nDOMAIN-SUFFIX,windows.net\nDOMAIN,login.microsoftonline.com\nDOMAIN-SUFFIX,edgesuite.net\nDOMAIN-SUFFIX,akadns.net\nDOMAIN,ms.example.edgekey.net\n",
             ),
             ("Microsoft_proxy_extra", "PROCESS-NAME,OneDrive\n"),
             ("AI_proxy", "DOMAIN,api.github.com\nDOMAIN,api.ai.test\n"),
             (
                 "Direct",
-                "DOMAIN,github.com\nDOMAIN-SUFFIX,login.live.com\nDOMAIN,notgithub.com\n",
+                "DOMAIN,github.com\nDOMAIN-SUFFIX,login.live.com\nDOMAIN,notgithub.com\nDOMAIN-SUFFIX,edgekey.net\nDOMAIN-SUFFIX,edgesuite.net\nDOMAIN-SUFFIX,downloads.example.edgesuite.net\n",
             ),
         ] {
             fs::write(rules.join(format!("{name}.list")), content).unwrap();
@@ -4697,7 +4764,7 @@ mod tests {
         assert_eq!(
             read_rules(&rules.join("Microsoft_proxy.list")).unwrap(),
             super::parse_rules(&format!(
-                "{github}{microsoft}DOMAIN-SUFFIX,microsoftonline.com\nDOMAIN-SUFFIX,windows.net\n"
+                "{github}{microsoft}DOMAIN-SUFFIX,microsoftonline.com\nDOMAIN-SUFFIX,windows.net\nDOMAIN,ms.example.edgekey.net\n"
             ))
         );
         assert_eq!(
@@ -4719,10 +4786,15 @@ mod tests {
         );
         assert_eq!(
             read_rules(&rules.join("Direct.list")).unwrap(),
-            super::parse_rules("DOMAIN,notgithub.com\n")
+            super::parse_rules(
+                "DOMAIN,notgithub.com\nDOMAIN-SUFFIX,downloads.example.edgesuite.net\n"
+            )
         );
         let proxy = read_rules(&rules.join("GlobalProxy.list")).unwrap();
         assert!(proxy.contains("DOMAIN-SUFFIX,s3.amazonaws.com"));
+        for zone in ["edgesuite.net", "edgekey.net", "akadns.net"] {
+            assert!(proxy.contains(&format!("DOMAIN-SUFFIX,{zone}")));
+        }
         assert!(!proxy.contains("DOMAIN-SUFFIX,jetbrains.com"));
         assert!(!proxy.contains("DOMAIN,raw.githubusercontent.com"));
         assert!(!proxy.contains("DOMAIN,account.live.com"));

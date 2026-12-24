@@ -4,7 +4,7 @@
 
 ## Unreleased
 
-- **Routing:** Expand news, transport and broadcaster coverage across 13 destinations. Keep overseas editions separate, check direct subdomains and prune tracking hosts already covered by blocking rules.
+- **Routing:** Expand news, transport and broadcaster coverage across 13 destinations. Keep overseas editions separate, check direct subdomains and prune tracking hosts already covered by blocking rules. Match individual services before shared Akamai zones.
 
 - **Routing:** Route The Korea Herald and its first-party assets through South Korea. Expand Korean news, Kakao, Daum and Naver coverage without moving shared cloud services or regional streaming sites.
 
