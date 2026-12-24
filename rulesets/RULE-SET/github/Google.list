@@ -1,7 +1,7 @@
 # Ruleset: Google
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 916
+# Rules: 901
 
 DOMAIN-SUFFIX,gle
 DOMAIN-SUFFIX,goog
@@ -856,7 +856,6 @@ DOMAIN-SUFFIX,beacons3.gvt2.com
 DOMAIN,service.urchin.com
 DOMAIN-SUFFIX,fcmatch.google.com
 DOMAIN,checkin.gstatic.com
-DOMAIN,clients1.google.com
 DOMAIN-SUFFIX,googlecompare.co.uk
 DOMAIN,analytics.google.com
 DOMAIN,fonts.googleapis.com
@@ -870,13 +869,9 @@ DOMAIN,alt3-mtalk.google.com
 DOMAIN,alt4-mtalk.google.com
 DOMAIN,alt5-mtalk.google.com
 DOMAIN,alt6-mtalk.google.com
-DOMAIN,alt7-mtalk.google.com
-DOMAIN,alt8-mtalk.google.com
 DOMAIN-SUFFIX,qpx.googleflights.net
 DOMAIN-SUFFIX,www.destinationurl.com
-DOMAIN,firebase.googleapis.com
 DOMAIN-SUFFIX,avail.googleflights.net
-DOMAIN,android.googlesource.com
 DOMAIN,fontfiles.googleapis.com
 DOMAIN-SUFFIX,analytics-alv.google.com
 DOMAIN-SUFFIX,prod-databe.floonet.goog
@@ -888,19 +883,9 @@ DOMAIN,connectivitycheck.gstatic.com
 DOMAIN,firebaselogging.googleapis.com
 DOMAIN,redirector.xn--ngstr-lra8j.com
 DOMAIN-SUFFIX,staging-controlbe.floonet.goog
-DOMAIN,firebaseappcheck.googleapis.com
 DOMAIN,cache-management-prod.google.com
-DOMAIN,firebaseapptesters.googleapis.com
 DOMAIN,firebaselogging-pa.googleapis.com
-DOMAIN,firebasedynamiclinks.googleapis.com
-DOMAIN,firebaseremoteconfig.googleapis.com
 DOMAIN,crashlyticsreports-pa.googleapis.com
-DOMAIN,firebaseinstallations.googleapis.com
-DOMAIN,firebaseinappmessaging.googleapis.com
-DOMAIN,firebaseappdistribution.googleapis.com
-DOMAIN,firebaseperusertopics-pa.googleapis.com
-DOMAIN,firebasedynamiclinks-ipv4.googleapis.com
-DOMAIN,firebasedynamiclinks-ipv6.googleapis.com
 DOMAIN,google-ohttp-relay-safebrowsing.fastly-edge.com
 DOMAIN,dl.l.google.com
 DOMAIN,beacons.gcp.gvt2.com
