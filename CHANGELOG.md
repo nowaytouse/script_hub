@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- **Routing:** Route The Korea Herald and its first-party assets through South Korea. Expand Korean news, Kakao, Daum and Naver coverage without moving shared cloud services or regional streaming sites.
+
 - **PROMAX:** Reject gaps and mismatched shard metadata before export. Normalize Unicode scam hosts to exact DNS names and report invalid feed rows by source and line.
 
 - **PROMAX:** Preserve retired shard URLs used by frozen Shadowrocket modules while excluding those shards from current routing, cleanup and generated subscriptions.

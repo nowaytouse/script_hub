@@ -583,10 +583,25 @@ fn reviewed_v2fly_rules(category: &str, source: &str) -> Option<&'static [(Kind,
             (DomainSuffix, "coupang.com"),
             (DomainSuffix, "coupangcdn.com"),
         ],
+        "kakao" if category == "KR" => &[
+            (DomainSuffix, "daum.net"),
+            (DomainSuffix, "daumcdn.net"),
+            (DomainSuffix, "daumkakao.io"),
+            (DomainSuffix, "kakao.com"),
+            (DomainSuffix, "kakao.co.kr"),
+            (DomainSuffix, "kakaocdn.net"),
+            (DomainSuffix, "kakaocorp.com"),
+            (DomainSuffix, "kakaomobility.com"),
+            (DomainSuffix, "kakaopay.com"),
+            (DomainSuffix, "onkakao.net"),
+        ],
         "naver" if category == "KR" => &[
             (DomainSuffix, "naver.com"),
             (DomainSuffix, "naver.me"),
             (DomainSuffix, "naver.net"),
+            (DomainSuffix, "navercorp.com"),
+            (DomainSuffix, "naverfincorp.com"),
+            (DomainSuffix, "naverlabs.com"),
             (DomainSuffix, "pstatic.net"),
         ],
         // The upstream game-download category also contains store, marketing and OS update hosts.
@@ -705,6 +720,17 @@ fn regional_feeds_cannot_expand_to_other_stores_or_shared_infrastructure() {
     );
     assert!(portable_geosite("SG", &amazon, feeds).is_err());
     assert!(portable_geosite("KR", &amazon, feeds).is_err());
+    let kakao = format!("{V2FLY_GEOSITE}kakao");
+    assert_eq!(
+        portable_geosite(
+            "KR",
+            &kakao,
+            "daum.net\nkakao.com\nkakaotalk.jp\nkgslb.com\nkakaocloud.com\nmelon.com\nfull:kakaocdn.net"
+        )
+        .unwrap(),
+        "DOMAIN-SUFFIX,daum.net\nDOMAIN-SUFFIX,kakao.com\n"
+    );
+    assert!(portable_geosite("JP", &kakao, "kakao.com").is_err());
     let naver = format!("{V2FLY_GEOSITE}naver");
     assert_eq!(
         portable_geosite(

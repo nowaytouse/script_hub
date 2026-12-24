@@ -221,6 +221,10 @@ mod tests {
         for (region, host) in [
             ("JP", "amazon.co.jp"),
             ("KR", "pinterest.co.kr"),
+            ("KR", "koreaherald.com"),
+            ("KR", "heraldcorp.com"),
+            ("KR", "yna.co.kr"),
+            ("KR", "kakao.com"),
             ("TW", "pinterest.tw"),
             ("HK", "hongkongpost.gov.hk"),
             ("MO", "www.gov.mo"),
