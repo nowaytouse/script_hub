@@ -1,7 +1,7 @@
 # Ruleset: CDN
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 3713
+# Rules: 3712
 DOMAIN,3dna.nationbuilder.com
 DOMAIN,a-tiles.locationiq.com
 DOMAIN,a.deviantart.net
@@ -177,6 +177,7 @@ DOMAIN,assets.guim.co.uk
 DOMAIN,assets.gumroad.com
 DOMAIN,assets.habr.com
 DOMAIN,assets.hackmd.io
+DOMAIN,assets.hearstapps.com
 DOMAIN,assets.holopin.io
 DOMAIN,assets.humix.com
 DOMAIN,assets.ifttt.com
@@ -787,7 +788,6 @@ DOMAIN,cdn.smooch.io
 DOMAIN,cdn.snaptravel.com
 DOMAIN,cdn.socket.io
 DOMAIN,cdn.softswiss.net
-DOMAIN,cdn.sphlabs.com
 DOMAIN,cdn.sprig.com
 DOMAIN,cdn.sso.mozilla.com
 DOMAIN,cdn.st-note.com
@@ -1051,7 +1051,6 @@ DOMAIN,creator-image.javhd.com
 DOMAIN,crl.usertrust.com
 DOMAIN,crl.verisign.com
 DOMAIN,crl3.digicert.com
-DOMAIN,crossborder-integration.global-e.com
 DOMAIN,crt.sectigo.com
 DOMAIN,crt.usertrust.com
 DOMAIN,css-1-cdn.airdroid.com
@@ -2268,6 +2267,7 @@ DOMAIN,static-cdn.123rf.com
 DOMAIN,static-cdn.spot.im
 DOMAIN,static-cdn.usertesting.com
 DOMAIN,static-cf.foxdata.com
+DOMAIN,static-clst.avgle.com
 DOMAIN,static-community.tp-link.com
 DOMAIN,static-documents.wizards.com
 DOMAIN,static-e.live.fc2.com
@@ -2916,7 +2916,6 @@ DOMAIN-SUFFIX,assets.brightspot.abebooks.a2z.com
 DOMAIN-SUFFIX,assets.shortbread.aws.dev
 DOMAIN-SUFFIX,assettype.com
 DOMAIN-SUFFIX,avximg.com
-DOMAIN-SUFFIX,aweber-static.com
 DOMAIN-SUFFIX,awsstatic.com
 DOMAIN-SUFFIX,awxcdn.com
 DOMAIN-SUFFIX,ax1x.com

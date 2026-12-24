@@ -16,7 +16,11 @@
     "login.microsoftonline.com"
   ],
   "applied": [],
-  "review_only": {},
+  "review_only": {
+    "api.mixpanel.com": "Privacy / DOMAIN-SUFFIX,mixpanel.com / Sources/compiled/CDN.list",
+    "hsr.onelink.me": "Privacy / DOMAIN-SUFFIX,onelink.me / RULE-SET/Gaming_Web.list",
+    "ubisoft.siteintercept.qualtrics.com": "Privacy / DOMAIN-SUFFIX,siteintercept.qualtrics.com / RULE-SET/Gaming_Web.list"
+  },
   "reviewed_blocked": {
     "api.crashguard.me": {
       "source": "Sources/compiled/CDN.list",
@@ -24,13 +28,6 @@
         "Advertising / DOMAIN-SUFFIX,crashguard.me"
       ],
       "reason": "CrashGuard SDK analytics. No required service endpoint established."
-    },
-    "api.mixpanel.com": {
-      "source": "Sources/compiled/CDN.list",
-      "hits": [
-        "Advertising / DOMAIN-SUFFIX,mixpanel.com"
-      ],
-      "reason": "Mixpanel event collection."
     },
     "api.so": {
       "source": "RULE-SET/Direct.list",
@@ -118,13 +115,6 @@
       ],
       "reason": "GOG marketing integration."
     },
-    "hsr.onelink.me": {
-      "source": "RULE-SET/Gaming_Web.list",
-      "hits": [
-        "Advertising / DOMAIN-SUFFIX,onelink.me"
-      ],
-      "reason": "Mixed use. Game deep links can fail, but the shared OneLink parent also handles campaign attribution."
-    },
     "http-intake.logs.us5.datadoghq.com": {
       "source": "RULE-SET/AI_proxy.list",
       "hits": [
@@ -139,13 +129,6 @@
       ],
       "reason": "Retired Urchin remote analytics endpoint."
     },
-    "ubisoft.siteintercept.qualtrics.com": {
-      "source": "RULE-SET/Gaming_Web.list",
-      "hits": [
-        "Advertising / DOMAIN-SUFFIX,siteintercept.qualtrics.com"
-      ],
-      "reason": "Optional Qualtrics survey intercept."
-    },
     "www.destinationurl.com": {
       "source": "RULE-SET/Google.list",
       "hits": [
@@ -155,14 +138,14 @@
     }
   },
   "redundant_by_category": {
-    "Advertising": 32601,
-    "AntiAD": 1710,
-    "Local": 937,
-    "Privacy": 4480,
-    "Privacy_CNAME": 186179,
-    "Security": 3,
-    "ThreatIntel": 3294,
-    "ThreatIntel_TIF": 498,
+    "Advertising": 24878,
+    "AntiAD": 1711,
+    "Local": 926,
+    "Privacy": 3193,
+    "Privacy_CNAME": 193336,
+    "Security": 49,
+    "ThreatIntel": 4907,
+    "ThreatIntel_TIF": 629,
     "ThreatIntel_Ultimate": 2208
   }
 }

@@ -1,7 +1,7 @@
 # Ruleset: GlobalProxy
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 33726
+# Rules: 33724
 DOMAIN,083link.brsserver.com.br
 DOMAIN,10.speedtesttvzamora.com
 DOMAIN,1010.hkspeedtest.com
@@ -231,6 +231,7 @@ DOMAIN,assets.goat.com
 DOMAIN,assets.gorgias.help
 DOMAIN,assets.grab.com
 DOMAIN,assets.grooveapps.com
+DOMAIN,assets.hearstapps.com
 DOMAIN,assets.humix.com
 DOMAIN,assets.ipapi.com
 DOMAIN,assets.ipstack.com
@@ -895,7 +896,6 @@ DOMAIN,cdn.smooch.io
 DOMAIN,cdn.snaptravel.com
 DOMAIN,cdn.socket.io
 DOMAIN,cdn.softswiss.net
-DOMAIN,cdn.sphlabs.com
 DOMAIN,cdn.st-note.com
 DOMAIN,cdn.starapps.studio
 DOMAIN,cdn.stash.com
@@ -1170,7 +1170,6 @@ DOMAIN,creo2-speedtest.creolink.cm
 DOMAIN,crl.versign.net
 DOMAIN,crls-speedtest-02.brightspeed.com
 DOMAIN,crlyla.speedtest.fastwyre.com
-DOMAIN,crossborder-integration.global-e.com
 DOMAIN,csinet.brsserver.com.br
 DOMAIN,csl.hkspeedtest.com
 DOMAIN,csl.hkspeedtest.com.prod.hosts.ooklaserver.net
@@ -19642,7 +19641,6 @@ DOMAIN-SUFFIX,avxhm.se
 DOMAIN-SUFFIX,avximg.com
 DOMAIN-SUFFIX,avxlive.icu
 DOMAIN-SUFFIX,awabank.co.jp
-DOMAIN-SUFFIX,aweber-static.com
 DOMAIN-SUFFIX,aweber.com
 DOMAIN-SUFFIX,aweencore.com
 DOMAIN-SUFFIX,awesomeent.co.kr

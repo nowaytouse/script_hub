@@ -1,5 +1,5 @@
 # Studio: explicit owners outside ads
-# Total Rules: 607
+# Total Rules: 664
 DOMAIN,ads-img-al.xhscdn.com
 DOMAIN,ads-img-bak.xhscdn.com
 DOMAIN,ads-img-qc.xhscdn.com
@@ -54,6 +54,7 @@ DOMAIN-SUFFIX,admob-app-id-6921839345.firebaseio.com
 DOMAIN-SUFFIX,admob-app-id-8559775202.firebaseio.com
 DOMAIN-SUFFIX,adreg.wisenut.co.kr
 DOMAIN-SUFFIX,ads-dmp-collect.kr.karrotmarket.com
+DOMAIN-SUFFIX,ads-image.production-public.tubi.io
 DOMAIN-SUFFIX,ads.livetv-ru17.me
 DOMAIN-SUFFIX,ads.livetv643.me
 DOMAIN-SUFFIX,ads.livetv684.me
@@ -68,7 +69,6 @@ DOMAIN-SUFFIX,ads.livetv905.me
 DOMAIN-SUFFIX,ads.livetv906.me
 DOMAIN-SUFFIX,ads.livetv907.me
 DOMAIN-SUFFIX,ads.livetv934.me
-DOMAIN-SUFFIX,ads.livetv946.me
 DOMAIN-SUFFIX,ads.production-public.tubi.io
 DOMAIN-SUFFIX,ads.textra.me
 DOMAIN-SUFFIX,ads0.textra.me
@@ -109,6 +109,10 @@ DOMAIN-SUFFIX,ana9.inews24.com
 DOMAIN-SUFFIX,analytics-ca.clickdimensions.com
 DOMAIN-SUFFIX,analytics-cdn.prezly.com
 DOMAIN-SUFFIX,analytics.faw.sky.com
+DOMAIN-SUFFIX,analytics.global.sky.com
+DOMAIN-SUFFIX,analytics.prezly.com
+DOMAIN-SUFFIX,analyzer.fc2.com
+DOMAIN-SUFFIX,analyzer2.fc2.com
 DOMAIN-SUFFIX,analyzer5.fc2.com
 DOMAIN-SUFFIX,analyzer53.fc2.com
 DOMAIN-SUFFIX,analyzer54.fc2.com
@@ -126,6 +130,7 @@ DOMAIN-SUFFIX,api-launcher-sa.hismarttv.com
 DOMAIN-SUFFIX,api-logsdk.hismarttv.com
 DOMAIN-SUFFIX,api-shoppingguider.hismarttv.com
 DOMAIN-SUFFIX,api-vidaaasst.hismarttv.com
+DOMAIN-SUFFIX,appanalysis.banggood.com
 DOMAIN-SUFFIX,as-datareceiver.aki-game.net
 DOMAIN-SUFFIX,at1.doubanio.com
 DOMAIN-SUFFIX,at2.doubanio.com
@@ -150,9 +155,11 @@ DOMAIN-SUFFIX,browser-intake-us5-datadoghq.com
 DOMAIN-SUFFIX,browser-intake-us8-datadoghq.com
 DOMAIN-SUFFIX,bsccdn.net
 DOMAIN-SUFFIX,buzzer.xhamster.com
+DOMAIN-SUFFIX,c1hit.zerkalo.io
 DOMAIN-SUFFIX,c2hit.zerkalo.io
 DOMAIN-SUFFIX,cdn-01.gravityfield.ai
 DOMAIN-SUFFIX,clickhouse-collector.sovsport.prod.plat.agency
+DOMAIN-SUFFIX,collector-1.ex.co
 DOMAIN-SUFFIX,collector-at-1.notino.luigisbox.com
 DOMAIN-SUFFIX,collector-at-2.notino.luigisbox.com
 DOMAIN-SUFFIX,collector-at-3.notino.luigisbox.com
@@ -261,6 +268,7 @@ DOMAIN-SUFFIX,collector-ua-1.notino.luigisbox.com
 DOMAIN-SUFFIX,collector-ua-2.notino.luigisbox.com
 DOMAIN-SUFFIX,collector-ua-3.notino.luigisbox.com
 DOMAIN-SUFFIX,collector-ua.notino.luigisbox.com
+DOMAIN-SUFFIX,collector.ex.co
 DOMAIN-SUFFIX,data-track-global.yingxiong.com
 DOMAIN-SUFFIX,data-track.yingxiong.com
 DOMAIN-SUFFIX,dyp2p-ali.douyucdn.cn
@@ -268,9 +276,11 @@ DOMAIN-SUFFIX,dyp2p-hw.douyucdn.cn
 DOMAIN-SUFFIX,eflbundles.aktifbank.com.tr
 DOMAIN-SUFFIX,eu-datareceiver.aki-game.net
 DOMAIN-SUFFIX,event.ca.karrotmarket.com
+DOMAIN-SUFFIX,event.kr.karrotmarket.com
 DOMAIN-SUFFIX,event.us1.shoplive.cloud
 DOMAIN-SUFFIX,f-log-ai-editor.grammarly.io
 DOMAIN-SUFFIX,f-log-assistant.grammarly.io
+DOMAIN-SUFFIX,f-log-at.grammarly.io
 DOMAIN-SUFFIX,f-log-csp.grammarly.io
 DOMAIN-SUFFIX,f-log-editor-debug.grammarly.io
 DOMAIN-SUFFIX,f-log-editor.grammarly.io
@@ -287,6 +297,7 @@ DOMAIN-SUFFIX,f-log-officeaddin.grammarly.io
 DOMAIN-SUFFIX,f-log-officeaddinjs.grammarly.io
 DOMAIN-SUFFIX,f-log-superhuman-docs.grammarly.io
 DOMAIN-SUFFIX,f-log-superhumanhub.grammarly.io
+DOMAIN-SUFFIX,f-log-test.grammarly.io
 DOMAIN-SUFFIX,f-log-win-extension.grammarly.io
 DOMAIN-SUFFIX,f-log.grammarly.io
 DOMAIN-SUFFIX,faro-collector-prod-ap-south-1.grafana.net
@@ -315,6 +326,8 @@ DOMAIN-SUFFIX,gonews2.net
 DOMAIN-SUFFIX,gonews3.net
 DOMAIN-SUFFIX,gonewsvod.com.edgesuite.net
 DOMAIN-SUFFIX,hk-datareceiver.aki-game.net
+DOMAIN-SUFFIX,hstats.hepsiburada.com
+DOMAIN-SUFFIX,hstatstest.hepsiburada.com
 DOMAIN-SUFFIX,htm1.hepsiburada.com
 DOMAIN-SUFFIX,htm10.hepsiburada.com
 DOMAIN-SUFFIX,htm2.hepsiburada.com
@@ -332,6 +345,34 @@ DOMAIN-SUFFIX,impservice.dictapp.youdao.com
 DOMAIN-SUFFIX,impservice.youdao.com
 DOMAIN-SUFFIX,impservice2.youdao.com
 DOMAIN-SUFFIX,impservicetest.dictapp.youdao.com
+DOMAIN-SUFFIX,info.aia-co.aleragroup.com
+DOMAIN-SUFFIX,info.aiabbs.aleragroup.com
+DOMAIN-SUFFIX,info.aiabrg.aleragroup.com
+DOMAIN-SUFFIX,info.ardentsolutionsllc.aleragroup.com
+DOMAIN-SUFFIX,info.avondixon.aleragroup.com
+DOMAIN-SUFFIX,info.beaconmedicare.aleragroup.com
+DOMAIN-SUFFIX,info.benico.aleragroup.com
+DOMAIN-SUFFIX,info.biafs.aleragroup.com
+DOMAIN-SUFFIX,info.cpihr.aleragroup.com
+DOMAIN-SUFFIX,info.crisp.aleragroup.com
+DOMAIN-SUFFIX,info.dickerson-group.aleragroup.com
+DOMAIN-SUFFIX,info.forumbenefits.aleragroup.com
+DOMAIN-SUFFIX,info.gcgfinancial-aia.aleragroup.com
+DOMAIN-SUFFIX,info.gcgfinancial.aleragroup.com
+DOMAIN-SUFFIX,info.groupbenefits.aleragroup.com
+DOMAIN-SUFFIX,info.groupservices.aleragroup.com
+DOMAIN-SUFFIX,info.hmk-ins.aleragroup.com
+DOMAIN-SUFFIX,info.jacounter.aleragroup.com
+DOMAIN-SUFFIX,info.northeast.aleragroup.com
+DOMAIN-SUFFIX,info.pentra.aleragroup.com
+DOMAIN-SUFFIX,info.philadelphia.aleragroup.com
+DOMAIN-SUFFIX,info.pittsburgh.aleragroup.com
+DOMAIN-SUFFIX,info.pwadmin.aleragroup.com
+DOMAIN-SUFFIX,info.relphbenefit.aleragroup.com
+DOMAIN-SUFFIX,info.relphbenefitadvisors.aleragroup.com
+DOMAIN-SUFFIX,info.shirazi.aleragroup.com
+DOMAIN-SUFFIX,info.thecentennial.aleragroup.com
+DOMAIN-SUFFIX,info.virtusbenefits.aleragroup.com
 DOMAIN-SUFFIX,install.zonastat.com
 DOMAIN-SUFFIX,install4.zonastat.com
 DOMAIN-SUFFIX,ja.gamersky.com
@@ -373,11 +414,14 @@ DOMAIN-SUFFIX,log2.boomplaymusic.com
 DOMAIN-SUFFIX,log3.boomplaymusic.com
 DOMAIN-SUFFIX,logl.oss-us-east-1.aliyuncs.com
 DOMAIN-SUFFIX,logreport-global-dual.coolacloud.com
+DOMAIN-SUFFIX,logreport-global-dual.coolbcloud.com
 DOMAIN-SUFFIX,logreport-global-dual.coolccloud.com
 DOMAIN-SUFFIX,logreport-global-dual.coolfcloud.com
 DOMAIN-SUFFIX,logreport-global-dual.coolgcloud.com
+DOMAIN-SUFFIX,logreport-global-dual.coolhcloud.com
 DOMAIN-SUFFIX,logreport-global-dual.coolzcloud.com
 DOMAIN-SUFFIX,logs-eu.rebxgame.com
+DOMAIN-SUFFIX,logs-sg.rebxgame.com
 DOMAIN-SUFFIX,logs-us.rebxgame.com
 DOMAIN-SUFFIX,logs.collector.eu-01.cloud.solarwinds.com
 DOMAIN-SUFFIX,logs.collector.na-01.cloud.solarwinds.com
@@ -385,6 +429,7 @@ DOMAIN-SUFFIX,logs.collector.na-02.cloud.solarwinds.com
 DOMAIN-SUFFIX,logs1.smithsonian.museum
 DOMAIN-SUFFIX,logserversavedata-de.oss-eu-central-1.aliyuncs.com
 DOMAIN-SUFFIX,logservice-dra.platform.dbankcloud.cn
+DOMAIN-SUFFIX,logstash-3.radio-canada.ca
 DOMAIN-SUFFIX,logstash-4.radio-canada.ca
 DOMAIN-SUFFIX,logstash-pub-lb.radio-canada.ca
 DOMAIN-SUFFIX,lt110.tritondigital.com
@@ -410,10 +455,12 @@ DOMAIN-SUFFIX,mcs-ttp.lemon8-app.us
 DOMAIN-SUFFIX,mcs-ttp2.lemon8-app.us
 DOMAIN-SUFFIX,mcs-va.lemon8-app.com
 DOMAIN-SUFFIX,metric.rediff.com
+DOMAIN-SUFFIX,metricsishare.rediff.com
 DOMAIN-SUFFIX,mob2.novanewsapp.com
 DOMAIN-SUFFIX,mon-sg.lemon8-app.com
 DOMAIN-SUFFIX,mon-ttp.lemon8-app.us
 DOMAIN-SUFFIX,mon-v2-boot.capcutapi.com
+DOMAIN-SUFFIX,mon-va.capcutapi.com
 DOMAIN-SUFFIX,mon-va.lemon8-app.com
 DOMAIN-SUFFIX,mon11-misc-lf.fqnovel.com
 DOMAIN-SUFFIX,mon11-misc.fqnovel.com
@@ -485,6 +532,8 @@ DOMAIN-SUFFIX,powa-ingest-prod-us-east-1.video-player.arcpublishing.com
 DOMAIN-SUFFIX,pp-cdnfile1pcdn.msstatic.com
 DOMAIN-SUFFIX,prebid-cache-canary.ifunny.co
 DOMAIN-SUFFIX,prebid-cache-k8s.ifunny.co
+DOMAIN-SUFFIX,putrr16.com
+DOMAIN-SUFFIX,putrr7.com
 DOMAIN-SUFFIX,putrri.com
 DOMAIN-SUFFIX,px102.mediahills.ru
 DOMAIN-SUFFIX,qn-cdnfile1pcdn.msstatic.com
@@ -519,6 +568,8 @@ DOMAIN-SUFFIX,rumstat.cdnvideo.ru
 DOMAIN-SUFFIX,sankei2ad.durasite.net
 DOMAIN-SUFFIX,saxysec.com
 DOMAIN-SUFFIX,servo-report.keepstreams.com
+DOMAIN-SUFFIX,sockjs-goguardian.pusher.com
+DOMAIN-SUFFIX,srmdata-eur.com
 DOMAIN-SUFFIX,st-lb.dynamicyield.com
 DOMAIN-SUFFIX,stat-r1.1internet.tv
 DOMAIN-SUFFIX,stat-r2.1internet.tv
@@ -529,6 +580,7 @@ DOMAIN-SUFFIX,stat2.1internet.tv
 DOMAIN-SUFFIX,stat3.1internet.tv
 DOMAIN-SUFFIX,stat4.1internet.tv
 DOMAIN-SUFFIX,stat5.1internet.tv
+DOMAIN-SUFFIX,stats.cn.ronghub.com
 DOMAIN-SUFFIX,stun.douyucdn.cn
 DOMAIN-SUFFIX,stun.hitv.com
 DOMAIN-SUFFIX,stun1.douyucdn.cn
@@ -580,8 +632,12 @@ DOMAIN-SUFFIX,ulog-hb1az4.v4.gifshow.com
 DOMAIN-SUFFIX,ulog-sdk-js.gifshow.com
 DOMAIN-SUFFIX,ulog-sdk.gifshow.com
 DOMAIN-SUFFIX,ulog.gifshow.com
+DOMAIN-SUFFIX,ulog.kwai-pro.com
+DOMAIN-SUFFIX,ulog.kwaipros.com
 DOMAIN-SUFFIX,ulog.v6.gifshow.com
 DOMAIN-SUFFIX,ulog.v6.ksapisrv.com
+DOMAIN-SUFFIX,ulog1-us.kwai-pro.com
+DOMAIN-SUFFIX,ulog2-us.kwaipros.com
 DOMAIN-SUFFIX,ulogjp.gifshow.com
 DOMAIN-SUFFIX,ulogjs.gifshow.com
 DOMAIN-SUFFIX,ulogko.gifshow.com
@@ -603,6 +659,7 @@ DOMAIN-SUFFIX,weblogger-wss.coolgcloud.com
 DOMAIN-SUFFIX,weblogger-wss.coolhcloud.com
 DOMAIN-SUFFIX,weblogger-wss.coolzcloud.com
 DOMAIN-SUFFIX,wslog-global-dual.coolacloud.com
+DOMAIN-SUFFIX,wslog-global-dual.coolccloud.com
 DOMAIN-SUFFIX,wslog-global-dual.coolfcloud.com
 DOMAIN-SUFFIX,wslog-global-dual.coolhcloud.com
 DOMAIN-SUFFIX,wslog-global-dual.coolzcloud.com
