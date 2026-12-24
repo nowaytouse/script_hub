@@ -19,6 +19,14 @@ Mihomo 对 Surge `extended-matching` 的适配仅保留基础域名匹配；TLS 
 
 SRS 转换不保留 Surge 逐条规则的 `no-resolve` 或 `extended-matching` 选项，这类适配产物也使用 `_supported` 名称；请引用当前文件，旧的未标记 SRS 名称不保留。解析行为取决于引用该规则集的 sing-box 路由和 DNS 配置，不由该选项决定。
 
+## PROMAX 域名策略
+
+源内单行显式策略优先于清单默认值，两者都未指定时用 `REJECT`。Surge Full 和 Lite 在[预匹配与连接匹配](https://manual.nssurge.com/rules/overview.html)中，先处理 DROP 与 NO-DROP 的精确域名，再按后缀从长到短处理，随后处理模式匹配，最后才到普通分片。同一匹配条件同时要求 DROP 和 NO-DROP 时停止编译。单独引用分片时由用户指定策略。白名单继续生效，PROMAX 不导入来源中的 DIRECT 路由。
+
+Studio 只调整所属分类内已有的精确域名和后缀拦截。SCRIPT 开关在连接阶段判断，不导入经典版的关键词和通配符策略覆盖。冻结的 Shadowrocket 模块继续使用普通 REJECT。编译器将旧版 IMG 和 TINYGIF 来源策略作为普通拦截处理，不返回图片。
+
+[FlClash RS](https://github.com/chen08209/FlClash/blob/e06994ed6e15c6e80f8691cc4f933d34d8d60819/lib/common/mitm_module.dart#L723-L727) 按顺序保留域名 REJECT-DROP，忽略 Surge 的预匹配和扩展匹配标记。NO-DROP 映射为 REJECT，HTTP URL 和 User-Agent 拒绝按普通拒绝处理。
+
 ## 217heidai 完整源
 
 本地导出读取官方完整 DNS 发行版，核对声明条数，再生成一份共用的域名后缀规则。来源放行在去重前处理，并应用项目的服务白名单、直连清单、公共加密 DNS 和共用 Surge PROMAX 的 MITM 主机保护。`manifest.json` 记录来源版本、SHA-256 和各阶段条数。

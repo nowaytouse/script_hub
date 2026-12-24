@@ -3229,6 +3229,60 @@ fn local_auto_discovery_does_not_force_unclassified_enhancement_modules() {
 }
 
 #[test]
+fn domain_action_order_ignores_ingestion_order_and_rejects_ambiguous_verdicts() {
+    let mut manager = AdBlockManager::new(std::env::temp_dir());
+    for row in [
+        "DOMAIN-SUFFIX,fixture.test,REJECT-DROP",
+        "DOMAIN-SUFFIX,sub.fixture.test,REJECT-NO-DROP",
+        "DOMAIN,ad.sub.fixture.test,REJECT-DROP",
+        "DOMAIN,AD.sub.fixture.test,REJECT-DROP,extended-matching",
+        "DOMAIN,safe.other.test,DIRECT",
+        "DOMAIN,ordinary.other.test,REJECT",
+        "URL-REGEX,^https://ad.fixture.test/,REJECT-DROP",
+    ] {
+        manager.add_rule_line(row, "REJECT-DROP", "Security");
+    }
+    let module = manager.generate_module(&[], "cdn").content;
+    let exact = module
+        .find("DOMAIN,ad.sub.fixture.test,REJECT-DROP,extended-matching,pre-matching")
+        .unwrap();
+    let sub = module
+        .find("DOMAIN-SUFFIX,sub.fixture.test,REJECT-NO-DROP")
+        .unwrap();
+    assert!(
+        exact < sub
+            && sub
+                < module
+                    .find("DOMAIN-SUFFIX,fixture.test,REJECT-DROP")
+                    .unwrap()
+    );
+    assert_eq!(
+        module
+            .to_ascii_lowercase()
+            .matches("domain,ad.sub.fixture.test,")
+            .count(),
+        1
+    );
+    assert!(!module.contains("safe.other.test,REJECT"));
+    assert!(manager.rules["REJECT"]["Security"].contains("DOMAIN,ordinary.other.test"));
+    assert!(
+        module
+            .lines()
+            .any(|line| line.starts_with("URL-REGEX,") && line.ends_with(",REJECT-DROP"))
+    );
+    manager.add_rule_line(
+        "DOMAIN,ad.sub.fixture.test,REJECT-NO-DROP",
+        "REJECT",
+        "Local",
+    );
+    assert!(
+        manager
+            .generate_module_with_artifacts(&[], &[], "cdn")
+            .is_err_and(|e| e.contains("conflicting explicit reject actions"))
+    );
+}
+
+#[test]
 fn offline_fixture_publishes_complete_promax_product_set() {
     let unique = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -3283,12 +3337,12 @@ fn offline_fixture_publishes_complete_promax_product_set() {
 
     fs::write(
         links.join("AdBlock_sources.list"),
-        "../fixture.list | REJECT | auto\n../drop-fixture.list|REJECT-DROP|auto|Privacy\n../no-drop-fixture.list|REJECT-NO-DROP|auto|Security\n",
+        "../fixture.list\n../drop-fixture.list|REJECT-DROP|auto|Privacy\n../no-drop-fixture.list|REJECT-NO-DROP|auto|Security\n",
     )
     .unwrap();
     fs::write(
         root.join("rulesets/Sources/drop-fixture.list"),
-        "DOMAIN,telemetry.fixture.test\nDOMAIN,account.apple.com\nIP-CIDR,180.76.76.200/32\n",
+        "DOMAIN,telemetry.fixture.test\nDOMAIN,telemetry.fixture.test,REJECT-DROP,extended-matching\nDOMAIN,plain.fixture.test,REJECT\nDOMAIN,account.apple.com\nIP-CIDR,180.76.76.200/32\n",
     )
     .unwrap();
     fs::write(
@@ -3298,7 +3352,7 @@ fn offline_fixture_publishes_complete_promax_product_set() {
     .unwrap();
     fs::write(
         root.join("rulesets/Sources/fixture.list"),
-        "DOMAIN-SUFFIX,ads.fixture.test\nDOMAIN,tracker.fixture.test\nDOMAIN,extended.fixture.test,REJECT,extended-matching\nIP-CIDR,192.0.2.0/24\n",
+        "DOMAIN-SUFFIX,ads.fixture.test\nDOMAIN-SUFFIX,telemetry.fixture.test\nDOMAIN,telemetry.fixture.test\nDOMAIN,tracker.fixture.test\nDOMAIN,extended.fixture.test,REJECT,extended-matching\nIP-CIDR,192.0.2.0/24\n",
     )
     .unwrap();
     fs::create_dir_all(root.join("rulesets/Sources/conf")).unwrap();
@@ -3372,11 +3426,50 @@ hostname = split-ad.fixture.test, protected0.example
                 assert!(content.contains("DOMAIN,telemetry.fixture.test,REJECT"));
             } else {
                 assert!(content.contains("DOMAIN,pcdn.fixture.test,REJECT-NO-DROP"));
-                assert!(content.contains("DOMAIN,telemetry.fixture.test,REJECT-DROP"));
+                for cdn in [true, false] {
+                    for lite in [true, false] {
+                        let output =
+                            crate::url_rewriter::surge_options::project(&content, cdn, lite);
+                        let special = "DOMAIN,telemetry.fixture.test,REJECT-DROP,extended-matching,pre-matching";
+                        assert_eq!(output.matches("DOMAIN,telemetry.fixture.test,").count(), 1);
+                        let before = output
+                            .find(special)
+                            .expect("DROP also participates in DNS pre-matching");
+                        assert!(before < output.find("/AdBlock/AdBlock_").unwrap());
+                        assert!(output.contains(
+                            "DOMAIN,pcdn.fixture.test,REJECT-NO-DROP,extended-matching,pre-matching"
+                        ));
+                        assert!(!output.contains("plain.fixture.test,REJECT-DROP"));
+                        assert!(!output.contains("tracker.fixture.test,REJECT-DROP"));
+                    }
+                }
                 assert!(content.contains("IP-CIDR,180.76.76.200/32,REJECT-DROP,no-resolve"));
                 assert!(!content.contains(",NO-RESOLVE"));
             }
         }
+    }
+    crate::functional_update::flclash_variants(&root, true).unwrap();
+    let rs =
+        fs::read_to_string(root.join(products[1].replace("modules/surge/", "modules/flclash-rs/")))
+            .unwrap();
+    let drop = rs
+        .find("DOMAIN,telemetry.fixture.test,REJECT-DROP,")
+        .unwrap();
+    assert!(drop < rs.find("/AdBlock/AdBlock_").unwrap());
+    assert!(rs.contains("NO-DROP") && rs.contains("FlClash RS"));
+    let published = fs::read_dir(&adblock_dir)
+        .unwrap()
+        .flatten()
+        .filter(|e| e.path().extension().is_some_and(|ext| ext == "list"))
+        .map(|e| fs::read_to_string(e.path()).unwrap())
+        .collect::<Vec<_>>()
+        .join("\n");
+    for row in [
+        "DOMAIN-SUFFIX,telemetry.fixture.test",
+        "DOMAIN,tracker.fixture.test",
+        "DOMAIN,plain.fixture.test",
+    ] {
+        assert!(published.lines().any(|line| line == row), "{row}");
     }
     assert!(root.join("rulesets/AdBlock/catalog.json").is_file());
     assert!(root.join("rulesets/AdBlock/README.md").is_file());

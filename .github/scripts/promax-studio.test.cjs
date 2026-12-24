@@ -119,7 +119,7 @@ test('each original layer maps exactly once to its own switch and rejection acti
     }).sort();
     for (const mode of ['Rules','Lite','Full']) {
       const actual = profile(studio,mode,source).split('\n').filter(row => row.startsWith('AND,'))
-        .map(row=>row.replace(/,\(NOT,\(\(RULE-SET,[^()]+\)\)\)/,''))
+        .map(row=>row.replace(/,\(NOT,\(\((?:RULE-SET|DOMAIN),[^()]+\)\)\)/g,''))
         .map(row => row.replace(/^AND,\(\(([^,]+,[^,]+)(.*?)\),\(SCRIPT,PROMAX Studio (\w+)\)\),(.+)$/, '$3:$1,$4$2'));
       assert.deepEqual(actual.sort(), expected, source + ' ' + mode);
     }
@@ -260,7 +260,7 @@ test('single module connects every switch and exposes the maximum preset', () =>
 });
 
 test('explicit Studio hosts have one owner even with all other switches enabled', () => {
-  const hosts = new Map(), broad = [], masks = new Map();
+  const hosts = new Map(), broad = [], masks = new Map(), actions = [];
   const rows = file => fs.readFileSync(file,'utf8').split('\n').filter(s=>s && !s.startsWith('#'));
   function add(key,kind,host) {
     if (hosts.has(host)) assert.fail('duplicate host: '+host);
@@ -270,7 +270,9 @@ test('explicit Studio hosts have one owner even with all other switches enabled'
     const owner = line.match(/SCRIPT,PROMAX Studio (\w+)/)?.[1];
     if (!owner) continue;
     const peer = line.match(/^AND,\(\((DOMAIN(?:-SUFFIX)?),([^,]+)/);
-    if (peer) add(owner,peer[1],peer[2]);
+    if (peer && owner!=='pcdn' && /,REJECT-(NO-)?DROP$/.test(line)) {
+      actions.push([owner,peer[1],peer[2],line]);
+    } else if (peer) add(owner,peer[1],peer[2]);
     const paths = Array.from(line.matchAll(/\/master\/(rulesets\/[^,]+)/g),m=>m[1]);
     if (!paths.length) continue;
     const patterns = [];
@@ -297,6 +299,29 @@ test('explicit Studio hosts have one owner even with all other switches enabled'
     }
     if (patterns.length) broad.push({owner,re:new RegExp(patterns.join('|'),'i'),except});
     else if (except.size) assert.ok(Array.from(except).every(r=>masks.get(r.slice(7))?.except===except));
+  }
+  // A more specific action may refine a provider only within the same switch.
+  // Security also owns exact endpoints carved out of other categories.
+  const seen = new Set();
+  // Register a moved parent before checking refinements of its children.
+  actions.sort((a,b)=>a[2].length-b[2].length);
+  for (const [owner,kind,host,line] of actions) {
+    const key = owner+','+kind+','+host;
+    assert.ok(!seen.has(key),key);
+    seen.add(key);
+    const parents=host.split('.').map((_,i,a)=>a.slice(i).join('.'));
+    const parent=parents.find(p=>hosts.get(p)===owner+'*');
+    if (parent) {
+      for (const [child,mask] of masks) {
+        if (mask.parent!==parent || (child!==host && !child.endsWith('.'+host))) continue;
+        assert.equal(kind,'DOMAIN-SUFFIX');
+        assert.ok(line.includes('(NOT,((DOMAIN,'+child+',extended-matching)))'),line);
+      }
+    } else if (hosts.get(host)===owner) {
+      assert.equal(kind,'DOMAIN');
+    } else {
+      add(owner,kind,host);
+    }
   }
   assert.ok(hosts.size>100000 && broad.length);
   // The reference feed is not a mandate to block new or withdrawn endpoints.

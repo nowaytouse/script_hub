@@ -35,6 +35,27 @@ References: [Mihomo rule providers](https://wiki.metacubex.one/en/config/rule-pr
 [Surge scripting](https://manual.nssurge.com/scripting/http-request.html),
 and the [Shadowrocket App Store listing](https://apps.apple.com/us/app/shadowrocket/id932747118).
 
+## PROMAX domain actions
+
+An explicit source row overrides its feed default. A missing action defaults to
+`REJECT`. For overlapping blocks, Surge Full and Lite evaluate exact DROP and
+NO-DROP actions, then longer suffixes, then patterns before ordinary providers
+in [both matching phases](https://manual.nssurge.com/rules/overview.html).
+Opposing DROP and NO-DROP verdicts on the same matcher stop compilation.
+A plain provider retains the action you assign in your own profile.
+Whitelist checks still apply. PROMAX does not install DIRECT routes from feeds.
+
+Studio refines existing exact and suffix blocks within their owning switch.
+Its SCRIPT gates run at connection time. Classic keyword and wildcard overrides
+are not imported into Studio. The frozen Shadowrocket modules retain ordinary
+REJECT. The compiler treats legacy IMG and TINYGIF feed actions as plain blocks
+without an image response.
+
+[FlClash RS](https://github.com/chen08209/FlClash/blob/e06994ed6e15c6e80f8691cc4f933d34d8d60819/lib/common/mitm_module.dart#L723-L727)
+retains domain REJECT-DROP by order. It ignores Surge pre-matching and extended
+matching flags, maps NO-DROP to REJECT and handles HTTP URL and user-agent
+rejections as ordinary rejects.
+
 ## Complete 217heidai input
 
 The local exporter checks the declared counts of the official complete DNS

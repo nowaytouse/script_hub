@@ -95,6 +95,31 @@ static CATEGORIES: &[&str] = &[
 
 mod studio;
 
+// A plain REJECT provider also runs during DNS pre-matching. Keep the
+// independent, audited action ahead of it in both passes. Provider contents
+// remain policy-free for subscribers choosing their own action.
+#[derive(Default)]
+struct DomainActions(BTreeMap<(u8, std::cmp::Reverse<usize>, String), String>);
+
+impl DomainActions {
+    fn insert(&mut self, kind: &str, host: &str, policy: &str) -> Result<(), String> {
+        let rank = match kind {
+            "DOMAIN" => 0,
+            "DOMAIN-SUFFIX" => 1,
+            _ => 2,
+        };
+        let matcher = format!("{kind},{}", host.to_ascii_lowercase());
+        let key = (rank, std::cmp::Reverse(host.len()), matcher.clone());
+        let line = format!("{matcher},{policy},extended-matching,pre-matching");
+        if let Some(previous) = self.0.insert(key, line.clone())
+            && previous != line
+        {
+            return Err(format!("conflicting explicit reject actions for {matcher}"));
+        }
+        Ok(())
+    }
+}
+
 struct CategoryMeta {
     label_zh: &'static str,
     desc: &'static str,
@@ -2894,8 +2919,10 @@ impl AdBlockManager {
         let port_count = port_rules.len();
         rule_lines.extend(port_rules);
 
+        rule_lines.push("# --- SYNCED PORT RULES END ---".to_string());
+        let domain_position = rule_lines.len();
+        let mut actions = DomainActions::default();
         rule_lines.extend(vec![
-            "# --- SYNCED PORT RULES END ---".to_string(),
             "# HTTPDNS rules are compiled from the maintained AdBlock source manifest.".to_string(),
             "# Split REJECT Rulesets (purpose-grouped; see rulesets/AdBlock/README.md)".to_string(),
         ]);
@@ -2986,13 +3013,25 @@ impl AdBlockManager {
             }
             let mut candidates = Vec::new();
             for r in pool {
-                if *policy != "REJECT"
-                    && crate::promax::rule::SurgeRule::parse(r).is_ok_and(|rule| {
-                        rule.ip_rewrite_target()
-                            .is_some_and(|target| promoted.contains(&(*policy, target.as_str())))
-                    })
-                {
-                    continue;
+                if *policy != "REJECT" {
+                    use crate::promax::rule::{RuleKind, SurgeRule};
+                    let rule = SurgeRule::parse(r).map_err(|e| e.to_string())?;
+                    if matches!(
+                        rule.kind,
+                        RuleKind::Domain
+                            | RuleKind::DomainSuffix
+                            | RuleKind::DomainWildcard
+                            | RuleKind::DomainKeyword
+                    ) {
+                        actions.insert(rule.kind.as_str(), &rule.payload, policy)?;
+                        continue;
+                    }
+                    if rule
+                        .ip_rewrite_target()
+                        .is_some_and(|target| promoted.contains(&(*policy, target.as_str())))
+                    {
+                        continue;
+                    }
                 }
                 candidates.push(r);
             }
@@ -3012,6 +3051,15 @@ impl AdBlockManager {
                     rule_lines.push(line);
                 }
             }
+        }
+        if !actions.0.is_empty() {
+            rule_lines.splice(
+                domain_position..domain_position,
+                std::iter::once(
+                    "# Explicit domain actions before ordinary REJECT providers".to_string(),
+                )
+                .chain(actions.0.into_values()),
+            );
         }
         let rule_lines = crate::smart_cleanup::dedupe_section_lines_pub("Rule", &rule_lines);
 

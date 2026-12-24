@@ -1,14 +1,23 @@
 #!name=PROMAX-ultimate
-#!version=2026.12.23.3
+#!version=2026.12.24.1
 #!desc=PROMAX 旧版独立分类，不受 Studio 网页开关控制。使用 Studio 时请停用此模块。
 #!author=ScriptHub-Automated
 #!icon=https://cdn.jsdelivr.net/gh/luestr/IconResource@main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Privacy, Firewall, Studio
-#!date=2026-12-23 17:02:25
+#!date=2026-12-24 14:58:25
 #!arguments=HubSource:Raw
 #!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。
 [Rule]
+DOMAIN-SUFFIX,in.applicationinsights.azure.com,REJECT-DROP,extended-matching,pre-matching
+DOMAIN-SUFFIX,resolver.msg.global.xiaomi.net,REJECT-DROP,extended-matching,pre-matching
+DOMAIN-SUFFIX,f-log-assistant.grammarly.io,REJECT-DROP,extended-matching,pre-matching
+DOMAIN-SUFFIX,httpdns.push.oppomobile.com,REJECT-DROP,extended-matching,pre-matching
+DOMAIN-SUFFIX,httpdns.yunxindns.com,REJECT-DROP,extended-matching,pre-matching
+DOMAIN-SUFFIX,data.grammarly.com,REJECT-DROP,extended-matching,pre-matching
+DOMAIN-SUFFIX,stun.qqlive.qq.com,REJECT-NO-DROP,extended-matching,pre-matching
+DOMAIN-SUFFIX,bvmlt.top,REJECT-NO-DROP,extended-matching,pre-matching
+DOMAIN-SUFFIX,p2cdn.com,REJECT-NO-DROP,extended-matching,pre-matching
 #!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/Studio/AdBlock_ThreatIntel_Ultimate_01.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/Studio/AdBlock_ThreatIntel_Ultimate_01.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 #!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/Studio/AdBlock_ThreatIntel_Ultimate_02.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve

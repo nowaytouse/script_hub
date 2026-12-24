@@ -1419,6 +1419,11 @@ fn render_flclash(root: &Path, write: bool, helpers_only: bool) -> Result<(), St
         if eco && let Some(desc) = content.lines().find(|line| line.starts_with("#!desc=")) {
             content = content.replacen(desc, "#!desc=BiliBili 与 YouTube 增强 · Eco：视频分片直通，保留防 P2P 请求头；去广告需另启用 PROMAX。", 1);
         }
+        if path.file_name() == Path::new(crate::promax::SURGE_PROMAX_PATH).file_name()
+            && let Some(desc) = content.lines().find(|line| line.starts_with("#!desc="))
+        {
+            content = content.replacen(desc, &format!("{desc} · FlClash RS 保留域名 REJECT-DROP，忽略 Surge 预匹配和扩展匹配。NO-DROP 和 HTTP 拒绝按普通 REJECT 处理。"), 1);
+        }
         let relative = path.strip_prefix(&source).map_err(|e| e.to_string())?;
         let target = root.join("modules/flclash-rs").join(relative);
         let content = if path.ends_with(super::firewall_sync::HELPER_SURGE_FILE)

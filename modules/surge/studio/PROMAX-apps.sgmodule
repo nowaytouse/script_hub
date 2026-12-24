@@ -1,14 +1,25 @@
 #!name=PROMAX-apps
-#!version=2026.12.23.3
+#!version=2026.12.24.1
 #!desc=PROMAX 旧版独立分类，不受 Studio 网页开关控制。使用 Studio 时请停用此模块。
 #!author=ScriptHub-Automated
 #!icon=https://cdn.jsdelivr.net/gh/luestr/IconResource@main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Privacy, Firewall, Studio
-#!date=2026-12-23 17:02:25
+#!date=2026-12-24 14:58:25
 #!arguments=HubSource:Raw
 #!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。
 [Rule]
+DOMAIN,api.segment.io,REJECT-DROP,extended-matching,pre-matching
+DOMAIN-SUFFIX,resolver.gslb.mi-idc.com,REJECT-DROP,extended-matching,pre-matching
+DOMAIN-SUFFIX,resolver.msg.xiaomi.net,REJECT-DROP,extended-matching,pre-matching
+DOMAIN-SUFFIX,tracking.intl.miui.com,REJECT-DROP,extended-matching,pre-matching
+DOMAIN-SUFFIX,httpdns.yunxinfw.com,REJECT-DROP,extended-matching,pre-matching
+DOMAIN-SUFFIX,tracking.miui.com,REJECT-DROP,extended-matching,pre-matching
+DOMAIN-SUFFIX,gepush.com,REJECT-DROP,extended-matching,pre-matching
+DOMAIN-SUFFIX,getui.com,REJECT-DROP,extended-matching,pre-matching
+DOMAIN-SUFFIX,getui.net,REJECT-DROP,extended-matching,pre-matching
+DOMAIN-SUFFIX,jpush.cn,REJECT-DROP,extended-matching,pre-matching
+DOMAIN-SUFFIX,jpush.io,REJECT-DROP,extended-matching,pre-matching
 #!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/Studio/AdBlock_Local.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 #!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/Studio/AdBlock_Local.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve
 #!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Local_other_extra.list,REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve

@@ -1,4 +1,4 @@
-use super::{CatalogJson, audit::Partitions};
+use super::{CatalogJson, DomainActions, audit::Partitions};
 use crate::filesystem::read_public_bounded;
 use crate::promax::artifact::{ArtifactKind, GeneratedArtifact, publish_generated_artifacts};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -256,6 +256,89 @@ fn native_layer(
     Ok(native)
 }
 
+// Intersect audited Classic actions with the final Studio owner. A suffix
+// action must never expand an exact block or enable a disabled category.
+fn scoped_actions<'a>(
+    classic: &str,
+    domains: &BTreeMap<&'a str, Vec<&str>>,
+    nested: &BTreeMap<&str, Vec<&str>>,
+    masks: &mut BTreeMap<String, String>,
+) -> Result<BTreeMap<&'a str, DomainActions>, String> {
+    use crate::dns_name::ancestors;
+    use std::collections::HashMap;
+    let mut children = HashMap::<_, Vec<_>>::new();
+    let mut suffixes = HashMap::new();
+    let mut exact = HashMap::new();
+    for line in classic.lines() {
+        let mut f = line.split(',');
+        let (
+            Some(kind @ ("DOMAIN" | "DOMAIN-SUFFIX")),
+            Some(host),
+            Some(action @ ("REJECT-DROP" | "REJECT-NO-DROP")),
+        ) = (f.next(), f.next(), f.next())
+        else {
+            continue;
+        };
+        if kind == "DOMAIN" {
+            exact.insert(host, action);
+        } else {
+            suffixes.insert(host, action);
+        }
+        for parent in ancestors(host) {
+            children
+                .entry(parent)
+                .or_default()
+                .push((kind, host, action));
+        }
+    }
+    let mut result = BTreeMap::new();
+    for (&owner, rows) in domains {
+        let mut actions = DomainActions::default();
+        for row in rows {
+            let mut fields = row.split(',');
+            let kind = fields.next().unwrap();
+            let host = fields.next().unwrap();
+            let mut add = |target: &str, child: &str, action: &str| {
+                if kind == "DOMAIN-SUFFIX"
+                    && matches!(owner, "ultimate" | "anti" | "ads" | "apps")
+                    && let Some(excluded) = nested.get(host)
+                {
+                    if target == "DOMAIN" && excluded.contains(&child) {
+                        return Ok(());
+                    }
+                    if target == "DOMAIN-SUFFIX" {
+                        let guard = excluded
+                            .iter()
+                            .filter(|h| ancestors(h).any(|p| p == child))
+                            .map(|h| format!(",(NOT,((DOMAIN,{h},extended-matching)))"))
+                            .collect::<String>();
+                        if !guard.is_empty() {
+                            masks.insert(child.to_owned(), guard);
+                        }
+                    }
+                }
+                actions.insert(target, child, action)
+            };
+            if kind == "DOMAIN-SUFFIX"
+                && let Some(matches) = children.get(host)
+            {
+                for &(target, child, action) in matches {
+                    add(target, child, action)?;
+                }
+            }
+            let action = exact
+                .get(host)
+                .filter(|_| kind == "DOMAIN")
+                .or_else(|| ancestors(host).find_map(|p| suffixes.get(p)));
+            if let Some(action) = action {
+                add(kind, host, action)?;
+            }
+        }
+        result.insert(owner, actions);
+    }
+    Ok(result)
+}
+
 pub(super) fn sync(
     root: &Path,
     catalog: &CatalogJson,
@@ -315,7 +398,10 @@ pub(super) fn sync(
         &root.join(crate::promax::SURGE_PROMAX_PATH),
         16 * 1024 * 1024,
     )?;
-    for line in classic.lines().filter(|s| s.ends_with(",REJECT-NO-DROP")) {
+    for line in classic
+        .lines()
+        .filter(|s| s.split(',').nth(2) == Some("REJECT-NO-DROP"))
+    {
         peers.take(line);
     }
     let mut patterns = BTreeMap::new();
@@ -440,6 +526,8 @@ pub(super) fn sync(
                 .map(|row| format!("{row},REJECT,extended-matching")),
         );
     }
+    let mut masks = BTreeMap::new();
+    let mut actions = scoped_actions(&classic, &domains, &nested, &mut masks)?;
     domains.insert("pcdn", groups["pcdn"].iter().map(String::as_str).collect());
     // Only mask overlapping hosts in the offending matcher. This never routes
     // traffic DIRECT and leaves the keyword intact for unclassified names.
@@ -525,9 +613,32 @@ pub(super) fn sync(
     };
     let script = versioned("modules/source/scripts/promax-studio.js")?;
     let gate = versioned("modules/source/scripts/promax-gate.js")?;
+    let mut priority = String::new();
     let mut rules = String::new();
     let mut scripts = String::new();
-    for (name, lines) in &groups {
+    for (name, ordinary) in &groups {
+        let mut lines = actions
+            .remove(*name)
+            .unwrap_or_default()
+            .0
+            .into_values()
+            .collect::<Vec<_>>();
+        let replaced: HashSet<_> = lines
+            .iter()
+            .filter_map(|row| {
+                row.split_once(",REJECT-")
+                    .map(|(matcher, _)| matcher.to_owned())
+            })
+            .collect();
+        lines.extend(
+            ordinary
+                .iter()
+                .filter(|row| {
+                    !row.split_once(",REJECT,")
+                        .is_some_and(|(matcher, _)| replaced.contains(matcher))
+                })
+                .cloned(),
+        );
         // Keep existing subscriptions current for users migrating from separate modules.
         module(
             root,
@@ -542,13 +653,25 @@ pub(super) fn sync(
             let policy = fields.remove(2);
             fields.retain(|f| *f != "pre-matching");
             // Reject only if the native matcher AND the user's local switch match.
-            let guard = guards.get(fields[1]).map(String::as_str).unwrap_or("");
-            rules.push_str(&format!(
+            let guard = if fields[0] == "DOMAIN-SUFFIX" {
+                masks.get(fields[1])
+            } else {
+                guards.get(fields[1])
+            }
+            .map(String::as_str)
+            .unwrap_or("");
+            let output = if policy == "REJECT" {
+                &mut rules
+            } else {
+                &mut priority
+            };
+            output.push_str(&format!(
                 "AND,(({}){guard},(SCRIPT,{hook})),{policy}\n",
                 fields.join(",")
             ));
         }
     }
+    let rules = priority + &rules;
     let gated = |host: &str| {
         let host = host.split(':').next().unwrap();
         !host.starts_with('-')
@@ -639,6 +762,33 @@ promax.studio.invalid = 192.0.2.1
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn explicit_actions_only_refine_existing_enabled_targets() {
+        let classic = "DOMAIN,ad.fixture.test,REJECT-DROP,extended-matching,pre-matching\nDOMAIN-SUFFIX,peer.test,REJECT-NO-DROP\nDOMAIN,unowned.test,REJECT-DROP";
+        let domains = BTreeMap::from([
+            ("ads", vec!["DOMAIN-SUFFIX,fixture.test"]),
+            ("security", vec!["DOMAIN,ad.fixture.test"]),
+            ("apps", vec!["DOMAIN,only.peer.test"]),
+        ]);
+        let nested = BTreeMap::from([("fixture.test", vec!["ad.fixture.test"])]);
+        let policies = scoped_actions(classic, &domains, &nested, &mut BTreeMap::new()).unwrap();
+        assert!(policies["ads"].0.is_empty());
+        for (owner, expected) in [
+            ("security", "DOMAIN,ad.fixture.test,REJECT-DROP"),
+            ("apps", "DOMAIN,only.peer.test,REJECT-NO-DROP"),
+        ] {
+            assert_eq!(policies[owner].0.len(), 1);
+            assert!(
+                policies[owner]
+                    .0
+                    .values()
+                    .next()
+                    .unwrap()
+                    .starts_with(expected)
+            );
+        }
+    }
+
     #[test]
     fn scope_is_label_bounded_and_never_demotes_threat_intel() {
         let reference = HashSet::from(["dns.jd.com"]);
