@@ -1,17 +1,5 @@
 [
   {
-    "source": "HaGeZi TIF + IPsum 7",
-    "candidate": "IP-CIDR,104.46.209.135/32,no-resolve",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "HaGeZi TIF + IPsum 7",
-    "candidate": "IP-CIDR,40.124.123.182/32,no-resolve",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
     "source": "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     "candidate": "||0916video.ru^",
     "reason": "broad-media-domain",
@@ -103897,18 +103885,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||11pg8google.vip^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||11pggoogle.vip^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||1231069676-doradztwo.storage.googleapis.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -103963,12 +103939,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||135tyesy.vercel.app^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||137tyesy.vercel.app^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -103988,12 +103958,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||161-google.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||1613.bft-whatsapp.com.cn^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -104246,12 +104210,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||28fm8cz3umsd.s3.eu-west-2.amazonaws.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||2fa-google.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -106963,6 +106921,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||974280-google.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||97tyesy.vercel.app^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -107258,12 +107222,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||accounts-facebook-review.workers.dev^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||accounts-google-secure.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -107642,12 +107600,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||ahnlabgpt-digital.pages.dev^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||ai-whatsapp.vip^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -108745,6 +108697,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||app-whatsapp-web.com.cn^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||appapi-whatsapp.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -108883,12 +108841,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||apps-google-google-chrome.hl.cn^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||apps-google.com.cn^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -108932,6 +108884,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||appws-whatsapp-hl.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||appzoom.cam^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -110875,12 +110833,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||bucket-0i0vgg5s0umq.s3.eu-west-3.amazonaws.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||bucket-x4mjdy6bvtf5.s3.eu-south-2.amazonaws.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -110918,12 +110870,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||business-premier-google.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||business-su02-webzoom.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -111409,12 +111355,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||captcha-verify-jobapplication.vercel.app^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||cardinecrescivanta-shop.pages.dev^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -111452,6 +111392,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||cashflowxx-click.pages.dev^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||casino-med-google-pay.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -111547,18 +111493,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||cdn-telegram.top^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||cdn-telegram.xyz^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||cdn-whatsapp--web.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -111632,12 +111566,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||centrala-administracja.vercel.app^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||centre-google.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -111775,12 +111703,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||chatbotzoom.xyz^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||chatcall-whatsapp.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -111788,6 +111710,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||chatcore-whatsapp.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||chatgpt-claude-gemini.cv^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -111902,12 +111830,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||chey-luxe-platform-pro.pages.dev^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||chezmrnetflix.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -113785,6 +113707,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||damixingqiu-netflix-guanwang.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||damlwhatsappweb.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -113804,12 +113732,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||damp-sun-d69b.shaymalsingh531.workers.dev^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||dancing-froyo-1eba9c.netlify.app^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -114062,6 +113984,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||deploy-whatsapp.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||deploynew-whatsapp.hk.cn^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -114445,6 +114373,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||dinamicazenlux-digital.pages.dev^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||dinamicazenluxtech-com.pages.dev^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -114506,6 +114440,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||discord-app.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||discord-app.net^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -114589,12 +114529,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||discord-nowcast.ru^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||discord-online.ru^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -114661,6 +114595,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||discord-shop.site^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||discord-store.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -114704,6 +114644,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||discord-verify.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||discord-web.net^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -114980,12 +114926,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||discordauth.xyz^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||discordboost.xyz^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -115268,12 +115208,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||discordsapp.xyz^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||discordscanner.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -115603,6 +115537,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||duplex-google.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||duplex-whatsapp.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -115867,6 +115807,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||emeraldcoastxtremesteamllc.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||empirepeakpro-xyz.pages.dev^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -115892,6 +115838,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||encode-whatsapp.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||encrypt-whatsapp-cn.com.cn^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -117163,12 +117115,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||gamefisteam.xyz^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||gap-whatsapp-8.com.cn^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -117361,6 +117307,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||geminiai.cyou^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||geminiaitradingapp.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -117368,6 +117320,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||geminibalance.herring.top^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||geminichatai.icu^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -117476,12 +117434,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||get-wa-whatsapp.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||getinfo-netflix.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -117637,13 +117589,13 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||github-signin.com^",
+    "candidate": "||github-stresser.online^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||github-stresser.online^",
+    "candidate": "||github-verify.org^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -119101,12 +119053,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||google-917533.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||google-account-alerts.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -119287,12 +119233,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||google-chrome-google-zhcn-zh.hl.cn^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||google-chrome.it^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -119318,6 +119258,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||google-dance.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||google-docs-share.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -119366,18 +119312,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||google-google-chrome-google-com.hl.cn^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||google-google-chrome-m.hl.cn^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||google-google-google-zhcn-zh.hl.cn^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -119479,25 +119413,7 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||google-meet-com.chat^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||google-meet-com.fyi^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||google-meet-invite-conn.zone^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||google-meet.pub^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -119593,7 +119509,7 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||google-prezentacii.ru^",
+    "candidate": "||google-portal152890.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -119755,19 +119671,7 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||google-slides.ru^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||google-so.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||google-static-09.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -119959,6 +119863,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||google216.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||google22edc8.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -120127,6 +120037,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||googleassociate.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||googlebaseball.io^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -120259,12 +120175,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||googleconnect.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||googleconnectskc.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -120350,6 +120260,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||googlefish.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||googlefontapi.xyz^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -120554,6 +120470,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||googleplaycc.asia^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||googleplayglm.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -121310,18 +121232,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||helpdesk-klienta.vercel.app^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||helps-dcl.pages.dev^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||helpserwissystem24-commits.github.io^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -122167,6 +122077,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||in-whatsapp.hk.cn^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||inboxzoom.help^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -122761,7 +122677,7 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||job-application-candidate04.vercel.app^",
+    "candidate": "||jinnina-hui-google.com.cn^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -122900,6 +122816,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||k1-web-whatsapp.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||k1-zoom.com.cn^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -123146,18 +123068,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||kkd-google.com.cn^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||kkdgoogle.vip^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||kkgoogle.vip^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -123499,6 +123409,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||launch-whatsapp.hk.cn^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||lay-whatsapp.com.cn^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -123613,12 +123529,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||legal-twitch.tv^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||legal-twitch.us^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -123668,12 +123578,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||leonard-gemini.xyz^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||leonida-github.online^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -124891,12 +124795,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||meet-kld-google.live^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||meet-zoom-connect.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -125060,6 +124958,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||mjsnnn.vercel.app^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||ml-whatsapp.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -125887,6 +125791,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||netflix-filmy.ru^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||netflix-gpt.in^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -126254,6 +126164,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||netflixinyourneighborhoodnm.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||netflixjunkie.online^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -126889,12 +126805,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||notiification-google.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||notionledger.xyz^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -126962,6 +126872,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||nowaszkola.github.io^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||ns-zoom.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -127286,6 +127202,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||open-whatsapp-sip.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||openwhatsapp.online^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -127813,12 +127735,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||pc-webwhatsapp.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||pc-whatsapp-hl.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -128167,12 +128083,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||play-google-teenpatti.bond^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||play-google.cam^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -128467,6 +128377,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||portalnew-whatsapp.hk.cn^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||portasecuredocumentsharings.chris-b88.workers.dev^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -128539,6 +128455,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||premium-telegram.net^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||prestamo-personal-enlineaa.vercel.app^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -128600,6 +128522,18 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||prism-whatsapp-link.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||privacy-whatsapp.hk.cn^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||privacynew-whatsapp.hk.cn^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -129745,12 +129679,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||recaptcha-google.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||recouvrement-netflix.info^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -129812,6 +129740,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||reddit-reviewzone.site^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||reddit-soccerstreams.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -130028,6 +129962,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||reportcontent-google.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||reports-google.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -130556,12 +130496,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||rylmextronsystem-com.pages.dev^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||ryzykoutratydanych-bit.github.io^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -131419,6 +131353,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||sika777google.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||silent-band-cb20.sammieimani762g8g4.workers.dev^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -131504,6 +131444,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||sjev-whatsapp.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||sk-netflix.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -131845,6 +131791,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||sol-whatsapp.hk.cn^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||solariavionex-cfd.pages.dev^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -132140,12 +132092,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||spotify-update-account.online^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||spotify.muttinfo.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -132548,6 +132494,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||stars-telegram.top^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||start-whatsapp.hk.cn^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -133741,12 +133693,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||steamjetdelivery.shop^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||steamkey.ru^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -134095,12 +134041,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||steamunlocked.download^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||steamunlocked.one^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -134251,6 +134191,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||storage-verified-googleapis.sbs^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||storagearchive.pages.dev^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -134258,6 +134204,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||store-steamcomnunity.ru^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||store-steampowered-cn.hl.cn^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -135121,18 +135073,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||techniczna-kontrola.netlify.app^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||techniczneweryfikacja24-ux.github.io^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||telegram--x.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -135235,19 +135175,7 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||telegram-fy.org^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||telegram-gay.fr^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||telegram-gc.org^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -135265,19 +135193,7 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||telegram-gl.org^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||telegram-gps.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||telegram-gr.org^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -135308,12 +135224,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||telegram-heroes.online^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||telegram-hn.org^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -135433,12 +135343,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||telegram-organizer.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||telegram-otp.ru^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -135446,12 +135350,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||telegram-ou.org^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||telegram-pm.org^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -135470,12 +135368,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||telegram-premus.net^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||telegram-qb.org^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -135506,12 +135398,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||telegram-sfx.online^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||telegram-sk.org^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -135619,12 +135505,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||telegram-zc.org^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||telegram-zh.com.cn^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -135674,12 +135554,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||telegram.cheap^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||telegram.cn^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -135751,6 +135625,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||telegram.sk^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||telegram.yt^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -135758,6 +135638,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||telegram21.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||telegramaaa.com.cn^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -136010,6 +135896,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||telegramri.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||telegramsextinggirls.cfd^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -137359,6 +137251,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||u2auth-web-telegram.org^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||u3dga4m5s2jl56m43f-r.s3.us-east-1.amazonaws.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -137498,6 +137396,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||uninstall-whatsapp.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||uninstall-whatsapp.hk.cn^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -137653,7 +137557,7 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||us05webzoom.vu^",
+    "candidate": "||us05web-zoom.technology^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -137672,12 +137576,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||us06webzoom-invite.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||us08zoom.us^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -137737,12 +137635,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||us47zoom.us^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||us50web-zoom.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -137750,24 +137642,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||us50webzoom.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||us50zoom.us^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||us51zoom.us^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||us52zoom.us^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -137785,7 +137659,13 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||us56zoom.us^",
+    "candidate": "||us68zoom.us^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||us70zoom.us^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -137840,6 +137720,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||userun-whatsapp.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||userway-static.s3.amazonaws.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -138127,6 +138013,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||verifica-ai-engine-com.pages.dev^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||verificacion-2026.vercel.app^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -138242,12 +138134,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||vexonexio-shop.pages.dev^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||veyra-github.online^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -138962,6 +138848,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||weathered-term-d2ca.daryllisa6i9217ppj7.workers.dev^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||weavebalancex-click.pages.dev^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -139790,18 +139682,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||whatsapp-ai-invest.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||whatsapp-ai.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||whatsapp-ai.vip^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -140894,12 +140774,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||whatsappcampaign.online^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||whatsappdesktop.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -142123,6 +141997,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||zen-whatsapp.hk.cn^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||zenitdexeris-platform-com.pages.dev^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -142399,6 +142279,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||zoom-film.top^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||zoom-fun.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -142441,6 +142327,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||zoom-investa.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||zoom-izb.ru^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -142459,31 +142351,13 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||zoom-meet.click^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||zoom-meet.us^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||zoom-meeting0.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||zoom-meetings-deploy-invite.dev^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
-    "candidate": "||zoom-mile.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -142964,6 +142838,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
     "candidate": "||zoomicam.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/tif.medium.txt",
+    "candidate": "||zoomiecat.site^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -153115,12 +152995,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
-    "candidate": "||ccc-observability-sentry-alb-1254898660.us-west-2.elb.amazonaws.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
     "candidate": "||ccc.sys.miui.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -154699,12 +154573,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
-    "candidate": "||csgosteamanalyst.uk.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
     "candidate": "||csos-prevalidated-telemetry-eu-central-1.s3.eu-central-1.amazonaws.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -154958,12 +154826,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
     "candidate": "||data.guide-app.zoominfo.co^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
-    "candidate": "||data.guide-chorus.zoominfo.co^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -155528,6 +155390,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
     "candidate": "||discord-analytics.mintlify.site^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
+    "candidate": "||discord-app.net^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -157057,12 +156925,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
-    "candidate": "||flourishing-vacherin-21c5e5.netlify.app^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
     "candidate": "||fls-cn.amazon.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -157472,12 +157334,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
     "candidate": "||funnel-metrics.vercel.app^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
-    "candidate": "||furthrive-zoom-tail.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -163477,6 +163333,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
+    "candidate": "||mend-ironwood-foil-01-cfb21578.s3.ap-southeast-2.amazonaws.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
     "candidate": "||mercury-sdk.snssdk.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -165019,6 +164881,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
+    "candidate": "||nanit-raw-videos-analytics.s3.amazonaws.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
     "candidate": "||napta-sentry-api-alb-367959763.eu-central-1.elb.amazonaws.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -165745,6 +165613,12 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
+    "candidate": "||orgoogle.com^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
     "candidate": "||origin-tracker.business.githubcopilot.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -165788,12 +165662,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
     "candidate": "||osie-whatsapp.hl.cn^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
-    "candidate": "||ossama-instagram.vercel.app^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -166988,12 +166856,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
     "candidate": "||plausible-stormstrik-alb-855668599.us-east-2.elb.amazonaws.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
-    "candidate": "||plausible.bearing-distributors-inc.workers.dev^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -204157,12 +204019,6 @@
   },
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
-    "candidate": "||spotifycareerswebsite.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
     "candidate": "||spotifyforbrands.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -204374,6 +204230,12 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
     "candidate": "||star-randsrv.bsg.brave.software^",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
+    "candidate": "||star-telemetry-ingest.starapps.workers.dev^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -205592,12 +205454,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
     "candidate": "||telemetry-v2.kiro.dev^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
-    "candidate": "||telemetry-va7.adobe.io^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -209852,12 +209708,6 @@
   {
     "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
     "candidate": "||ynuf.alipay.com^",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/ultimate.txt",
-    "candidate": "||yoke-merge-lupine.s3.us-west-2.amazonaws.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -265393,6 +265243,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/geekdada/surge-list@master/domain-set/tracking-protection-filter.txt",
+    "candidate": ".d2c.aws.amazon.com",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/geekdada/surge-list@master/domain-set/tracking-protection-filter.txt",
     "candidate": ".d303e3cdddb4ded4b6ff495a7b496ed5.s3.amazonaws.com",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -271537,6 +271393,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/geekdada/surge-list@master/domain-set/tracking-protection-filter.txt",
+    "candidate": ".pa.cdn.uis.awsstatic.com",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/geekdada/surge-list@master/domain-set/tracking-protection-filter.txt",
     "candidate": ".pages.informafoodservicemedia.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -276583,12 +276445,6 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
-    "candidate": "||bontent.powvideo.net^",
-    "reason": "broad-media-domain",
-    "risk": "broad-media"
-  },
-  {
-    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||boo-whatsapp.com^",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -280298,6 +280154,12 @@
   {
     "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
     "candidate": "||postmedia.app^",
+    "reason": "broad-media-domain",
+    "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@main/adblock/popupads.txt",
+    "candidate": "||powvideo.net^",
     "reason": "broad-media-domain",
     "risk": "broad-media"
   },
