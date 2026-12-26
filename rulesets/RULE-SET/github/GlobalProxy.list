@@ -1,7 +1,7 @@
 # Ruleset: GlobalProxy
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 33621
+# Rules: 33641
 DOMAIN,083link.brsserver.com.br
 DOMAIN,10.speedtesttvzamora.com
 DOMAIN,1010.hkspeedtest.com
@@ -18284,6 +18284,7 @@ DOMAIN-SUFFIX,2gis.tj
 DOMAIN-SUFFIX,2gis.uz
 DOMAIN-SUFFIX,2google.com
 DOMAIN-SUFFIX,2img.net
+DOMAIN-SUFFIX,2lib.org
 DOMAIN-SUFFIX,2w.ru
 DOMAIN-SUFFIX,30d.jp
 DOMAIN-SUFFIX,32red.com
@@ -18303,6 +18304,7 @@ DOMAIN-SUFFIX,3drules.com
 DOMAIN-SUFFIX,3dstudio.com
 DOMAIN-SUFFIX,3dtin.com
 DOMAIN-SUFFIX,3dtin.net
+DOMAIN-SUFFIX,3lib.net
 DOMAIN-SUFFIX,404museum.com
 DOMAIN-SUFFIX,47gyosei.jp
 DOMAIN-SUFFIX,4bluestones.biz
@@ -19313,6 +19315,7 @@ DOMAIN-SUFFIX,armorgames.com
 DOMAIN-SUFFIX,arnoldrenderer.com
 DOMAIN-SUFFIX,arphic.com
 DOMAIN-SUFFIX,arphic.com.tw
+DOMAIN-SUFFIX,art1lib.com
 DOMAIN-SUFFIX,artcam.com
 DOMAIN-SUFFIX,artcamexpress.com
 DOMAIN-SUFFIX,artcaminsignia.com
@@ -19666,6 +19669,7 @@ DOMAIN-SUFFIX,b-ok.africa
 DOMAIN-SUFFIX,b-ok.asia
 DOMAIN-SUFFIX,b-ok.cc
 DOMAIN-SUFFIX,b-ok.global
+DOMAIN-SUFFIX,b-ok.org
 DOMAIN-SUFFIX,b2c-contenthub.com
 DOMAIN-SUFFIX,b2c-digest.ru
 DOMAIN-SUFFIX,b37mrtl.ru
@@ -20527,6 +20531,7 @@ DOMAIN-SUFFIX,boobstagram.com
 DOMAIN-SUFFIX,book-catalog.ru
 DOMAIN-SUFFIX,book.com.tw
 DOMAIN-SUFFIX,book1917.live
+DOMAIN-SUFFIX,book4you.org
 DOMAIN-SUFFIX,bookbrainz.org
 DOMAIN-SUFFIX,bookclubcorner.com
 DOMAIN-SUFFIX,bookclubgirl.com
@@ -20539,8 +20544,10 @@ DOMAIN-SUFFIX,bookmybridgestonetyre.com
 DOMAIN-SUFFIX,books.com.tw
 DOMAIN-SUFFIX,booksc.eu
 DOMAIN-SUFFIX,booksc.me
+DOMAIN-SUFFIX,booksc.org
 DOMAIN-SUFFIX,booksc.xyz
 DOMAIN-SUFFIX,bookshome.info
+DOMAIN-SUFFIX,bookshome.net
 DOMAIN-SUFFIX,bookshome.world
 DOMAIN-SUFFIX,booksinprint.com
 DOMAIN-SUFFIX,booktopia.com.au
@@ -21818,6 +21825,7 @@ DOMAIN-SUFFIX,de-rt.com
 DOMAIN-SUFFIX,de-rt.org
 DOMAIN-SUFFIX,de-rtnews.com
 DOMAIN-SUFFIX,de-rtnews.net
+DOMAIN-SUFFIX,de1lib.org
 DOMAIN-SUFFIX,deadhouse.org
 DOMAIN-SUFFIX,deadline.com
 DOMAIN-SUFFIX,dealbay.com
@@ -23818,6 +23826,7 @@ DOMAIN-SUFFIX,gbnews.uk
 DOMAIN-SUFFIX,gbxml.net
 DOMAIN-SUFFIX,gcc.org.hk
 DOMAIN-SUFFIX,gcdn.co
+DOMAIN-SUFFIX,gclubs.com
 DOMAIN-SUFFIX,gcmasia.com
 DOMAIN-SUFFIX,gcore.com
 DOMAIN-SUFFIX,gcore.pro
@@ -23940,6 +23949,7 @@ DOMAIN-SUFFIX,getws1.com
 DOMAIN-SUFFIX,getwsj.com
 DOMAIN-SUFFIX,getwsone.com
 DOMAIN-SUFFIX,getzola.org
+DOMAIN-SUFFIX,gfashion.com
 DOMAIN-SUFFIX,gfiber.com
 DOMAIN-SUFFIX,gfotolia.com
 DOMAIN-SUFFIX,gfsale.com
@@ -24083,6 +24093,7 @@ DOMAIN-SUFFIX,gmossp.jp
 DOMAIN-SUFFIX,gmp4.com
 DOMAIN-SUFFIX,gnc.com
 DOMAIN-SUFFIX,gnci.org.hk
+DOMAIN-SUFFIX,gnews.org
 DOMAIN-SUFFIX,gnome.org
 DOMAIN-SUFFIX,gnu.org
 DOMAIN-SUFFIX,go-to-zlibrary.se
@@ -24258,6 +24269,7 @@ DOMAIN-SUFFIX,gsuus.com
 DOMAIN-SUFFIX,gszyi.com
 DOMAIN-SUFFIX,gtranslate.net
 DOMAIN-SUFFIX,gtricks.com
+DOMAIN-SUFFIX,gtv.org
 DOMAIN-SUFFIX,gtv1.org
 DOMAIN-SUFFIX,gtvmediagroupfairfund.com
 DOMAIN-SUFFIX,gu-chu-sum.org
@@ -24482,6 +24494,7 @@ DOMAIN-SUFFIX,higobank.co.jp
 DOMAIN-SUFFIX,hiitch.com
 DOMAIN-SUFFIX,hikinggfw.org
 DOMAIN-SUFFIX,hikosen.co.jp
+DOMAIN-SUFFIX,himalaya.exchange
 DOMAIN-SUFFIX,himalayan-foundation.org
 DOMAIN-SUFFIX,himemix.com
 DOMAIN-SUFFIX,himg.nl
@@ -24494,6 +24507,7 @@ DOMAIN-SUFFIX,hivepress.io
 DOMAIN-SUFFIX,hk-pub.com
 DOMAIN-SUFFIX,hk.gradconnection.com
 DOMAIN-SUFFIX,hk.jiepang.com
+DOMAIN-SUFFIX,hk1lib.org
 DOMAIN-SUFFIX,hkbookcity.com
 DOMAIN-SUFFIX,hkbu.hk
 DOMAIN-SUFFIX,hkchronicles.com
@@ -26123,6 +26137,7 @@ DOMAIN-SUFFIX,librewolf.dev
 DOMAIN-SUFFIX,librewolf.net
 DOMAIN-SUFFIX,libsolutions.app
 DOMAIN-SUFFIX,libsolutions.domains
+DOMAIN-SUFFIX,libsolutions.net
 DOMAIN-SUFFIX,licdn.com
 DOMAIN-SUFFIX,licensebuttons.net
 DOMAIN-SUFFIX,licenseparser.com
@@ -26294,6 +26309,7 @@ DOMAIN-SUFFIX,lzzypic.com
 DOMAIN-SUFFIX,m-power.com
 DOMAIN-SUFFIX,m.moegirl.org
 DOMAIN-SUFFIX,m2m.com
+DOMAIN-SUFFIX,ma1lib.org
 DOMAIN-SUFFIX,mabbank.com
 DOMAIN-SUFFIX,macaddress.io
 DOMAIN-SUFFIX,macgamestore.com
@@ -29335,11 +29351,13 @@ DOMAIN-SUFFIX,rocmgov.org
 DOMAIN-SUFFIX,rojo.com
 DOMAIN-SUFFIX,roku.com
 DOMAIN-SUFFIX,rokutime.com
+DOMAIN-SUFFIX,rolfoundation.org
 DOMAIN-SUFFIX,rolia.net
 DOMAIN-SUFFIX,rolls-roycecullinan.com
 DOMAIN-SUFFIX,rolls-roycemotorcars.com
 DOMAIN-SUFFIX,rolls-roycemotorcarsna.com
 DOMAIN-SUFFIX,rollupjs.org
+DOMAIN-SUFFIX,rolsociety.org
 DOMAIN-SUFFIX,romanovs100.com
 DOMAIN-SUFFIX,ronjoneswriter.com
 DOMAIN-SUFFIX,root-signing.ch
@@ -29751,6 +29769,7 @@ DOMAIN-SUFFIX,sfshibao.com
 DOMAIN-SUFFIX,sftcdn.net
 DOMAIN-SUFFIX,sftuk.org
 DOMAIN-SUFFIX,sfunpay.com
+DOMAIN-SUFFIX,sg1lib.org
 DOMAIN-SUFFIX,sgcheck.ru
 DOMAIN-SUFFIX,sgr.com.br
 DOMAIN-SUFFIX,shadcn.com
@@ -31512,7 +31531,6 @@ DOMAIN-SUFFIX,uku.im
 DOMAIN-SUFFIX,ukwhoswho.com
 DOMAIN-SUFFIX,ulifestyle.com.hk
 DOMAIN-SUFFIX,ulop.net
-DOMAIN-SUFFIX,ultrasrv.de
 DOMAIN-SUFFIX,ultrasurf.us
 DOMAIN-SUFFIX,ultravpn.com
 DOMAIN-SUFFIX,ultravpn.fr
@@ -32630,6 +32648,7 @@ DOMAIN-SUFFIX,welcometobestbuy.ca
 DOMAIN-SUFFIX,weldberies.ru
 DOMAIN-SUFFIX,weldberres.ru
 DOMAIN-SUFFIX,weldberric.ru
+DOMAIN-SUFFIX,welib.gl
 DOMAIN-SUFFIX,wellberes.ru
 DOMAIN-SUFFIX,wellberies.ru
 DOMAIN-SUFFIX,wellnessinstitute.com
@@ -33414,6 +33433,7 @@ DOMAIN-SUFFIX,z-lib.fm
 DOMAIN-SUFFIX,z-lib.fo
 DOMAIN-SUFFIX,z-lib.gd
 DOMAIN-SUFFIX,z-lib.gl
+DOMAIN-SUFFIX,z-lib.org
 DOMAIN-SUFFIX,z-library.ec
 DOMAIN-SUFFIX,z-library.se
 DOMAIN-SUFFIX,z-library.sk
