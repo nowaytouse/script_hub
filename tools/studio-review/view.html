@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Hub · 精确规则预览</title>
+<style>
+:root{color-scheme:light dark;--paper:#f4f5f2;--card:#fff;--ink:#182e32;--muted:#526568;--rule:#d6dfda;--accent:#006a57;--tint:#e3f5ee;--warn:#824623;--box:#142c32;--code:#d2f7ea;--mono:ui-monospace,Menlo,Consolas,monospace}
+@media(prefers-color-scheme:dark){:root{--paper:#112024;--card:#172b30;--ink:#edf7f6;--muted:#b5c6c8;--rule:#355057;--accent:#8cdec2;--tint:#20483e;--warn:#ffc7a0;--box:#0e1b20}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}
+main,header{width:min(1140px,92vw);margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;padding:21px 0;border-bottom:1px solid var(--rule);font-size:13px}
+header strong{letter-spacing:.1em}header span{color:var(--accent)}
+h1,h2,h3,p,pre{margin:0}h1{font-size:clamp(26px,3.4vw,39px);line-height:1.25;letter-spacing:-.04em}h2{font-size:18px}h3{font-size:15px}
+.intro{margin:34px 0 22px}.intro p{max-width:865px;margin-top:10px}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(315px,1fr);gap:25px;align-items:start}
+main{padding-bottom:48px}
+p,small,.meta,dl{color:var(--muted)}small,.meta{font-size:13px}code,pre{font:13px/1.65 var(--mono);overflow-wrap:anywhere;white-space:pre-wrap}
+.card{border:1px solid var(--rule);background:var(--card);border-radius:16px;padding:19px 21px;min-width:0}
+.bar,.line,.actions{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.actions{justify-content:flex-start}
+button,select{font:inherit;font-size:14px;background:var(--card);border:1px solid var(--rule);border-radius:9px;padding:9px 13px;color:var(--ink);cursor:pointer;min-height:42px}
+select{width:100%;margin-top:5px}
+button[aria-pressed=true],button.primary{background:var(--accent);border-color:var(--accent);color:var(--card)}
+button:disabled{opacity:.5;cursor:default}
+button:not(:disabled):hover,select:hover{border-color:var(--accent)}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ca812d;outline-offset:3px}
+#services{display:grid;gap:14px;margin-top:14px}
+label{cursor:pointer}.scope{display:block;margin-top:8px}
+.service .line{margin-bottom:8px}.service .line label{font-weight:650;font-size:17px}
+input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px;margin:0 9px 0 0;vertical-align:-3px;cursor:pointer}
+.item{border-top:1px solid var(--rule);padding:13px 0 5px}.item+.item{margin-top:8px}
+.badge{display:inline-block;border-radius:5px;background:var(--tint);color:var(--accent);padding:1px 7px;font-weight:600;font-size:12px;margin-right:8px}
+.hosts{display:grid;margin:6px 0;color:var(--accent)}
+summary{cursor:pointer;color:var(--muted);font-size:13px;padding:6px 0}details[open] summary{color:var(--accent)}
+details code{display:block;margin-top:5px}details p{margin:5px 0;font-size:13px}
+aside{display:grid;gap:14px;min-width:0}
+#count{font-weight:650;color:var(--accent);margin:8px 0}
+#preview{display:block;padding:15px;background:var(--box);color:var(--code);border-radius:10px;margin:12px 0;min-height:104px;max-height:365px;overflow:auto}
+#limits{color:var(--warn);margin:8px 0 14px;font-size:13px}
+#status{font-size:13px;margin-top:8px}
+#audit{margin-top:20px}
+#stats{margin:12px 0;color:var(--ink);font-variant-numeric:tabular-nums}
+.jump{display:none;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:830px){.jump{display:block;padding:11px 0}.grid{grid-template-columns:minmax(0,1fr);gap:16px}.card{padding:15px 16px}.intro{margin:23px 0 17px}header{gap:14px}.bar{gap:8px}button{padding:8px 11px}}
+</style>
+</head><body>
+<header><strong>HUB　/　STUDIO</strong><span>离线预览　·　<span id="version"></span></span></header>
+<main>
+<div class="intro">
+<h1>按服务挑选精确规则</h1>
+<p>从现有 Privacy 清单挑选 8 个主机。每条规则对访问该主机的所有应用生效。服务名称只解释用途，无法证明请求来自哪个应用。默认全关，切换不会修改你的配置。</p>
+</div>
+<div class="grid">
+<section id="choices" aria-label="选择服务与功能">
+<a href="#draft" class="jump" id="jump">查看本地草稿</a>
+<div class="bar"><div class="actions" id="filters" aria-label="按用途筛选"></div><button id="choose" type="button">选择可见项</button></div>
+<div id="services"></div>
+</section>
+<aside>
+<section class="card" id="draft">
+<div class="bar"><h2>本地草稿</h2><span class="meta">原生连接规则</span></div>
+<div id="count" aria-live="polite"></div>
+<label for="format" class="scope">导出到</label>
+<select id="format"></select>
+<p id="limits"></p>
+<pre id="preview" tabindex="0"></pre>
+<div class="actions">
+<button id="download" class="primary" type="button" disabled>导出</button>
+<button id="undo" type="button" disabled>撤销</button>
+<button id="clear" type="button" disabled>清空</button>
+</div>
+<p id="status" role="status"></p>
+<a href="#choices" class="jump">返回选择</a>
+</section>
+<section class="card">
+<h2>使用范围</h2>
+<p class="meta">按完整主机名拒绝连接，适用于所有端口。不会加入子域、扩展匹配、DNS 预匹配或 IP 规则。请保留手动分流和安全例外，并先核对顺序。片段应在兜底策略前，避免与现有模块叠加。</p>
+<details><summary>与 PROMAX Studio 的关系</summary><p>保留 privacy 分类。此处的功能选择只改变导出内容，关闭不会强制直连。原有模块、脚本或其它规则仍可能命中。导出不包含控制脚本、代理组、MITM 或在线订阅。若需完整分类开关，继续使用原 Studio 面板。</p></details>
+</section>
+<section class="card">
+<h2>计数方法</h2>
+<p class="meta">未连接任何设备。只在本页内存回放合成事件。重试需要发送端明确标记，失败连接不计有效载荷。</p>
+<div id="stats" role="status">暂无观测数据</div>
+<div class="actions"><button type="button" id="demo">回放合成数据</button><button type="button" id="erase" disabled>清除计数</button></div>
+</section>
+</aside>
+</div>
+<details class="card" id="audit"><summary>核对来源与输入版本</summary>
+<p>下表列出本次构建使用的文件与 SHA-256。该版本号标记本地输入，无法证明上游网站当前的内容。已核对 Privacy 的来源、两种下载地址、特殊拒绝动作和 Studio 例外。用途来自清单记录，仍需在目标客户端验证功能。</p>
+<div id="hashes"></div>
+</details>
+</main>
+<script>/* CONTENT */</script>
+</body></html>

@@ -88,7 +88,7 @@ impl Peers<'_> {
             .into_iter()
             .map(|(host, suffix)| {
                 let kind = if suffix { "DOMAIN-SUFFIX" } else { "DOMAIN" };
-                format!("{kind},{host},REJECT-NO-DROP,extended-matching")
+                format!("{kind},{host},REJECT,extended-matching")
             })
             .collect()
     }
@@ -256,6 +256,73 @@ fn native_layer(
     Ok(native)
 }
 
+fn any_of(terms: &[String]) -> String {
+    match terms {
+        [only] => only.clone(),
+        _ => format!("(OR,({}))", terms.join(",")),
+    }
+}
+
+// A wildcard can cross dots. Testing only the root of a suffix loses child
+// overrides, so let Surge intersect the original pattern with the live scope.
+// Coalesce adjacent equal actions without changing Classic's first match.
+fn pattern_actions<'a>(
+    classic: &'a str,
+    assigned: &BTreeSet<String>,
+) -> Result<Vec<(Vec<String>, &'a str)>, String> {
+    let mut groups: Vec<(&str, Vec<String>)> = Vec::new();
+    for row in classic.lines() {
+        let mut fields = row.split(',');
+        let (
+            Some(kind @ ("DOMAIN" | "DOMAIN-SUFFIX" | "DOMAIN-WILDCARD" | "DOMAIN-KEYWORD")),
+            Some(host),
+            Some(action @ ("REJECT-DROP" | "REJECT-NO-DROP")),
+        ) = (fields.next(), fields.next(), fields.next())
+        else {
+            continue;
+        };
+        if host.is_empty() || host.contains(['(', ')']) {
+            return Err("invalid Studio action pattern".into());
+        }
+        // An exact owner does not consume a Classic suffix. A child can
+        // still be in scope through a keyword or wildcard in another shard.
+        if assigned.contains(&format!("{kind},{host}")) {
+            continue;
+        }
+        let rule = format!("{kind},{host}");
+        if let Some((last, rules)) = groups.last_mut()
+            && *last == action
+        {
+            rules.push(rule);
+        } else {
+            groups.push((action, vec![rule]));
+        }
+    }
+    Ok(groups
+        .into_iter()
+        .map(|(action, rules)| (rules, action))
+        .collect())
+}
+
+// A disabled or failing switch must not get a second vote on a parent
+// suffix, or retry as plain REJECT. Subtract only the more specific rows.
+fn exclude_children(assigned: &BTreeSet<String>, masks: &mut BTreeMap<String, String>) {
+    for child in assigned {
+        let (kind, host) = child.split_once(',').unwrap();
+        for parent in crate::dns_name::ancestors(host) {
+            if (kind == "DOMAIN" || host != parent)
+                && assigned.contains(&format!("DOMAIN-SUFFIX,{parent}"))
+            {
+                let skip = format!(",(NOT,(({child},extended-matching)))");
+                let mask = masks.entry(parent.into()).or_default();
+                if !mask.contains(&skip) {
+                    mask.push_str(&skip);
+                }
+            }
+        }
+    }
+}
+
 // Intersect audited Classic actions with the final Studio owner. A suffix
 // action must never expand an exact block or enable a disabled category.
 fn scoped_actions<'a>(
@@ -404,6 +471,18 @@ pub(super) fn sync(
     {
         peers.take(line);
     }
+    let explicit_wildcards: HashSet<_> = classic
+        .lines()
+        .filter_map(|line| {
+            let mut f = line.split(',');
+            match (f.next(), f.next(), f.next()) {
+                (Some("DOMAIN-WILDCARD"), Some(host), Some("REJECT-DROP" | "REJECT-NO-DROP")) => {
+                    Some(host)
+                }
+                _ => None,
+            }
+        })
+        .collect();
     let mut patterns = BTreeMap::new();
     let mut domains = BTreeMap::<_, Vec<_>>::new();
     let reference = read_public_bounded(
@@ -495,11 +574,20 @@ pub(super) fn sync(
             });
         }
         let mut broad = Vec::new();
+        let mut tails = BTreeSet::new();
         for row in kept {
             let Some((kind, rest)) = row.split_once(',') else {
                 continue;
             };
             let host = rest.split(',').next().unwrap();
+            if kind == "DOMAIN-WILDCARD"
+                && explicit_wildcards.contains(host)
+                && let Some((_, tail)) = host.rsplit_once('*')
+                && !tail.is_empty()
+                && !tail.contains(['?', '['])
+            {
+                tails.insert(tail);
+            }
             match kind {
                 "DOMAIN" | "DOMAIN-SUFFIX" => domains.entry(key).or_default().push(row),
                 "DOMAIN-KEYWORD" => broad.push(regex::escape(host)),
@@ -511,7 +599,7 @@ pub(super) fn sync(
             }
         }
         if !broad.is_empty() || !excluded.is_empty() {
-            patterns.insert(format!("{RAW}/{file}"), (key, broad, excluded));
+            patterns.insert(format!("{RAW}/{file}"), (key, broad, tails, excluded));
         }
         groups.entry(key).or_default().push(format!("RULE-SET,{RAW}/{file},REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve"));
     }
@@ -527,13 +615,15 @@ pub(super) fn sync(
         );
     }
     let mut masks = BTreeMap::new();
-    let mut actions = scoped_actions(&classic, &domains, &nested, &mut masks)?;
+    // Peer membership chooses a switch, never an action.
     domains.insert("pcdn", groups["pcdn"].iter().map(String::as_str).collect());
+    let mut actions = scoped_actions(&classic, &domains, &nested, &mut masks)?;
     // Only mask overlapping hosts in the offending matcher. This never routes
     // traffic DIRECT and leaves the keyword intact for unclassified names.
     let mut guards = BTreeMap::new();
     let mut broad_hosts = Vec::new();
-    for (url, (owner, broad, mut excluded)) in patterns {
+    for (url, (owner, broad, tails, mut excluded)) in patterns {
+        let mut specific = String::new();
         if !broad.is_empty() {
             let re = regex::RegexBuilder::new(&broad.join("|"))
                 .case_insensitive(true)
@@ -552,6 +642,27 @@ pub(super) fn sync(
                     }
                 }
             }
+            // A Classic wildcard may match a child even when it misses the
+            // suffix apex. Keep this exclusion on that single provider.
+            if !tails.is_empty() {
+                for (&other, rows) in &actions {
+                    if other == owner {
+                        continue;
+                    }
+                    for row in rows.0.values() {
+                        if let Some(("DOMAIN-SUFFIX", rest)) = row.split_once(',') {
+                            let host = rest.split(',').next().unwrap();
+                            if tails.iter().any(|tail| host.ends_with(tail))
+                                && !excluded.contains(&format!("DOMAIN-SUFFIX,{host}"))
+                            {
+                                specific.push_str(&format!(
+                                    ",(NOT,((DOMAIN-SUFFIX,{host},extended-matching)))"
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
             broad_hosts.push(re);
         }
         if !excluded.is_empty() {
@@ -559,7 +670,7 @@ pub(super) fn sync(
                 "rulesets/Studio/{}_Exceptions.list",
                 url.rsplit('/').next().unwrap().trim_end_matches(".list")
             );
-            guards.insert(url,format!(",(NOT,((RULE-SET,{RAW}/{path},extended-matching,update-interval=86400,no-resolve)))"));
+            specific.insert_str(0,&format!(",(NOT,((RULE-SET,{RAW}/{path},extended-matching,update-interval=86400,no-resolve)))"));
             out.push(GeneratedArtifact {
                 target: root.join(path),
                 content: format!(
@@ -569,6 +680,9 @@ pub(super) fn sync(
                 ),
                 kind: ArtifactKind::ExternalRuleset,
             });
+        }
+        if !specific.is_empty() {
+            guards.insert(url, specific);
         }
     }
     groups.insert("ports", ports.into_iter().collect());
@@ -613,7 +727,58 @@ pub(super) fn sync(
     };
     let script = versioned("modules/source/scripts/promax-studio.js")?;
     let gate = versioned("modules/source/scripts/promax-gate.js")?;
+    let assigned: BTreeSet<_> = actions
+        .values()
+        .flat_map(|rows| rows.0.values())
+        .filter_map(|row| {
+            row.split_once(",REJECT-")
+                .map(|(matcher, _)| matcher.to_owned())
+        })
+        .collect();
+    exclude_children(&assigned, &mut masks);
+    let patterns = pattern_actions(&classic, &assigned)?;
+    use crate::promax::inline::{studio_group, studio_reference};
+    let mut sets = String::new();
+    let mut earlier = String::new();
+    if !assigned.is_empty() {
+        sets.push_str(&studio_group(
+            0,
+            &assigned.iter().cloned().collect::<Vec<_>>(),
+        ));
+        earlier.push_str(&format!(",(NOT,({}))", studio_reference(0)));
+    }
+    // Keep the domain predicates local and share them across switches.
+    // A failed gate must not be retried by a less specific fallback.
+    let mut tiers = Vec::new();
+    for (index, (terms, action)) in patterns.iter().enumerate() {
+        sets.push_str(&studio_group(index + 1, terms));
+        let predicate = studio_reference(index + 1);
+        let standalone = any_of(
+            &terms
+                .iter()
+                .map(|term| format!("({term},extended-matching)"))
+                .collect::<Vec<_>>(),
+        );
+        tiers.push((format!("{predicate}{earlier}"), standalone, action));
+        earlier.push_str(&format!(",(NOT,({predicate}))"));
+    }
+    let mut ordinary_guard = String::new();
+    if !patterns.is_empty() {
+        let deferred = any_of(
+            &(1..=patterns.len())
+                .map(studio_reference)
+                .collect::<Vec<_>>(),
+        );
+        ordinary_guard = if assigned.is_empty() {
+            format!(",(NOT,({deferred}))")
+        } else {
+            // A second hostname (SNI or HTTP Host) may have an unrelated
+            // explicit verdict. Never use it to disable this entire owner.
+            format!(",(OR,({},(NOT,({deferred}))))", studio_reference(0))
+        };
+    }
     let mut priority = String::new();
+    let mut pattern_priority = vec![String::new(); patterns.len()];
     let mut rules = String::new();
     let mut scripts = String::new();
     for (name, ordinary) in &groups {
@@ -630,6 +795,7 @@ pub(super) fn sync(
                     .map(|(matcher, _)| matcher.to_owned())
             })
             .collect();
+        let first_ordinary = lines.len();
         lines.extend(
             ordinary
                 .iter()
@@ -639,16 +805,11 @@ pub(super) fn sync(
                 })
                 .cloned(),
         );
-        // Keep existing subscriptions current for users migrating from separate modules.
-        module(
-            root,
-            name,
-            &format!("[Rule]\n{}", lines.join("\n")),
-            &mut out,
-        );
+        let mut scopes = Vec::new();
+        let mut legacy_scopes = Vec::new();
         let hook = format!("PROMAX Studio {name}");
-        scripts.push_str(&format!("{hook} = type=rule,script-path={RAW}/{gate},argument={name},script-update-interval=86400\n"));
-        for row in lines {
+        scripts.push_str(&format!("{hook} = type=rule,script-path={RAW}/{gate},argument={name},engine=jsc,script-update-interval=86400\n"));
+        for row in &lines {
             let mut fields: Vec<_> = row.split(',').collect();
             let policy = fields.remove(2);
             fields.retain(|f| *f != "pre-matching");
@@ -660,18 +821,68 @@ pub(super) fn sync(
             }
             .map(String::as_str)
             .unwrap_or("");
+            let matcher = format!("({})", fields.join(","));
+            let scope = format!("{matcher}{guard}");
+            if policy == "REJECT"
+                && *name != "drop"
+                && matches!(fields[0], "RULE-SET" | "DOMAIN" | "DOMAIN-SUFFIX")
+            {
+                // Standalone subscriptions predate Studio's cross-category
+                // exclusions. Reuse only the matchers they already fetch.
+                legacy_scopes.push(matcher);
+                scopes.push(if guard.is_empty() {
+                    scope
+                } else {
+                    format!("(AND,({scope}))")
+                });
+                continue;
+            }
             let output = if policy == "REJECT" {
                 &mut rules
             } else {
                 &mut priority
             };
-            output.push_str(&format!(
-                "AND,(({}){guard},(SCRIPT,{hook})),{policy}\n",
-                fields.join(",")
-            ));
+            output.push_str(&format!("AND,({scope},(SCRIPT,{hook})),{policy}\n"));
         }
+        if !scopes.is_empty() {
+            let owner = any_of(&scopes);
+            let standalone = any_of(&legacy_scopes);
+            let mut legacy = Vec::new();
+            for ((checks, pattern, action), output) in tiers.iter().zip(&mut pattern_priority) {
+                output.push_str(&format!(
+                    "AND,({checks},{owner},(SCRIPT,{hook})),{action}\n"
+                ));
+                // Only the static legacy layer can pre-match. SCRIPT cannot.
+                legacy.push(format!(
+                    "AND,({pattern},{standalone}),{action},pre-matching"
+                ));
+            }
+            let mut local = String::new();
+            if first_ordinary != 0 {
+                let terms = lines[..first_ordinary]
+                    .iter()
+                    .map(|line| {
+                        let (matcher, _) = line.split_once(",REJECT-").unwrap();
+                        format!("({matcher},extended-matching)")
+                    })
+                    .collect::<Vec<_>>();
+                local = format!(",(NOT,({}))", any_of(&terms));
+            }
+            rules.push_str(&format!(
+                "AND,({owner}{local}{ordinary_guard},(SCRIPT,{hook})),REJECT\n"
+            ));
+            lines.splice(first_ordinary..first_ordinary, legacy);
+        }
+        module(
+            root,
+            name,
+            &format!("[Rule]\n{}", lines.join("\n")),
+            &mut out,
+        );
     }
-    let rules = priority + &rules;
+    priority.extend(pattern_priority);
+    priority.push_str(&rules);
+    let rules = priority;
     let gated = |host: &str| {
         let host = host.split(':').next().unwrap();
         !host.starts_with('-')
@@ -731,7 +942,7 @@ force-http-engine-hosts = %APPEND% promax.studio.invalid:80
 promax.studio.invalid = 192.0.2.1
 
 {}",
-            native.trim_end()
+            format_args!("{}\n{}", native.trim_end(), sets.trim_end())
         ),
         &mut out,
     );
@@ -814,6 +1025,59 @@ mod tests {
     }
 
     #[test]
+    fn pattern_actions_coalesce_only_adjacent_equal_verdicts() {
+        let actions = pattern_actions(
+            concat!(
+                "DOMAIN-WILDCARD,edge-*.cdn.test,REJECT-DROP,extended-matching,pre-matching\n",
+                "DOMAIN-KEYWORD,-peer-,REJECT-DROP\n",
+                "DOMAIN-KEYWORD,cdn,REJECT\n",
+                "DOMAIN-WILDCARD,x[01]?.cdn.test,REJECT-NO-DROP\n",
+                "DOMAIN-KEYWORD,suffix,REJECT-DROP\n",
+            ),
+            &BTreeSet::new(),
+        )
+        .unwrap();
+        assert_eq!(actions.len(), 3);
+        assert_eq!(
+            actions[0].0,
+            ["DOMAIN-WILDCARD,edge-*.cdn.test", "DOMAIN-KEYWORD,-peer-"]
+        );
+        assert_eq!(actions[1].0, ["DOMAIN-WILDCARD,x[01]?.cdn.test"]);
+        assert_eq!(actions[1].1, "REJECT-NO-DROP");
+        assert_eq!(actions[2].1, "REJECT-DROP");
+        assert!(pattern_actions("DOMAIN-KEYWORD,bad),REJECT-DROP", &BTreeSet::new()).is_err());
+    }
+
+    #[test]
+    fn a_gate_cannot_vote_on_both_a_child_and_its_ancestor() {
+        let assigned = BTreeSet::from([
+            "DOMAIN,peer.test".to_string(),
+            "DOMAIN-SUFFIX,peer.test".to_string(),
+            "DOMAIN-SUFFIX,child.peer.test".to_string(),
+            "DOMAIN,otherpeer.test".to_string(),
+        ]);
+        let mut masks = BTreeMap::new();
+        exclude_children(&assigned, &mut masks);
+        assert_eq!(masks.len(), 1);
+        assert_eq!(
+            masks["peer.test"],
+            ",(NOT,((DOMAIN,peer.test,extended-matching))),(NOT,((DOMAIN-SUFFIX,child.peer.test,extended-matching)))"
+        );
+        let rows = pattern_actions(
+            "DOMAIN,otherpeer.test,REJECT-NO-DROP\nDOMAIN-SUFFIX,otherpeer.test,REJECT-DROP",
+            &assigned,
+        )
+        .unwrap();
+        assert_eq!(
+            rows,
+            [(
+                vec!["DOMAIN-SUFFIX,otherpeer.test".to_string()],
+                "REJECT-DROP"
+            )]
+        );
+    }
+
+    #[test]
     fn peers_have_one_owner_across_sources() {
         let mut peers = Peers::default();
         assert!(peers.take("DOMAIN,pcdn.yximgs.com,extended-matching"));
@@ -822,7 +1086,7 @@ mod tests {
         assert!(!peers.take("DOMAIN,pcdn.yximgs.com.invalid"));
         assert_eq!(
             peers.rules(),
-            ["DOMAIN-SUFFIX,pcdn.yximgs.com,REJECT-NO-DROP,extended-matching"]
+            ["DOMAIN-SUFFIX,pcdn.yximgs.com,REJECT,extended-matching"]
         );
         assert!(layer("Other").is_err());
     }

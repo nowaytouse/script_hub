@@ -18,6 +18,7 @@ pub(super) fn packages(category: &str, file: &str, content: &str) -> Result<Stri
             "assetcdn.102.arenanetworks.com",
             "assetcdn.103.arenanetworks.com",
         ],
+        "blizzard.txt" => &["edge.blizzard.top.comcast.net"],
         "bsg.txt" => &["cdn-11.eft-store.com"],
         "neverwinter.txt" => &["level3.nwhttppatch.crypticstudios.com"],
         "pathofexile.txt" => &["patchcdn.pathofexile.com"],

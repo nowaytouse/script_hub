@@ -281,12 +281,89 @@ fn missing_or_truncated_declared_functional_sources_cannot_publish() {
 }
 
 #[test]
+fn source_manifest_cannot_drop_rows_or_expose_their_contents_on_error() {
+    let root = std::env::temp_dir().join(format!(
+        "promax-source-{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let path = root.join("rulesets/Sources/Links/AdBlock_sources.list");
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let manager = AdBlockManager::new(root.clone());
+    assert!(manager.load_source_entries().is_err());
+    fs::write(&path, "# empty\n").unwrap();
+    assert!(manager.load_source_entries().is_err());
+    for line in [
+        "|REJECT|auto|Local",
+        "private|REJECT-DORP|domainset|Privacy",
+        "private|REJECT-DROP|browser-domains|Privacy",
+        "private|REJECT|unknown|Privacy",
+        "private|REJECT|auto|unknown",
+        "private|REJECT|auto|Privacy|DIRECT",
+    ] {
+        fs::write(&path, format!("# test\nvalid\n{line}\n")).unwrap();
+        let message = manager.load_source_entries().err().unwrap();
+        assert!(message.contains("line 3") && !message.contains("private"));
+    }
+    fs::write(&path, b"valid\n\xff\n").unwrap();
+    assert!(manager.load_source_entries().is_err());
+    fs::write(&path, "plain\nplain | reject | Auto |\nquiet|reject-drop|domainset|Privacy\nfast|reject-no-drop\n").unwrap();
+    let entries = manager.load_source_entries().unwrap();
+    assert_eq!(entries.len(), 3);
+    assert_eq!(entries[0].policy, "REJECT");
+    assert_eq!(entries[0].kind, "auto");
+    assert_eq!(entries[1].policy, "REJECT-DROP");
+    assert_eq!(entries[2].policy, "REJECT-NO-DROP");
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn phone_feed_cannot_bypass_review_or_ingest_a_mixed_response() {
+    let root = std::env::temp_dir().join(format!(
+        "promax-phone-{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let path = root.join("rulesets/Sources/Links/AdBlock_sources.list");
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let mut manager = AdBlockManager::new(root.clone());
+    let source = crate::promax::browser_filter::PHONE_A;
+    fs::write(&path, format!("{source}|REJECT|auto|Privacy")).unwrap();
+    assert!(manager.load_source_entries().is_err());
+    fs::write(&path, format!("{source}||browser-domains|Privacy")).unwrap();
+    let entries = manager.load_source_entries().unwrap();
+    let response = |tier| {
+        HashMap::from([(
+            source.to_string(),
+            format!("# 不翻车 bufanche.com 手机隐私上传屏蔽清单 {tier}，1 条\nping.fixture.net\n"),
+        )])
+    };
+    let errors = manager.process_source_entries(&entries, &response("B 级（包含 A 级）"));
+    assert_eq!(errors.len(), 1);
+    assert!(manager.rules["REJECT"]["Privacy"].is_empty());
+    assert!(
+        manager
+            .process_source_entries(&entries, &response("A 级"))
+            .is_empty()
+    );
+    assert_eq!(manager.rules["REJECT"]["Privacy"].len(), 1);
+    assert!(manager.rules["REJECT"]["Privacy"].contains("DOMAIN,ping.fixture.net"));
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn remote_promax_inputs_have_an_alternate_origin_or_a_reviewed_exception() {
     use crate::promax::{browser_filter, drop_feed, source};
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let manager = AdBlockManager::new(root);
     let (_, modules) = manager.load_functional_source_paths().unwrap();
-    let feeds = manager.load_source_entries();
+    let feeds = manager.load_source_entries().unwrap();
     assert!(feeds.iter().any(|entry| entry.is_remote()));
     let urls = feeds
         .iter()
@@ -425,6 +502,89 @@ fn duplicate_domain_has_one_stable_owner_in_either_feed_order() {
             1
         );
     }
+}
+
+#[test]
+fn declared_domain_sets_preserve_exact_hosts_across_publication() {
+    let entry = |name: &str, kind: &str, policy: &str| super::SourceEntry {
+        manifest_path: "rulesets/Sources/Links/AdBlock_sources.list".into(),
+        source: format!("https://example.test/{name}.list"),
+        policy: policy.into(),
+        kind: kind.into(),
+        category: Some("Advertising".into()),
+    };
+    let mut sources = [
+        entry("domains", "domainset", "REJECT"),
+        entry("drop", "domainset", "REJECT-DROP"),
+        entry("mixed", "auto", "REJECT"),
+    ];
+    sources[2].category = Some("ThreatIntel_Ultimate".into());
+    let contents = HashMap::from([
+        (
+            sources[0].source.clone(),
+            "# Header\n Only.Example.test \r\nonly.example.test\n\
+             .family.example.test  // includes children\n# unrelated.test\n\
+             note.example.test # exact\n*.sub.example.test\n\
+             masked.example.test\n@@||masked.example.test^\n\
+             also.example.test\n192.0.2.1\n"
+                .into(),
+        ),
+        (sources[1].source.clone(), "drop.example.test\n".into()),
+        (
+            sources[2].source.clone(),
+            "default.example.test\n||also.example.test^\n0.0.0.0 local.example.test\n".into(),
+        ),
+    ]);
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let root = std::env::temp_dir().join(format!("promax-domain-set-{stamp}"));
+    let mut manager = AdBlockManager::new(root.clone());
+    assert!(
+        manager
+            .process_source_entries(&sources, &contents)
+            .is_empty()
+    );
+    assert_eq!(
+        manager.rules["REJECT-DROP"]["Advertising"]
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+        ["DOMAIN,drop.example.test"]
+    );
+    let (_, artifacts) = manager.generate_ruleset().unwrap();
+    // A separate feed explicitly covers this exact name and its children.
+    // Only that feed should own the suffix after global compaction.
+    assert!(artifacts.iter().any(|artifact| {
+        artifact
+            .target
+            .ends_with("AdBlock_ThreatIntel_Ultimate.list")
+            && artifact
+                .content
+                .lines()
+                .any(|line| line == "DOMAIN-SUFFIX,also.example.test")
+    }));
+    let rows: Vec<_> = artifacts
+        .iter()
+        .flat_map(|artifact| artifact.content.lines())
+        .filter(|line| line.starts_with("DOMAIN"))
+        .collect();
+    let expected = [
+        "DOMAIN,only.example.test",
+        "DOMAIN,note.example.test",
+        "DOMAIN,local.example.test",
+        "DOMAIN-SUFFIX,family.example.test",
+        "DOMAIN-SUFFIX,default.example.test",
+        "DOMAIN-SUFFIX,also.example.test",
+        "DOMAIN-WILDCARD,*.sub.example.test",
+    ];
+    assert_eq!(rows.len(), expected.len(), "{rows:?}");
+    assert_eq!(
+        rows.into_iter().collect::<HashSet<_>>(),
+        HashSet::from(expected)
+    );
+    fs::remove_dir_all(root).unwrap();
 }
 
 #[test]
@@ -982,7 +1142,7 @@ fn user_confirmed_ip_drops_are_authored_exact_inputs_and_generated_with_fallback
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut manager = AdBlockManager::new(root.clone());
     manager.load_whitelist().unwrap();
-    let entries = manager.load_source_entries();
+    let entries = manager.load_source_entries().unwrap();
     let entry = entries
         .iter()
         .find(|entry| entry.source == "/rulesets/Sources/IP_Drop_Reviewed.list")
@@ -1800,7 +1960,7 @@ fn supplemental_hagezi_sources_keep_categories_and_diagnostic_exemptions() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut manager = AdBlockManager::new(root);
     manager.load_whitelist().unwrap();
-    let entries = manager.load_source_entries();
+    let entries = manager.load_source_entries().unwrap();
     assert!(
         !entries
             .iter()

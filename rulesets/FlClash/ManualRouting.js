@@ -55,8 +55,14 @@ function main(config) {
   const retained = groups.filter(group => !names.has(group.name) && !retired.has(group.name));
   if (retained.some(group => (group.proxies || []).some(exit => retired.has(exit))))
     throw Error("Local group still references a retired Hub selector");
+  // Mihomo trims comma-separated fields and folds the rule type only.
+  // Keep original text and require an exact binding before retiring any rule.
+  const fields = rule => {
+    const [kind, tag, policy] = rule.split(",", 3);
+    return [kind.trim().toUpperCase(), tag && tag.trim(), policy && policy.trim()];
+  };
   const kept = rules.filter(rule => {
-    const [kind, tag] = rule.split(",", 2);
+    const [kind, tag] = fields(rule);
     if (kind !== "RULE-SET" || !bindings.has(tag)) {
       if (rule.split(",").some(part => retired.has(part.trim())))
         throw Error("Local rule still references a retired Hub selector");
@@ -65,13 +71,17 @@ function main(config) {
     if (bindings.get(tag) !== rule) throw Error("Conflicting route: " + tag);
     return false;
   });
-  const before = tag => kept.findIndex(rule => {
-    const [kind, target, policy] = rule.split(",", 3);
-    return kind === "RULE-SET" && target === tag && policy === "DIRECT";
-  });
-  const at = before("Apple");
-  if (!["Profile_Exceptions", "Microsoft_direct"].every(tag => before(tag) >= 0 && before(tag) < at) ||
-      kept.slice(0, at).some(rule => /^(MATCH|FINAL),/.test(rule)))
+  const anchors = new Map();
+  for (const [index, rule] of kept.entries()) {
+    const [kind, tag, policy] = fields(rule);
+    if (kind === "MATCH" || kind === "FINAL") break;
+    if (kind !== "RULE-SET" || !["Profile_Exceptions", "Microsoft_direct", "Apple"].includes(tag)) continue;
+    if (policy !== "DIRECT") throw Error("Conflicting Hub routing anchor: " + tag);
+    anchors.set(tag, index);
+    if (tag === "Apple") break;
+  }
+  const at = anchors.get("Apple");
+  if (at === undefined || !anchors.has("Profile_Exceptions") || !anchors.has("Microsoft_direct"))
     throw Error("Expected Hub sign-in exceptions before Apple");
   kept.splice(at, 0, ...routes.map(([, tag]) => bindings.get(tag)));
   return {

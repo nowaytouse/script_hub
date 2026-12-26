@@ -101,8 +101,121 @@ pub(super) fn organize(content: &str) -> String {
     output.join("\n") + "\n"
 }
 
+const STUDIO_GROUP: &str = "Script Hub Studio action ";
+
+pub(super) fn studio_reference(index: usize) -> String {
+    format!("(RULE-SET,{STUDIO_GROUP}{index:02},extended-matching,no-resolve)")
+}
+
+pub(super) fn studio_group(index: usize, matchers: &[String]) -> String {
+    format!(
+        "\n[Ruleset {STUDIO_GROUP}{index:02}]\n{}\n",
+        matchers.join("\n")
+    )
+}
+
+// Validate the original logical predicates, never the name of a ruleset.
+// Only flat, numbered groups of ordinary domain matchers are allowed here.
+// Each reference is expanded before running the normal PROMAX safety checks.
+fn expand_studio(content: &str) -> Result<Option<String>, &'static str> {
+    let mut parts = content.split("\n[Ruleset Script Hub Studio action ");
+    let visible = parts.next().unwrap();
+    if !visible.lines().any(|s| s == "#!name=PROMAX-Studio")
+        || !visible
+            .lines()
+            .any(|s| s == "#!requirement=CORE_VERSION>=6011000")
+        || visible
+            .lines()
+            .any(|s| s.trim_start().to_ascii_lowercase().starts_with("[ruleset "))
+    {
+        return Err("invalid Studio inline ruleset header");
+    }
+    let mut groups = BTreeMap::new();
+    for part in parts {
+        let mut lines = part.lines();
+        let id = lines
+            .next()
+            .and_then(|s| s.strip_suffix(']'))
+            .ok_or("invalid Studio group")?;
+        let index = id
+            .parse::<usize>()
+            .map_err(|_| "invalid Studio group number")?;
+        if index > 99 || id != format!("{index:02}") {
+            return Err("invalid Studio group number");
+        }
+        let mut rules = Vec::new();
+        for line in lines.filter(|s| !s.is_empty()) {
+            let rule = SurgeRule::parse(line).map_err(|_| "invalid Studio matcher")?;
+            if rules.len() >= MAX_GROUP_ROWS
+                || !matches!(
+                    rule.kind,
+                    RuleKind::Domain
+                        | RuleKind::DomainSuffix
+                        | RuleKind::DomainKeyword
+                        | RuleKind::DomainWildcard
+                )
+                || rule.policy.is_some()
+                || !rule.options.is_empty()
+                || line.contains(['(', ')'])
+                || rule.render_external() != line
+            {
+                return Err("unsafe Studio matcher");
+            }
+            rules.push(format!("({line},extended-matching)"));
+        }
+        let predicate = match rules.as_slice() {
+            [] => return Err("empty Studio group"),
+            [only] => only.clone(),
+            _ => format!("(OR,({}))", rules.join(",")),
+        };
+        if groups
+            .insert(studio_reference(index), (predicate, false))
+            .is_some()
+        {
+            return Err("duplicate Studio group");
+        }
+    }
+    const LIMIT: usize = 16 * 1024 * 1024;
+    let mut output = String::new();
+    let mut in_rule = false;
+    for line in visible.lines() {
+        if line.starts_with('[') {
+            in_rule = line == "[Rule]";
+        }
+        let mut rest = line;
+        while let Some((prefix, suffix)) = rest.split_once("(RULE-SET,Script Hub Studio action ") {
+            let (id, tail) = suffix
+                .split_once(')')
+                .ok_or("invalid Studio action reference")?;
+            let key = format!("(RULE-SET,{STUDIO_GROUP}{id})");
+            let (predicate, used) = groups
+                .get_mut(&key)
+                .ok_or("unknown Studio action reference")?;
+            if !in_rule
+                || !line.starts_with("AND,((")
+                || output.len() + prefix.len() + predicate.len() > LIMIT
+            {
+                return Err("invalid Studio inline action expansion");
+            }
+            output.push_str(prefix);
+            output.push_str(predicate);
+            *used = true;
+            rest = tail;
+        }
+        output.push_str(rest);
+        output.push('\n');
+    }
+    if groups.values().any(|(_, used)| !used) || output.len() > LIMIT {
+        return Err("unreferenced or oversized Studio action group");
+    }
+    Ok(Some(output))
+}
+
 /// Expand only our bounded, non-nested format; arbitrary profiles are untouched.
 pub(super) fn expand(content: &str) -> Result<Option<String>, &'static str> {
+    if content.contains("\n[Ruleset Script Hub Studio action ") {
+        return expand_studio(content);
+    }
     let Some(_) = content
         .lines()
         .find(|line| line.starts_with(&format!("[Ruleset {PREFIX}")))
@@ -207,6 +320,43 @@ mod tests {
         artifact::convert_surge_to_shadowrocket,
         validation::{validate_shadowrocket_module, validate_surge_module},
     };
+
+    #[test]
+    fn studio_action_groups_are_flat_and_revalidated_after_expansion() {
+        let reference = super::studio_reference(1);
+        let group = super::studio_group(
+            1,
+            &[
+                "DOMAIN,sponsor.test".into(),
+                "DOMAIN-SUFFIX,peer.test".into(),
+            ],
+        );
+        let good = format!(
+            "#!name=PROMAX-Studio\n#!requirement=CORE_VERSION>=6011000\n[Rule]\nAND,({reference},(SCRIPT,gate)),REJECT-DROP\n{group}"
+        );
+        assert!(validate_surge_module(&good).is_empty());
+        let plain = expand(&good).unwrap().unwrap();
+        assert!(plain.contains("AND,((OR,((DOMAIN,sponsor.test,extended-matching),(DOMAIN-SUFFIX,peer.test,extended-matching))),(SCRIPT,gate)),REJECT-DROP"));
+        assert!(!plain.contains("RULE-SET,"));
+        for bad in [
+            good.replace("sponsor.test", "apple.com"),
+            good.replace(
+                "DOMAIN,sponsor.test",
+                "RULE-SET,https://unreviewed.test/ads.list",
+            ),
+            good.replace("DOMAIN,sponsor.test", "SCRIPT,another"),
+            good.replace("sponsor.test", "sponsor.test,DIRECT"),
+            good.replace("sponsor.test", "sponsor.test,no-resolve"),
+            good.replace("action 01]", "action 02]"),
+            good.replace(",no-resolve)", ")"),
+            good.replace("#!requirement=", "# disabled="),
+            format!("{good}{group}"),
+            format!("{good}{}", group.replace("01]", "02]")),
+            good.clone() + "[Rule]\nFINAL,DIRECT\n",
+        ] {
+            assert!(!validate_surge_module(&bad).is_empty(), "{bad}");
+        }
+    }
 
     const FIXTURE: &str = "\
 #!name=PROMAX fixture

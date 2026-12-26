@@ -4,6 +4,20 @@
 
 ## Unreleased
 
+- **Gaming Download** adds one exact Blizzard patch host from UK LAN Techs. The existing download policy still controls routing. No parent domains or wildcard routes are added.
+
+- **PROMAX** stops before replacing rules when the source list is missing, malformed or empty. Invalid rows report a line number without printing their contents. The reviewed mobile privacy feed must identify itself as grade A.
+
+- **PROMAX Studio** keeps explicit DROP and NO-DROP actions inside matching categories, including peers and overlapping patterns. Peer classification alone no longer changes ordinary rejections.
+
+- **Surge video** runs the Classic comment helper only on the MainList method and uses Surge’s platform response size limit. Oversized responses skip this helper.
+
+- **PROMAX** treats bare hosts in declared domain sets as exact matches, including in Studio. A leading dot or a separate suffix rule still covers subdomains.
+
+- **FlClash manual routing** recognizes lowercase and spaced MATCH and RULE-SET directives when checking rule order and conflicts.
+
+- **PROMAX Studio:** Run lightweight rule gates on JavaScriptCore, keep malformed or inaccessible switch storage fail-open, and record verified local category/mode changes and configuration failures in Surge Logbook without recording request data or logging each match.
+
 - **PROMAX** now applies explicit domain DROP and NO-DROP actions before ordinary REJECT lists in Surge Full and Lite. This prevents an earlier suffix match from changing the action on `aepxlg.adobe.com`. Studio keeps the category switch in control. FlClash RS lists its compatibility limits in the module description.
 
 - **Routing:** Expand news, transport and broadcaster coverage across 13 destinations. Keep overseas editions separate, check direct subdomains and prune tracking hosts already covered by blocking rules. Match individual services before shared Akamai zones.

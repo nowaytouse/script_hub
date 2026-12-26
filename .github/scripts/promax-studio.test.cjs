@@ -22,6 +22,114 @@ function profile(text, mode, source) {
   }).filter(line=>line && !line.startsWith('#')).join('\n');
 }
 
+const stage = id => '(RULE-SET,Script Hub Studio action '+String(id).padStart(2,'0')+',extended-matching,no-resolve)';
+const skip = id => ',(NOT,('+stage(id)+'))';
+const union = list => list.length===1 ? list[0] : '(OR,('+list.join(',')+'))';
+const refinement = row => row.startsWith('AND,((RULE-SET,Script Hub Studio action ');
+
+function operands(body) {
+  const result = [];
+  let depth=0, from=0;
+  for (let i=0; i<body.length; ++i) {
+    if (body[i]==='(') ++depth;
+    if (body[i]===')') --depth;
+    assert.ok(depth>=0 && depth<=10);
+    if (!depth && body[i]===',') {result.push(body.slice(from,i)); from=i+1;}
+  }
+  assert.equal(depth,0);
+  result.push(body.slice(from));
+  return result;
+}
+
+// Recover individual owner predicates for the existing one-owner, peer and
+// extension checks. Check the full ordered exclusions independently below.
+function baseRules(text) {
+  return text.split('\n').flatMap(row => {
+    if (!row.startsWith('AND,((')) return [row];
+    if (!row.includes('(SCRIPT,PROMAX Studio ') || refinement(row)) return [];
+    const m = row.match(/^AND,\((.+),(\(SCRIPT,PROMAX Studio \w+\))\),REJECT$/);
+    if (!m || !m[1].includes('Script Hub Studio action ')) return [row];
+    const [scope] = operands(m[1]);
+    const entries = scope.startsWith('(OR,(') ? operands(scope.slice(5,-2)) : [scope];
+    return entries.map(x=>'AND,('+(x.startsWith('(AND,(')?x.slice(6,-2):x)+','+m[2]+'),REJECT');
+  });
+}
+
+test('Studio limits every explicit action to one enabled scope and never retries it as plain REJECT', () => {
+  const dir = 'modules/surge/head_expanse/github/';
+  const classic = fs.readFileSync(dir+fs.readdirSync(dir).find(name=>name.includes('PROMAX')),'utf8');
+  for (const source of ['Raw','CDN']) {
+    const assigned = new Set();
+    const rules = profile(studio,'Rules',source).split('\n');
+    for (const row of rules) {
+      const m = row.match(/^AND,\(\((DOMAIN(?:-SUFFIX)?,[^,]+),extended-matching\).*?,\(SCRIPT,PROMAX Studio \w+\)\),REJECT-(?:NO-)?DROP$/);
+      if (m) assigned.add(m[1]);
+    }
+    const groups = [];
+    for (const row of profile(classic,'Full',source).split('\n')) {
+      const m = row.match(/^(DOMAIN(?:-SUFFIX|-WILDCARD|-KEYWORD)?,[^,]+),(REJECT-(?:NO-)?DROP),extended-matching,pre-matching$/);
+      if (!m || assigned.has(m[1])) continue;
+      if (groups.at(-1)?.action!==m[2]) groups.push({action:m[2],terms:[]});
+      groups.at(-1).terms.push(m[1]);
+    }
+    for (const owner of types) {
+      const layer = fs.readFileSync('modules/surge/studio/github/PROMAX-'+owner+'.sgmodule','utf8');
+      const rows = profile(layer,'Rules',source).split('\n');
+      const matchers = [];
+      for (const row of rows) {
+        const m = row.match(/^((?:DOMAIN(?:-SUFFIX)?|RULE-SET),[^,]+),REJECT,(.+)$/);
+        if (m && owner!=='drop') matchers.push('('+m[1]+','+m[2].replace(',pre-matching','')+')');
+      }
+      const expected = matchers.length ? groups.map(g=>
+        'AND,('+union(g.terms.map(t=>'('+t+',extended-matching)'))+','+union(matchers)+'),'+g.action+',pre-matching') : [];
+      assert.deepEqual(rows.filter(r=>r.startsWith('AND,')),expected,owner+' '+source);
+      if (expected.length) {
+        const fallback=rows.findIndex(row=>/^(?:DOMAIN(?:-SUFFIX)?|RULE-SET),[^,]+,REJECT,/.test(row));
+        assert.ok(rows.indexOf(expected.at(-1))<fallback);
+      }
+    }
+    for (const mode of ['Rules','Lite','Full']) {
+      const view=profile(studio,mode,source), rows=view.split('\n');
+      const expectedSets=[];
+      if (assigned.size) expectedSets.push('[Ruleset Script Hub Studio action 00]',...Array.from(assigned).sort());
+      groups.forEach((g,i)=>expectedSets.push('[Ruleset Script Hub Studio action '+String(i+1).padStart(2,'0')+']',...g.terms));
+      assert.deepEqual(rows.slice(rows.indexOf(expectedSets[0])),expectedSets);
+      const scopes=new Map(), expected=[], direct=new Map();
+      for (const row of baseRules(view)) {
+        const literal=row.match(/^AND,\((\(DOMAIN(?:-SUFFIX)?,[^,]+,extended-matching\)).*?,\(SCRIPT,PROMAX Studio (\w+)\)\),REJECT-(?:NO-)?DROP$/);
+        if(literal) {
+          if (!direct.has(literal[2])) direct.set(literal[2],[]);
+          direct.get(literal[2]).push(literal[1]);
+        }
+        const m = row.match(/^AND,\((\((?:DOMAIN(?:-SUFFIX)?|RULE-SET),.+\)),\(SCRIPT,PROMAX Studio (\w+)\)\),REJECT$/);
+        if (!m || m[2]==='drop') continue;
+        if (!scopes.has(m[2])) scopes.set(m[2],[]);
+        scopes.get(m[2]).push(m[1].includes(',(NOT,')?'(AND,('+m[1]+'))':m[1]);
+      }
+      assert.ok(scopes.has('pcdn') && scopes.has('ads') && !scopes.has('ports'));
+      let earlier=assigned.size ? skip(0) : '';
+      groups.forEach((g,i)=>{
+        for(const [owner,scope] of scopes) {
+          expected.push('AND,('+stage(i+1)+earlier+','+union(scope)+',(SCRIPT,PROMAX Studio '+owner+')),'+g.action);
+        }
+        earlier+=skip(i+1);
+      });
+      for(const [owner,scope] of scopes) {
+        const local=direct.has(owner)?',(NOT,('+union(direct.get(owner))+'))':'';
+        const none='(NOT,('+union(groups.map((_,i)=>stage(i+1)))+'))';
+        const fallback=assigned.size?'(OR,('+stage(0)+','+none+'))':none;
+        expected.push('AND,('+union(scope)+local+(groups.length?','+fallback:'')+',(SCRIPT,PROMAX Studio '+owner+')),REJECT');
+      }
+      assert.deepEqual(rows.filter(r=>r.startsWith('AND,') && r.includes('Script Hub Studio action ')),expected);
+      if (expected.length) {
+        const first = rows.indexOf(expected[0]);
+        assert.ok(rows.slice(0,first).every(row=>!row.startsWith('AND,') || !row.endsWith(',REJECT')));
+        assert.ok(rows.slice(first).every(row=>!row.startsWith('AND,') || row.endsWith(',REJECT') || refinement(row)));
+      }
+    }
+  }
+});
+
 test('both channels keep the console independent of native Full and Lite sections', () => {
   const exact = new Set(), suffixes = new Set(), broad = [], urls = new Set();
   function index(row) {
@@ -34,7 +142,7 @@ test('both channels keep the console independent of native Full and Lite section
       broad.push(kind==='DOMAIN-KEYWORD'?literal:'^'+literal.replaceAll('*','.*').replaceAll('?','.')+'$');
     }
   }
-  for (const line of profile(studio,'Rules','Raw').split('\n')) {
+  for (const line of baseRules(profile(studio,'Rules','Raw'))) {
     if (!line.startsWith('AND,((')) continue;
     const path=line.match(/^AND,\(\(RULE-SET,.*?\/master\/(rulesets\/[^,]+)/)?.[1];
     if (path) fs.readFileSync(path,'utf8').split('\n').forEach(index);
@@ -114,12 +222,13 @@ test('each original layer maps exactly once to its own switch and rejection acti
   for (const source of ['Raw','CDN']) {
     const expected = types.flatMap(key => {
       const layer = fs.readFileSync('modules/surge/studio/github/PROMAX-' + key + '.sgmodule','utf8');
-      return profile(layer,'Rules',source).split('\n').slice(1)
+      return baseRules(profile(layer,'Rules',source)).slice(1)
         .map(row => key + ':' + row.replace(',pre-matching',''));
     }).sort();
     for (const mode of ['Rules','Lite','Full']) {
-      const actual = profile(studio,mode,source).split('\n').filter(row => row.startsWith('AND,'))
-        .map(row=>row.replace(/,\(NOT,\(\((?:RULE-SET|DOMAIN),[^()]+\)\)\)/g,''))
+      const view = profile(studio,mode,source);
+      const actual = baseRules(view).filter(row => row.startsWith('AND,'))
+        .map(row=>row.replace(/,\(NOT,\(\((?:RULE-SET|DOMAIN(?:-SUFFIX)?),[^()]+\)\)\)/g,''))
         .map(row => row.replace(/^AND,\(\(([^,]+,[^,]+)(.*?)\),\(SCRIPT,PROMAX Studio (\w+)\)\),(.+)$/, '$3:$1,$4$2'));
       assert.deepEqual(actual.sort(), expected, source + ' ' + mode);
     }
@@ -128,15 +237,19 @@ test('each original layer maps exactly once to its own switch and rejection acti
 
 function device(modules = [], fail = false, fixed = 'Rules') {
   const saved = new Map();
+  const logs = [];
+  let failRead = false;
   const $persistentStore = {
-    read:key => saved.get(key),
+    read(key) { if (failRead) throw new Error("storage busy"); return saved.get(key); },
     write(data,key) { if (!fail) saved.set(key,data); return !fail; }
   };
   function invoke(path, patch, overrides = {}) {
+    failRead = !!overrides.failRead;
     let response;
     const headers = {'X-Studio-Request':'1', Origin:origin, 'Content-Type':'application/json'};
     script.runInNewContext({
       $argument:fixed, $persistentStore,
+      $surge:{logbook(message){ if (overrides.failLogbook) throw new Error("unavailable"); logs.push(message); }},
       $request:{id:'123-456',url:origin + path, headers, method:patch ? 'POST':'GET', body:JSON.stringify(patch), ...overrides},
       $httpAPI(method, route, body, cb) {
         if (route === '/v1/requests/active') {
@@ -163,7 +276,7 @@ function device(modules = [], fail = false, fixed = 'Rules') {
     gate.runInNewContext({$argument:key, $persistentStore, $done:r => { result = r.matched; }});
     return result;
   }
-  return {invoke,matches};
+  return {invoke,matches,logs,setRaw: value=>saved.set('hub.promax.studio.v1',value)};
 }
 
 const {invoke} = device();
@@ -232,13 +345,14 @@ test('single module connects every switch and exposes the maximum preset', () =>
     assert.ok(studio.includes('PROMAX Studio ' + key + ' = type=rule,'));
     assert.ok(studio.includes(asset('promax-gate')+',argument=' + key + ','));
   }
-  for (const [,path] of studio.matchAll(/RULE-SET,https:\/\/raw\.githubusercontent\.com\/nowaytouse\/script_hub\/master\/(rulesets\/[^,]+),/g)) {
+  for (const [,path] of baseRules(profile(studio,'Rules','Raw')).join('\n').matchAll(/RULE-SET,https:\/\/raw\.githubusercontent\.com\/nowaytouse\/script_hub\/master\/(rulesets\/[^,]+),/g)) {
     assert.ok(!resources.has(path) && fs.existsSync(path), path);
     if (path.endsWith('_Exceptions.list')) continue;
     resources.add(path);
   }
   assert.ok(resources.size > 20);
-  const peers = new Set(Array.from(studio.matchAll(/AND,\(\(DOMAIN(?:-SUFFIX)?,([^,]+),extended-matching\),\(SCRIPT,PROMAX Studio pcdn\)/g),m=>m[1]));
+  const peers = new Set(baseRules(profile(studio,'Rules','Raw')).flatMap(row=>
+    row.match(/^AND,\(\(DOMAIN(?:-SUFFIX)?,([^,]+),.+\(SCRIPT,PROMAX Studio pcdn\)/)?.[1] || []));
   assert.ok(peers.has('pcdn.yximgs.com'));
   const suffixes = new Set();
   for (const peer of peers) {
@@ -266,11 +380,11 @@ test('explicit Studio hosts have one owner even with all other switches enabled'
     if (hosts.has(host)) assert.fail('duplicate host: '+host);
     hosts.set(host, key+(kind==='DOMAIN-SUFFIX'?'*':''));
   }
-  for (const line of profile(studio,'Rules','Raw').split('\n')) {
+  for (const line of baseRules(profile(studio,'Rules','Raw'))) {
     const owner = line.match(/SCRIPT,PROMAX Studio (\w+)/)?.[1];
     if (!owner) continue;
     const peer = line.match(/^AND,\(\((DOMAIN(?:-SUFFIX)?),([^,]+)/);
-    if (peer && owner!=='pcdn' && /,REJECT-(NO-)?DROP$/.test(line)) {
+    if (peer && /,REJECT-(NO-)?DROP$/.test(line)) {
       actions.push([owner,peer[1],peer[2],line]);
     } else if (peer) add(owner,peer[1],peer[2]);
     const paths = Array.from(line.matchAll(/\/master\/(rulesets\/[^,]+)/g),m=>m[1]);
@@ -411,4 +525,63 @@ test('first connection works before any switches exist', async () => {
   assert.ok(fetched);
   assert.equal(elements.error.textContent,'invalid');
   assert.equal(elements.connect.disabled,false);
+});
+
+
+test('rule gates select the light JSC engine for both distribution channels', () => {
+  for (const source of ['Raw','CDN']) for (const mode of ['Rules','Lite','Full']) {
+    const lines=profile(studio,mode,source).split('\n').filter(line=>/^PROMAX Studio \w+ = type=rule,/.test(line));
+    assert.equal(lines.length,types.length);
+    for (const line of lines) assert.match(line,/,engine=jsc(?:,|$)/);
+  }
+});
+
+test('rule gate fails open exactly once even if persistent storage throws', () => {
+  for (const [read,expected] of [[()=>{throw new Error('busy');},false],[()=>null,false],[()=>'{',false],[()=>'{"ads":false}',false],[()=>'{"ads":"true"}',false],[()=>'{"ads":true}',true],[()=>'{"ads":true,"padding":"'+'x'.repeat(4096)+'"}',false]]) {
+    let count=0, matched;
+    assert.doesNotThrow(()=>gate.runInNewContext({$argument:'ads',$persistentStore:{read},$done:r=>{count++;matched=r.matched;}}));
+    assert.equal(count,1);
+    assert.equal(matched,expected);
+  }
+});
+
+test('only verified local settings changes and failures produce safe Logbook entries', () => {
+  const d=device([addon('Full')]);
+  assert.equal(d.invoke('/state').status,200);
+  assert.equal(d.logs.length,0);
+  assert.equal(d.invoke('/apply',{ads:true}).status,200);
+  assert.deepEqual(d.logs,['PROMAX Studio categories saved: ads=on']);
+  assert.equal(d.invoke('/apply',{ads:true}).status,409);
+  assert.equal(d.logs.at(-1),'PROMAX Studio categories not applied: stale or conflicting state');
+  assert.equal(d.invoke('/mode',{from:'Rules',to:'Full'}).status,200);
+  assert.equal(d.logs.at(-1),'PROMAX Studio mode verified: Rules -> Full');
+  const n=d.logs.length;
+  assert.equal(d.invoke('/apply',{ads:false},{connection:{local:false}}).status,403);
+  assert.equal(d.logs.length,n);
+  assert.equal(d.invoke('/apply',{ads:false},{failLogbook:true}).status,200);
+  assert.equal(d.matches('ads'),false);
+  const bad=device([],true);
+  assert.equal(bad.invoke('/apply',{ads:true}).status,409);
+  assert.equal(bad.logs.at(-1),'PROMAX Studio categories not applied: persistence verification failed');
+});
+
+test('an inaccessible store is reported without pretending the settings were saved', () => {
+  const d=device();
+  const result=d.invoke('/apply',{ads:true},{failRead:true});
+  assert.equal(result.status,503);
+  assert.equal(d.logs.at(-1),'PROMAX Studio state unavailable: persistence read failed');
+  const bad=device([],true);
+  const failure=bad.invoke('/apply',{ads:true});
+  assert.equal(failure.status,409);
+  assert.equal(JSON.parse(failure.body).message,'');
+});
+
+test('the console and gate agree on corrupt or oversized switch storage', () => {
+  const d=device();
+  for (const value of ['{',null,'{"ads":true,"padding":"'+'x'.repeat(4096)+'"}', '{"ads":true}']) {
+    d.setRaw(value);
+    const response=d.invoke('/state');
+    assert.equal(response.status,200);
+    assert.equal(JSON.parse(response.body).current.ads,d.matches('ads'));
+  }
 });

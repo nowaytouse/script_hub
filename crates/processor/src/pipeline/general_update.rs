@@ -3283,6 +3283,37 @@ mod tests {
     }
 
     #[test]
+    fn blizzard_downloads_only_accept_the_reviewed_host_and_keep_the_last_good_set() {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let mut manifest = discover_manifests(&repo)
+            .unwrap()
+            .into_iter()
+            .find(|manifest| manifest.name == "Gaming_Download")
+            .unwrap();
+        let source = format!("{}blizzard.txt", super::reviewed::CACHE);
+        manifest.remote_urls.retain(|url| url == &source);
+        assert_eq!(manifest.remote_urls.len(), 1);
+        manifest.local_paths.clear();
+
+        let root = consolidation_fixture();
+        let published = root.join("rulesets/RULE-SET/Gaming_Download.list");
+        let host = "edge.blizzard.top.comcast.net";
+        let unrelated = "*.cdn.blizzard.com\nlogin.battle.net\ncomcast.net\ncdn.edge.blizzard.top.comcast.net\n";
+        let body = format!("{unrelated}{host}\n{host}\n");
+        process_manifest(&root, &manifest, &HashMap::from([(source.clone(), body)])).unwrap();
+        assert_eq!(
+            read_rules(&published).unwrap(),
+            [format!("DOMAIN,{host}")].into()
+        );
+        let saved = fs::read(&published).unwrap();
+        for missing in [HashMap::new(), HashMap::from([(source, unrelated.into())])] {
+            assert!(process_manifest(&root, &manifest, &missing).is_err());
+            assert_eq!(fs::read(&published).unwrap(), saved);
+        }
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn pinterest_service_family_follows_upstream_variants_without_claiming_shared_cdn_parents() {
         let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let mut manifest = discover_manifests(&repo)
@@ -4118,6 +4149,13 @@ mod tests {
         });
         let fallback =
             super::RuleBoundary::from_rules(&read_rules(&root.join("GlobalProxy.list")).unwrap());
+        for host in [
+            "comcast.net",
+            "blizzard.top.comcast.net",
+            "cdn.edge.blizzard.top.comcast.net",
+        ] {
+            assert!(!owners[0].1.covers(&format!("DOMAIN,{host}")), "{host}");
+        }
         for host in ["anticheatexpert.com", "battleye.com", "easyanticheat.net"] {
             let query = format!("DOMAIN,{host}");
             assert!(!fallback.covers(&query), "{host} routed by GlobalProxy");
@@ -4153,6 +4191,7 @@ mod tests {
             ("shared.fastly.steamstatic.com", "Gaming_Web"),
             ("content-origin.steampowered.com", "Gaming_Download"),
             ("patch-dl.ffxiv.com", "Gaming_Download"),
+            ("edge.blizzard.top.comcast.net", "Gaming_Download"),
             ("riotgamespatcher-a.akamaihd.net", "Gaming_Download"),
             ("patches.rockstargames.com", "Gaming_Download"),
             ("resources.download.minecraft.net", "Gaming_Download"),

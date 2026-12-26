@@ -288,6 +288,13 @@ fn render_catalog_readme(catalog: &CatalogJson) -> String {
     readme
 }
 
+#[derive(Default)]
+struct TextOptions {
+    include_sections: bool,
+    rules_only: bool,
+    domain_set: bool,
+}
+
 #[derive(Clone)]
 struct SourceEntry {
     manifest_path: PathBuf,
@@ -572,99 +579,87 @@ impl AdBlockManager {
         let _ = crate::safe_write_file_internal(&path, &content, false);
     }
 
-    fn load_source_entries(&self) -> Vec<SourceEntry> {
-        let mut entries = Vec::new();
+    fn load_source_entries(&self) -> Result<Vec<SourceEntry>, String> {
         let path = self
             .root_dir
             .join("rulesets/Sources/Links/AdBlock_sources.list");
-        if !path.exists() {
-            println!("\x1b[0;33m[WARN]\x1b[0m Sources file not found: {:?}", path);
-            return entries;
-        }
+        let file =
+            File::open(&path).map_err(|e| format!("Cannot open AdBlock_sources.list: {e}"))?;
         let mut seen = HashSet::new();
-        if let Ok(file) = File::open(&path) {
-            let reader = BufReader::new(file);
-            for line in reader.lines().map_while(Result::ok) {
-                let line = line.trim();
-                if line.is_empty() || line.starts_with('#') {
-                    continue;
-                }
-                let parts: Vec<String> = line.split('|').map(|s| s.trim().to_string()).collect();
-                let source = parts[0].clone();
-                let policy = if parts.len() > 1 && !parts[1].is_empty() {
-                    parts[1].to_uppercase()
-                } else {
-                    "REJECT".to_string()
-                };
-                let kind = if parts.len() > 2 && !parts[2].is_empty() {
-                    parts[2].to_lowercase()
-                } else {
-                    "auto".to_string()
-                };
-                let category = parts.get(3).filter(|value| !value.is_empty()).cloned();
-
-                let valid_policies = [
-                    "REJECT",
-                    "REJECT-DROP",
-                    "REJECT-NO-DROP",
-                    "REJECT-TINYGIF",
-                    "REJECT-IMG",
-                    "DIRECT",
-                    "PROXY",
-                ];
-                if !valid_policies.contains(&policy.as_str()) {
-                    println!(
-                        "\x1b[0;33m[WARN]\x1b[0m Skipping invalid policy in AdBlock manifest: {}",
-                        line
-                    );
-                    continue;
-                }
-                if !matches!(
-                    kind.as_str(),
-                    "auto" | "domainset" | "browser-domains" | "spamhaus-drop" | "ip-consensus"
-                ) || kind == "browser-domains" && policy != "REJECT"
-                {
-                    println!(
-                        "\x1b[0;33m[WARN]\x1b[0m Skipping invalid source kind in AdBlock manifest: {}",
-                        line
-                    );
-                    continue;
-                }
-                if category
-                    .as_deref()
-                    .is_some_and(|value| !CATEGORIES.contains(&value))
-                {
-                    println!(
-                        "\x1b[0;33m[WARN]\x1b[0m Skipping invalid category in AdBlock manifest: {}",
-                        line
-                    );
-                    continue;
-                }
-
-                let entry = SourceEntry {
+        let mut entries = Vec::new();
+        for (i, row) in BufReader::new(file).lines().enumerate() {
+            // Skipping a malformed row can silently remove a higher-priority DROP.
+            // Never include the source URL or local path in a validation error.
+            let error = |reason: &str| format!("AdBlock_sources.list line {}: {reason}", i + 1);
+            let row = row.map_err(|e| error(&e.to_string()))?;
+            let line = row.trim();
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let mut fields = line.split('|').map(str::trim);
+            let source = fields.next().unwrap_or_default();
+            let policy = fields
+                .next()
+                .filter(|s| !s.is_empty())
+                .unwrap_or("REJECT")
+                .to_ascii_uppercase();
+            let kind = fields
+                .next()
+                .filter(|s| !s.is_empty())
+                .unwrap_or("auto")
+                .to_ascii_lowercase();
+            let category = fields.next().filter(|s| !s.is_empty());
+            if source.is_empty() || fields.next().is_some() {
+                return Err(error(
+                    "expected SOURCE|POLICY|KIND|CATEGORY with 1 to 4 fields",
+                ));
+            }
+            if !matches!(
+                policy.as_str(),
+                "REJECT"
+                    | "REJECT-DROP"
+                    | "REJECT-NO-DROP"
+                    | "REJECT-TINYGIF"
+                    | "REJECT-IMG"
+                    | "DIRECT"
+                    | "PROXY"
+            ) {
+                return Err(error("unsupported policy"));
+            }
+            if !matches!(
+                kind.as_str(),
+                "auto" | "domainset" | "browser-domains" | "spamhaus-drop" | "ip-consensus"
+            ) {
+                return Err(error("unsupported source kind"));
+            }
+            if kind == "browser-domains" && policy != "REJECT" {
+                return Err(error("browser-domains requires REJECT"));
+            }
+            if super::browser_filter::category(source).is_some() && kind != "browser-domains" {
+                return Err(error("reviewed browser feed requires browser-domains"));
+            }
+            if category.is_some_and(|value| !CATEGORIES.contains(&value)) {
+                return Err(error("unknown category"));
+            }
+            let key = format!("{source}|{policy}|{kind}|{}", category.unwrap_or_default());
+            if seen.insert(key) {
+                entries.push(SourceEntry {
                     manifest_path: path.clone(),
-                    source,
+                    source: source.to_owned(),
                     policy,
                     kind,
-                    category,
-                };
-                let key = format!(
-                    "{}|{}|{}|{}",
-                    entry.source,
-                    entry.policy,
-                    entry.kind,
-                    entry.category.as_deref().unwrap_or_default()
-                );
-                if seen.insert(key) {
-                    entries.push(entry);
-                }
+                    category: category.map(str::to_owned),
+                });
             }
+        }
+        if entries.is_empty() {
+            return Err("AdBlock_sources.list has no active sources".into());
         }
         println!(
             "\x1b[0;32m[INFO]\x1b[0m Loaded {} canonical AdBlock sources",
             entries.len()
         );
-        entries
+        Ok(entries)
     }
 
     fn download_remote_contents(
@@ -1398,6 +1393,27 @@ impl AdBlockManager {
         rules_only: bool,
         source: &str,
     ) {
+        self.extract_source_text(
+            text,
+            default_policy,
+            category,
+            source,
+            TextOptions {
+                include_sections,
+                rules_only,
+                ..Default::default()
+            },
+        );
+    }
+
+    fn extract_source_text(
+        &mut self,
+        text: &str,
+        default_policy: &str,
+        category: &str,
+        source: &str,
+        options: TextOptions,
+    ) {
         let mut current_section = "";
         let mut in_rule_section = false;
         let mut seen_real_header = false;
@@ -1418,11 +1434,28 @@ impl AdBlockManager {
             }
 
             if !seen_real_header {
-                if rules_only {
+                if options.rules_only {
                     continue;
                 }
                 if self.is_script_or_rewrite_line(stripped) {
                     continue;
+                }
+                // DOMAIN-SET uses a leading dot to include subdomains. Bare names
+                // are exact. Mixed syntax (hosts, ABP, wildcards) keeps its own parser.
+                if options.domain_set {
+                    let mut name = if stripped.contains([' ', '\t']) {
+                        crate::strip_inline_comment(stripped)
+                    } else {
+                        stripped.to_owned()
+                    };
+                    name.make_ascii_lowercase();
+                    let (kind, host) = name
+                        .strip_prefix('.')
+                        .map_or(("DOMAIN", name.as_str()), |host| ("DOMAIN-SUFFIX", host));
+                    if crate::dns_name::is_dotted_ascii_host(host) {
+                        self.add_rule_line(&format!("{kind},{host}"), default_policy, category);
+                        continue;
+                    }
                 }
                 if stripped.starts_with("@@")
                     || crate::promax::rule::SurgeRule::parse(stripped).is_ok()
@@ -1435,7 +1468,9 @@ impl AdBlockManager {
                     self.add_rule_line(stripped, default_policy, category);
                     continue;
                 }
-                if include_sections && let Some(inferred) = self.infer_non_rule_section(stripped) {
+                if options.include_sections
+                    && let Some(inferred) = self.infer_non_rule_section(stripped)
+                {
                     if inferred == "MITM" && stripped.starts_with("hostname") {
                         let hosts = stripped
                             .split_once('=')
@@ -1477,7 +1512,7 @@ impl AdBlockManager {
                     };
                     self.add_rule_line(&format!("{kind},{net},no-resolve"), policy, category);
                 }
-            } else if include_sections && !stripped.starts_with('#') {
+            } else if options.include_sections && !stripped.starts_with('#') {
                 if self.sections.contains_key(current_section) {
                     self.add_section_line(current_section, stripped);
                 } else if current_section == "MITM" && stripped.starts_with("hostname") {
@@ -1712,13 +1747,15 @@ impl AdBlockManager {
                     entry.display_name(&self.root_dir),
                     category
                 );
-                self.extract_from_text(
+                self.extract_source_text(
                     mod_text,
                     &entry.policy,
                     &category,
-                    false,
-                    false,
                     &provenance,
+                    TextOptions {
+                        domain_set: entry.kind == "domainset",
+                        ..Default::default()
+                    },
                 );
                 println!(
                     "\x1b[0;32m[SUCCESS]\x1b[0m   ✓ {}",
@@ -3220,7 +3257,13 @@ impl AdBlockManager {
         };
         self.load_hashes();
 
-        let mut source_entries = self.load_source_entries();
+        let mut source_entries = match self.load_source_entries() {
+            Ok(entries) => entries,
+            Err(error) => {
+                eprintln!("[ERROR] Refusing partial PROMAX build: {error}");
+                return false;
+            }
+        };
         let consensus = match ip_consensus::configured(&source_entries) {
             Ok(enabled) => enabled,
             Err(error) => {

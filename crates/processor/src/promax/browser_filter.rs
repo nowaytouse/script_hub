@@ -415,18 +415,25 @@ pub(super) const PHONE_A: &str = "https://bufanche.com/downloads/privacy-blockli
 
 // Only exact hosts. Apple aliases and shared parent domains stay out of this feed.
 fn phone_telemetry(text: &str) -> Result<Vec<(usize, String)>, String> {
+    // A mixed list or a B-tier heading can mention A without being the A feed.
+    const TITLE: &str = "# 不翻车 bufanche.com 手机隐私上传屏蔽清单 ";
     let count = text
         .lines()
         .next()
-        .filter(|header| header.starts_with("# 不翻车 bufanche.com ") && header.contains(" A 级"))
-        .and_then(|header| header.split_once(" 条"))
-        .and_then(|(prefix, _)| prefix.rsplit_once('，').map(|(_, n)| n.trim()))
-        .and_then(|digits| digits.parse::<usize>().ok())
+        .and_then(|header| header.strip_prefix(TITLE))
+        .and_then(|rest| rest.split_once('，'))
+        .filter(|(tier, _)| matches!(*tier, "A 级" | "A 级（纯统计/遥测）"))
+        .and_then(|(_, rest)| rest.split_once(" 条"))
+        .filter(|(_, tail)| tail.is_empty() || (tail.starts_with('，') && !tail.contains('级')))
+        .and_then(|(digits, _)| digits.trim().parse::<usize>().ok())
         .ok_or("missing A-tier domain count")?;
     let mut seen = HashSet::new();
     let mut rules = Vec::new();
     for (index, line) in text.lines().enumerate().skip(1) {
         let line = line.trim();
+        if line.starts_with(TITLE) {
+            return Err("multiple phone telemetry feeds".into());
+        }
         if line.is_empty() || line.starts_with('#') {
             continue;
         }
@@ -748,6 +755,14 @@ mod tests {
         for invalid in [
             body.replace("4 条", "5 条"),
             body.replace(" A 级", " AB 级"),
+            body.replace(" A 级（纯统计/遥测）", " B 级（包含 A 级）"),
+            body.replace(" A 级", " A 级 + B 级"),
+            body.replace("手机隐私上传屏蔽清单", "测试手册"),
+            body.replace("4 条", "4 条，另含 B 级"),
+            body.replace(
+                "zzhc.vnet.cn",
+                "# 不翻车 bufanche.com 手机隐私上传屏蔽清单 B 级，3 条\nzzhc.vnet.cn",
+            ),
             body.replace("metrics.icloud.com", "dm.wo.com.cn"),
         ] {
             assert!(project(PHONE_A, &invalid).is_err());

@@ -443,20 +443,22 @@ fn promote_transaction(
         }
     }
 
-    for (target, staged) in publications {
+    // A failed rename has not changed its target. Only undo the prefix
+    // actually published, never later entries that merely had a backup.
+    for (published, (target, staged)) in publications.iter().enumerate() {
         if let Some(parent) = target.parent()
             && let Err(error) = fs::create_dir_all(parent)
         {
             return abort_promotion(
                 staging_root,
-                &backups,
+                &backups[..published],
                 format!("cannot create {}: {error}", parent.display()),
             );
         }
         if let Err(error) = fs::rename(staged, target) {
             return abort_promotion(
                 staging_root,
-                &backups,
+                &backups[..published],
                 format!("cannot atomically publish {}: {error}", target.display()),
             );
         }
@@ -882,6 +884,47 @@ hostname = %APPEND% example.test
             assert_eq!(fs::read_to_string(&target).unwrap(), stable);
         }
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn rollback_touches_only_already_published_files() {
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = std::env::temp_dir().join(format!("promax-partial-{unique}"));
+        let staging = root.join("stage");
+        fs::create_dir_all(&staging).unwrap();
+        let first = root.join("first.list");
+        let new = root.join("new.list");
+        let later = root.join("later.list");
+        fs::write(&first, "old").unwrap();
+        // A dangling symlink has no backup. A failed earlier promotion must
+        // never unlink this unrelated entry.
+        std::os::unix::fs::symlink("not-yet-available.list", &later).unwrap();
+        fs::write(staging.join("first"), "updated").unwrap();
+        fs::write(staging.join("new"), "new").unwrap();
+        let error = super::promote_transaction(
+            &root,
+            &staging,
+            &[
+                (first.clone(), staging.join("first")),
+                (new.clone(), staging.join("new")),
+                (root.join("missing.list"), staging.join("absent")),
+                (later.clone(), staging.join("later")),
+            ],
+        )
+        .unwrap_err();
+        assert!(error.contains("cannot atomically publish"), "{error}");
+        assert_eq!(fs::read_to_string(first).unwrap(), "old");
+        assert!(!new.exists());
+        let link = fs::read_link(later);
+        fs::remove_dir_all(root).unwrap();
+        assert_eq!(
+            link.unwrap(),
+            std::path::Path::new("not-yet-available.list")
+        );
     }
 
     #[test]

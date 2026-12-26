@@ -41,18 +41,25 @@ const mode = typeof $argument === 'string' ? $argument : '';
 const extensions = ['Lite','Full'];
 const addonName = name => 'PROMAX-Studio-' + name;
 
+// Only authenticated local control-plane operations are noted. Never log
+// URLs, request bodies, headers, subscription contents or per-flow matches.
+function record(message) {
+  try { if (typeof $surge !== 'undefined') $surge.logbook('PROMAX Studio ' + message); } catch (_) {}
+}
+
 function switches() {
   const saved = $persistentStore.read(storageKey);
   let values;
-  try { values = saved ? JSON.parse(saved) : {}; } catch (_) { values = {}; }
+  try { values = typeof saved === 'string' && saved.length <= 4096 ? JSON.parse(saved) : {}; } catch (_) { values = {}; }
   const current = {};
-  for (const key of keys) current[key] = values?.[key] === true;
+  for (const key of keys) current[key] = !!values && Object.prototype.hasOwnProperty.call(values, key) && values[key] === true;
   return current;
 }
 
 function read(callback) {
   $httpAPI('GET', '/v1/modules', null, result => {
     if (!result || !Array.isArray(result.modules)) {
+      record('state unavailable: module API failed');
       return reply(503, {error:'无法读取 Surge 模块，请检查本机服务。'});
     }
     const conflict = result.modules.some(m => m.enabled &&
@@ -70,7 +77,12 @@ function read(callback) {
       if (addon && !addon['load-error']) available.push(name);
     }
     const version = result.modules.find(m => m.name === 'PROMAX-Studio')?.header?.version;
-    callback({current:switches(), mode, version, conflict, available, active:enabled.join('+') || 'Rules'});
+    let current;
+    try { current = switches(); } catch (_) {
+      record('state unavailable: persistence read failed');
+      return reply(503,{error:'无法读取本地开关，请重试。'});
+    }
+    callback({current, mode, version, conflict, available, active:enabled.join('+') || 'Rules'});
   });
 }
 
@@ -114,6 +126,7 @@ function handle(method, url, origin, header, body) {
       const {from,to} = patch;
       if (from !== state.active || from === to || (to !== 'Rules' &&
           (state.conflict || mode !== 'Rules' || !state.available.includes(to) || from.includes('+')))) {
+        record('mode not applied: extension or state conflict');
         return reply(409,{...state,error:'扩展未就绪或状态已变化，请重新检查。'});
       }
       const changes = {};
@@ -122,6 +135,7 @@ function handle(method, url, origin, header, body) {
       }
       $httpAPI('POST','/v1/modules',changes,()=>read(after=>{
         const ok = after.active===to && (to==='Rules' || (after.available.includes(to)));
+        record(ok ? 'mode verified: ' + from + ' -> ' + to : 'mode not applied: verification failed');
         reply(ok ? 200 : 409,{...after,error:ok ? '' : '未确认切换，请重新读取。'});
       }));
     });
@@ -133,18 +147,24 @@ function handle(method, url, origin, header, body) {
   read(state => {
     for (const [key, value] of Object.entries(patch)) {
       if (state.current[key] === value || (state.conflict && value)) {
+        record('categories not applied: stale or conflicting state');
         return reply(409, { ...state, error:'状态有变化或存在冲突，已重新读取。'});
       }
     }
     const next = {...state.current, ...patch};
     // A category edit must never change the installed native layer.
     if (state.conflict || state.active.includes('+') || (mode !== 'Rules' && state.active !== 'Rules')) {
+      record('categories not applied: module conflict');
       return reply(409,{...state,error:'请先停用重复模块，再应用分类。'});
     }
-    const written = $persistentStore.write(JSON.stringify(next), storageKey);
-    const current = switches();
+    let written = false, current = state.current;
+    try {
+      written = $persistentStore.write(JSON.stringify(next), storageKey);
+      current = switches();
+    } catch (_) {}
     const ok = written && keys.every(k => current[k] === next[k]);
-    reply(ok ? 200 : 409, {...state, current, message:'分类已保存，处理模式不变。', error:ok ? '' : '未能保存所有开关，请重新读取。'});
+    record(ok ? 'categories saved: ' + keys.filter(k => Object.prototype.hasOwnProperty.call(patch,k)).map(k => k + '=' + (current[k] ? 'on' : 'off')).join(', ') : 'categories not applied: persistence verification failed');
+    reply(ok ? 200 : 409, {...state, current, message:ok ? '分类已保存，处理模式不变。' : '', error:ok ? '' : '未能保存所有开关，请重新读取。'});
   });
 }
 

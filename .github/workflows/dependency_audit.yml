@@ -60,7 +60,17 @@ jobs:
       - name: Audit locked dependencies
         run: |
           cargo audit --version
-          cargo audit --file Cargo.lock --deny unsound --deny yanked
+          # An incomplete registry check can still exit successfully.
+          rc=0
+          report=$(cargo audit --file Cargo.lock --deny unsound --deny yanked 2>&1) || rc=$?
+          printf '%s\n' "$report"
+          case "$report" in
+            *"couldn't check if the package is yanked"*|*"couldn't update crates.io index"*|*"couldn't open crates.io index"*)
+              echo "::error::The crates.io withdrawal check was incomplete."
+              exit 1
+              ;;
+          esac
+          exit "$rc"
       - name: Cache notice generator
         if: github.event_name != 'schedule'
         id: notice-tool

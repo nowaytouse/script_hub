@@ -916,6 +916,18 @@ fn publish_video_sources(
         }
         let combined =
             crate::url_rewriter::surge_options::video_modes(&combined, &functional(&eco_path)?)?;
+        // Global v0.9.3 probes every configured locale on a cold play ID.
+        // Require a complete path segment before starting those requests.
+        let combined = combined.replace(
+            r"pattern=^https?:\/\/www\.bilibili\.com\/bangumi\/play\/(ss|ep)\d+\/?,",
+            r"pattern=^https?:\/\/www\.bilibili\.com\/bangumi\/play\/(ss|ep)\d+(?:[\/?#]|$),",
+        );
+        // The Classic helper handles one unary RPC. Keep unrelated methods out
+        // and let Surge skip oversized decompressed replies at its native limit.
+        let combined = combined.replace(
+            r"pattern=^https:\/\/grpc\.biliapi\.net\/bilibili\.main\.community\.reply\.v1\.Reply\/MainList,requires-body=1,binary-body-mode=1,max-size=-1,",
+            r"pattern=^https:\/\/grpc\.biliapi\.net\/bilibili\.main\.community\.reply\.v1\.Reply\/MainList(?:[?#]|$),requires-body=1,binary-body-mode=1,",
+        );
         let mut artifacts = vec![
             GeneratedArtifact {
                 target: root.join(VIDEO_OUTPUT),
@@ -1660,6 +1672,64 @@ mod tests {
         std::fs::remove_dir_all(root).unwrap();
     }
 
+    fn check_bangumi_play_scope(module: &str) {
+        let mut hooks = module
+            .lines()
+            .filter(|line| line.contains("BiliBili.Global.bangumi.play.html"));
+        let hook = hooks.next().unwrap();
+        assert!(hooks.next().is_none());
+        let (_, pattern) = hook.split_once("pattern=").unwrap();
+        let pattern = pattern.split(',').next().unwrap().replace(r"\/", "/");
+        let re = regex::Regex::new(&pattern).unwrap();
+        for (path, expected) in [
+            ("ss1", true),
+            ("ep123?from=fixture", true),
+            ("ss1/", true),
+            ("ep123/subpath", true),
+            ("ep123garbage", false),
+            ("ss1.json", false),
+            ("ep", false),
+            ("xep123", false),
+        ] {
+            assert_eq!(
+                re.is_match(&format!("https://www.bilibili.com/bangumi/play/{path}")),
+                expected,
+                "{path}"
+            );
+        }
+        assert!(
+            !re.is_match("https://api.live.bilibili.com/xlive/web-room/v1/giftPanel/giftConfig")
+        );
+    }
+
+    fn check_main_list_scope(module: &str, enabled: bool) {
+        let mut hooks = module
+            .lines()
+            .filter(|line| line.contains("bilibili.helper.mainList "));
+        if !enabled {
+            assert!(hooks.next().is_none());
+            return;
+        }
+        let hook = hooks.next().unwrap();
+        assert!(hooks.next().is_none());
+        assert!(hook.contains("requires-body=1,binary-body-mode=1,"));
+        assert!(!hook.contains("max-size=-1"));
+        let (_, pattern) = hook.split_once("pattern=").unwrap();
+        let pattern = pattern.split(',').next().unwrap().replace(r"\/", "/");
+        let re = regex::Regex::new(&pattern).unwrap();
+        let rpc = "https://grpc.biliapi.net/bilibili.main.community.reply.v1.Reply/MainList";
+        for tail in ["", "?page=2", "#fixture"] {
+            assert!(re.is_match(&format!("{rpc}{tail}")));
+        }
+        for tail in ["Extra", "/DetailList", ".json"] {
+            assert!(!re.is_match(&format!("{rpc}{tail}")));
+        }
+        assert!(!re.is_match(&rpc.replace("grpc.", "other.")));
+        assert!(
+            !re.is_match("https://api.live.bilibili.com/xlive/web-room/v1/giftPanel/giftConfig")
+        );
+    }
+
     #[test]
     fn published_video_leaves_segments_and_ad_responses_to_their_owners() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
@@ -1685,6 +1755,11 @@ mod tests {
                 );
             }
             let projected = crate::url_rewriter::surge_options::project(&published, cdn, true);
+            for eco in [true, false] {
+                let view = crate::url_rewriter::surge_options::project(&published, cdn, eco);
+                check_bangumi_play_scope(&view);
+                check_main_list_scope(&view, !eco && client != "flclash-rs");
+            }
             let video = projected
                 .lines()
                 .filter(|l| !l.starts_with("# "))
@@ -1827,8 +1902,9 @@ mod tests {
                 source("Helper", concat!(
                     "#!name=Helper\n[Header Rewrite]\nhttp-request ^https://bili.example.test/ header-del x-test\n",
                     "[Script]\nRenamed = type=http-response,pattern=^https://bili.example.test/,script-path=https://example.test/renamed.js\n",
+                    "bilibili.helper.mainList = type=http-response,pattern=^https:\\/\\/grpc\\.biliapi\\.net\\/bilibili\\.main\\.community\\.reply\\.v1\\.Reply\\/MainList,requires-body=1,binary-body-mode=1,max-size=-1,script-path=https://example.test/reply.js\n",
                 )),
-                source("Global", "#!name=Global\n#!arguments = Storage:\"PersistentStore\", ForceHost : \"1\",Locales:\"CHN,HKG,TWN\",Proxies.CHN:old,Proxies.HKG:old,Proxies.MAC:old,Proxies.TWN:old\n[Script]\nGlobal = type=http-request,pattern=^https://global.example.test/,script-path=https://example.test/global.js,argument=ForceHost={{{ForceHost}}}&Storage={{{Storage}}}&Locales={{{Locales}}}&Proxies.CHN={{{Proxies.CHN}}}&Proxies.HKG={{{Proxies.HKG}}}&Proxies.MAC={{{Proxies.MAC}}}&Proxies.TWN={{{Proxies.TWN}}}\n[MITM]\nhostname = %APPEND% global.example.test\n"),
+                source("Global", "#!name=Global\n#!arguments = Storage:\"PersistentStore\", ForceHost : \"1\",Locales:\"CHN,HKG,TWN\",Proxies.CHN:old,Proxies.HKG:old,Proxies.MAC:old,Proxies.TWN:old\n[Script]\nBiliBili.Global.bangumi.play.html = type=http-request,pattern=^https?:\\/\\/www\\.bilibili\\.com\\/bangumi\\/play\\/(ss|ep)\\d+\\/?,script-path=https://example.test/request.js\nGlobal = type=http-request,pattern=^https://global.example.test/,script-path=https://example.test/global.js,argument=ForceHost={{{ForceHost}}}&Storage={{{Storage}}}&Locales={{{Locales}}}&Proxies.CHN={{{Proxies.CHN}}}&Proxies.HKG={{{Proxies.HKG}}}&Proxies.MAC={{{Proxies.MAC}}}&Proxies.TWN={{{Proxies.TWN}}}\n[MITM]\nhostname = %APPEND% global.example.test\n"),
             ],
             source("YouTube", concat!(
                 "#!name=YouTube\n#!arguments=Language:off,屏蔽上传按钮:true,屏蔽选段按钮:true,屏蔽Shorts按钮:true,字幕翻译语言:\"ja\",启用调试模式:true\n",
@@ -1846,6 +1922,8 @@ mod tests {
             let project = |eco| crate::url_rewriter::surge_options::project(&combined, cdn, eco);
             let classic = project(false);
             let eco = project(true);
+            check_main_list_scope(&classic, true);
+            check_main_list_scope(&eco, false);
             for item in ["media.example.test", "Edge:", "/new.js", "/renamed.js"] {
                 assert!(classic.contains(item), "Classic lost {item}");
                 assert!(!eco.contains(item), "Eco leaked {item}");
@@ -1865,6 +1943,7 @@ mod tests {
         assert!(
             combined.contains("bili.example.test") && combined.contains("youtubei.googleapis.com")
         );
+        check_bangumi_play_scope(&combined);
         assert!(combined.contains("Enhanced.Storage:\"Argument\""));
         assert!(combined.contains(",Storage:\"Argument\""));
         assert!(combined.contains("argument=Storage={{{Enhanced.Storage}}}"));

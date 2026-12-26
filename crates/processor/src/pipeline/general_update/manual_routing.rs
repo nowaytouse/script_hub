@@ -404,6 +404,12 @@ mod tests {
     }
 
     #[test]
+    fn published_manual_routes_match_the_generator() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        assert_eq!(sync(&root, false).unwrap(), SERVICES.len() + 2);
+    }
+
+    #[test]
     fn selectors_keep_profile_defaults_and_service_boundaries() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let module = fs::read_to_string(root.join(FILE)).unwrap();

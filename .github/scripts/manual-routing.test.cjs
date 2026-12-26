@@ -83,3 +83,29 @@ test("incompatible profiles fail without replacing exits or nodes", () => {
     assert.throws(() => apply(a), /exit|Hub|Conflicting|Duplicate/);
   }
 });
+
+test("Mihomo rule spelling cannot hide an earlier terminal or conflicting selector", () => {
+  for (const rule of [
+    "match,REJECT", " MATCH , REJECT", "Final ,DIRECT",
+    "rule-set, HubManualApple,DIRECT", "RULE-SET,HubManualApple ,REJECT",
+    "rule-set, Apple, REJECT", "RULE-SET, Microsoft_direct, REJECT",
+  ]) {
+    const a = profile();
+    a.rules.unshift(rule);
+    assert.throws(() => apply(a), /Hub|Conflicting/, rule);
+  }
+});
+
+test("accept padded anchors without rewriting local rules or policy names", () => {
+  const a = profile();
+  a.rules[1] = "rule-set, Profile_Exceptions, DIRECT";
+  a.rules[2] = " RULE-SET , Microsoft_direct, DIRECT, no-resolve";
+  a.rules[3] = "RULE-SET, Apple ,DIRECT";
+  const b = apply(a);
+  assert.deepEqual(b.rules.slice(0, 3), a.rules.slice(0, 3));
+  assert.deepEqual(b.rules.slice(-2), a.rules.slice(-2));
+  assert.equal(b.rules.filter(r => r.startsWith("RULE-SET,HubManual")).length, 7);
+  assert.deepEqual(apply(b), b);
+  a.rules[3] = "RULE-SET,apple,DIRECT";
+  assert.throws(() => apply(a), /Hub/);
+});
