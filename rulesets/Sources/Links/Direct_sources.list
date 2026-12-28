@@ -1,7 +1,14 @@
-# Direct Sources - Unified Connection Manifest
-# Includes: ChinaDirect, DirectProcess, and DownloadDirect
-# Policy Group: 🗺️ 直连通用 🌏 (DIRECT)
-# Updated: 2026-04-08
+# Plain rows: routing only. |dns: also extract reviewed .cn domains for ChinaDNS.
+# |dns-only: DNS names only. Vendor lists intersect the mainland feed before ChinaDNS.
+https://raw.githubusercontent.com/felixonmars/dnsmasq-china-list/master/accelerated-domains.china.conf|dns-only
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/alibaba.list|dns-only
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/tencent.list|dns-only
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/qihoo360.list|dns-only
+# Domestic .cn service names only. These never add routes or select a new resolver.
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/baidu.list|dns-only
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/bytedance.list|dns-only
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/huawei.list|dns-only
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/jd.list|dns-only
 
 # ========== China Direct (Domestic Domains) ==========
 # Local Manual Rules (Curated)
@@ -22,7 +29,7 @@ https://raw.githubusercontent.com/Loyalsoldier/surge-rules/release/ruleset/direc
 
 # Sukka China Direct & Music
 https://ruleset.skk.moe/List/non_ip/direct.conf
-https://ruleset.skk.moe/List/non_ip/domestic.conf
+https://ruleset.skk.moe/List/non_ip/domestic.conf|dns
 https://ruleset.skk.moe/List/ip/domestic.conf
 https://ruleset.skk.moe/List/non_ip/neteasemusic.conf
 https://ruleset.skk.moe/List/ip/neteasemusic.conf
@@ -73,7 +80,7 @@ https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Shadowrocke
 https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/LocalAreaNetwork.list
 
 # Private IPs (Loyalsoldier)
-https://cdn.jsdelivr.net/gh/Loyalsoldier/geoip@refs/heads/release/surge/private.txt
+https://raw.githubusercontent.com/Loyalsoldier/geoip/release/surge/private.txt
 
 # Private (Loyalsoldier)
 https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/private.txt
@@ -82,3 +89,20 @@ https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/private.txt
 ../custom/SmartConfigKit/SCK_Direct.list
 
 ../custom/ChinaASN_manual.list
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/mihoyo-cn.list
+
+# Mainland services: only registrable .cn hosts, not global brands / shared infrastructure.
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/category-bank-cn.list
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/category-education-cn.list
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/category-scholar-cn.list
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/category-logistics-cn.list|dns
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/category-hospital-cn.list
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/category-collaborate-cn.list
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/category-documents-cn.list
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/category-food-cn.list|dns
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/category-netdisk-cn.list|dns
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/category-enterprise-query-platform-cn.list
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/category-wiki-cn.list
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/category-media-cn.list
+../custom/MainlandGaming_manual.list
+../custom/DirectGaming_manual.list

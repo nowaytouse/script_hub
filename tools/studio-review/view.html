@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>Hub · Studio 模块编辑器</title>
+<style>
+:root{color-scheme:light dark;--paper:#f4f5f2;--card:#fff;--ink:#182e32;--muted:#526568;--rule:#d6dfda;--accent:#006a57;--tint:#e3f5ee;--warn:#824623;--box:#142c32;--code:#d2f7ea;--mono:ui-monospace,Menlo,Consolas,monospace}
+@media(prefers-color-scheme:dark){:root{--paper:#112024;--card:#172b30;--ink:#edf7f6;--muted:#b5c6c8;--rule:#355057;--accent:#8cdec2;--tint:#20483e;--warn:#ffc7a0;--box:#0e1b20}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}
+main,header{width:min(1140px,92vw);margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;padding:21px 0;border-bottom:1px solid var(--rule);font-size:13px}
+header strong{letter-spacing:.1em}header span{color:var(--accent)}
+h1,h2,h3,p,pre{margin:0}h1{font-size:clamp(26px,3.4vw,39px);line-height:1.25;letter-spacing:-.04em}h2{font-size:18px}h3{font-size:15px}
+.intro{margin:34px 0 22px}.intro p{max-width:865px;margin-top:10px}
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(315px,1fr);gap:25px;align-items:start}
+main{padding-bottom:48px}
+p,small,.meta,dl{color:var(--muted)}small,.meta{font-size:13px}code,pre{font:13px/1.65 var(--mono);overflow-wrap:anywhere;white-space:pre-wrap}
+.card{border:1px solid var(--rule);background:var(--card);border-radius:16px;padding:19px 21px;min-width:0}
+.bar,.line,.actions{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.actions{justify-content:flex-start}
+button,select{font:inherit;font-size:14px;background:var(--card);border:1px solid var(--rule);border-radius:9px;padding:9px 13px;color:var(--ink);cursor:pointer;min-height:42px}
+select{width:100%;margin-top:5px}
+button[aria-pressed=true],button.primary{background:var(--accent);border-color:var(--accent);color:var(--card)}
+button:disabled{opacity:.5;cursor:default}
+button:not(:disabled):hover,select:hover{border-color:var(--accent)}
+textarea:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ca812d;outline-offset:3px}
+#categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,224px),1fr));gap:8px;margin-top:12px}
+#categories label{padding:10px;border:1px solid var(--rule);border-radius:10px}
+#categories label:has(:checked){background:var(--tint);border-color:var(--accent)}
+#categories small{display:block;margin:3px 0 0 28px;font-size:12px}
+#layers{margin-bottom:18px}#layers h2{margin-bottom:4px}
+#functions,#draft{scroll-margin-top:12px}#scopeNote{margin:10px 0;color:var(--warn)}
+#services{display:grid;gap:14px;margin-top:14px}
+#apps{margin-bottom:16px}
+#apps h2,#recipes h2{margin-bottom:6px}
+#apps .service{padding:14px 0 4px;border-top:1px solid var(--rule);margin-top:12px}
+#apps .line label{font-size:15px}
+#apps .item{padding:4px 0 0 28px;border:0}
+#apps .item+.item{margin-top:5px}
+#apps summary{padding:3px 0}
+#apps code{display:block}
+#authority,#appHelp,#draftHelp{color:var(--warn);margin:6px 0;font-size:13px}
+#recipes{margin:14px 0 20px}
+#recipes>summary{font-size:15px;font-weight:650}
+#recipes .actions{margin:10px 0}
+textarea{display:block;resize:vertical;width:100%;min-height:225px;border:1px solid var(--rule);padding:12px;border-radius:10px;background:var(--paper);color:var(--ink);font:13px/1.6 var(--mono);margin:10px 0}
+#replay,#delta{padding:10px 12px;border-radius:8px;background:var(--paper);max-height:245px;overflow:auto}
+#replay:empty{display:none}
+#preview,#delta,#replay,textarea{tab-size:2;white-space:pre-wrap;word-break:break-word}
+#apps[hidden],#appHelp:empty,#authority:empty{display:none}
+label{cursor:pointer}.scope{display:block;margin-top:8px}
+.service .line{margin-bottom:8px}.service .line label{font-weight:650;font-size:17px}
+input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px;margin:0 9px 0 0;vertical-align:-3px;cursor:pointer}
+.item{border-top:1px solid var(--rule);padding:13px 0 5px}.item+.item{margin-top:8px}
+.badge{display:inline-block;border-radius:5px;background:var(--tint);color:var(--accent);padding:1px 7px;font-weight:600;font-size:12px;margin-right:8px}
+.hosts{display:grid;margin:6px 0;color:var(--accent)}
+summary{cursor:pointer;color:var(--muted);font-size:13px;padding:6px 0}details[open] summary{color:var(--accent)}
+details code{display:block;margin-top:5px}details p{margin:5px 0;font-size:13px}
+aside{display:grid;gap:14px;min-width:0}
+@media(min-width:831px) and (min-height:780px){aside{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto}}
+#count{font-weight:650;color:var(--accent);margin:8px 0}
+#preview{display:block;padding:15px;background:var(--box);color:var(--code);border-radius:10px;margin:12px 0;min-height:104px;max-height:365px;overflow:auto}
+#limits{color:var(--warn);margin:8px 0 14px;font-size:13px}
+#status{font-size:13px;margin-top:8px}
+#audit{margin-top:20px}
+#stats{margin:12px 0;color:var(--ink);font-variant-numeric:tabular-nums}
+.jump{display:none;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:830px){.jump{display:block;padding:11px 0}.grid{grid-template-columns:minmax(0,1fr);gap:16px}.card{padding:15px 16px}.intro{margin:23px 0 17px}header{gap:14px}.bar{gap:8px}button{padding:8px 11px}}
+</style>
+</head><body>
+<header><strong>HUB　/　STUDIO</strong><span>离线预览　·　<span id="version"></span></span></header>
+<main>
+<div class="intro">
+<h1>为这台设备选择过滤功能</h1>
+<p>先选需要的功能，再核对本地草稿。默认全关，操作只改变本页的导出内容。服务名说明规则用途，无法识别发起请求的应用。</p>
+</div>
+<div class="grid">
+<section id="choices" aria-label="选择服务与功能">
+<a href="#functions" class="jump">跳到逐项选择 ↓</a>
+<a href="#draft" class="jump" id="jump">查看本地草稿</a>
+<section class="card" id="apps">
+<div class="line"><h2>应用内过滤</h2><span class="badge">Hub 自有脚本</span></div>
+<p class="meta">按应用或页面选择。开关控制相应接口，同一接口可能被多个应用使用。只导出已审核的处理器。</p>
+<p id="appHelp"></p>
+<div id="appList"></div>
+</section>
+<details class="card" id="recipes">
+<summary>为新接口创建草稿</summary>
+<p>选择一个动作模板，修改字面路径、例外和合成响应。样本依次为输入与期望输出。不要粘贴真实请求、凭据或个人信息。</p>
+<label class="scope" for="sample">合成模板</label>
+<select id="sample"></select>
+<label class="scope" for="editor">声明与样本 · JSON</label>
+<textarea id="editor" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="soft"></textarea>
+<div class="actions">
+<button id="verify" class="primary" type="button">校验并预览</button>
+<button id="restore" type="button">恢复模板</button>
+<button id="saveDraft" type="button" disabled>导出待审 JSON</button>
+</div>
+<pre id="replay" role="status" tabindex="0"></pre>
+<p id="draftHelp">草稿不会加入可安装模块。来源与授权留待维护者核实。测试仅在本地运行，关闭页面会丢弃修改。</p>
+</details>
+<section class="card" id="layers">
+<h2>Studio 分类 <span class="badge">Surge · Rules</span></h2>
+<p class="meta">按原顺序编译为原生规则。每个分类覆盖整组请求，可能影响正常服务。无需常驻脚本，导入后会联网更新引用的规则集。</p>
+<div id="categories"></div>
+</section>
+<h2 id="functions">逐项选择 <span class="badge">精确主机</span></h2>
+<p class="meta" id="scopeNote" role="status"></p>
+<div class="bar"><div class="actions" id="filters" aria-label="按用途筛选"></div><button id="choose" type="button">选择可见项</button></div>
+<div id="services"></div>
+<a href="#draft" class="jump">查看草稿与导出</a>
+</section>
+<aside>
+<section class="card" id="draft">
+<div class="bar"><h2>本地草稿</h2><span class="meta">选项实时预览</span></div>
+<div id="count" aria-live="polite"></div>
+<label for="format" class="scope">导出到</label>
+<select id="format"></select>
+<p id="limits"></p>
+<p id="authority" role="status"></p>
+<pre id="preview" tabindex="0"></pre>
+<div class="actions">
+<button id="download" class="primary" type="button" disabled>导出</button>
+<button id="undo" type="button" disabled>撤销</button>
+<button id="clear" type="button" disabled>清空</button>
+</div>
+<p id="status" role="status"></p>
+<details id="compare" hidden><summary>查看本次差异</summary><pre id="delta" tabindex="0"></pre></details>
+<a href="#choices" class="jump">返回选择</a>
+</section>
+<section class="card">
+<h2>使用范围</h2>
+<p class="meta">逐项规则按完整主机名拒绝连接，适用于所有应用和端口，不加入子域或预匹配。Studio 整类规则保留扩展匹配、端口、例外和特殊拒绝动作，排在逐项规则前。</p>
+<details><summary>与 PROMAX Studio 的关系</summary><p>分类来自 Rules 模式。只选分类或主机时不启用 MITM。应用内过滤额外引用 Hub 的响应脚本，按所选完整主机请求解密。导出不含控制脚本、代理组或 IP Rewrite。关闭某项只跳过对应规则，其他分类仍可能命中。不要叠加多个 PROMAX 模块。保留手动分流和安全例外，先核对优先级和外部规则集下载状态。</p></details>
+</section>
+<section class="card">
+<h2>计数方法</h2>
+<p class="meta">未连接任何设备。只在本页内存回放合成事件。重试需要发送端明确标记，失败连接不计有效载荷。</p>
+<div id="stats" role="status">暂无观测数据</div>
+<div class="actions"><button type="button" id="demo">回放合成数据</button><button type="button" id="erase" disabled>清除计数</button></div>
+</section>
+</aside>
+</div>
+<details class="card" id="audit"><summary>核对来源与输入版本</summary>
+<p>下表列出本次构建使用的文件与 SHA-256。该版本号标记本地输入，无法证明上游网站当前的内容。已核对 Privacy 的来源、两种下载地址、特殊拒绝动作和 Studio 例外。应用内过滤使用固定清单与合成样本，本页不会下载或执行上游脚本。仍需在目标客户端验证功能。</p>
+<div id="hashes"></div>
+</details>
+</main>
+<script>/* CONTENT */</script>
+</body></html>

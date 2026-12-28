@@ -1,14 +1,52 @@
 #!name=🌟 AdBlock Helper
-#!desc=保留已有 DNS 与 DoH 设置。将指定局域网名称、设备入口和本地反查区交给当前系统 DNS，并排除 Apple 关键服务和加密 DNS 的 MITM。不改分流；需要 AliDNS 时另启用 AliDNS DoH 模块。
+#!version=2026.12.28.1
+#!desc=保留全局 DNS 与分流。局域网名称及本地反查区交给系统 DNS，为常用 DoH 提供双栈引导地址；*.node.daacc.org 使用 Crush Cloud DoH，*.silverleafglow.com 使用 AshNet DoH。国内清单用 AliDNS，Vendor 模式下腾讯清单改用 DNSPod。旧 18bit 归入 Unified，不再读取自定义解析地址。Apple、B 站媒体使用 AliDNS。敏感服务仅限核实主机，境内用 AliDNS，境外用 Cloudflare，排除 TLS 解密。
 #!author=ScriptHub
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, DNS, Apple Safety
-#!version=2026.11.05
+#!arguments=HubSource:Raw,DNSMode:Unified,iOSExtras:true
+#!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。\nDNSMode: Unified（默认） / Vendor。其他旧值按 Unified 处理。\nUnified：国内清单用 AliDNS。Vendor：仅腾讯清单改用 DNSPod。\nApple、B 站 MCDN 和图文图片始终用 AliDNS。\niOSExtras：true（默认）/ false，仅 iOS。接管 Google DNS :53。\n兼容主机 STUN、Windows 联网检测与分片下载；http://router.com/ 打开网关。
+
+[General]
+#!REQUIREMENT "SYSTEM=='iOS' AND '{{{iOSExtras}}}'=='true'" hijack-dns = %APPEND% 8.8.8.8:53, 8.8.4.4:53
+#!REQUIREMENT "SYSTEM=='iOS' AND '{{{iOSExtras}}}'=='true'" always-real-ip = %APPEND% *.srv.nintendo.net, *.stun.playstation.net, xbox.*.microsoft.com, *.xboxlive.com, dns.msftncsi.com, lancache.steamcontent.com
+#!REQUIREMENT "SYSTEM=='iOS' AND '{{{iOSExtras}}}'=='true'" always-raw-tcp-hosts = %APPEND% *.windowsupdate.com:80, *.steamcontent.com:80, *.dl.playstation.net:80, assets1.xboxlive.com:80, assets2.xboxlive.com:80, packagespc.xboxlive.com:80, xvcf1.xboxlive.com:80, xvcf2.xboxlive.com:80
+#!REQUIREMENT "SYSTEM=='iOS' AND '{{{iOSExtras}}}'=='true'" force-http-engine-hosts = %APPEND% router.com, www.router.com
+
+[URL Rewrite]
+#!REQUIREMENT "SYSTEM=='iOS' AND '{{{iOSExtras}}}'=='true'" ^http://(?:www\.)?router\.com(?::80)?/?$ http://{{{GATEWAY_ADDRESS}}} 302
 
 [Host]
 # Local names selected from SukkaW/Surge (source data: AGPL-3.0): https://ruleset.skk.moe/Modules/Rules/sukka_local_dns_mapping/lan_without_real_ip.conf
 # Local names selected from IANA IPv4 Locally-Served DNS Zones (registry data: CC0-1.0): https://www.iana.org/assignments/locally-served-dns-zones/ipv4.csv
 # Local names selected from IANA IPv6 Locally-Served DNS Zones (registry data: CC0-1.0): https://www.iana.org/assignments/locally-served-dns-zones/ipv6.csv
+# Local names selected from V2Fly/domain-list-community (source data: MIT): https://api.github.com/repos/v2fly/domain-list-community/contents/data/private?ref=master
+# Reviewed Crush Cloud split DNS: https://cdn.jsdelivr.net/gh/crushcloud91/Crush-Cloud@main/crushcloud-dns.sgmodule
+# AshNet split DNS: https://client.ash.do/downloads/ashnet-loon.lpx
+mybank.icbc.com.cn = server:https://dns.alidns.com/dns-query
+b2c.icbc.com.cn = server:https://dns.alidns.com/dns-query
+ebsnew.boc.cn = server:https://dns.alidns.com/dns-query
+pbsz.ebank.cmbchina.com = server:https://dns.alidns.com/dns-query
+jywg.18.cn = server:https://dns.alidns.com/dns-query
+api.mch.weixin.qq.com = server:https://dns.alidns.com/dns-query
+api2.mch.weixin.qq.com = server:https://dns.alidns.com/dns-query
+openapi.alipay.com = server:https://dns.alidns.com/dns-query
+login.gjzwfw.gov.cn = server:https://dns.alidns.com/dns-query
+api.ibkr.com = server:https://cloudflare-dns.com/dns-query
+client.schwab.com = server:https://cloudflare-dns.com/dns-query
+api-m.paypal.com = server:https://cloudflare-dns.com/dns-query
+secure.login.gov = server:https://cloudflare-dns.com/dns-query
+my.1password.com = server:https://cloudflare-dns.com/dns-query
+my.1password.ca = server:https://cloudflare-dns.com/dns-query
+my.1password.eu = server:https://cloudflare-dns.com/dns-query
+vault.bitwarden.com = server:https://cloudflare-dns.com/dns-query
+vault.bitwarden.eu = server:https://cloudflare-dns.com/dns-query
+api.bitwarden.com = server:https://cloudflare-dns.com/dns-query
+api.bitwarden.eu = server:https://cloudflare-dns.com/dns-query
+identity.bitwarden.com = server:https://cloudflare-dns.com/dns-query
+identity.bitwarden.eu = server:https://cloudflare-dns.com/dns-query
+#!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/LocalDNS.list = server:system
+#!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET:https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlockHelper/LocalDNS.list = server:system
 *.0.in-addr.arpa = server:system
 *.10.in-addr.arpa = server:system
 *.100.100.in-addr.arpa = server:system
@@ -214,6 +252,8 @@ d.f.ip6.arpa = server:system
 expertwifi.net = server:system
 falogin.cn = server:system
 fritz.box = server:system
+fritz.powerline = server:system
+fritz.repeater = server:system
 home = server:system
 home.arpa = server:system
 homerouter.cpe = server:system
@@ -221,18 +261,22 @@ huaweimobilewifi.com = server:system
 instant.arubanetworks.com = server:system
 internal = server:system
 lan = server:system
+leike.cc = server:system
 localdomain = server:system
 localhost = server:system
 melogin.cn = server:system
 miwifi.com = server:system
 mobile.hotspot = server:system
 my.keenetic.net = server:system
+my.router = server:system
+mywifiext = server:system
 ntt.setup = server:system
 orbilogin.com = server:system
 orbilogin.net = server:system
 pi.hole = server:system
 repeater.asus.com = server:system
 router.asus.com = server:system
+router.ctc = server:system
 router.synology.com = server:system
 routerlogin.com = server:system
 routerlogin.net = server:system
@@ -250,10 +294,79 @@ tplogin.cn = server:system
 unifi = server:system
 www.asusrouter.com = server:system
 www.miwifi.com = server:system
+www.mywifiext.com = server:system
+www.mywifiext.net = server:system
 www.orbilogin.com = server:system
 www.orbilogin.net = server:system
 www.routerlogin.com = server:system
 www.routerlogin.net = server:system
+dns.alidns.com = 223.5.5.5, 223.6.6.6, 2400:3200::1, 2400:3200:baba::1
+cloudflare-dns.com = 1.1.1.1, 1.0.0.1, 2606:4700:4700::1111, 2606:4700:4700::1001
+security.cloudflare-dns.com = 1.1.1.2, 1.0.0.2, 2606:4700:4700::1112, 2606:4700:4700::1002
+family.cloudflare-dns.com = 1.1.1.3, 1.0.0.3, 2606:4700:4700::1113, 2606:4700:4700::1003
+dns.google = 8.8.8.8, 8.8.4.4, 2001:4860:4860::8888, 2001:4860:4860::8844
+dns.quad9.net = 9.9.9.9, 149.112.112.112, 2620:fe::fe, 2620:fe::9
+dns10.quad9.net = 9.9.9.10, 149.112.112.10, 2620:fe::10, 2620:fe::fe:10
+dns11.quad9.net = 9.9.9.11, 149.112.112.11, 2620:fe::11, 2620:fe::fe:11
+dns12.quad9.net = 9.9.9.12, 149.112.112.12, 2620:fe::12, 2620:fe::fe:12
+dns.adguard-dns.com = 94.140.14.14, 94.140.15.15, 2a10:50c0::ad1:ff, 2a10:50c0::ad2:ff
+unfiltered.adguard-dns.com = 94.140.14.140, 94.140.14.141, 2a10:50c0::1:ff, 2a10:50c0::2:ff
+family.adguard-dns.com = 94.140.14.15, 94.140.15.16, 2a10:50c0::bad1:ff, 2a10:50c0::bad2:ff
+freedns.controld.com = 76.76.2.11, 76.76.10.11, 2606:1a40::11, 2606:1a40:1::11
+doh.sb = 185.222.222.222, 45.11.45.11, 2a09::, 2a11::
+unfiltered.joindns4.eu = 86.54.11.100, 86.54.11.200, 2a13:1001::86:54:11:100, 2a13:1001::86:54:11:200
+protective.joindns4.eu = 86.54.11.1, 86.54.11.201, 2a13:1001::86:54:11:1, 2a13:1001::86:54:11:201
+private.canadianshield.cira.ca = 149.112.121.10, 149.112.122.10, 2620:10a:80bb::10, 2620:10a:80bc::10
+protected.canadianshield.cira.ca = 149.112.121.20, 149.112.122.20, 2620:10a:80bb::20, 2620:10a:80bc::20
+family.canadianshield.cira.ca = 149.112.121.30, 149.112.122.30, 2620:10a:80bb::30, 2620:10a:80bc::30
+odvr.nic.cz = 193.17.47.1, 185.43.135.1, 2001:148f:ffff::1, 2001:148f:fffe::1
+anycast.uncensoreddns.org = 91.239.100.100, 2001:67c:28a4::
+unicast.uncensoreddns.org = 89.233.43.71, 2a01:3a0:53:53::
+ordns.he.net = 74.82.42.42, 2001:470:20::2
+doh.opendns.com = 146.112.41.2, 2620:119:fc::2
+doh.18bit.cn = server:https://dns.alidns.com/dns-query
+dns.nextdns.io = server:https://dns.alidns.com/dns-query
+doh.pub = server:https://dns.alidns.com/dns-query
+doh.360.cn = server:https://dns.alidns.com/dns-query
+i0.hdslb.com = server:https://dns.alidns.com/dns-query
+i1.hdslb.com = server:https://dns.alidns.com/dns-query
+i2.hdslb.com = server:https://dns.alidns.com/dns-query
+login.sina.com.cn = server:https://dns.alidns.com/dns-query
+login.weibo.cn = server:https://dns.alidns.com/dns-query
+passport.weibo.cn = server:https://dns.alidns.com/dns-query
+passport.weibo.com = server:https://dns.alidns.com/dns-query
+app-monitor.ele.me = server:https://dns.alidns.com/dns-query
+api.installer.xiaomi.com = server:https://dns.alidns.com/dns-query
+auth.be.sec.miui.com = server:https://dns.alidns.com/dns-query
+apple.com = server:https://dns.alidns.com/dns-query
+*.apple.com = server:https://dns.alidns.com/dns-query
+apple.com.cn = server:https://dns.alidns.com/dns-query
+*.apple.com.cn = server:https://dns.alidns.com/dns-query
+icloud.com = server:https://dns.alidns.com/dns-query
+*.icloud.com = server:https://dns.alidns.com/dns-query
+icloud.com.cn = server:https://dns.alidns.com/dns-query
+*.icloud.com.cn = server:https://dns.alidns.com/dns-query
+mzstatic.com = server:https://dns.alidns.com/dns-query
+*.mzstatic.com = server:https://dns.alidns.com/dns-query
+cdn-apple.com = server:https://dns.alidns.com/dns-query
+*.cdn-apple.com = server:https://dns.alidns.com/dns-query
+mcdn.bilivideo.cn = server:https://dns.alidns.com/dns-query
+*.mcdn.bilivideo.cn = server:https://dns.alidns.com/dns-query
+*.node.daacc.org = server:https://ddhjiadji6959dadaa.daacc.org/dns-query
+yichuan.hongtizi.com = server:https://dns.alidns.com/dns-query
+*.silverleafglow.com = server:https://yichuan.hongtizi.com/dns-query
+#!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/AppleDNS.list = server:https://dns.alidns.com/dns-query
+#!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET:https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlockHelper/AppleDNS.list = server:https://dns.alidns.com/dns-query
+#!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/AlibabaDNS.list = server:https://dns.alidns.com/dns-query
+#!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET:https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlockHelper/AlibabaDNS.list = server:https://dns.alidns.com/dns-query
+#!REQUIREMENT "'{{{HubSource}}}'!='CDN' AND ('{{{DNSMode}}}'!='Vendor')" RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/TencentDNS.list = server:https://dns.alidns.com/dns-query
+#!REQUIREMENT "'{{{HubSource}}}'=='CDN' AND ('{{{DNSMode}}}'!='Vendor')" RULE-SET:https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlockHelper/TencentDNS.list = server:https://dns.alidns.com/dns-query
+#!REQUIREMENT "'{{{HubSource}}}'!='CDN' AND ('{{{DNSMode}}}'=='Vendor')" RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/TencentDNS.list = server:https://doh.pub/dns-query
+#!REQUIREMENT "'{{{HubSource}}}'=='CDN' AND ('{{{DNSMode}}}'=='Vendor')" RULE-SET:https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlockHelper/TencentDNS.list = server:https://doh.pub/dns-query
+#!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/360DNS.list = server:https://dns.alidns.com/dns-query
+#!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET:https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlockHelper/360DNS.list = server:https://dns.alidns.com/dns-query
+#!REQUIREMENT "'{{{HubSource}}}'!='CDN'" RULE-SET:https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/ChinaDNS.list = server:https://dns.alidns.com/dns-query
+#!REQUIREMENT "'{{{HubSource}}}'=='CDN'" RULE-SET:https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlockHelper/ChinaDNS.list = server:https://dns.alidns.com/dns-query
 
 [MITM]
-hostname = %INSERT% -*.apple, -*.apple-cloudkit.com, -*.apple-dns.net, -*.apple-livephotoskit.com, -*.apzones.com, -*.cdn-apple.com, -*.gc.apple.com, -*.icloud-content.com, -*.icloud.apple.com, -*.icloud.com, -*.icloud.com.cn, -*.iwork.apple.com, -*.music.apple.com, -account.apple.com, -adblock.dns.mullvad.net, -aod-ssl.itunes.apple.com, -aod.itunes.apple.com, -apple, -apple-cloudkit.com, -apple-dns.net, -apple-livephotoskit.com, -apple-native-relay.apple.com, -appleid.cdn-apple.com, -apzones.com, -audio-ssl.itunes.apple.com, -audio.itunes.apple.com, -cdn-apple.com, -certs.apple.com, -cloudflare-dns.com, -crl.apple.com, -dns.alidns.com, -dns.digitale-gesellschaft.ch, -dns.google, -dns.quad9.net, -doh.applied-privacy.net, -doh.ffmuc.net, -doh.libredns.gr, -freedns.controld.com, -gateway.icloud.com, -gc.apple.com, -gsa.apple.com, -icloud-content.com, -icloud.apple.com, -icloud.com, -icloud.com.cn, -idmsa.apple.com, -iwork.apple.com, -known-issues.apple.com, -mask-api.icloud.com, -mask-h2.icloud.com, -mask.icloud.com, -metrics.icloud.com, -music.apple.com, -ocsp.apple.com, -ocsp2.apple.com, -pong.icloud.com, -probe.icloud.com, -valid.apple.com, -weather-analytics-events.apple.com
+hostname = %INSERT% -*.anticheatexpert.com, -*.appattest.apple.com, -*.apple, -*.apple-cloudkit.com, -*.apple-dns.net, -*.apple-livephotoskit.com, -*.apps-marketplace.apple.com, -*.apps.apple.com, -*.apzones.com, -*.battleye.com, -*.cdn-apple.com, -*.easyanticheat.net, -*.gc.apple.com, -*.gryphline.com, -*.hypergryph.com, -*.hypergryph.net, -*.icloud-content.com, -*.icloud.apple.com, -*.icloud.com, -*.icloud.com.cn, -*.iwork.apple.com, -*.music.apple.com, -*.mzstatic.com, -*.push.apple.com, -account.apple.com, -adblock.dns.mullvad.net, -albert.apple.com, -anticheatexpert.com, -anycast.uncensoreddns.org, -aod-ssl.itunes.apple.com, -aod.itunes.apple.com, -api-m.paypal.com:0, -api.bitwarden.com:0, -api.bitwarden.eu:0, -api.ibkr.com:0, -api.mch.weixin.qq.com:0, -api2.mch.weixin.qq.com:0, -appattest.apple.com, -appldnld.apple.com, -apple, -apple-cloudkit.com, -apple-dns.net, -apple-livephotoskit.com, -apple-native-relay.apple.com, -apple-relay.apple.com, -appleid.cdn-apple.com, -apps-marketplace.apple.com, -apps.apple.com, -apzones.com, -audio-ssl.itunes.apple.com, -audio.itunes.apple.com, -b2c.icbc.com.cn:0, -battleye.com, -captive.apple.com, -cdn-apple.com, -certs.apple.com, -challenges.cloudflare.com, -client.schwab.com:0, -cloudflare-dns.com, -configuration.apple.com, -creditcardapp.bankcomm.cn:0, -creditcardapp.bankcomm.com:0, -crl.apple.com, -ddhjiadji6959dadaa.daacc.org, -deviceenrollment.apple.com, -deviceservices-external.apple.com, -dns.adguard-dns.com, -dns.alidns.com, -dns.digitale-gesellschaft.ch, -dns.google, -dns.nextdns.io, -dns.pub, -dns.quad9.net, -dns10.quad9.net, -dns11.quad9.net, -dns12.quad9.net, -doh.18bit.cn, -doh.360.cn, -doh.applied-privacy.net, -doh.dns.apple.com, -doh.dns.sb, -doh.ffmuc.net, -doh.libredns.gr, -doh.opendns.com, -doh.pub, -doh.sb, -dot.360.cn, -dot.pub, -easyanticheat.net, -ebsnew.boc.cn:0, -email.misskey.io, -family.adguard-dns.com, -family.canadianshield.cira.ca, -family.cloudflare-dns.com, -freedns.controld.com, -gateway.icloud.com, -gc.apple.com, -gdmf.apple.com, -gryphline.com, -gsa.apple.com, -hypergryph.com, -hypergryph.net, -icloud-content.com, -icloud.apple.com, -icloud.com, -icloud.com.cn, -identity.apple.com, -identity.bitwarden.com:0, -identity.bitwarden.eu:0, -idmsa.apple.com, -iprofiles.apple.com, -iwork.apple.com, -jywg.18.cn:0, -known-issues.apple.com, -login.gjzwfw.gov.cn:0, -mask-api.icloud.com, -mask-h2.icloud.com, -mask.icloud.com, -mdmenrollment.apple.com, -mesu.apple.com, -metrics.icloud.com, -misskey.io, -mobilepaas.abchina.com.cn:0, -music.apple.com, -my.1password.ca:0, -my.1password.com:0, -my.1password.eu:0, -mybank.icbc.com.cn:0, -mzstatic.com, -ocsp.apple.com, -ocsp.digicert.cn, -ocsp2.apple.com, -odvr.nic.cz, -openapi.alipay.com:0, -ordns.he.net, -oscdn.apple.com, -osrecovery.apple.com, -pbsz.ebank.cmbchina.com:0, -pong.icloud.com, -ppq.apple.com, -private.canadianshield.cira.ca, -probe.icloud.com, -protected.canadianshield.cira.ca, -protective.joindns4.eu, -push.apple.com, -secure.login.gov:0, -security.cloudflare-dns.com, -swcdn.apple.com, -swdist.apple.com, -swdownload.apple.com, -swscan.apple.com, -unfiltered.adguard-dns.com, -unfiltered.joindns4.eu, -unicast.uncensoreddns.org, -valid.apple.com, -vault.bitwarden.com:0, -vault.bitwarden.eu:0, -weather-analytics-events.apple.com, -xp.apple.com, -yichuan.hongtizi.com, -zjmbank.js96008.com:0

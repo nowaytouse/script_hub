@@ -75,6 +75,22 @@ pub fn shadowrocket_variant(
     })
 }
 
+mod mailgun;
+
+pub(crate) fn validate_compiled_coverage(
+    root: &Path,
+    artifacts: &[GeneratedArtifact],
+    verified_rolling_feeds: &BTreeMap<String, super::feed::VerifiedFeed>,
+    remote_contents: &std::collections::HashMap<String, String>,
+) -> Result<(), String> {
+    check_coverage(
+        root,
+        artifacts,
+        verified_rolling_feeds,
+        Some(remote_contents),
+    )
+}
+
 pub fn validate_coverage_floor(root: &Path, artifacts: &[GeneratedArtifact]) -> Result<(), String> {
     validate_coverage_floor_with_rolling(root, artifacts, &BTreeMap::new())
 }
@@ -83,6 +99,15 @@ pub(crate) fn validate_coverage_floor_with_rolling(
     root: &Path,
     artifacts: &[GeneratedArtifact],
     verified_rolling_feeds: &BTreeMap<String, super::feed::VerifiedFeed>,
+) -> Result<(), String> {
+    check_coverage(root, artifacts, verified_rolling_feeds, None)
+}
+
+fn check_coverage(
+    root: &Path,
+    artifacts: &[GeneratedArtifact],
+    verified_rolling_feeds: &BTreeMap<String, super::feed::VerifiedFeed>,
+    remote_contents: Option<&std::collections::HashMap<String, String>>,
 ) -> Result<(), String> {
     let catalog_path = root.join("rulesets/AdBlock/catalog.json");
     let catalog_content = match fs::read_to_string(&catalog_path) {
@@ -211,16 +236,7 @@ pub(crate) fn validate_coverage_floor_with_rolling(
             .domains
             .iter()
             .filter(|domain| {
-                let mut candidate = domain.as_str();
-                loop {
-                    if published_suffixes.contains(candidate) {
-                        return true;
-                    }
-                    let Some((_, parent)) = candidate.split_once('.') else {
-                        return false;
-                    };
-                    candidate = parent;
-                }
+                crate::dns_name::ancestors(domain).any(|name| published_suffixes.contains(name))
             })
             .count();
         if (covered as u128) < floor {
@@ -235,6 +251,13 @@ pub(crate) fn validate_coverage_floor_with_rolling(
             previous_rolling.get(category).copied().unwrap_or_default()
         );
     }
+    let previous = if let Some(inputs) = remote_contents
+        && verified_rolling_feeds.contains_key("ThreatIntel_TIF")
+    {
+        mailgun::reviewed_baseline(root, shards, previous, artifacts, inputs)?
+    } else {
+        previous
+    };
     let floor = (u128::from(previous) * 90 / 100) as u64;
     if current < floor {
         return Err(format!(
@@ -264,6 +287,34 @@ fn publish_artifacts_inner(
     artifacts: &[GeneratedArtifact],
     quarantine: Option<&[QuarantineRecord]>,
 ) -> Result<(), String> {
+    // Keep every native publication path on the same syntax serializer. Large
+    // rule-list artifacts stay borrowed; only small native modules are copied.
+    let artifacts: Vec<std::borrow::Cow<'_, GeneratedArtifact>> = artifacts
+        .iter()
+        .map(|artifact| {
+            if matches!(
+                artifact.kind,
+                ArtifactKind::Surge | ArtifactKind::Shadowrocket
+            ) {
+                let mut content = crate::rewrite_syntax::normalize_module(&artifact.content)
+                    .map_err(|e| e.to_string())?;
+                if artifact.target.starts_with(root.join("modules/surge"))
+                    || artifact
+                        .target
+                        .starts_with(root.join("modules/shadowrocket"))
+                {
+                    content = crate::url_rewriter::publication_variant(&artifact.target, &content)?;
+                }
+                Ok(std::borrow::Cow::Owned(GeneratedArtifact {
+                    target: artifact.target.clone(),
+                    content,
+                    kind: artifact.kind,
+                }))
+            } else {
+                Ok(std::borrow::Cow::Borrowed(artifact))
+            }
+        })
+        .collect::<Result<_, String>>()?;
     let staging_root = root.join(".cache/promax-staging");
     if staging_root.exists() {
         if staging_root.join(".recovery-required").exists() || staging_root.join(".backup").exists()
@@ -277,7 +328,7 @@ fn publish_artifacts_inner(
             .map_err(|error| format!("cannot reset PROMAX staging directory: {error}"))?;
     }
 
-    for artifact in artifacts {
+    for artifact in &artifacts {
         let relative = artifact.target.strip_prefix(root).map_err(|_| {
             format!(
                 "artifact target escapes repository: {}",
@@ -424,20 +475,22 @@ fn promote_transaction(
         }
     }
 
-    for (target, staged) in publications {
+    // A failed rename has not changed its target. Only undo the prefix
+    // actually published, never later entries that merely had a backup.
+    for (published, (target, staged)) in publications.iter().enumerate() {
         if let Some(parent) = target.parent()
             && let Err(error) = fs::create_dir_all(parent)
         {
             return abort_promotion(
                 staging_root,
-                &backups,
+                &backups[..published],
                 format!("cannot create {}: {error}", parent.display()),
             );
         }
         if let Err(error) = fs::rename(staged, target) {
             return abort_promotion(
                 staging_root,
-                &backups,
+                &backups[..published],
                 format!("cannot atomically publish {}: {error}", target.display()),
             );
         }
@@ -507,6 +560,14 @@ static SHADOWROCKET_IP_REWRITE_SUMMARY: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"IP Rewrite=\d+(?:, )?").unwrap());
 
 pub fn convert_surge_to_shadowrocket(content: &str) -> String {
+    let plain = crate::url_rewriter::surge_options::project(content, true, false);
+    let content = plain.as_ref();
+    let expanded = match super::inline::expand(content) {
+        Ok(expanded) => expanded,
+        // Keep invalid references visible so publication cannot silently discard rules.
+        Err(_) => return content.to_owned(),
+    };
+    let content = expanded.as_deref().unwrap_or(content);
     let mut output = Vec::new();
     let mut section = "";
     let mut seen_ip_rules = HashSet::new();
@@ -584,6 +645,30 @@ pub fn convert_surge_to_shadowrocket(content: &str) -> String {
         output.push(line);
     }
 
+    // A removed panel, generic script or unsupported parameter can leave its
+    // controls behind. Preserve unrelated metadata and still-used controls.
+    if let Some(index) = output
+        .iter()
+        .position(|line| line.starts_with("#!arguments="))
+    {
+        let args = &output[index]["#!arguments=".len()..];
+        let visible = crate::smart_cleanup::split_script_parameters(args)
+            .into_iter()
+            .filter(|arg| {
+                let key = arg.split_once(':').map_or(*arg, |(key, _)| key).trim();
+                let token = format!("{{{{{{{key}}}}}}}");
+                let active =
+                    |line: &str| !line.trim_start().starts_with('#') && line.contains(&token);
+                !content.lines().any(active) || output.iter().any(|line| active(line))
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        if visible.is_empty() {
+            output.remove(index);
+        } else {
+            output[index] = format!("#!arguments={visible}");
+        }
+    }
     format!("{}\n", output.join("\n").trim_end())
 }
 
@@ -831,6 +916,47 @@ hostname = %APPEND% example.test
             assert_eq!(fs::read_to_string(&target).unwrap(), stable);
         }
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn rollback_touches_only_already_published_files() {
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = std::env::temp_dir().join(format!("promax-partial-{unique}"));
+        let staging = root.join("stage");
+        fs::create_dir_all(&staging).unwrap();
+        let first = root.join("first.list");
+        let new = root.join("new.list");
+        let later = root.join("later.list");
+        fs::write(&first, "old").unwrap();
+        // A dangling symlink has no backup. A failed earlier promotion must
+        // never unlink this unrelated entry.
+        std::os::unix::fs::symlink("not-yet-available.list", &later).unwrap();
+        fs::write(staging.join("first"), "updated").unwrap();
+        fs::write(staging.join("new"), "new").unwrap();
+        let error = super::promote_transaction(
+            &root,
+            &staging,
+            &[
+                (first.clone(), staging.join("first")),
+                (new.clone(), staging.join("new")),
+                (root.join("missing.list"), staging.join("absent")),
+                (later.clone(), staging.join("later")),
+            ],
+        )
+        .unwrap_err();
+        assert!(error.contains("cannot atomically publish"), "{error}");
+        assert_eq!(fs::read_to_string(first).unwrap(), "old");
+        assert!(!new.exists());
+        let link = fs::read_link(later);
+        fs::remove_dir_all(root).unwrap();
+        assert_eq!(
+            link.unwrap(),
+            std::path::Path::new("not-yet-available.list")
+        );
     }
 
     #[test]

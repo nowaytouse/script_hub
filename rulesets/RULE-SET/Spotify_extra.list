@@ -1,0 +1,6 @@
+# Ruleset: Spotify_extra
+# Policy: USER-DEFINED
+# Description: Rust-merged canonical ruleset
+# Rules: 2
+PROCESS-NAME,com.spotify.music
+USER-AGENT,Spotify*

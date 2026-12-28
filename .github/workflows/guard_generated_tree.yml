@@ -15,7 +15,6 @@ jobs:
     runs-on: ubuntu-26.04
     env:
       CARGO_BUILD_JOBS: '1'
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
     permissions:
       contents: read
     steps:
@@ -24,8 +23,23 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Reject private configuration material
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "$(git ls-files -- '*.p12' '*.pfx' '*.key' '**/originals.vault')" ]]; then
+            echo "::error::A private-key file or originals vault is tracked."
+            exit 1
+          fi
+          if git grep --cached -IqE -e '^([[:space:]]*-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY-----[[:space:]]*$|[[:space:]]*ca-p12[[:space:]]*=[[:space:]]*["]?[A-Za-z0-9+/]{40,})'; then
+            echo "::error::Private key or embedded certificate material is present. Values are withheld."
+            exit 1
+          else
+            test "$?" -eq 1
+          fi
+
       - name: Fetch diff base
-        if: github.event_name == 'pull_request' || github.event.before != '0000000000000000000000000000000000000000'
+        if: github.event_name == 'pull_request' || (!github.event.forced && github.event.before != '0000000000000000000000000000000000000000')
         env:
           DIFF_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: git fetch --no-tags --depth=1 origin "$DIFF_BASE"
@@ -35,15 +49,16 @@ jobs:
         env:
           DIFF_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
           DIFF_HEAD: ${{ github.sha }}
+          REPLACED_HISTORY: ${{ github.event_name == 'push' && github.event.forced }}
         run: |
           set -euo pipefail
-          if [[ "$DIFF_BASE" == 0000000000000000000000000000000000000000 ]]; then
+          if [[ "$REPLACED_HISTORY" == true || "$DIFF_BASE" == 0000000000000000000000000000000000000000 ]]; then
             DIFF_BASE=$(git hash-object -w -t tree /dev/null)
           fi
           echo "base=$DIFF_BASE" >> "$GITHUB_OUTPUT"
           if git --literal-pathspecs diff --quiet --no-renames "$DIFF_BASE" "$DIFF_HEAD" -- \
               Cargo.toml Cargo.lock rust-toolchain.toml .gitattributes \
-              .cargo/ crates/ modules/ rulesets/ dns/ .github/ci/ .github/workflows/; then
+              .cargo/ crates/ modules/ tools/studio-review/ rulesets/ dns/ .github/ci/ .github/workflows/ .github/scripts/generation_feedback.py .github/scripts/test_generation_feedback.py; then
             echo "relevant=false" >> "$GITHUB_OUTPUT"
           else
             case $? in
@@ -52,9 +67,16 @@ jobs:
             esac
           fi
 
+      - name: Test browser and module scripts
+        run: node --test .github/scripts/userscripts.test.cjs .github/scripts/response-scripts.test.cjs .github/scripts/full-response.test.cjs .github/scripts/placements.test.cjs tools/studio-review/test.cjs .github/scripts/manual-routing.test.cjs .github/scripts/promax-studio.test.cjs
+
+      - name: Test generation feedback
+        if: steps.changes.outputs.relevant == 'true'
+        run: python .github/scripts/test_generation_feedback.py
+
       - name: Set up Rust
         if: steps.changes.outputs.relevant == 'true'
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
           rust-src-dir: .
           cache-workspaces: . -> target

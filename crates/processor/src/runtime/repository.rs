@@ -1,8 +1,12 @@
+#[cfg(feature = "gui")]
+pub mod source_review;
+
+use crate::process::background_command;
 use serde::{Deserialize, Serialize};
 use std::ffi::OsString;
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::thread;
 
 const MAX_STATUS_BYTES: usize = 8 * 1024 * 1024;
@@ -94,7 +98,7 @@ fn run_git_with_ssh(
     limit: usize,
     default_ssh_command: Option<&str>,
 ) -> Result<GitOutput, String> {
-    let mut command = Command::new("git");
+    let mut command = background_command("git");
     command
         .arg("-c")
         .arg("credential.interactive=false")
@@ -865,6 +869,39 @@ mod tests {
             Some("tracked.txt")
         );
         drop(bare);
+    }
+
+    #[test]
+    #[cfg(feature = "gui")]
+    fn reviewed_manifest_commits_only_the_exact_confirmed_url_diff() {
+        use super::source_review::{record, review};
+        let (_bare, repo) = seeded_remote("source-review");
+        repo.git(&["branch", "-m", "master"]);
+        let rel = PathBuf::from("rulesets/Sources/Links/JP_sources.list");
+        let path = repo.path().join(&rel);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, "# JP\n").unwrap();
+        repo.git(&["add", "--", rel.to_str().unwrap()]);
+        repo.git(&["commit", "-m", "Fixture baseline"]);
+        let allowed = [rel];
+        fs::write(
+            &path,
+            "# JP\nhttps://raw.githubusercontent.com/example/set/main/a.list\n",
+        )
+        .unwrap();
+        let old = review(repo.path(), &allowed).unwrap();
+        fs::write(
+            &path,
+            "# JP\nhttps://raw.githubusercontent.com/example/set/main/b.list\n",
+        )
+        .unwrap();
+        fs::write(repo.path().join("unrelated.txt"), "keep local").unwrap();
+        assert!(record(repo.path(), &allowed, &old.id).is_err());
+        let actual = review(repo.path(), &allowed).unwrap();
+        assert!(actual.diff.contains("b.list") && !actual.diff.contains("unrelated"));
+        let new = record(repo.path(), &allowed, &actual.id).unwrap();
+        assert_eq!(repo.git(&["rev-parse", "HEAD"]), new);
+        assert_eq!(repo.git(&["status", "--porcelain"]), "?? unrelated.txt");
     }
 
     #[test]

@@ -1,0 +1,33 @@
+name: Record generation outcome
+on:
+  workflow_call:
+    inputs:
+      scope:
+        type: string
+        required: true
+      result:
+        type: string
+        required: true
+      phase:
+        type: string
+        default: ''
+
+permissions: {}
+jobs:
+  record:
+    if: github.ref == 'refs/heads/master' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Publish generation status
+        env:
+          SCOPE: ${{ inputs.scope }}
+          RESULT: ${{ inputs.result }}
+          PHASE: ${{ inputs.phase }}
+          GH_TOKEN: ${{ github.token }}
+        run: python .github/scripts/generation_feedback.py receipt

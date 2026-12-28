@@ -6,6 +6,8 @@ use serde::Serialize;
 use std::collections::HashSet;
 use std::net::IpAddr;
 
+pub(crate) const WHITELIST_PATH: &str = "rulesets/Sources/adblock_whitelist.list";
+
 static MEDIA_MARKER: Lazy<Regex> = Lazy::new(|| {
     Regex::new(
         r"(?i)(png|jpe?g|gif|webp|avif|heic|mp4|m3u8|images?|media|videos?|avatars?|thumbnails?|thumb|[0-9]{2,4}x[0-9]{2,4})",
@@ -160,12 +162,23 @@ fn mainland_functional_hostname(request: &str) -> Option<String> {
 static HOST_CANDIDATE: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"(?i)(?:[a-z0-9*?_-]+\.)+[a-z0-9*?_-]+").unwrap());
 
-/// Authentication, certificate validation, media transport and protected Apple diagnostics.
-/// Keep these outside interception without disabling WeatherKit or TV scripts.
+/// Operational Apple hosts shared by AdBlock routing and MITM exclusions.
+/// https://support.apple.com/101555
 pub const APPLE_CRITICAL_EXACT: &[&str] = &[
     "account.apple.com",
+    "albert.apple.com",
+    "appldnld.apple.com",
     "appleid.cdn-apple.com",
+    "apple-relay.apple.com",
+    "captive.apple.com",
+    "configuration.apple.com",
+    "doh.dns.apple.com",
+    "deviceenrollment.apple.com",
+    "deviceservices-external.apple.com",
+    "gdmf.apple.com",
+    "identity.apple.com",
     "idmsa.apple.com",
+    "iprofiles.apple.com",
     "gsa.apple.com",
     "gateway.icloud.com",
     "known-issues.apple.com",
@@ -181,7 +194,18 @@ pub const APPLE_CRITICAL_EXACT: &[&str] = &[
     "crl.apple.com",
     "ocsp.apple.com",
     "ocsp2.apple.com",
+    "ocsp.digicert.cn",
     "valid.apple.com",
+    "mdmenrollment.apple.com",
+    "mesu.apple.com",
+    "oscdn.apple.com",
+    "osrecovery.apple.com",
+    "ppq.apple.com",
+    "swcdn.apple.com",
+    "swdist.apple.com",
+    "swdownload.apple.com",
+    "swscan.apple.com",
+    "xp.apple.com",
     "audio-ssl.itunes.apple.com",
     "audio.itunes.apple.com",
     "aod-ssl.itunes.apple.com",
@@ -195,6 +219,9 @@ pub const APPLE_CRITICAL_SUFFIXES: &[&str] = &[
     "apple-cloudkit.com",
     "apple-livephotoskit.com",
     "apzones.com",
+    "appattest.apple.com",
+    "apps.apple.com",
+    "apps-marketplace.apple.com",
     "cdn-apple.com",
     "gc.apple.com",
     "icloud.com",
@@ -204,6 +231,8 @@ pub const APPLE_CRITICAL_SUFFIXES: &[&str] = &[
     "iwork.apple.com",
     "apple-dns.net",
     "music.apple.com",
+    "mzstatic.com",
+    "push.apple.com",
 ];
 
 /// Exact ad/analytics endpoints present in maintained upstream feeds already
@@ -253,6 +282,54 @@ const REVIEWED_EXACT_PRIVACY_HOSTS: &[(&str, &str)] = &[
         "adstrategy.biz.weibo.com",
         "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt",
     ),
+    (
+        "admarvel.s3.amazonaws.com",
+        super::browser_filter::ADGUARD_MOBILE_ADSERVERS,
+    ),
+    (
+        "adpublisher.s3.amazonaws.com",
+        super::browser_filter::ADGUARD_MOBILE_ADSERVERS,
+    ),
+    (
+        "ads-bidder-api.twitter.com",
+        super::browser_filter::ADGUARD_MOBILE_ADSERVERS,
+    ),
+    (
+        "goshare-fleet-ads.s3.ap-southeast-1.amazonaws.com",
+        super::browser_filter::ADGUARD_MOBILE_ADSERVERS,
+    ),
+    (
+        "mads.amazon.com",
+        super::browser_filter::ADGUARD_MOBILE_ADSERVERS,
+    ),
+    (
+        "nativead.s3.amazonaws.com",
+        super::browser_filter::ADGUARD_MOBILE_ADSERVERS,
+    ),
+    (
+        "supersonicads-a.akamaihd.net",
+        super::browser_filter::ADGUARD_MOBILE_ADSERVERS,
+    ),
+    (
+        "ads-img-al.xhscdn.com",
+        super::browser_filter::AWAVENUE_ADS_ONLY,
+    ),
+    (
+        "ads-img-bak.xhscdn.com",
+        super::browser_filter::AWAVENUE_ADS_ONLY,
+    ),
+    (
+        "ads-img-qc.xhscdn.com",
+        super::browser_filter::AWAVENUE_ADS_ONLY,
+    ),
+    (
+        "analytics.m7g.twitch.tv",
+        super::browser_filter::ADGUARD_TRACKING_SERVERS,
+    ),
+    (
+        "analytics.pgncs.notion.so",
+        super::browser_filter::ADGUARD_TRACKING_SERVERS,
+    ),
 ];
 
 /// Whether a parsed DNS rule is one of the specifically reviewed exact-host
@@ -260,9 +337,180 @@ const REVIEWED_EXACT_PRIVACY_HOSTS: &[(&str, &str)] = &[
 /// this identity check does not grant a general whitelist exemption.
 pub(crate) fn is_reviewed_exact_privacy_domain(rule: &SurgeRule) -> bool {
     rule.kind == RuleKind::Domain
-        && REVIEWED_EXACT_PRIVACY_HOSTS
+        && (rule.payload == "mon.zijieapi.com"
+            || super::browser_filter::EASYLIST_AD_HOSTS.contains(&rule.payload.as_str())
+            || super::browser_filter::AMAZON_ADS.contains(&rule.payload.as_str())
+            || super::browser_filter::BASE_BUCKETS.contains(&rule.payload.as_str())
+            || super::browser_filter::JAPAN_BUCKETS.contains(&rule.payload.as_str())
+            || super::browser_filter::FIRST_PARTY_HOSTS.contains(&rule.payload.as_str())
+            || REVIEWED_EXACT_PRIVACY_HOSTS
+                .iter()
+                .any(|(host, _source)| *host == rule.payload.as_str()))
+}
+
+// Only the exact service endpoints below. This is an interception boundary, never
+// an allowlist, routing override or exemption from malware / tracking rules.
+pub(crate) const MAINLAND_ENDPOINTS: &[&str] = &[
+    // https://www.icbc.com.cn/icbc/电子银行/安全专区/安全知识学苑/安全技巧/网上支付安全宝典.htm
+    "mybank.icbc.com.cn",
+    "b2c.icbc.com.cn",
+    // https://www.boc.cn/fimarkets/fp4/202304/t20230427_22976130.html
+    "ebsnew.boc.cn",
+    // https://market.cmbchina.com/personal/aqkjzrsb/aqkjzrsb.htm
+    "pbsz.ebank.cmbchina.com",
+    // https://www.18.cn/onlineService/gsgg/gsgg?id=1341
+    "jywg.18.cn",
+    // https://pay.wechatpay.cn/doc/v3/merchant/4012551764
+    "api.mch.weixin.qq.com",
+    "api2.mch.weixin.qq.com",
+    // https://github.com/alipay/alipay-sdk-nodejs-all/blob/master/src/alipay.ts
+    "openapi.alipay.com",
+    // https://login.gjzwfw.gov.cn/tacs-uc/naturalMan/naturalFwd
+    "login.gjzwfw.gov.cn",
+];
+
+pub(crate) const INTERNATIONAL_ENDPOINTS: &[&str] = &[
+    // https://www.interactivebrokers.com/docs/web-api/v1/endpoints/introduction
+    "api.ibkr.com",
+    // https://www.schwab.com/system/file/P-8283068#page=5
+    "client.schwab.com",
+    // https://developer.paypal.com/api/rest/production/
+    "api-m.paypal.com",
+    // https://developers.login.gov/production/
+    "secure.login.gov",
+    // https://support.1password.com/sign-in-troubleshooting/
+    "my.1password.com",
+    "my.1password.ca",
+    "my.1password.eu",
+    // https://bitwarden.com/help/getting-started-webvault/
+    "vault.bitwarden.com",
+    "vault.bitwarden.eu",
+    // https://bitwarden.com/help/licensing-on-premise/
+    "api.bitwarden.com",
+    "api.bitwarden.eu",
+    "identity.bitwarden.com",
+    "identity.bitwarden.eu",
+];
+
+// Cloudflare requires this exact script and frame origin. Leave the challenge
+// to the browser and the site's normal routing policy, including on partial exports.
+// https://developers.cloudflare.com/turnstile/reference/content-security-policy/
+const TURNSTILE_HOST: &str = "challenges.cloudflare.com";
+
+// Interception only. Wool.ADBlock and adultraplus target BankComm login and
+// version checks. Other bank app handlers include ports 441 and 8090.
+// Do not add resolver bindings, route overrides or network exceptions here.
+const BANK_APP_HOSTS: [&str; 4] = [
+    "creditcardapp.bankcomm.cn",
+    "creditcardapp.bankcomm.com",
+    "mobilepaas.abchina.com.cn",
+    "zjmbank.js96008.com",
+];
+
+fn endpoints() -> impl Iterator<Item = &'static str> {
+    MAINLAND_ENDPOINTS
+        .iter()
+        .chain(INTERNATIONAL_ENDPOINTS)
+        .copied()
+        .chain([TURNSTILE_HOST])
+        .chain(BANK_APP_HOSTS)
+}
+
+pub(crate) fn sensitive_mitm_target(pattern: &str) -> bool {
+    matches_endpoint(pattern, endpoints())
+}
+
+pub(super) fn turnstile_mapping(pattern: &str) -> bool {
+    matches_endpoint(pattern, std::iter::once(TURNSTILE_HOST))
+}
+
+fn matches_endpoint<'a>(pattern: &str, mut hosts: impl Iterator<Item = &'a str>) -> bool {
+    let name = pattern
+        .trim()
+        .split(':')
+        .next()
+        .unwrap_or("")
+        .trim_end_matches('.');
+    if !name.contains(['*', '?']) {
+        return hosts.any(|host| host.eq_ignore_ascii_case(name));
+    }
+    if name.len() > 253 {
+        return true; // Reject oversized wildcard inputs before compiling them.
+    }
+    let glob = wildcard_regex(&name.to_ascii_lowercase());
+    hosts.any(|host| glob.is_match(host))
+}
+
+// Two independent sources blank out a brokerage verification response.
+// Check the actual matched path, including rules limited to a particular query.
+fn targets_broker_verification(tail: &str) -> bool {
+    if !tail[..authority_boundary(tail, false)].contains(':') {
+        return false;
+    }
+    let covers_token = |pattern: &str| {
+        regex::RegexBuilder::new(&format!("^(?:{pattern})"))
+            .case_insensitive(true)
+            .size_limit(256 * 1024)
+            .build()
+            .is_ok_and(|re| re.is_match("geetest.htsc.com:8888/pre_get_token"))
+    };
+    covers_token(tail)
+        || tail
+            .split_once(r"\?")
+            .is_some_and(|(path, _)| covers_token(path))
+}
+
+// Inspect the request pattern only. A script's download URL, a redirect
+// destination and untrusted query parameters are not the matched service.
+pub(super) fn sensitive_request(line: &str) -> bool {
+    let request = functional_request_pattern(line).trim_matches('"');
+    let normalized = request.replace(r"\/", "/");
+    let Some((_, tail)) = normalized.split_once("://") else {
+        return false;
+    };
+    if targets_broker_verification(tail) {
+        return true;
+    }
+    // Match the hostname independently of the port expression. A colon
+    // inside a group such as (?:api|api2) is part of the hostname regex.
+    let authority = &tail[..authority_boundary(tail, true)];
+    let name = authority.trim_end_matches('$').replace(r"\.", ".");
+    if !name.contains(['*', '+', '?', '(', '[', '{', '|', '\\']) {
+        return sensitive_mitm_target(&name);
+    }
+    // Anchored to the authority, not a substring of a look-alike host.
+    // Non-regular expressions remain subject to the separate TLS host gate.
+    let pattern = regex::RegexBuilder::new(&format!("^(?:{authority})$"))
+        .case_insensitive(true)
+        .size_limit(256 * 1024)
+        .build();
+    match pattern {
+        Ok(re) => endpoints().any(|host| re.is_match(host) || re.is_match(&format!("{host}:443"))),
+        Err(_) => request_host_patterns(request)
             .iter()
-            .any(|(host, _source)| *host == rule.payload.as_str())
+            .any(|name| sensitive_mitm_target(name)),
+    }
+}
+
+pub(crate) fn login_mitm_exclusions() -> impl Iterator<Item = String> {
+    ["misskey.io", "email.misskey.io", TURNSTILE_HOST]
+        .into_iter()
+        .map(|host| format!("-{host}"))
+        .chain(BANK_APP_HOSTS.map(|host| format!("-{host}:0")))
+}
+
+// Routing through Gaming_Play or DIRECT does not opt a service out of TLS interception.
+pub(crate) fn game_mitm_exclusions() -> impl Iterator<Item = String> {
+    [
+        "hypergryph.com",
+        "hypergryph.net",
+        "gryphline.com",
+        "anticheatexpert.com",
+        "battleye.com",
+        "easyanticheat.net",
+    ]
+    .into_iter()
+    .flat_map(|zone| [format!("-{zone}"), format!("-*.{zone}")])
 }
 
 pub fn apple_mitm_exclusions() -> Vec<String> {
@@ -308,7 +556,7 @@ pub struct QuarantineRecord {
 pub struct SafetyPolicy {
     protected_domains: HashSet<String>,
     protected_suffixes: HashSet<String>,
-    protected_keywords: HashSet<String>,
+    pub(super) protected_keywords: HashSet<String>,
     protected_ips: Vec<IpNetwork>,
     reversed_hosts: Vec<String>,
 }
@@ -321,23 +569,39 @@ pub struct ProtectionStats {
 }
 
 pub fn apple_host_pattern_is_critical(pattern: &str) -> bool {
+    // An ancestor of a protected host is risky itself, but its other children are not.
+    static HOSTS: Lazy<HashSet<&'static str>> = Lazy::new(|| {
+        APPLE_CRITICAL_EXACT
+            .iter()
+            .chain(APPLE_CRITICAL_SUFFIXES)
+            .copied()
+            .collect()
+    });
+    static PARENTS: Lazy<HashSet<&'static str>> = Lazy::new(|| {
+        HOSTS
+            .iter()
+            .flat_map(|host| crate::dns_name::ancestors(host).skip(1))
+            .collect()
+    });
+    static LONGEST: Lazy<usize> =
+        Lazy::new(|| HOSTS.iter().map(|host| host.len()).max().unwrap_or(0));
     let pattern = pattern
         .trim()
         .trim_start_matches('-')
         .trim_start_matches("*.")
         .split(':')
         .next()
-        .unwrap_or("")
-        .to_ascii_lowercase();
-    APPLE_CRITICAL_EXACT.iter().any(|host| {
-        pattern == *host
-            || host.ends_with(&format!(".{pattern}"))
-            || pattern.ends_with(&format!(".{host}"))
-    }) || APPLE_CRITICAL_SUFFIXES.iter().any(|suffix| {
-        pattern == *suffix
-            || suffix.ends_with(&format!(".{pattern}"))
-            || pattern.ends_with(&format!(".{suffix}"))
-    })
+        .unwrap_or("");
+    let lower;
+    let pattern = if pattern.bytes().any(|byte| byte.is_ascii_uppercase()) {
+        lower = pattern.to_ascii_lowercase();
+        lower.as_str()
+    } else {
+        pattern
+    };
+    (pattern.len() <= *LONGEST && PARENTS.contains(pattern))
+        || crate::dns_name::ancestors(pattern)
+            .any(|name| name.len() <= *LONGEST && HOSTS.contains(name))
 }
 
 impl ProtectionStats {
@@ -444,6 +708,14 @@ impl SafetyPolicy {
             ip_networks: policy.protected_ips.len(),
             invalid_entries,
         };
+        policy
+            .protected_domains
+            .extend(APPLE_CRITICAL_EXACT.iter().map(|host| (*host).to_owned()));
+        policy.protected_suffixes.extend(
+            APPLE_CRITICAL_SUFFIXES
+                .iter()
+                .map(|host| (*host).to_owned()),
+        );
         policy.reversed_hosts = policy
             .protected_domains
             .iter()
@@ -456,6 +728,10 @@ impl SafetyPolicy {
     }
 
     pub fn decision(&self, rule: &SurgeRule) -> SafetyDecision {
+        self.source_decision(rule, "")
+    }
+
+    pub(super) fn source_decision(&self, rule: &SurgeRule, source: &str) -> SafetyDecision {
         let payload = rule.payload.to_ascii_lowercase();
         if rule.kind == RuleKind::UrlRegex && is_bilibili_playurl_endpoint(&payload) {
             return SafetyDecision::Quarantine("broad-media-match");
@@ -474,7 +750,18 @@ impl SafetyPolicy {
                 let reviewed_exact_privacy_host = is_reviewed_exact_privacy_domain(rule)
                     && !self.protected_domains.contains(&payload)
                     && !apple_host_pattern_is_critical(&payload);
-                if reviewed_exact_privacy_host {
+                if let Some(parent) = super::browser_filter::tenant_zone(source, &payload) {
+                    self.has_ancestor(&payload, &self.protected_domains)
+                        || self.has_descendant(&payload)
+                        || crate::dns_name::ancestors(&payload)
+                            .any(|zone| zone != parent && self.protected_suffixes.contains(zone))
+                } else if super::browser_filter::confirmed_impersonation(
+                    source,
+                    &payload,
+                    &self.protected_keywords,
+                ) {
+                    self.hierarchy_intersects(&payload)
+                } else if reviewed_exact_privacy_host {
                     false
                 } else {
                     self.domain_is_protected(&payload)
@@ -522,6 +809,14 @@ impl SafetyPolicy {
     }
 
     pub fn functional_decision(&self, line: &str) -> SafetyDecision {
+        if sensitive_request(line) {
+            return SafetyDecision::Quarantine("sensitive-service-interception");
+        }
+        if super::functional::is_reviewed_x_web_script(line)
+            || super::script_resources::reviewed_netease_ad_line(line)
+        {
+            return SafetyDecision::Keep;
+        }
         let request = functional_request_pattern(line);
         let normalized = request
             .replace(r"\\/", "/")
@@ -567,7 +862,7 @@ impl SafetyPolicy {
             .next()
             .unwrap_or("")
             .to_ascii_lowercase();
-        self.domain_is_protected(&hostname) || self.suffix_intersects(&hostname)
+        self.domain_is_protected(&hostname) || self.hierarchy_intersects(&hostname)
     }
 
     pub(crate) fn hostname_can_have_mainland_handler(&self, hostname: &str) -> bool {
@@ -594,8 +889,9 @@ impl SafetyPolicy {
     pub fn functional_host_patterns(functional_lines: &[String]) -> Vec<String> {
         let mut patterns: Vec<String> = functional_lines
             .iter()
-            .flat_map(|line| {
-                let request = functional_request_pattern(line);
+            .map(|line| (line, functional_request_pattern(line)))
+            .filter(|(_, request)| !is_proven_plain_http(request))
+            .flat_map(|(line, request)| {
                 if let Some(hostname) = literal_request_hostname(request) {
                     let mut references = vec![
                         format!("observed:{}", hostname_reference_token(&hostname)),
@@ -603,6 +899,9 @@ impl SafetyPolicy {
                     ];
                     if mainland_functional_hostname(request).is_some() {
                         references.push(format!("mainland-handler:{hostname}"));
+                    }
+                    if super::functional::is_reviewed_x_web_script(line) {
+                        references.push("reviewed-x-web:x.com".to_owned());
                     }
                     references
                 } else {
@@ -632,6 +931,17 @@ impl SafetyPolicy {
         if hostname.starts_with('-') {
             return true;
         }
+        // Split modules must not retain a sensitive host via a sibling's fallback token.
+        if sensitive_mitm_target(hostname) {
+            return false;
+        }
+        if hostname == super::functional::X_WEB_HOST
+            && patterns
+                .binary_search_by(|pattern| pattern.as_str().cmp("reviewed-x-web:x.com"))
+                .is_ok()
+        {
+            return true;
+        }
         let hostname = hostname.split_once(':').map_or(hostname, |(host, _)| host);
         if self.hostname_is_protected(hostname)
             && !(self.hostname_can_have_mainland_handler(hostname)
@@ -653,16 +963,18 @@ impl SafetyPolicy {
         if normalized.is_empty() {
             return false;
         }
-        let has_glob = normalized.contains(['*', '?']);
-        let glob = has_glob.then(|| wildcard_regex(&normalized));
-        if patterns
-            .iter()
-            .filter_map(|pattern| pattern.strip_prefix("host:"))
-            .any(|host| {
-                glob.as_ref()
-                    .map_or_else(|| normalized == host, |glob| glob.is_match(host))
-            })
-        {
+        let matches_host = if normalized.contains(['*', '?']) {
+            let glob = wildcard_regex(&normalized);
+            patterns[patterns.partition_point(|pattern| pattern.as_str() < "host:")..]
+                .iter()
+                .map_while(|pattern| pattern.strip_prefix("host:"))
+                .any(|host| glob.is_match(host))
+        } else {
+            patterns
+                .binary_search(&format!("host:{normalized}"))
+                .is_ok()
+        };
+        if matches_host {
             return true;
         }
         if token.len() < 4 {
@@ -698,8 +1010,9 @@ impl SafetyPolicy {
             }
             let glob = wildcard_regex(pattern_host);
             let mut matches: Vec<String> = patterns
+                [patterns.partition_point(|pattern| pattern.as_str() < "host:")..]
                 .iter()
-                .filter_map(|pattern| pattern.strip_prefix("host:"))
+                .map_while(|pattern| pattern.strip_prefix("host:"))
                 .filter(|hostname| glob.is_match(hostname))
                 .map(|hostname| match port {
                     Some(port) => format!("{hostname}:{port}"),
@@ -747,11 +1060,10 @@ impl SafetyPolicy {
     }
 
     fn suffix_intersects(&self, blocked: &str) -> bool {
-        self.hierarchy_intersects(blocked)
-            || self
-                .protected_keywords
-                .iter()
-                .any(|keyword| blocked.contains(keyword))
+        // An exact exception protects that host, while a suffix rule also
+        // matches its own apex and descendants. A child suffix cannot hit an
+        // exact exception on its parent.
+        self.domain_is_protected(blocked) || self.has_descendant(blocked)
     }
 
     fn hierarchy_intersects(&self, host: &str) -> bool {
@@ -761,16 +1073,7 @@ impl SafetyPolicy {
     }
 
     fn has_ancestor(&self, host: &str, protected: &HashSet<String>) -> bool {
-        let mut candidate = host;
-        loop {
-            if protected.contains(candidate) {
-                return true;
-            }
-            let Some((_, parent)) = candidate.split_once('.') else {
-                return false;
-            };
-            candidate = parent;
-        }
+        crate::dns_name::ancestors(host).any(|candidate| protected.contains(candidate))
     }
 
     fn has_descendant(&self, host: &str) -> bool {
@@ -814,17 +1117,42 @@ impl SafetyPolicy {
     }
 }
 
-pub(crate) fn functional_request_pattern(line: &str) -> &str {
-    if let Some((_, pattern)) = line.split_once("pattern=") {
-        return top_level_parameter_value(pattern);
-    }
+pub(super) fn functional_request_pattern(line: &str) -> &str {
     let mut fields = line.split_whitespace();
     let first = fields.next().unwrap_or("");
     if first.starts_with("http-request") || first.starts_with("http-response") {
-        fields.next().unwrap_or(first)
-    } else {
-        first
+        return fields.next().unwrap_or(first);
     }
+    if !first.starts_with('^')
+        && !first.contains("://")
+        && !first.contains(r":\/\/")
+        && let Some((_, parameters)) = line.split_once('=')
+    {
+        let mut pattern = None;
+        let mut script_type = None;
+        for (key, value) in crate::smart_cleanup::split_script_parameters(parameters)
+            .into_iter()
+            .filter_map(|field| field.split_once('='))
+        {
+            if key.trim().eq_ignore_ascii_case("pattern") && pattern.is_none() {
+                pattern = Some(value.trim());
+            } else if key.trim().eq_ignore_ascii_case("type") && script_type.is_none() {
+                script_type = Some(value.trim());
+            }
+        }
+        if matches!(script_type, Some("http-request" | "http-response"))
+            && let Some(pattern) = pattern
+        {
+            return pattern;
+        }
+    }
+    first
+}
+
+fn is_proven_plain_http(request: &str) -> bool {
+    (request.starts_with("^http://") || request.starts_with(r"^http:\/\/"))
+        && (!request.contains('|')
+            || Expr::parse_tree(request).is_ok_and(|tree| !matches!(tree.expr, Expr::Alt(_))))
 }
 
 fn literal_request_hostname(request: &str) -> Option<String> {
@@ -855,36 +1183,6 @@ fn literal_request_hostname(request: &str) -> Option<String> {
     }
 }
 
-fn top_level_parameter_value(value: &str) -> &str {
-    let mut quote = None;
-    let mut escaped = false;
-    let mut depths = [0_u32; 3];
-    for (index, character) in value.char_indices() {
-        if let Some(delimiter) = quote {
-            if character == delimiter && !escaped {
-                quote = None;
-            }
-            escaped = character == '\\' && !escaped;
-            if character != '\\' {
-                escaped = false;
-            }
-            continue;
-        }
-        match character {
-            '\'' | '"' => quote = Some(character),
-            '{' => depths[0] += 1,
-            '}' => depths[0] = depths[0].saturating_sub(1),
-            '[' => depths[1] += 1,
-            ']' => depths[1] = depths[1].saturating_sub(1),
-            '(' => depths[2] += 1,
-            ')' => depths[2] = depths[2].saturating_sub(1),
-            ',' if depths == [0, 0, 0] => return value[..index].trim(),
-            _ => {}
-        }
-    }
-    value.trim()
-}
-
 fn request_host_patterns(request: &str) -> Vec<String> {
     // Keep source admission unchanged; runtime refinements must not enable extra handlers.
     let normalized = request
@@ -906,6 +1204,11 @@ fn request_host_patterns(request: &str) -> Vec<String> {
 }
 
 pub(crate) fn regex_authority_end(pattern: &str) -> usize {
+    authority_boundary(pattern, false)
+}
+
+fn authority_boundary(pattern: &str, stop_at_port: bool) -> usize {
+    let mut depth = 0u32;
     let mut in_class = false;
     let mut escaped = false;
     for (index, character) in pattern.char_indices() {
@@ -920,6 +1223,9 @@ pub(crate) fn regex_authority_end(pattern: &str) -> usize {
             '\\' => escaped = true,
             '[' if !in_class => in_class = true,
             ']' if in_class => in_class = false,
+            '(' if !in_class => depth += 1,
+            ')' if !in_class => depth = depth.saturating_sub(1),
+            ':' if stop_at_port && !in_class && depth == 0 => return index,
             '/' | '#' if !in_class => return index,
             _ => {}
         }
@@ -1044,6 +1350,50 @@ mod tests {
     use std::{collections::BTreeSet, fs, path::Path};
 
     #[test]
+    fn reviewed_tenant_cannot_bypass_specific_protection() {
+        let source =
+            "https://raw.githubusercontent.com/durablenapkin/scamblocklist/master/hosts.txt";
+        let rule = SurgeRule::parse("DOMAIN,store.telegramweb.vercel.app").unwrap();
+        for explicit in [
+            "DOMAIN,store.telegramweb.vercel.app",
+            "DOMAIN-SUFFIX,telegramweb.vercel.app",
+            "DOMAIN-SUFFIX,store.telegramweb.vercel.app",
+        ] {
+            let safety = SafetyPolicy::from_lines(["DOMAIN-SUFFIX,vercel.app", explicit]);
+            assert_eq!(
+                safety.source_decision(&rule, source),
+                SafetyDecision::Quarantine("protected-domain-intersection"),
+                "{explicit}"
+            );
+        }
+    }
+
+    #[test]
+    fn indexed_apple_intersections_match_label_boundaries_in_both_directions() {
+        for &host in super::APPLE_CRITICAL_EXACT
+            .iter()
+            .chain(super::APPLE_CRITICAL_SUFFIXES)
+        {
+            assert!(apple_host_pattern_is_critical(&format!(
+                " -*.{}:443 ",
+                host.to_ascii_uppercase()
+            )));
+            assert!(apple_host_pattern_is_critical(&format!("a.b.{host}")));
+            assert!(crate::dns_name::ancestors(host).all(apple_host_pattern_is_critical));
+        }
+        for unrelated in [
+            "noticloud.com",
+            "unprotected.example.com",
+            "icloud.com.example",
+            "x.digicert.cn",
+            "",
+            ".",
+        ] {
+            assert!(!apple_host_pattern_is_critical(unrelated), "{unrelated}");
+        }
+    }
+
+    #[test]
     fn commerce_login_and_shared_image_hosts_are_protected_by_real_whitelist() {
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../rulesets/Sources/adblock_whitelist.list");
@@ -1052,7 +1402,9 @@ mod tests {
         for host in [
             "wgo.mmstat.com",
             "app-monitor.ele.me",
+            "ipassport.ele.me",
             "fuss10.elemecdn.com",
+            "s2.hdslb.com",
         ] {
             for kind in ["DOMAIN", "DOMAIN-SUFFIX"] {
                 let rule = SurgeRule::parse(&format!("{kind},{host}")).unwrap();
@@ -1063,7 +1415,13 @@ mod tests {
                 );
             }
         }
-        for host in ["ads.mmstat.com", "ads.ele.me", "ads.elemecdn.com"] {
+        for host in [
+            "ads.mmstat.com",
+            "ads.ele.me",
+            "ads.elemecdn.com",
+            "adashx.ut.ele.me",
+            "cm.ad.bilibili.com",
+        ] {
             let rule = SurgeRule::parse(&format!("DOMAIN,{host}")).unwrap();
             assert_eq!(safety.decision(&rule), SafetyDecision::Keep, "{host}");
         }
@@ -1071,6 +1429,45 @@ mod tests {
             safety.functional_decision(
                 r"^https?:\/\/fuss10\.elemecdn\.com\/.+\/w\/750\/h\/\d{3,4} _ reject"
             ),
+            SafetyDecision::Quarantine("protected-functional-intersection")
+        );
+    }
+
+    #[test]
+    fn adobe_startup_endpoints_are_protected_by_real_whitelist() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../rulesets/Sources/adblock_whitelist.list");
+        let content = fs::read_to_string(path).unwrap();
+        let safety = SafetyPolicy::from_lines(content.lines());
+        for candidate in [
+            "DOMAIN-SUFFIX,adobe.io",
+            "DOMAIN,cc-api-data.adobe.io",
+            "DOMAIN,ims-na1.adobelogin.com",
+            "DOMAIN-SUFFIX,adobeoobe.com",
+            "DOMAIN-SUFFIX,cr.adobe.com",
+            "DOMAIN,na1r.services.adobe.com",
+            "DOMAIN,na2m-pr.licenses.adobe.com",
+            "DOMAIN,activate.adobe.com",
+            "DOMAIN,assets.adobe.com",
+            "DOMAIN-SUFFIX,assets.adobe.com",
+        ] {
+            let rule = SurgeRule::parse(candidate).unwrap();
+            assert_eq!(
+                safety.decision(&rule),
+                SafetyDecision::Quarantine("protected-domain-intersection"),
+                "{candidate}"
+            );
+        }
+        for candidate in [
+            "DOMAIN,sstats.adobe.com",
+            "DOMAIN,notadobe.io",
+            "DOMAIN,adobe.io.example.test",
+        ] {
+            let rule = SurgeRule::parse(candidate).unwrap();
+            assert_eq!(safety.decision(&rule), SafetyDecision::Keep, "{candidate}");
+        }
+        assert_eq!(
+            safety.functional_decision(r"^https://cc-api-data\.adobe\.io/ _ reject"),
             SafetyDecision::Quarantine("protected-functional-intersection")
         );
     }
@@ -1110,6 +1507,26 @@ mod tests {
             safety.decision(&rule),
             SafetyDecision::Quarantine("protected-domain-intersection")
         );
+    }
+
+    #[test]
+    fn reviewed_browser_hosts_never_override_explicit_protection_or_apply_to_suffixes() {
+        let policy = SafetyPolicy::from_lines(
+            include_str!("../../../../rulesets/Sources/adblock_whitelist.list").lines(),
+        );
+        for host in super::super::browser_filter::EASYLIST_AD_HOSTS
+            .iter()
+            .chain(super::super::browser_filter::FIRST_PARTY_HOSTS)
+        {
+            let exact = SurgeRule::parse(&format!("DOMAIN,{host}")).unwrap();
+            let suffix = SurgeRule::parse(&format!("DOMAIN-SUFFIX,{host}")).unwrap();
+            assert_eq!(policy.decision(&exact), SafetyDecision::Keep, "{host}");
+            assert_ne!(policy.decision(&suffix), SafetyDecision::Keep, "{host}");
+            assert_ne!(
+                SafetyPolicy::from_lines([format!("DOMAIN,{host}")]).decision(&exact),
+                SafetyDecision::Keep
+            );
+        }
     }
 
     #[test]
@@ -1348,6 +1765,48 @@ mod tests {
     }
 
     #[test]
+    fn sensitive_services_exclude_processing_without_granting_network_access() {
+        let safety = SafetyPolicy::from_lines(std::iter::empty::<&str>());
+        for request in [
+            r"^https:\/\/api\.mch\.weixin\.qq\.com/pay _ reject",
+            r"^https?://(?:api|api2)\.mch\.weixin\.qq\.com/v3 _ reject",
+            r"^https://(?:api|api2)\.mch\.weixin\.qq\.com:8443/v3 _ reject",
+            r"^https://(?:api|api2)\.mch\.weixin\.qq\.com:8\d{3}/v3 _ reject",
+            r#"Login = type=http-response,pattern="^https://SECURE\.LOGIN\.GOV/authorize",script-path=https://example.test/script.js"#,
+            r"http-request ^https://mybank\.icbc\.com\.cn:8443/user header-del X-Demo",
+            r"^https://.*\.bitwarden\.eu/api data=empty",
+        ] {
+            assert_eq!(
+                safety.functional_decision(request),
+                SafetyDecision::Quarantine("sensitive-service-interception"),
+                "{request}"
+            );
+        }
+        for request in [
+            r"^https://telemetry\.bitwarden\.eu/event _ reject",
+            r"^https://secure\.login\.gov\.example\.test/path _ reject",
+            r#"Safe = type=http-request,pattern=^https://example\.test/path,script-path=https://secure.login.gov/demo.js"#,
+        ] {
+            assert_eq!(
+                safety.functional_decision(request),
+                SafetyDecision::Keep,
+                "{request}"
+            );
+        }
+        assert!(!super::sensitive_request(
+            r"^https://(?:api|api2)\.mch\.weixin\.qq\.com\.test:8443/pay _ reject"
+        ));
+        for host in [
+            "secure.login.gov",
+            "secure.login.gov.example.test",
+            "telemetry.bitwarden.eu",
+        ] {
+            let rule = SurgeRule::parse(&format!("DOMAIN,{host},REJECT-DROP")).unwrap();
+            assert_eq!(safety.decision(&rule), SafetyDecision::Keep);
+        }
+    }
+
+    #[test]
     fn functional_matching_uses_request_pattern_not_script_download_url() {
         let safety = SafetyPolicy::from_lines(["DOMAIN-SUFFIX,githubusercontent.com"]);
 
@@ -1443,6 +1902,37 @@ mod tests {
     }
 
     #[test]
+    fn functional_safety_uses_the_actual_matcher_not_embedded_pattern_text() {
+        let safety = SafetyPolicy::from_lines(["DOMAIN-SUFFIX,protected.test"]);
+        let script = r#"x = type=http-response, argument="pattern=^https://ordinary\.test/ads", Pattern = ^https://protected\.test/feed, script-path=https://example.test/a.js"#;
+        let map_local = r#"^https://protected\.test/feed data-type=text data="pattern=^https://ordinary\.test/ads""#;
+        for line in [script, map_local] {
+            assert_eq!(
+                safety.functional_decision(line),
+                SafetyDecision::Quarantine("protected-functional-intersection")
+            );
+        }
+
+        let valid = r#"x = type=http-response, argument="pattern=^https://unrelated\.test/ads", Pattern = ^https://ordinary\.test/ads, script-path=https://example.test/a.js"#;
+        let references = [valid.to_string()];
+        assert!(safety.hostname_is_referenced("ordinary.test", &references));
+        assert!(!safety.hostname_is_referenced("unrelated.test", &references));
+    }
+
+    #[test]
+    fn plain_http_does_not_justify_https_interception() {
+        let safety = SafetyPolicy::default();
+        let http_only = [r"^http:\/\/api\.example\.test/ads _ reject".to_string()];
+        assert!(!safety.hostname_is_referenced("api.example.test", &http_only));
+        let both = [r"^https?://api\.example\.test/ads _ reject".to_string()];
+        assert!(safety.hostname_is_referenced("api.example.test", &both));
+        let alternatives = [
+            r"^http://api\.example\.test/ads|^https://api\.example\.test/ads _ reject".to_string(),
+        ];
+        assert!(safety.hostname_is_referenced("api.example.test", &alternatives));
+    }
+
+    #[test]
     fn wildcard_mitm_hosts_refine_only_for_proven_literal_requests() {
         let safety = SafetyPolicy::default();
         let wildcard = vec!["*.example.com".to_string()];
@@ -1520,6 +2010,24 @@ mod tests {
     }
 
     #[test]
+    fn indexed_mitm_matching_keeps_exact_wildcard_and_fallback_behavior() {
+        let safety = SafetyPolicy::default();
+        let patterns = SafetyPolicy::functional_host_patterns(&[
+            r"^https://api\.example\.test/ads _ reject".to_string(),
+            r"^https://img\.example\.test/ads _ reject".to_string(),
+            r"^https://api[0-9]+\.other\.test/ads _ reject".to_string(),
+        ]);
+        assert!(safety.hostname_is_referenced_by_patterns("API.example.test", &patterns));
+        assert!(!safety.hostname_is_referenced_by_patterns("missing.example.test", &patterns));
+        assert!(safety.hostname_is_referenced_by_patterns("*.example.test:443", &patterns));
+        assert!(safety.hostname_is_referenced_by_patterns("*.other.test", &patterns));
+        assert_eq!(
+            safety.refine_mitm_hosts(&["*.example.test:443".to_string()], &patterns),
+            vec!["api.example.test:443", "img.example.test:443"]
+        );
+    }
+
+    #[test]
     fn mitm_ports_and_exclusions_are_preserved_for_reference_filtering() {
         let safety = SafetyPolicy::from_lines(["DOMAIN-SUFFIX,protected.test"]);
         let patterns = SafetyPolicy::functional_host_patterns(&[
@@ -1574,6 +2082,33 @@ mod tests {
         assert!(apple_host_pattern_is_critical("token.safebrowsing.apple"));
         assert!(!apple_host_pattern_is_critical("apple.example"));
         assert!(!apple_host_pattern_is_critical("weatherkit.apple.com"));
+    }
+
+    #[test]
+    fn documented_apple_services_share_block_and_mitm_protection() {
+        let safety = SafetyPolicy::from_lines(std::iter::empty::<&str>());
+        for host in [
+            "api.push.apple.com",
+            "your-app.apps.apple.com",
+            "updates.apps-marketplace.apple.com",
+            "device.appattest.apple.com",
+            "captive.apple.com",
+            "albert.apple.com",
+            "gdmf.apple.com",
+            "swcdn.apple.com",
+            "apple-relay.apple.com",
+            "doh.dns.apple.com",
+            "ocsp.digicert.cn",
+        ] {
+            let rule = SurgeRule::parse(&format!("DOMAIN,{host},REJECT")).unwrap();
+            assert_ne!(safety.decision(&rule), SafetyDecision::Keep, "{host}");
+            assert!(apple_host_pattern_is_critical(host), "{host}");
+        }
+        for host in ["api-adservices.apple.com", "iadsdk.apple.com"] {
+            let rule = SurgeRule::parse(&format!("DOMAIN,{host},REJECT")).unwrap();
+            assert_eq!(safety.decision(&rule), SafetyDecision::Keep);
+            assert!(!apple_host_pattern_is_critical(host));
+        }
     }
 
     #[test]

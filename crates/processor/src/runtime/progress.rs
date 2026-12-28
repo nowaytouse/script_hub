@@ -9,6 +9,10 @@ pub enum Stage {
     Prepare,
     Functional,
     General,
+    Geo,
+    Providers,
+    Scripts,
+    Tools,
     Adblock,
     Cleanup,
     Categories,
@@ -32,6 +36,12 @@ pub struct ProgressEvent {
     pub total: Option<u64>,
 }
 
+pub fn report_incomplete_refresh(message: &str) {
+    if std::env::var("GITHUB_ACTIONS").as_deref() == Ok("true") {
+        println!("::warning title=Upstream refresh incomplete::{message}");
+    }
+}
+
 pub fn emit_stage(stage: Stage) {
     emit_progress(ProgressEvent {
         stage,
@@ -41,7 +51,10 @@ pub fn emit_stage(stage: Stage) {
 }
 
 pub fn emit_progress(event: ProgressEvent) {
-    if !matches!(std::env::var("SCRIPT_HUB_GUI_EVENTS").as_deref(), Ok("1")) {
+    if !["SCRIPT_HUB_PROGRESS_EVENTS", "SCRIPT_HUB_GUI_EVENTS"]
+        .iter()
+        .any(|name| std::env::var(name).as_deref() == Ok("1"))
+    {
         return;
     }
     let Ok(json) = serde_json::to_string(&event) else {

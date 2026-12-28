@@ -1,0 +1,71 @@
+rule-providers:
+  hub-AppleDNS:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/AppleDNS.list
+    interval: 86400
+  hub-AlibabaDNS:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/AlibabaDNS.list
+    interval: 86400
+  hub-TencentDNS:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/TencentDNS.list
+    interval: 86400
+  hub-360DNS:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/360DNS.list
+    interval: 86400
+  hub-ChinaDNS:
+    type: http
+    behavior: classical
+    format: text
+    url: https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlockHelper/ChinaDNS.list
+    interval: 86400
+dns:
+  nameserver-policy:
+    '+.mcdn.bilivideo.cn': 'https://dns.alidns.com/dns-query#DIRECT'
+    'mybank.icbc.com.cn': 'https://dns.alidns.com/dns-query#DIRECT'
+    'b2c.icbc.com.cn': 'https://dns.alidns.com/dns-query#DIRECT'
+    'ebsnew.boc.cn': 'https://dns.alidns.com/dns-query#DIRECT'
+    'pbsz.ebank.cmbchina.com': 'https://dns.alidns.com/dns-query#DIRECT'
+    'jywg.18.cn': 'https://dns.alidns.com/dns-query#DIRECT'
+    'api.mch.weixin.qq.com': 'https://dns.alidns.com/dns-query#DIRECT'
+    'api2.mch.weixin.qq.com': 'https://dns.alidns.com/dns-query#DIRECT'
+    'openapi.alipay.com': 'https://dns.alidns.com/dns-query#DIRECT'
+    'login.gjzwfw.gov.cn': 'https://dns.alidns.com/dns-query#DIRECT'
+    'api.ibkr.com': 'https://cloudflare-dns.com/dns-query'
+    'client.schwab.com': 'https://cloudflare-dns.com/dns-query'
+    'api-m.paypal.com': 'https://cloudflare-dns.com/dns-query'
+    'secure.login.gov': 'https://cloudflare-dns.com/dns-query'
+    'my.1password.com': 'https://cloudflare-dns.com/dns-query'
+    'my.1password.ca': 'https://cloudflare-dns.com/dns-query'
+    'my.1password.eu': 'https://cloudflare-dns.com/dns-query'
+    'vault.bitwarden.com': 'https://cloudflare-dns.com/dns-query'
+    'vault.bitwarden.eu': 'https://cloudflare-dns.com/dns-query'
+    'api.bitwarden.com': 'https://cloudflare-dns.com/dns-query'
+    'api.bitwarden.eu': 'https://cloudflare-dns.com/dns-query'
+    'identity.bitwarden.com': 'https://cloudflare-dns.com/dns-query'
+    'identity.bitwarden.eu': 'https://cloudflare-dns.com/dns-query'
+    'i0.hdslb.com': 'https://dns.alidns.com/dns-query#DIRECT'
+    'i1.hdslb.com': 'https://dns.alidns.com/dns-query#DIRECT'
+    'i2.hdslb.com': 'https://dns.alidns.com/dns-query#DIRECT'
+    'login.sina.com.cn': 'https://dns.alidns.com/dns-query#DIRECT'
+    'login.weibo.cn': 'https://dns.alidns.com/dns-query#DIRECT'
+    'passport.weibo.cn': 'https://dns.alidns.com/dns-query#DIRECT'
+    'passport.weibo.com': 'https://dns.alidns.com/dns-query#DIRECT'
+    'app-monitor.ele.me': 'https://dns.alidns.com/dns-query#DIRECT'
+    'api.installer.xiaomi.com': 'https://dns.alidns.com/dns-query#DIRECT'
+    'auth.be.sec.miui.com': 'https://dns.alidns.com/dns-query#DIRECT'
+    'rule-set:hub-AppleDNS': 'https://dns.alidns.com/dns-query#DIRECT'
+    'rule-set:hub-AlibabaDNS': 'https://dns.alidns.com/dns-query#DIRECT'
+    'rule-set:hub-TencentDNS': 'https://doh.pub/dns-query#DIRECT'
+    'rule-set:hub-360DNS': 'https://dns.alidns.com/dns-query#DIRECT'
+    'rule-set:hub-ChinaDNS': 'https://dns.alidns.com/dns-query#DIRECT'

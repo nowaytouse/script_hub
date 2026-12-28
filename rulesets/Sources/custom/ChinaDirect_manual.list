@@ -116654,3 +116654,7 @@ DOMAIN-SUFFIX,comodoca.com
 DOMAIN-SUFFIX,entrust.net
 DOMAIN-SUFFIX,identrust.com
 DOMAIN-SUFFIX,pki.goog
+
+# Mainland trading and national identity portals only. See the service evidence in promax/safety.rs.
+DOMAIN,jywg.18.cn
+DOMAIN,login.gjzwfw.gov.cn

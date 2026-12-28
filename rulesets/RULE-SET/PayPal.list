@@ -1,6 +1,6 @@
 # Ruleset: PayPal
 # Policy: USER-DEFINED
-# Description: Typed migration preserving published source scopes
+# Description: Rust-merged canonical ruleset
 # Rules: 250
 
 DOMAIN-SUFFIX,card.io
@@ -95,6 +95,7 @@ DOMAIN-SUFFIX,paypal-here.com
 DOMAIN-SUFFIX,paypal-labs.com
 DOMAIN-SUFFIX,paypal-login.us
 DOMAIN-SUFFIX,paypal-mktg.com
+DOMAIN-SUFFIX,paypal-team.com
 DOMAIN-SUFFIX,paypalhere.info
 DOMAIN-SUFFIX,paypalindia.com
 DOMAIN-SUFFIX,venmo-touch.com
@@ -244,7 +245,6 @@ DOMAIN-SUFFIX,braintreepaymentsolutions.com
 DOMAIN-SUFFIX,wiremoneytoirelandwithxoomeasierandcheaper.com
 DOMAIN-SUFFIX,xoom.net.cn
 DOMAIN-SUFFIX,beibao.com.cn
-DOMAIN-SUFFIX,paypal.com.cn
 DOMAIN-SUFFIX,paypal.com.hk
 DOMAIN-SUFFIX,paypal.com.sg
 DOMAIN-SUFFIX,paypal.net.cn

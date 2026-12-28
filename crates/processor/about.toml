@@ -5,5 +5,14 @@ ignore-build-dependencies = false
 ignore-dev-dependencies = false
 ignore-transitive-dependencies = false
 
+[cbindgen]
+accepted = ["MPL-2.0"]
+
 [smartstring]
+accepted = ["MPL-2.0"]
+
+[dwrote]
+accepted = ["MPL-2.0"]
+
+[option-ext]
 accepted = ["MPL-2.0"]

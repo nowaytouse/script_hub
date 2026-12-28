@@ -3,6 +3,7 @@ use super::model::{
     dns,
     pipeline::{AddressFamily, ResolveError},
 };
+pub(super) use crate::dns_name::public_ip as public;
 mod http;
 mod wire;
 use http::HttpTransport;
@@ -420,10 +421,10 @@ fn retry_after(value: Option<&str>) -> u64 {
     if let Some(seconds) = super::parse_retry_delay_seconds(value) {
         return seconds.max(1);
     }
-    if let Ok(date) = chrono::DateTime::parse_from_rfc2822(value) {
+    if let Some(date) = crate::parse_http_date(value) {
         return date
-            .signed_duration_since(chrono::Utc::now())
-            .num_seconds()
+            .duration_since(jiff::Timestamp::now())
+            .as_secs()
             .saturating_add(1)
             .max(1) as u64;
     }
@@ -645,41 +646,16 @@ fn select(
         }
     }
 }
-pub(super) fn public(ip: IpAddr) -> bool {
-    match ip {
-        IpAddr::V4(v) => {
-            let o = v.octets();
-            !(v.is_private()
-                || v.is_loopback()
-                || v.is_link_local()
-                || v.is_unspecified()
-                || v.is_multicast()
-                || v.is_broadcast()
-                || o[0] == 0
-                || o[0] >= 240
-                || (o[0] == 100 && (64..=127).contains(&o[1]))
-                || (o[0] == 192
-                    && o[1] == 0
-                    && ((o[2] == 0 && o[3] != 9 && o[3] != 10) || o[2] == 2))
-                || (o[0] == 192 && o[1] == 88 && o[2] == 99)
-                || (o[0] == 198 && (o[1] == 18 || o[1] == 19 || (o[1] == 51 && o[2] == 100)))
-                || (o[0] == 203 && o[1] == 0 && o[2] == 113))
-        }
-        IpAddr::V6(v) => {
-            let segments = v.segments();
-            // Limit to global-unicast allocation, rejecting transition and
-            // special-purpose ranges whose routing may embed another address.
-            segments[0] & 0xe000 == 0x2000
-                && !(segments[0] == 0x2001 && segments[1] <= 0x01ff)
-                && !(segments[0] == 0x2001 && segments[1] == 0x0db8)
-                && segments[0] != 0x2002
-                && !(segments[0] == 0x3fff && segments[1] <= 0x0fff)
-        }
-    }
-}
 
 #[cfg(test)]
 mod tests {
+    fn future_retry_date() -> String {
+        jiff::fmt::rfc2822::DateTimePrinter::new()
+            .timestamp_to_rfc9110_string(
+                &(jiff::Timestamp::now() + jiff::SignedDuration::from_secs(120)),
+            )
+            .unwrap()
+    }
     use super::*;
     use std::sync::atomic::AtomicUsize;
 
@@ -813,9 +789,7 @@ mod tests {
             if mode == 4 {
                 return Ok(Response {
                     status: 503,
-                    retry_after: Some(
-                        (chrono::Utc::now() + chrono::Duration::seconds(120)).to_rfc2822(),
-                    ),
+                    retry_after: Some(future_retry_date()),
                     body: vec![],
                     age: 0,
                     no_cache: false,
@@ -1028,7 +1002,7 @@ mod tests {
         assert_eq!(retry_after(Some("7200")), 7200);
         assert_eq!(retry_after(Some("18446744073709551616")), u64::MAX);
         assert_eq!(retry_after(Some("not-a-date")), 60);
-        let future = (chrono::Utc::now() + chrono::Duration::seconds(120)).to_rfc2822();
+        let future = future_retry_date();
         assert!(retry_after(Some(&future)) >= 119);
     }
 

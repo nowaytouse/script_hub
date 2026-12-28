@@ -1,7 +1,10 @@
 # Ruleset: SocialMedia_extra
 # Policy: USER-DEFINED
-# Description: Current typed ruleset; policy selected by consumer
-# Rules: 7
+# Description: Rust-merged canonical ruleset
+# Rules: 10
+PROCESS-NAME,CapCut
+PROCESS-NAME,Lemon8
+PROCESS-NAME,TikTok
 PROCESS-NAME,com.zhiliaoapp.musically
 PROCESS-NAME,nekox.messenger
 PROCESS-NAME,org.telegram.messenger

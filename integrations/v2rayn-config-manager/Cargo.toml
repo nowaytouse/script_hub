@@ -1,0 +1,71 @@
+[package]
+name = "singbox-manager"
+version = "2.1.0-beta"
+edition = "2021"
+authors = ["Your Name"]
+description = "跨平台的 Sing-box 配置与核心自动更新工具"
+license = "MIT"
+repository = "https://github.com/nowaytouse/script_hub/tree/master/integrations/v2rayn-config-manager"
+
+[dependencies]
+# 异步运行时
+tokio = { version = "1.44", features = ["full"] }
+
+# HTTP 客户端
+reqwest = { version = "0.12", features = ["json", "stream"] }
+
+# JSON 序列化
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# 日志
+log = "0.4"
+env_logger = "0.11"
+
+# 错误处理
+anyhow = "1.0"
+
+# 时间处理
+chrono = "0.4"
+
+# 文件系统操作
+walkdir = "2.5"
+
+# 压缩包处理
+tar = "0.4"
+flate2 = "1.0"
+
+# 命令行参数解析
+clap = { version = "4.5", features = ["derive"] }
+
+# UUID 生成
+uuid = { version = "1.21", features = ["v4"] }
+
+# 交互式 CLI - 使用标准库实现
+
+[dev-dependencies]
+tempfile = "3.25"
+
+[lib]
+name = "singbox_manager"
+path = "src/lib.rs"
+
+[target.'cfg(windows)'.dependencies]
+winapi = { version = "0.3", features = ["winuser"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+
+[profile.dev]
+opt-level = 0
+
+[[bin]]
+name = "singbox-manager"
+path = "src/main.rs"
+

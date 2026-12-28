@@ -1,7 +1,7 @@
 # Ruleset: Cloudflare
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 73
+# Rules: 70
 
 DOMAIN-SUFFIX,cfl.re
 DOMAIN-SUFFIX,r2.dev
@@ -15,7 +15,6 @@ DOMAIN-SUFFIX,cfdata.org
 DOMAIN-SUFFIX,cftest5.cn
 DOMAIN-SUFFIX,cftest6.cn
 DOMAIN-SUFFIX,browser.run
-DOMAIN-SUFFIX,cf-ipfs.com
 DOMAIN-SUFFIX,cftest7.com
 DOMAIN-SUFFIX,cftest8.com
 DOMAIN-SUFFIX,workers.dev
@@ -48,12 +47,10 @@ DOMAIN-SUFFIX,cloudflare-ech.com
 DOMAIN-SUFFIX,cloudflareapps.com
 DOMAIN-SUFFIX,cloudflarebolt.com
 DOMAIN-SUFFIX,cloudflarechina.cn
-DOMAIN-SUFFIX,cloudflareperf.com
 DOMAIN-SUFFIX,cloudflareprod.com
 DOMAIN-SUFFIX,cloudflaretest.com
 DOMAIN-SUFFIX,cloudflarewarp.com
 DOMAIN-SUFFIX,cloudflare-esni.com
-DOMAIN-SUFFIX,cloudflare-ipfs.com
 DOMAIN-SUFFIX,cloudflare-quic.com
 DOMAIN-SUFFIX,cloudflareaccess.com
 DOMAIN-SUFFIX,cloudflareclient.com

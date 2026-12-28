@@ -3,6 +3,10 @@ use crate::runtime::progress::{Stage, emit_stage};
 use std::path::Path;
 use std::process::ExitCode;
 
+mod dns_audit;
+mod script_health;
+const USAGE: &str = "Usage: validate --root <repository> | --dns-audit <repository> [--potter pro|lite|youtube|allow|curated|domestic|foreign] | --sources <repository> [filter] | --file <module-or-ruleset> | --script-resources <repository> [--rotation <run-number>]";
+
 fn validate_file(
     path: &Path,
 ) -> Result<Vec<rust_processor::promax::validation::ValidationError>, String> {
@@ -11,6 +15,16 @@ fn validate_file(
         .and_then(|value| value.to_str())
         .unwrap_or_default();
     let content = read_artifact(path)?;
+    if content.contains("://")
+        && path.ancestors().any(|p| {
+            p.ends_with("modules/surge")
+                || p.ends_with("modules/shadowrocket")
+                || p.ends_with("rulesets/AdBlock")
+                || p.ends_with("rulesets/RULE-SET")
+        })
+    {
+        rust_processor::url_rewriter::validate_channel(path, &content)?;
+    }
     let mut validation = match extension {
         "sgmodule" => rust_processor::promax::validation::validate_surge_module(&content),
         "module" => rust_processor::promax::validation::validate_shadowrocket_module(&content),
@@ -106,12 +120,7 @@ fn report_walkdir_error(error: walkdir::Error, errors: &mut usize) {
 }
 
 fn validate_retired_outputs(root: &Path) -> Result<(), String> {
-    for retired in [
-        "modules/loon",
-        "modules/helper",
-        "modules/shadowrocket/head_expanse/🛡️ PROMAX AdBlock Helper (DNS & Firewall).module",
-        "modules/shadowrocket/head_expanse/github/🛡️ PROMAX AdBlock Helper (DNS & Firewall).module",
-    ] {
+    for retired in ["modules/flclash", "modules/loon", "modules/helper"] {
         let path = root.join(retired);
         match std::fs::symlink_metadata(&path) {
             Ok(_) => return Err(format!("retired output must not be published: {retired}")),
@@ -127,33 +136,53 @@ fn validate_retired_outputs(root: &Path) -> Result<(), String> {
 fn validate_tree(root: &Path) -> Result<(usize, usize), String> {
     emit_stage(Stage::Validate);
     validate_retired_outputs(root)?;
+    let manual = crate::general_update::manual_routing::sync(root, false)?;
+    rust_processor::functional_update::flclash_variants(root, false)?;
+    rust_processor::pipeline::source_registry::check(root, None)?;
     rust_processor::firewall_sync::validate_published_helpers(root)?;
-    let mut artifacts = 0;
+    crate::pipeline::helper_hosts::steering::validate(root)?;
+    rust_processor::promax::threat_intel::validate_publication(root)?;
+    rust_processor::promax::reconcile_audit(root, false)?;
+    let mut artifacts = manual + 1; // The standalone DROP list is also outside the directory walk.
     let mut errors = 0;
     let modules_root = root.join("modules");
     let module_dirs = [
         modules_root.join("surge"),
         modules_root.join("shadowrocket"),
     ];
-    let ruleset_dirs = [
+    let mut ruleset_dirs = vec![
         root.join("rulesets/AdBlock"),
+        root.join("rulesets/AdBlockHelper"),
         root.join("rulesets/RULE-SET"),
         root.join("rulesets/Sources/dns/mapping"),
     ];
+    let country_inputs = root.join(rust_processor::pipeline::geo_rulesets::COUNTRY_INPUTS);
+    if country_inputs
+        .try_exists()
+        .map_err(|error| error.to_string())?
+    {
+        require_publication_directory(root, &country_inputs)?;
+        require_publication_directory(root, &root.join("rulesets/GeoData"))?;
+        rust_processor::pipeline::geo_rulesets::validate_databases(root)?;
+        for country in rust_processor::pipeline::geo_rulesets::COUNTRIES {
+            let source = country_inputs.join(format!("GeoIP_{country}.list"));
+            if !source.is_file() {
+                return Err(format!("Incomplete ipgeo country ruleset for {country}"));
+            }
+        }
+        ruleset_dirs.push(country_inputs);
+    }
     for directory in module_dirs.iter().chain(&ruleset_dirs) {
         require_publication_directory(root, directory)?;
     }
     let port_source = root.join("rulesets/Sources/conf/SurgeConf_DirectPorts.list");
     require_publication_directory(root, &root.join("rulesets/Sources/conf"))?;
-    let legacy_promax = modules_root.join(
-        "surge/head_expanse/github/🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).sgmodule",
-    );
-    if !legacy_promax.is_file() {
-        eprintln!(
-            "[ERROR] missing legacy PROMAX publication: {}",
-            legacy_promax.display()
-        );
-        errors += 1;
+    for product in rust_processor::promax::published_products() {
+        let path = root.join(product.path);
+        if !path.is_file() {
+            eprintln!("[ERROR] missing PROMAX publication: {}", path.display());
+            errors += 1;
+        }
     }
     for directory in module_dirs {
         for entry in walkdir::WalkDir::new(directory) {
@@ -176,6 +205,30 @@ fn validate_tree(root: &Path) -> Result<(usize, usize), String> {
                 .and_then(|value| value.to_str())
                 .unwrap_or_default();
             if matches!(extension, "sgmodule" | "module") {
+                let dir = path.parent().unwrap();
+                if path.starts_with(modules_root.join("shadowrocket")) {
+                    // Frozen variants are validated independently below.
+                } else if dir.ends_with("github") {
+                    let base = dir.parent().unwrap().join(entry.file_name());
+                    if !base.is_file() {
+                        return Err(format!("orphan GitHub module: {}", path.display()));
+                    }
+                } else {
+                    let mirrors = dir.join("github");
+                    require_publication_directory(root, &mirrors)?;
+                    let raw = mirrors.join(entry.file_name());
+                    let body =
+                        read_artifact(&raw).map_err(|e| format!("{}: {e}", raw.display()))?;
+                    if !rust_processor::url_rewriter::same_module_resources(
+                        &read_artifact(path)?,
+                        &body,
+                    ) {
+                        return Err(format!(
+                            "GitHub module resources out of sync: {}",
+                            raw.display()
+                        ));
+                    }
+                }
                 let validation = match validate_file(path) {
                     Ok(validation) => validation,
                     Err(error) => {
@@ -249,6 +302,44 @@ fn validate_tree(root: &Path) -> Result<(usize, usize), String> {
 
 pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
     match args.next().as_deref() {
+        Some("--dns-audit") => {
+            let Some(root) = args.next() else {
+                eprintln!("{USAGE}");
+                return ExitCode::from(2);
+            };
+            let only = match (args.next().as_deref(), args.next(), args.next()) {
+                (None, None, None) => None,
+                (Some("--potter"), Some(key), None) => Some(key),
+                _ => {
+                    eprintln!("{USAGE}");
+                    return ExitCode::from(2);
+                }
+            };
+            match dns_audit::run(Path::new(&root), only.as_deref()) {
+                Ok(report) => {
+                    print!("{report}");
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("[ERROR] {error}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
+        Some("--sources") => {
+            let Some(root) = args.next() else {
+                eprintln!("{USAGE}");
+                return ExitCode::from(2);
+            };
+            let query = args.next().unwrap_or_default();
+            match rust_processor::pipeline::source_registry::check(Path::new(&root), Some(&query)) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(error) => {
+                    eprintln!("[ERROR] {error}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
         Some("--file") => match args.next() {
             Some(file) => {
                 let path = Path::new(&file);
@@ -266,7 +357,7 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
                 }
             }
             None => {
-                eprintln!("Usage: validate --root <repository> | --file <module-or-ruleset>");
+                eprintln!("{USAGE}");
                 ExitCode::from(2)
             }
         },
@@ -288,12 +379,32 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
                 }
             },
             None => {
-                eprintln!("Usage: validate --root <repository> | --file <module-or-ruleset>");
+                eprintln!("{USAGE}");
                 ExitCode::from(2)
             }
         },
+        Some("--script-resources") => {
+            let args: Vec<_> = args.collect();
+            let (root, rotation) = match args.as_slice() {
+                [root] => (root, None),
+                [root, flag, run] if flag == "--rotation" && run.parse::<u64>().is_ok() => {
+                    (root, run.parse().ok())
+                }
+                _ => {
+                    eprintln!("{USAGE}");
+                    return ExitCode::from(2);
+                }
+            };
+            match script_health::check(Path::new(root), rotation) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(error) => {
+                    eprintln!("[ERROR] {error}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
         _ => {
-            eprintln!("Usage: validate --root <repository> | --file <module-or-ruleset>");
+            eprintln!("{USAGE}");
             ExitCode::from(2)
         }
     }
@@ -354,7 +465,7 @@ mod tests {
             std::env::temp_dir().join(format!("script-hub-retired-output-{}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
         assert!(validate_retired_outputs(&root).is_ok());
-        for retired in ["modules/loon", "modules/helper"] {
+        for retired in ["modules/flclash", "modules/loon", "modules/helper"] {
             let directory = root.join(retired);
             std::fs::create_dir_all(&directory).unwrap();
             let sentinel = directory.join("user-data");

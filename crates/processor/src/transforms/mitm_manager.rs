@@ -32,6 +32,7 @@ const RESTRICTED_SUFFIXES: &[&str] = &[
 ];
 
 const RESTRICTED_EXACT: &[&str] = &[
+    crate::firewall_sync::BIT18_DOH_HOST,
     "dns.alidns.com",
     "doh.pub",
     "dot.pub",
@@ -43,13 +44,18 @@ const RESTRICTED_EXACT: &[&str] = &[
 ];
 
 pub(crate) fn is_restricted(domain: &str) -> bool {
-    if crate::promax::safety::apple_host_pattern_is_critical(domain) {
+    if crate::promax::safety::sensitive_mitm_target(domain)
+        || crate::promax::safety::apple_host_pattern_is_critical(domain)
+    {
         return true;
     }
 
     let domain = domain
         .trim()
         .trim_start_matches("*.")
+        .split(':')
+        .next()
+        .unwrap_or("")
         .trim_end_matches('.')
         .to_ascii_lowercase();
     RESTRICTED_EXACT.contains(&domain.as_str())
@@ -58,69 +64,80 @@ pub(crate) fn is_restricted(domain: &str) -> bool {
             .any(|suffix| domain == *suffix || domain.ends_with(&format!(".{suffix}")))
 }
 
-pub(crate) fn cleaned_mitm_content(content: &str) -> Option<String> {
-    if !content.contains("[MITM]") {
-        return None;
-    }
+const LIST_OPERATORS: [&str; 3] = ["%INSERT%", "%APPEND%", "%SET%"];
 
-    let mut final_content = String::with_capacity(content.len());
-    let mut modified = false;
-
-    for line in content.lines() {
-        let stripped = line.trim();
-        if stripped.starts_with("hostname") && !stripped.starts_with("hostname-disabled") {
-            let Some((prefix, val_part)) = line.split_once('=') else {
-                final_content.push_str(line);
-                final_content.push('\n');
-                continue;
-            };
-
-            let val_part = val_part.trim();
-
-            let mut tag_with_space = String::new();
-            let mut remaining_val = val_part;
-            for t in &["%APPEND%", "%INSERT%", "%SET%"] {
-                if let Some(value) = val_part.strip_prefix(t) {
-                    tag_with_space = format!("{} ", t);
-                    remaining_val = value.trim();
-                    break;
-                }
-            }
-
-            let domains: Vec<&str> = remaining_val
-                .split(',')
-                .map(|d| d.trim())
-                .filter(|d| !d.is_empty())
-                .collect();
-
-            let mut new_domains = Vec::new();
-            for d in &domains {
-                if d.starts_with('-') {
-                    new_domains.push(*d);
-                    continue;
-                }
-                if !is_restricted(d) {
-                    new_domains.push(*d);
-                }
-            }
-
-            if new_domains.len() != domains.len() {
-                modified = true;
-            }
-
-            let formatted_line = if !new_domains.is_empty() {
-                format!("{}= {}{}", prefix, tag_with_space, new_domains.join(", "))
-            } else {
-                format!("{}= {}", prefix, tag_with_space.trim_end())
-            };
-            final_content.push_str(&formatted_line);
-        } else {
-            final_content.push_str(line);
+fn split_operator(value: &str) -> (&'static str, &str) {
+    let value = value.trim();
+    for op in LIST_OPERATORS {
+        if value
+            .get(..op.len())
+            .is_some_and(|s| s.eq_ignore_ascii_case(op))
+        {
+            return (op, &value[op.len()..]);
         }
-        final_content.push('\n');
     }
+    ("", value)
+}
 
-    modified.then_some(final_content)
+pub(crate) fn host_list(value: &str) -> impl Iterator<Item = &str> {
+    split_operator(value)
+        .1
+        .split(',')
+        .map(str::trim)
+        .filter(|host| !host.is_empty())
+}
+
+// Filter before deduplication. An unsafe wildcard must not hide a safe exact
+// sibling and then disappear during cleanup, taking that sibling with it.
+pub(crate) fn mergeable_hosts(value: &str) -> impl Iterator<Item = &str> {
+    host_list(value).filter(|host| {
+        !LIST_OPERATORS.contains(host)
+            && (host.starts_with('-') || !crate::promax::safety::sensitive_mitm_target(host))
+    })
+}
+
+pub(crate) fn cleaned_mitm_content(content: &str) -> Option<String> {
+    let mut in_mitm = false;
+    let mut output = String::with_capacity(content.len());
+    let mut modified = false;
+    for line in content.split_inclusive('\n') {
+        let text = line.trim();
+        if text.starts_with('[') && text.ends_with(']') {
+            in_mitm = text.eq_ignore_ascii_case("[MITM]");
+        }
+        let rule =
+            super::url_rewriter::surge_options::conditional(text).map_or(text, |(_, rule)| rule);
+        if in_mitm
+            && let Some((key, value)) = rule.split_once('=')
+            && key.trim().eq_ignore_ascii_case("hostname")
+        {
+            let mut changed = false;
+            let keep = host_list(value)
+                .filter(|h| {
+                    let allowed = h.starts_with('-') || !is_restricted(h);
+                    changed |= !allowed;
+                    allowed
+                })
+                .collect::<Vec<_>>();
+            if changed {
+                modified = true;
+                if !keep.is_empty() {
+                    output.push_str(&text[..text.len() - value.len()]);
+                    let (operator, _) = split_operator(value);
+                    if !operator.is_empty() {
+                        output.push(' ');
+                        output.push_str(operator);
+                    }
+                    output.push(' ');
+                    output.push_str(&keep.join(", "));
+                    output.push_str(&line[line.trim_end().len()..]);
+                }
+                continue;
+            }
+        }
+        output.push_str(line);
+    }
+    modified.then_some(output)
 }
 
 fn process_file(path: &Path, dry_run: bool) -> bool {
@@ -171,6 +188,26 @@ pub fn run_mitm_cleanup(directory: &str, dry_run: bool) -> i32 {
 mod tests {
     use super::process_file;
     use std::fs;
+
+    #[test]
+    fn sensitive_services_cleanup_preserves_conditions_and_unrelated_settings() {
+        let original = concat!(
+            "#!name=Control\n[MITM]\n",
+            "#!REQUIREMENT \"SYSTEM=='iOS'\" Hostname = %insert% -api.ibkr.com:0, *.ibkr.com, alerts.ibkr.com\n",
+            "hostname-disabled = api.ibkr.com\n",
+            "hostname = %SET% identity.bitwarden.com:8443\n",
+            "hostname = %APPEND% other.test\n",
+        );
+        assert_eq!(
+            super::cleaned_mitm_content(original).unwrap(),
+            concat!(
+                "#!name=Control\n[MITM]\n",
+                "#!REQUIREMENT \"SYSTEM=='iOS'\" Hostname = %INSERT% -api.ibkr.com:0, alerts.ibkr.com\n",
+                "hostname-disabled = api.ibkr.com\n",
+                "hostname = %APPEND% other.test\n",
+            )
+        );
+    }
 
     #[test]
     fn cleanup_removes_restricted_mitm_but_keeps_safety_exclusions() {

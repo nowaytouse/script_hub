@@ -1,10 +1,8 @@
 # Ruleset: CDN
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 3737
-DOMAIN,0x0.st
+# Rules: 3670
 DOMAIN,3dna.nationbuilder.com
-DOMAIN,4gtvimg2.4gtv.tv
 DOMAIN,a-tiles.locationiq.com
 DOMAIN,a.deviantart.net
 DOMAIN,a.fireside.fm
@@ -15,7 +13,6 @@ DOMAIN,a57.foxnews.com
 DOMAIN,account-cdn.svc.ui.com
 DOMAIN,account-widget-mfe.gcore.com
 DOMAIN,accounts-cdn.9gag.com
-DOMAIN,acdn.mercury.com
 DOMAIN,adkit.9pub.io
 DOMAIN,aff.equalweb.com
 DOMAIN,agi.armorgames.com
@@ -23,11 +20,11 @@ DOMAIN,ah-cdn.merge.dev
 DOMAIN,ahrefscomscreenshot-3b70.kxcdn.com
 DOMAIN,ajax.cat.net
 DOMAIN,ajax.cdnjs.com
+DOMAIN,ak.sail-horizon.com
 DOMAIN,akamai-assets.squarespace.com
 DOMAIN,akamai-origin.myanimelist.net
 DOMAIN,amazon-omni-cdn.com
 DOMAIN,amp.akamaized.net
-DOMAIN,analytics.welcomesoftware.com
 DOMAIN,anchor.digitalocean.com
 DOMAIN,antiqua-ux-cdn.monotype.com
 DOMAIN,api-cdn.shutterstock.com
@@ -43,6 +40,8 @@ DOMAIN,api.iconify.design
 DOMAIN,api.indexnow.org
 DOMAIN,api.instantly.ai
 DOMAIN,api.media.atlassian.com
+DOMAIN,api.mixpanel.com
+DOMAIN,api.producthunt.com
 DOMAIN,api.pwnedpasswords.com
 DOMAIN,api.qrserver.com
 DOMAIN,api.roboflow.com
@@ -79,7 +78,6 @@ DOMAIN,apps.profitihub.com
 DOMAIN,apps.sophi.io
 DOMAIN,apps.voxmedia.com
 DOMAIN,archive.mozilla.org
-DOMAIN,article-image-ix.nikkei.com
 DOMAIN,artworks.thetvdb.com
 DOMAIN,asset-cdn.uscardforum.com
 DOMAIN,asset.chase.com
@@ -98,7 +96,6 @@ DOMAIN,assets-s3-us-east-1.ceros.com
 DOMAIN,assets-static.99.co
 DOMAIN,assets-themes.chess.com
 DOMAIN,assets-v2.99.co
-DOMAIN,assets-v2.i-scmp.com
 DOMAIN,assets-v2.super.so
 DOMAIN,assets-www.readspeaker.com
 DOMAIN,assets.about.me
@@ -114,6 +111,7 @@ DOMAIN,assets.bbhub.io
 DOMAIN,assets.bitstamp.net
 DOMAIN,assets.bitwarden.com
 DOMAIN,assets.bnidx.com
+DOMAIN,assets.bravenet.com
 DOMAIN,assets.brevo.com
 DOMAIN,assets.buttondown.email
 DOMAIN,assets.bwbx.io
@@ -121,6 +119,7 @@ DOMAIN,assets.byokey.io
 DOMAIN,assets.byteplus.com
 DOMAIN,assets.calendly.com
 DOMAIN,assets.canny.io
+DOMAIN,assets.capterra.com
 DOMAIN,assets.cello.so
 DOMAIN,assets.cgtrader.com
 DOMAIN,assets.change.org
@@ -137,6 +136,7 @@ DOMAIN,assets.coinbase.com
 DOMAIN,assets.context.ly
 DOMAIN,assets.controld.com
 DOMAIN,assets.convertkit.com
+DOMAIN,assets.customer.io
 DOMAIN,assets.cyberghostvpn.com
 DOMAIN,assets.dev.to
 DOMAIN,assets.dictionary.com
@@ -171,7 +171,6 @@ DOMAIN,assets.gorgias.help
 DOMAIN,assets.grab.com
 DOMAIN,assets.grammarly.com
 DOMAIN,assets.grooveapps.com
-DOMAIN,assets.guim.co.uk
 DOMAIN,assets.gumroad.com
 DOMAIN,assets.habr.com
 DOMAIN,assets.hackmd.io
@@ -194,9 +193,9 @@ DOMAIN,assets.map.brightcove.com
 DOMAIN,assets.matters.news
 DOMAIN,assets.maxon.net
 DOMAIN,assets.mayoclinic.org
-DOMAIN,assets.mcp.corespeed.io
 DOMAIN,assets.media-platform.com
 DOMAIN,assets.monei.com
+DOMAIN,assets.monetizationos.com
 DOMAIN,assets.monica.im
 DOMAIN,assets.mozilla.social
 DOMAIN,assets.nationbuilder.com
@@ -215,6 +214,7 @@ DOMAIN,assets.peatio.com
 DOMAIN,assets.pingie.com
 DOMAIN,assets.pingone.com
 DOMAIN,assets.plurk.com
+DOMAIN,assets.polarbyte.com
 DOMAIN,assets.poool.fr
 DOMAIN,assets.positional-bucket.com
 DOMAIN,assets.production.linktr.ee
@@ -301,7 +301,6 @@ DOMAIN,attach.mobile01.com
 DOMAIN,attach.setn.com
 DOMAIN,attach2.mobile01.com
 DOMAIN,audio.rfa.org
-DOMAIN,aurora-customization-usw2.lithium.com
 DOMAIN,avatar.freepik.com
 DOMAIN,avatar.stefanjudis.com
 DOMAIN,avatar.tangled.sh
@@ -328,7 +327,6 @@ DOMAIN,banners.chessbase.com
 DOMAIN,barracuda-assets.zoovu.com
 DOMAIN,barracuda-cdn.zoovu.com
 DOMAIN,basemap.beacondb.net
-DOMAIN,bcdn.alotporn.com
 DOMAIN,bcdn.starapps.studio
 DOMAIN,bcmedia.bitchute.com
 DOMAIN,before.good-apps.co
@@ -352,6 +350,8 @@ DOMAIN,bst.icons8.com
 DOMAIN,bucket.noy.asia
 DOMAIN,bucket1.notaku.so
 DOMAIN,bundle.5gtb.com
+DOMAIN,bundle.9gtb.com
+DOMAIN,bundle.dyn-rev.app
 DOMAIN,bundle.trysavvy.com
 DOMAIN,bundlephobia.com
 DOMAIN,bundler.nice-team.net
@@ -383,8 +383,7 @@ DOMAIN,c6.patreon.com
 DOMAIN,c7.patreon.com
 DOMAIN,c8.patreon.com
 DOMAIN,ca.nfs.pub
-DOMAIN,ca1.onlyhentaistuff.com
-DOMAIN,ca2.onlyhentaistuff.com
+DOMAIN,cacerts.digicert.com
 DOMAIN,cacerts.rapidssl.com
 DOMAIN,cache-05.filehippo.net
 DOMAIN,cache.armorgames.com
@@ -395,16 +394,10 @@ DOMAIN,cache.mapcomplete.org
 DOMAIN,cache.omnicalculator.com
 DOMAIN,cached.rebuyengine.com
 DOMAIN,canny-assets.io
-DOMAIN,canvas-lb.tubitv.com
 DOMAIN,cartodb-basemaps-a.global.ssl.fastly.net
-DOMAIN,cassette.sphdigital.com.sg
 DOMAIN,categoriespages-cdn.trustpilot.net
 DOMAIN,cc-embed.adobe.com
-DOMAIN,cdn-1.ggjav.com
-DOMAIN,cdn-1.porn87.com
 DOMAIN,cdn-1.strava.com
-DOMAIN,cdn-2.porn87.com
-DOMAIN,cdn-3.porn87.com
 DOMAIN,cdn-app.cart-bot.net
 DOMAIN,cdn-app.pathfactory.com
 DOMAIN,cdn-assets.circleci.com
@@ -425,8 +418,6 @@ DOMAIN,cdn-image01.casetify.com
 DOMAIN,cdn-image02.casetify.com
 DOMAIN,cdn-images-1.medium.com
 DOMAIN,cdn-images.mailchimp.com
-DOMAIN,cdn-img2.iporntv.net
-DOMAIN,cdn-img3.iporntv.net
 DOMAIN,cdn-live.foreignaffairs.com
 DOMAIN,cdn-longterm.mee6.xyz
 DOMAIN,cdn-main.plus500.com
@@ -434,14 +425,12 @@ DOMAIN,cdn-media-0.freecodecamp.org
 DOMAIN,cdn-media-1.freecodecamp.org
 DOMAIN,cdn-media-2.freecodecamp.org
 DOMAIN,cdn-mobile.aptoide.com
-DOMAIN,cdn-msp.18comic.org
-DOMAIN,cdn-msp.jmcomic-zzz.one
-DOMAIN,cdn-msp.jmcomic.me
 DOMAIN,cdn-node.diskpart.com
 DOMAIN,cdn-nsbus.ui.com
 DOMAIN,cdn-public-apis.moonlock.com
 DOMAIN,cdn-public.sociabble.com
 DOMAIN,cdn-rdstaticassets.readdle.com
+DOMAIN,cdn-resize-prod-com.500px.cloud
 DOMAIN,cdn-seo.airdroid.com
 DOMAIN,cdn-service.jp.sumologic.com
 DOMAIN,cdn-share-sprites.flaticon.com
@@ -463,7 +452,6 @@ DOMAIN,cdn-www.bluestacks.com
 DOMAIN,cdn-yotpo-images-production.yotpo.com
 DOMAIN,cdn.123av.me
 DOMAIN,cdn.17app.co
-DOMAIN,cdn.18jav.tv
 DOMAIN,cdn.24.co.za
 DOMAIN,cdn.7tv.app
 DOMAIN,cdn.academy.svc.ui.com
@@ -473,6 +461,7 @@ DOMAIN,cdn.accounts.firefox.com
 DOMAIN,cdn.activity.smart-bdash.com
 DOMAIN,cdn.adguard.com
 DOMAIN,cdn.adguard.info
+DOMAIN,cdn.adsninja.ca
 DOMAIN,cdn.affine.pro
 DOMAIN,cdn.aimerce.ai
 DOMAIN,cdn.allkeyshop.com
@@ -489,6 +478,7 @@ DOMAIN,cdn.aptoide.com
 DOMAIN,cdn.arduino.cc
 DOMAIN,cdn.arstechnica.net
 DOMAIN,cdn.ashbyprd.com
+DOMAIN,cdn.auth0.com
 DOMAIN,cdn.axieinfinity.com
 DOMAIN,cdn.babylonjs.com
 DOMAIN,cdn.beacondb.net
@@ -501,6 +491,7 @@ DOMAIN,cdn.blogarama.com
 DOMAIN,cdn.bogos.io
 DOMAIN,cdn.boldmethod.com
 DOMAIN,cdn.boostcommerce.io
+DOMAIN,cdn.branch.io
 DOMAIN,cdn.brandfetch.io
 DOMAIN,cdn.britannica.com
 DOMAIN,cdn.builder.io
@@ -530,19 +521,21 @@ DOMAIN,cdn.cloud.unity.com
 DOMAIN,cdn.cloudcraft.co
 DOMAIN,cdn.cmcmarkets.com
 DOMAIN,cdn.cnn.com
+DOMAIN,cdn.cnstrc.com
 DOMAIN,cdn.cnx-software.com
 DOMAIN,cdn.codeblackbelt.com
 DOMAIN,cdn.comparitech.com
+DOMAIN,cdn.concert.io
 DOMAIN,cdn.configcat.com
 DOMAIN,cdn.consentmanager.net
 DOMAIN,cdn.contentful.com
 DOMAIN,cdn.conveythis.com
 DOMAIN,cdn.corso.com
-DOMAIN,cdn.cr-proxy.com
 DOMAIN,cdn.craft.cloud
 DOMAIN,cdn.credible.com
 DOMAIN,cdn.css.net
 DOMAIN,cdn.cuty.io
+DOMAIN,cdn.cxense.com
 DOMAIN,cdn.daily.dev
 DOMAIN,cdn.daradara.me
 DOMAIN,cdn.datacamp.com
@@ -588,6 +581,7 @@ DOMAIN,cdn.fasterthanli.me
 DOMAIN,cdn.fellou.ai
 DOMAIN,cdn.fera.ai
 DOMAIN,cdn.filen.io
+DOMAIN,cdn.fluidplayer.com
 DOMAIN,cdn.fontshare.com
 DOMAIN,cdn.fosstodon.org
 DOMAIN,cdn.foxycart.com
@@ -600,6 +594,7 @@ DOMAIN,cdn.gamemonkey.org
 DOMAIN,cdn.gdl.gg
 DOMAIN,cdn.geekzone.co.nz
 DOMAIN,cdn.gethypervisual.com
+DOMAIN,cdn.getkoala.com
 DOMAIN,cdn.getmerlin.in
 DOMAIN,cdn.gettr.com
 DOMAIN,cdn.ghostery.com
@@ -612,17 +607,16 @@ DOMAIN,cdn.hackaday.io
 DOMAIN,cdn.hackernoon.com
 DOMAIN,cdn.hashnode.com
 DOMAIN,cdn.headwayapp.co
+DOMAIN,cdn.heapanalytics.com
 DOMAIN,cdn.hellofresh.com
 DOMAIN,cdn.hero-sms.com
 DOMAIN,cdn.hextom.com
-DOMAIN,cdn.highporn.net
 DOMAIN,cdn.hiive.space
 DOMAIN,cdn.himetrica.com
 DOMAIN,cdn.hinative.com
-DOMAIN,cdn.hk01.com
 DOMAIN,cdn.hongkongcard.com
 DOMAIN,cdn.hubble.team
-DOMAIN,cdn.i-scmp.com
+DOMAIN,cdn.hypershort.com
 DOMAIN,cdn.icomoon.io
 DOMAIN,cdn.icon-icons.com
 DOMAIN,cdn.iconfinder.com
@@ -639,7 +633,6 @@ DOMAIN,cdn.ionos.de
 DOMAIN,cdn.ip2location.com
 DOMAIN,cdn.ip2location.io
 DOMAIN,cdn.iplocation.net
-DOMAIN,cdn.iporntv.net
 DOMAIN,cdn.ipregistry.co
 DOMAIN,cdn.ipwhois.io
 DOMAIN,cdn.jamieoliver.com
@@ -648,6 +641,7 @@ DOMAIN,cdn.javmiku.com
 DOMAIN,cdn.jetboost.io
 DOMAIN,cdn.jetphotos.com
 DOMAIN,cdn.jitbit.com
+DOMAIN,cdn.jjdsn.site
 DOMAIN,cdn.joincommunity.xyz
 DOMAIN,cdn.joinhoney.com
 DOMAIN,cdn.jolipage.co
@@ -668,6 +662,7 @@ DOMAIN,cdn.libravatar.org
 DOMAIN,cdn.lihkg.com
 DOMAIN,cdn.linearicons.com
 DOMAIN,cdn.lineicons.com
+DOMAIN,cdn.logbase.io
 DOMAIN,cdn.login.unity.com
 DOMAIN,cdn.loom.com
 DOMAIN,cdn.macstories.net
@@ -686,7 +681,6 @@ DOMAIN,cdn.micro.blog
 DOMAIN,cdn.mida.so
 DOMAIN,cdn.mikrotik.com
 DOMAIN,cdn.minecraft-server-list.com
-DOMAIN,cdn.miohentai.com
 DOMAIN,cdn.moeload.com
 DOMAIN,cdn.music.com
 DOMAIN,cdn.myanimelist.net
@@ -695,7 +689,6 @@ DOMAIN,cdn.myfutanari.com
 DOMAIN,cdn.myopenpass.com
 DOMAIN,cdn.myportfolio.com
 DOMAIN,cdn.nba.com
-DOMAIN,cdn.ndtv.com
 DOMAIN,cdn.nerdschalk.com
 DOMAIN,cdn.networklessons.com
 DOMAIN,cdn.nfcube.com
@@ -705,6 +698,7 @@ DOMAIN,cdn.now.gg
 DOMAIN,cdn.nperf.com
 DOMAIN,cdn.omnicalculator.com
 DOMAIN,cdn.one.store
+DOMAIN,cdn.onesignal.com
 DOMAIN,cdn.onetime.dog
 DOMAIN,cdn.onfastspring.com
 DOMAIN,cdn.osxdaily.com
@@ -714,7 +708,9 @@ DOMAIN,cdn.pagerduty.com
 DOMAIN,cdn.pagic.org
 DOMAIN,cdn.paidy.com
 DOMAIN,cdn.paritydeals.com
+DOMAIN,cdn.parsely.com
 DOMAIN,cdn.pathfactory.com
+DOMAIN,cdn.pendo.io
 DOMAIN,cdn.perfops.net
 DOMAIN,cdn.permutive.com
 DOMAIN,cdn.pi.spectrum.net
@@ -735,9 +731,9 @@ DOMAIN,cdn.pricespider.com
 DOMAIN,cdn.priv.center
 DOMAIN,cdn.privacy.com
 DOMAIN,cdn.privacy.paramount.com
-DOMAIN,cdn.prod.www.spiegel.de
 DOMAIN,cdn.promo.capcomusa.com
 DOMAIN,cdn.promotekit.com
+DOMAIN,cdn.protect.clerk.com
 DOMAIN,cdn.prowritingaid.com
 DOMAIN,cdn.quadpay.com
 DOMAIN,cdn.quickemailverification.com
@@ -768,6 +764,7 @@ DOMAIN,cdn.sciencecast.org
 DOMAIN,cdn.scpwiki.com
 DOMAIN,cdn.search.brave.com
 DOMAIN,cdn.sedo.com
+DOMAIN,cdn.segment.com
 DOMAIN,cdn.seondf.com
 DOMAIN,cdn.servicebell.com
 DOMAIN,cdn.setapp.com
@@ -786,7 +783,6 @@ DOMAIN,cdn.smooch.io
 DOMAIN,cdn.snaptravel.com
 DOMAIN,cdn.socket.io
 DOMAIN,cdn.softswiss.net
-DOMAIN,cdn.sphlabs.com
 DOMAIN,cdn.sprig.com
 DOMAIN,cdn.sso.mozilla.com
 DOMAIN,cdn.st-note.com
@@ -815,6 +811,7 @@ DOMAIN,cdn.theregister.com
 DOMAIN,cdn.thewirecutter.com
 DOMAIN,cdn.thingiverse.com
 DOMAIN,cdn.tiny.cloud
+DOMAIN,cdn.tinypass.com
 DOMAIN,cdn.tokyo-motion.net
 DOMAIN,cdn.tolt.io
 DOMAIN,cdn.tracxn.com
@@ -831,6 +828,7 @@ DOMAIN,cdn.up-timely.com
 DOMAIN,cdn.uptimia.com
 DOMAIN,cdn.us-east-1.prod.moon.dubai.aws.dev
 DOMAIN,cdn.usd.fan
+DOMAIN,cdn.userreport.com
 DOMAIN,cdn.userway.org
 DOMAIN,cdn.v2ex.com
 DOMAIN,cdn.vector.co
@@ -839,6 +837,7 @@ DOMAIN,cdn.verifypass.com
 DOMAIN,cdn.viafoura.net
 DOMAIN,cdn.videy.co
 DOMAIN,cdn.vidyard.com
+DOMAIN,cdn.viglink.com
 DOMAIN,cdn.violet.vin
 DOMAIN,cdn.virtuoussoftware.com
 DOMAIN,cdn.vnoc.com
@@ -855,7 +854,6 @@ DOMAIN,cdn.worldvectorlogo.com
 DOMAIN,cdn.writeas.net
 DOMAIN,cdn.xeiaso.net
 DOMAIN,cdn.xgroovy.com
-DOMAIN,cdn.xvidzz.com
 DOMAIN,cdn.yamibuy.com
 DOMAIN,cdn.yamibuy.net
 DOMAIN,cdn.yinghuazy.xyz
@@ -877,7 +875,6 @@ DOMAIN,cdn1.airdroid.com
 DOMAIN,cdn1.bigcommerce.com
 DOMAIN,cdn1.dan.com
 DOMAIN,cdn1.ettoday.net
-DOMAIN,cdn1.hentaicity.com
 DOMAIN,cdn1.hotmoza.tv
 DOMAIN,cdn1.iconfinder.com
 DOMAIN,cdn1.identitymind.com
@@ -892,6 +889,7 @@ DOMAIN,cdn11.bigcommerce.com
 DOMAIN,cdn2-imgix.macpaw.com
 DOMAIN,cdn2.abiresearch.com
 DOMAIN,cdn2.airdroid.com
+DOMAIN,cdn2.auth0.com
 DOMAIN,cdn2.bigcommerce.com
 DOMAIN,cdn2.cameo.com
 DOMAIN,cdn2.dan.com
@@ -947,10 +945,10 @@ DOMAIN,cdnstatic.w4nkr.com
 DOMAIN,cdntube.b-cdn.net
 DOMAIN,cdnweb.devolutions.net
 DOMAIN,cdp.sph.com.sg
+DOMAIN,cds.connatix.com
 DOMAIN,cf-images.ap-northeast-1.prod.boltdns.net
 DOMAIN,cf-images.us-east-1.prod.boltdns.net
 DOMAIN,cf.channel.io
-DOMAIN,cf.eip.telegraph.co.uk
 DOMAIN,cf.hamreus.com
 DOMAIN,cf.mhgui.com
 DOMAIN,cf.shopee.tw
@@ -959,13 +957,15 @@ DOMAIN,changelog-widget.canny.io
 DOMAIN,chat-assets.front.app
 DOMAIN,chat.digitalgenius.com
 DOMAIN,checkout-sdk.bigcommerce.com
+DOMAIN,checkout.stripe.com
 DOMAIN,chunk-composing.canva.com
 DOMAIN,ci.testling.com
 DOMAIN,cimg.cnyes.cool
 DOMAIN,circle-flags.zeljko.me
-DOMAIN,clara.iwara.tv
 DOMAIN,clickup.marketlinc.com
 DOMAIN,client-log-forwarder.1password.com
+DOMAIN,clientsdk.launchdarkly.com
+DOMAIN,clientstream.launchdarkly.com
 DOMAIN,clips.kick.com
 DOMAIN,cloud.redhat.com
 DOMAIN,cloud.typenetwork.com
@@ -992,18 +992,18 @@ DOMAIN,code.iconify.design
 DOMAIN,code.ionicframework.com
 DOMAIN,code.jquery.com
 DOMAIN,code.piano.io
+DOMAIN,code.trygravity.ai
 DOMAIN,code.upscope.io
 DOMAIN,comm.res.easebar.com
 DOMAIN,community-cdn.openstreetmap.org
 DOMAIN,components.clever-cloud.com
 DOMAIN,components.cyclingfactory.be
+DOMAIN,components.justanswer.com
 DOMAIN,components.trynow.net
 DOMAIN,conf.config-security.com
 DOMAIN,config.extension.grammarly.com
+DOMAIN,connect-js.stripe.com
 DOMAIN,connect.getflowbox.com
-DOMAIN,consent-manager.ft.com
-DOMAIN,consent-notice.ft.com
-DOMAIN,consent.dw.com
 DOMAIN,consent.fmm.io
 DOMAIN,consent.formula1.com
 DOMAIN,consumersite-assets.trustpilot.net
@@ -1026,6 +1026,7 @@ DOMAIN,content.powerapps.com
 DOMAIN,content.presspage.com
 DOMAIN,content.wepik.com
 DOMAIN,contents-thumbnail2.fc2.com
+DOMAIN,cookie-cdn.cookiepro.com
 DOMAIN,corp-backend.brevo.com
 DOMAIN,cors-proxy.htmldriven.com
 DOMAIN,cover.comicbz.com
@@ -1040,7 +1041,7 @@ DOMAIN,creative.eizzih.com
 DOMAIN,creator-image.javhd.com
 DOMAIN,crl.usertrust.com
 DOMAIN,crl.verisign.com
-DOMAIN,crossborder-integration.global-e.com
+DOMAIN,crl3.digicert.com
 DOMAIN,crt.sectigo.com
 DOMAIN,crt.usertrust.com
 DOMAIN,css-1-cdn.airdroid.com
@@ -1063,10 +1064,11 @@ DOMAIN,data.cdn.siemens.com
 DOMAIN,data.jsdelivr.com
 DOMAIN,data.osmand.net
 DOMAIN,data.peer.as
+DOMAIN,data.pendo.io
 DOMAIN,data.schemaapp.com
-DOMAIN,data.web.clickup.com
 DOMAIN,data3.answerbase.com
 DOMAIN,db.onlinewebfonts.com
+DOMAIN,dc-cdn.cdw.com
 DOMAIN,dd.dexscreener.com
 DOMAIN,delivery.twentythree.com
 DOMAIN,demo.unified-streaming.com
@@ -1080,8 +1082,10 @@ DOMAIN,design.mayoclinic.org
 DOMAIN,designsystem.brevo.com
 DOMAIN,detectportal.brave-http-only.com
 DOMAIN,detectportal.firefox.com
+DOMAIN,dev.visualwebsiteoptimizer.com
 DOMAIN,devicons.railway.com
 DOMAIN,dh-site.b-cdn.net
+DOMAIN,digitalassets.tesla.com
 DOMAIN,digitalhub.fifa.com
 DOMAIN,dims.apnews.com
 DOMAIN,disco-static.productessentials.app
@@ -1098,8 +1102,6 @@ DOMAIN,docs.mrchromebox.tech
 DOMAIN,docs.rs
 DOMAIN,documenter-assets.pstmn.io
 DOMAIN,downloads.coindesk.com
-DOMAIN,drop.ndtv.com
-DOMAIN,drscdn.500px.org
 DOMAIN,dynamic-assets.coinbase.com
 DOMAIN,dynamic-cdn.cms.ayoba.me
 DOMAIN,dz2cdn1.dzone.com
@@ -1108,7 +1110,6 @@ DOMAIN,e.deviantart.net
 DOMAIN,e.linear.app
 DOMAIN,e3.365dm.com
 DOMAIN,easylist-downloads.adblockplus.org
-DOMAIN,edata.ndtv.com
 DOMAIN,edge.marker.io
 DOMAIN,edge.nodeseek.com
 DOMAIN,edge.personalizer.io
@@ -1149,6 +1150,7 @@ DOMAIN,eu3.hamreus.com
 DOMAIN,euc-widget.freshworks.com
 DOMAIN,event-assets.gsma.com
 DOMAIN,event.ithome.com.tw
+DOMAIN,evt.24.com
 DOMAIN,experience-ap.piano.io
 DOMAIN,explorer-api.walletconnect.com
 DOMAIN,external-content.duckduckgo.com
@@ -1175,6 +1177,7 @@ DOMAIN,fdn2.gsmarena.com
 DOMAIN,featureflags.netlify.com
 DOMAIN,fiddle.fastly.dev
 DOMAIN,fiddle.jshell.net
+DOMAIN,file-paa.zoom.us
 DOMAIN,file.ahu.moe
 DOMAIN,file.izanm.org
 DOMAIN,file.zoom.us
@@ -1183,7 +1186,6 @@ DOMAIN,files.armorgames.com
 DOMAIN,files.blocktempo.ai
 DOMAIN,files.buildwithfern.com
 DOMAIN,files.gempages.net
-DOMAIN,files.iwara.tv
 DOMAIN,files.jotform.com
 DOMAIN,files.kick.com
 DOMAIN,files.mastodon.ktachibana.party
@@ -1192,6 +1194,7 @@ DOMAIN,files.readme.io
 DOMAIN,files.reg.ru
 DOMAIN,files.scamadviser.com
 DOMAIN,files.smashing.media
+DOMAIN,files.stripe.com
 DOMAIN,files.svc.ui.com
 DOMAIN,files.thehackernews.com
 DOMAIN,files.writefreely.org
@@ -1225,7 +1228,6 @@ DOMAIN,frontend-apps.workos.com
 DOMAIN,frontend-assets.supabase.com
 DOMAIN,frontend.floatplane.com
 DOMAIN,frontend2.locally.com
-DOMAIN,fs.mingpao.com
 DOMAIN,fscdn.eppo.cloud
 DOMAIN,fullstackopen.com
 DOMAIN,g-static.ap4r.com
@@ -1258,13 +1260,10 @@ DOMAIN,gstatic.olympics.com
 DOMAIN,gtranslate.io
 DOMAIN,heatmap-external-a.strava.com
 DOMAIN,hello.zonos.com
-DOMAIN,hentai0.com
 DOMAIN,hentaiworldtv.b-cdn.net
 DOMAIN,heroicons.com
 DOMAIN,hhhhhhome86227170.wordpress.com
-DOMAIN,himeko.iwara.tv
 DOMAIN,hips.hearstapps.com
-DOMAIN,hls.hentaicity.com
 DOMAIN,home.integrate.com
 DOMAIN,hp.foxnews.com
 DOMAIN,hub-assets.displaycal.net
@@ -1279,7 +1278,6 @@ DOMAIN,i.gawby.com
 DOMAIN,i.geekflare.com
 DOMAIN,i.giphy.com
 DOMAIN,i.git99.com
-DOMAIN,i.guim.co.uk
 DOMAIN,i.gzn.jp
 DOMAIN,i.hamreus.com
 DOMAIN,i.hkepc.net
@@ -1289,7 +1287,6 @@ DOMAIN,i.imgflip.com
 DOMAIN,i.imgur.com
 DOMAIN,i.insider.com
 DOMAIN,i.ioiox.com
-DOMAIN,i.iwara.tv
 DOMAIN,i.jpg.dog
 DOMAIN,i.kickstarter.com
 DOMAIN,i.loli.best
@@ -1390,7 +1387,7 @@ DOMAIN,images.anandtech.com
 DOMAIN,images.applegamingwiki.com
 DOMAIN,images.arigatotravel.com
 DOMAIN,images.axios.com
-DOMAIN,images.bfmtv.com
+DOMAIN,images.barrons.com
 DOMAIN,images.blackmagicdesign.com
 DOMAIN,images.blockscan.com
 DOMAIN,images.carfax.com
@@ -1416,7 +1413,6 @@ DOMAIN,images.hibob.com
 DOMAIN,images.higgs.ai
 DOMAIN,images.hothardware.com
 DOMAIN,images.icon-icons.com
-DOMAIN,images.indianexpress.com
 DOMAIN,images.justwatch.com
 DOMAIN,images.kick.com
 DOMAIN,images.klipfolio.com
@@ -1436,7 +1432,6 @@ DOMAIN,images.nvidia.com
 DOMAIN,images.opencollective.com
 DOMAIN,images.pling.com
 DOMAIN,images.plurk.com
-DOMAIN,images.pluto.tv
 DOMAIN,images.prismic.io
 DOMAIN,images.profile.autodesk.com
 DOMAIN,images.ptt.cc
@@ -1512,8 +1507,8 @@ DOMAIN,img.atwiki.jp
 DOMAIN,img.badgesize.io
 DOMAIN,img.clerk.com
 DOMAIN,img.community.ui.com
+DOMAIN,img.connatix.com
 DOMAIN,img.decrypt.co
-DOMAIN,img.dlsite.jp
 DOMAIN,img.domaintools.com
 DOMAIN,img.etimg.com
 DOMAIN,img.fastcybers.com
@@ -1522,17 +1517,15 @@ DOMAIN,img.fortawesome.com
 DOMAIN,img.freepik.com
 DOMAIN,img.fzf404.art
 DOMAIN,img.gs
+DOMAIN,img.gurenla.com
 DOMAIN,img.hellofresh.com
 DOMAIN,img.helpnetsecurity.com
-DOMAIN,img.highporn.net
 DOMAIN,img.huffingtonpost.com
 DOMAIN,img.icons8.com
 DOMAIN,img.ifunny.co
 DOMAIN,img.imgdd.com
 DOMAIN,img.imoutomoe.net
 DOMAIN,img.informer.com
-DOMAIN,img.javstore.net
-DOMAIN,img.javynow.com
 DOMAIN,img.jsdelivr.com
 DOMAIN,img.kbhgames.com
 DOMAIN,img.logokit.com
@@ -1556,16 +1549,15 @@ DOMAIN,img.noy.asia
 DOMAIN,img.olympics.com
 DOMAIN,img.openshop.com.hk
 DOMAIN,img.perfops.net
-DOMAIN,img.picacomic.com
 DOMAIN,img.redbull.com
 DOMAIN,img.reg.ru
 DOMAIN,img.reimu.net
+DOMAIN,img.riskified.com
 DOMAIN,img.sflix.to
 DOMAIN,img.shoplineapp.com
 DOMAIN,img.skk.moe
 DOMAIN,img.sparemin.com
 DOMAIN,img.sparknotes.com
-DOMAIN,img.supjav.com
 DOMAIN,img.tg.cc
 DOMAIN,img.thingiverse.com
 DOMAIN,img.timero.xyz
@@ -1577,34 +1569,22 @@ DOMAIN,img.wikiwand.com
 DOMAIN,img.windy.com
 DOMAIN,img.xhacgn.com
 DOMAIN,img.xjh.me
-DOMAIN,img.yna.co.kr
 DOMAIN,img0.socialshopwave.com
-DOMAIN,img0.yna.co.kr
 DOMAIN,img1.ak.crunchyroll.com
 DOMAIN,img1.socialshopwave.com
 DOMAIN,img1.yeggi.com
-DOMAIN,img1.yna.co.kr
 DOMAIN,img2.helpnetsecurity.com
 DOMAIN,img2.socialshopwave.com
-DOMAIN,img2.yna.co.kr
 DOMAIN,img3.airdroid.com
 DOMAIN,img3.socialshopwave.com
-DOMAIN,img3.yna.co.kr
 DOMAIN,img4.airdroid.com
 DOMAIN,img4.socialshopwave.com
-DOMAIN,img4.yna.co.kr
 DOMAIN,img5.socialshopwave.com
-DOMAIN,img5.yna.co.kr
 DOMAIN,img6.airdroid.com
 DOMAIN,img6.socialshopwave.com
-DOMAIN,img6.yna.co.kr
 DOMAIN,img7.socialshopwave.com
-DOMAIN,img7.yna.co.kr
 DOMAIN,img8.socialshopwave.com
-DOMAIN,img8.yna.co.kr
 DOMAIN,img9.socialshopwave.com
-DOMAIN,img9.yna.co.kr
-DOMAIN,imgcdn.cna.com.tw
 DOMAIN,imgcn.bgmbk.tv
 DOMAIN,imgcn2.bgmbk.tv
 DOMAIN,imgcn3.bgmbk.tv
@@ -1633,14 +1613,13 @@ DOMAIN,int.mwbbiz.com
 DOMAIN,intake-logging.wikimedia.org
 DOMAIN,integrations.gitbook.com
 DOMAIN,interactive-examples.mdn.mozilla.net
-DOMAIN,interactive.guim.co.uk
 DOMAIN,interwiki.scpwiki.com
 DOMAIN,interwiki.scpwikicn.com
 DOMAIN,ip-ranges.amazonaws.com
+DOMAIN,iprsoftwaremedia.com
 DOMAIN,ipxy.io
 DOMAIN,irp-cdn.multiscreensite.com
 DOMAIN,isitmaintained.com
-DOMAIN,j.udn.com.tw
 DOMAIN,jac.yahoosandbox.com
 DOMAIN,jaws.pbs.org
 DOMAIN,jetpack.wordpress.com
@@ -1654,6 +1633,7 @@ DOMAIN,js.arcgis.com
 DOMAIN,js.assemblyexchange.com
 DOMAIN,js.chargebee.com
 DOMAIN,js.chargify.com
+DOMAIN,js.chilipiper.com
 DOMAIN,js.convertflow.co
 DOMAIN,js.createsend1.com
 DOMAIN,js.hsforms.net
@@ -1663,13 +1643,17 @@ DOMAIN,js.klarna.com
 DOMAIN,js.memberful.com
 DOMAIN,js.nagich.co.il
 DOMAIN,js.navattic.com
+DOMAIN,js.partnerstack.com
 DOMAIN,js.pngtree.com
 DOMAIN,js.prosopo.io
+DOMAIN,js.pusher.com
 DOMAIN,js.puter.com
 DOMAIN,js.qualified.com
 DOMAIN,js.recurly.com
+DOMAIN,js.rtoaster.jp
 DOMAIN,js.short.io
 DOMAIN,js.smile.io
+DOMAIN,js.stripe.com
 DOMAIN,js.txxx.tube
 DOMAIN,js.upload.io
 DOMAIN,js.upscope.io
@@ -1681,6 +1665,7 @@ DOMAIN,jsdelivr.ioiox.net
 DOMAIN,jslibs.blackmagicdesign.com
 DOMAIN,jsonplaceholder.typicode.com
 DOMAIN,jssdk.opin.media
+DOMAIN,jssdkcdns.mparticle.com
 DOMAIN,jssocdn.indiatimes.com
 DOMAIN,kdata1.com
 DOMAIN,lain.bgm.tv
@@ -1711,12 +1696,12 @@ DOMAIN,livedoor.blogimg.jp
 DOMAIN,liveimg.sooplive.com
 DOMAIN,lm.visualon.info
 DOMAIN,load.csell.co
+DOMAIN,loader.mantis-intelligence.com
 DOMAIN,logos.composio.dev
 DOMAIN,logos.kiwibrowser.com
 DOMAIN,logos.speedtestcustom.com
 DOMAIN,lucide.dev
 DOMAIN,lumiere-a.akamaihd.net
-DOMAIN,luminaire.railway.com
 DOMAIN,lzd-img-global.slatic.net
 DOMAIN,m-cdn.phonearena.com
 DOMAIN,m.porn3dx.com
@@ -1737,7 +1722,6 @@ DOMAIN,maps.wikimedia.org
 DOMAIN,mapserver.mapy.cz
 DOMAIN,maptile.osmand.net
 DOMAIN,marber-cdn.economist.com
-DOMAIN,marfeelexperimentsexperienceengine.mrf.io
 DOMAIN,marketing.figma.com
 DOMAIN,marketing.thingiverse.com
 DOMAIN,marketplace-web-assets.vinted.com
@@ -1745,7 +1729,6 @@ DOMAIN,media-cdn.atlassian.com
 DOMAIN,media-cdn.comfy.social
 DOMAIN,media-cdn.factba.se
 DOMAIN,media-cdn.rollcall.com
-DOMAIN,media-central.indianexpress.com
 DOMAIN,media-cms.ayoba.me
 DOMAIN,media-cms.onesignal.com
 DOMAIN,media-hls.growcdnssedge.com
@@ -1760,9 +1743,9 @@ DOMAIN,media.cleanshot.cloud
 DOMAIN,media.cmx.edu.kg
 DOMAIN,media.cnn.com
 DOMAIN,media.convertkit.com
-DOMAIN,media.crazyshit.com
 DOMAIN,media.currys.biz
 DOMAIN,media.daily.dev
+DOMAIN,media.datacamp.com
 DOMAIN,media.datacenterdynamics.com
 DOMAIN,media.dev.to
 DOMAIN,media.e4le.me
@@ -1781,9 +1764,9 @@ DOMAIN,media.graphassets.com
 DOMAIN,media.hachyderm.io
 DOMAIN,media.identity.ui.com
 DOMAIN,media.infosec.exchange
-DOMAIN,media.inhumanity.com
 DOMAIN,media.invisioncic.com
 DOMAIN,media.istockphoto.com
+DOMAIN,media.jewelfeed.com
 DOMAIN,media.karousell.com
 DOMAIN,media.kit.com
 DOMAIN,media.lantern.io
@@ -1837,6 +1820,7 @@ DOMAIN,megapx-assets.dcard.tw
 DOMAIN,melonbooks.akamaized.net
 DOMAIN,meteorclient.com
 DOMAIN,mgx-backend-cdn.metadl.com
+DOMAIN,micro.rubiconproject.com
 DOMAIN,mintlify.b-cdn.net
 DOMAIN,miro.medium.com
 DOMAIN,mixin-images.zeromesh.net
@@ -1856,6 +1840,7 @@ DOMAIN,mui.com
 DOMAIN,mwcm.nyt.com
 DOMAIN,mweb-cdn.karousell.com
 DOMAIN,my-json-server.typicode.com
+DOMAIN,na-library.klarnaservices.com
 DOMAIN,namedotcom-cdn.name.tools
 DOMAIN,nas2.d.tube
 DOMAIN,nav.yumenosora.co.jp
@@ -1864,7 +1849,6 @@ DOMAIN,nel.bgptools-agent-cf.com
 DOMAIN,net-fe-static-assets.network-controller.svc.ui.com
 DOMAIN,netlify.apollo.io
 DOMAIN,newassets.hcaptcha.com
-DOMAIN,news-data.pts.org.tw
 DOMAIN,newsletter.postmarkapp.com
 DOMAIN,next-images.123rf.com
 DOMAIN,next-images.opencollective.com
@@ -1886,6 +1870,7 @@ DOMAIN,object.innei.in
 DOMAIN,objects.g0v.social
 DOMAIN,objects.hit.moe
 DOMAIN,ocsp.comodoca.com
+DOMAIN,ocsp.digicert.com
 DOMAIN,ocsp.sectigo.com
 DOMAIN,ocsp.usertrust.com
 DOMAIN,ohttp-relay1.fastly-edge.com
@@ -1906,7 +1891,6 @@ DOMAIN,p.sda1.dev
 DOMAIN,p16-hera-sg.larksuitecdn.com
 DOMAIN,p16-hera-va.larksuitecdn.com
 DOMAIN,pa1.aninoapps.com
-DOMAIN,pacdn.500px.org
 DOMAIN,packages.jetbrains.team
 DOMAIN,panel-production-libs.b-cdn.net
 DOMAIN,parts.blog.livedoor.jp
@@ -1916,10 +1900,7 @@ DOMAIN,pbs-prod.linustechtips.com
 DOMAIN,pbs.floatplane.com
 DOMAIN,pcdn-my.pcloud.com
 DOMAIN,pcdn-www.pcloud.com
-DOMAIN,pcz.javidol.org
 DOMAIN,perf-na1.hsforms.com
-DOMAIN,pg2dhpc3p5ec22g3.jkforum.net
-DOMAIN,pgw.udn.com.tw
 DOMAIN,ph.langfuse.com
 DOMAIN,ph.northflank.com
 DOMAIN,ph.tryprofound.com
@@ -1935,15 +1916,9 @@ DOMAIN,pic.macked.app
 DOMAIN,pic.onlinewebfonts.com
 DOMAIN,pic.skk.moe
 DOMAIN,pic2.99.co
-DOMAIN,piccdn.7mmtv.sx
-DOMAIN,pics.hentai.name
-DOMAIN,pics.javhd.today
 DOMAIN,pics.mf8.biz
-DOMAIN,pics.pornfhd.com
-DOMAIN,pics.serviporno.com
 DOMAIN,pics.vpdmm.cc
 DOMAIN,pics.x-n-x-x.pro
-DOMAIN,pics2.serviporno.com
 DOMAIN,pim-media.intel.com
 DOMAIN,pixoraa.cc
 DOMAIN,pkg-cdn.jetbrains.team
@@ -2012,6 +1987,7 @@ DOMAIN,public.hare200.com
 DOMAIN,public.komiic.com
 DOMAIN,public.linear.app
 DOMAIN,public.mocortech.com
+DOMAIN,public.popclip.app
 DOMAIN,public.zoorix.com
 DOMAIN,publicsuffix.org
 DOMAIN,puku-dist.4gamers.com.tw
@@ -2024,8 +2000,6 @@ DOMAIN,r2.1hanime.com
 DOMAIN,r2.dejavu.moe
 DOMAIN,r2.gear4music.com
 DOMAIN,r2.leadsy.ai
-DOMAIN,r2cdn.c7d.dev
-DOMAIN,r2cdn.corespeed.io
 DOMAIN,r2cdn.myshopline.com
 DOMAIN,r34xyz.b-cdn.net
 DOMAIN,rawmarkdown.cloudflareaccess.org
@@ -2051,6 +2025,7 @@ DOMAIN,resize.blogsys.jp
 DOMAIN,resize.yandex.net
 DOMAIN,resizing.flixster.com
 DOMAIN,resource-accel.fs.com
+DOMAIN,resource.flomoapp.com
 DOMAIN,resource.fs.com
 DOMAIN,resource.logitech.com
 DOMAIN,resource.logitechg.com
@@ -2068,6 +2043,7 @@ DOMAIN,reviews-badge.capterra.com
 DOMAIN,rs-cdn.splashtop.com
 DOMAIN,rsi.grafana.com
 DOMAIN,rsms.me
+DOMAIN,rt.rtoaster.jp
 DOMAIN,rt1.maphub.net
 DOMAIN,rt2.maphub.net
 DOMAIN,rt3.maphub.net
@@ -2076,6 +2052,7 @@ DOMAIN,rts-static-prod.freshworksapi.com
 DOMAIN,rules.ac
 DOMAIN,rules1.clearurls.xyz
 DOMAIN,rules2.clearurls.xyz
+DOMAIN,rum-ingest.us1.signalfx.com
 DOMAIN,runkit-packages-static-executables.com
 DOMAIN,runkit-packages-static.com
 DOMAIN,s-cdn.phonearena.com
@@ -2088,7 +2065,6 @@ DOMAIN,s.pacn.ws
 DOMAIN,s.plurk.com
 DOMAIN,s.rfi.fr
 DOMAIN,s.slideme.org
-DOMAIN,s.udn.com.tw
 DOMAIN,s.w.org
 DOMAIN,s.wsj.net
 DOMAIN,s0.wordpress.com
@@ -2115,6 +2091,7 @@ DOMAIN,s3.cointelegraph.com
 DOMAIN,s3.documentcloud.org
 DOMAIN,s3.duellinksmeta.com
 DOMAIN,s3.dzeninfra.ru
+DOMAIN,s3.envato.com
 DOMAIN,s3.eu-central-003.backblazeb2.com
 DOMAIN,s3.eu-central-2.wasabisys.com
 DOMAIN,s3.filebase.com
@@ -2122,7 +2099,6 @@ DOMAIN,s3.freebeacon.com
 DOMAIN,s3.go2778.com
 DOMAIN,s3.m.0x.mk
 DOMAIN,s3.masto.ai
-DOMAIN,s3.picacomic.com
 DOMAIN,s3.producthunt.com
 DOMAIN,s3.stackabuse.com
 DOMAIN,s3.toot.io
@@ -2143,7 +2119,6 @@ DOMAIN,sbl.onfastspring.com
 DOMAIN,scache.vzw.com
 DOMAIN,scache1.vzw.com
 DOMAIN,scache2.vzw.com
-DOMAIN,scdn.clerk.com
 DOMAIN,schema-cf.bc0a.com
 DOMAIN,screenshot.domains
 DOMAIN,screenshots.codesandbox.io
@@ -2156,7 +2131,6 @@ DOMAIN,scripts.dailymail.co.uk
 DOMAIN,scripts.scriptwrapper.com
 DOMAIN,scripts.tabler.io
 DOMAIN,scripts.webeo.com
-DOMAIN,sdata.ndtv.com
 DOMAIN,sdk-cdn.fun.xyz
 DOMAIN,sdk.amazonaws.com
 DOMAIN,sdk.customfit.ai
@@ -2174,8 +2148,6 @@ DOMAIN,secure-res.craft.do
 DOMAIN,secure-uploads.ui.com
 DOMAIN,secure.beer7live.com
 DOMAIN,secure.fanboy.co.nz
-DOMAIN,secure.telegraph.co.uk
-DOMAIN,segapi.clerk.com
 DOMAIN,sellon.shiprocket.in
 DOMAIN,sentry.ainopara.com
 DOMAIN,seo-wp.airdroid.com
@@ -2193,7 +2165,6 @@ DOMAIN,share-assets.fe.garmin.com
 DOMAIN,share.chessbase.com
 DOMAIN,shields.rbtlog.dev
 DOMAIN,shots.codepen.io
-DOMAIN,showcase.abovemarket.com
 DOMAIN,sig.grumpybumpers.com
 DOMAIN,sigma9.scpwikicn.com
 DOMAIN,signal.cdnbye.com
@@ -2212,20 +2183,16 @@ DOMAIN,snippet.growsumo.com
 DOMAIN,snippet.maze.co
 DOMAIN,snyk-widget.herokuapp.com
 DOMAIN,social-cdn.vivaldi.net
-DOMAIN,social-reaction-api.hk01.com
 DOMAIN,solve-widget.forethought.ai
 DOMAIN,source.domaintools.com
 DOMAIN,source.roboflow.com
 DOMAIN,source.unsplash.com
-DOMAIN,sourcepoint.theguardian.com
 DOMAIN,sourcepointcmp.bloomberg.com
-DOMAIN,sp-spiegel-de.spiegel.de
 DOMAIN,sp.nba.com
 DOMAIN,sp.replit.com
 DOMAIN,sp.streamlabs.com
 DOMAIN,spcdn.incartupsell.com
 DOMAIN,speedmedia2.jfrog.com
-DOMAIN,spotlightimage.biggo.com
 DOMAIN,sprig.figma.com
 DOMAIN,sr-cdn-1.shiprocket.in
 DOMAIN,ss7.vzw.com
@@ -2264,10 +2231,10 @@ DOMAIN,static-assets.vinted.com
 DOMAIN,static-cache.fboom.me
 DOMAIN,static-cache.k2s.cc
 DOMAIN,static-cdn.123rf.com
-DOMAIN,static-cdn.jtvnw.net
 DOMAIN,static-cdn.spot.im
 DOMAIN,static-cdn.usertesting.com
 DOMAIN,static-cf.foxdata.com
+DOMAIN,static-clst.avgle.com
 DOMAIN,static-community.tp-link.com
 DOMAIN,static-documents.wizards.com
 DOMAIN,static-e.live.fc2.com
@@ -2278,7 +2245,6 @@ DOMAIN,static-exp3.licdn.com
 DOMAIN,static-files.bitchute.com
 DOMAIN,static-forms.klaviyo.com
 DOMAIN,static-gcp.freepikcompany.com
-DOMAIN,static-homepage-en.pluto.tv
 DOMAIN,static-id.fc2.com
 DOMAIN,static-images.aptoide.com
 DOMAIN,static-images.remax.com
@@ -2301,7 +2267,9 @@ DOMAIN,static-www.sendsafely.com
 DOMAIN,static.3dporndude.com
 DOMAIN,static.4shared.com
 DOMAIN,static.ada.support
+DOMAIN,static.addtoany.com
 DOMAIN,static.adguardvpn.com
+DOMAIN,static.afterpay.com
 DOMAIN,static.ahrefs.com
 DOMAIN,static.ahu.moe
 DOMAIN,static.airtable.com
@@ -2309,7 +2277,6 @@ DOMAIN,static.aizanmei.org
 DOMAIN,static.ampcode.com
 DOMAIN,static.animaapp.com
 DOMAIN,static.aninoapps.com
-DOMAIN,static.anyporn.com
 DOMAIN,static.apkpure.com
 DOMAIN,static.arxiv.org
 DOMAIN,static.assetlab.io
@@ -2322,7 +2289,6 @@ DOMAIN,static.bit.dev
 DOMAIN,static.bitfinex.com
 DOMAIN,static.blip.net
 DOMAIN,static.bodor.com
-DOMAIN,static.bravoporn.com
 DOMAIN,static.buffer.com
 DOMAIN,static.buydomains.com
 DOMAIN,static.bytepan.com
@@ -2353,12 +2319,9 @@ DOMAIN,static.cracked.sh
 DOMAIN,static.crunchyroll.com
 DOMAIN,static.crypto.com
 DOMAIN,static.deepl.com
-DOMAIN,static.doujins.com
 DOMAIN,static.driffle.com
-DOMAIN,static.dw.com
 DOMAIN,static.dzeninfra.ru
 DOMAIN,static.elfsight.com
-DOMAIN,static.eroterest.net
 DOMAIN,static.esimplus.net
 DOMAIN,static.euronews.com
 DOMAIN,static.fastboostcdn.com
@@ -2394,16 +2357,15 @@ DOMAIN,static.gmgard.com
 DOMAIN,static.gnome.org
 DOMAIN,static.goaffpro.com
 DOMAIN,static.gopro.com
-DOMAIN,static.guim.co.uk
 DOMAIN,static.helpjuice.com
 DOMAIN,static.hosting.com
+DOMAIN,static.hotjar.com
 DOMAIN,static.hubspot.com
 DOMAIN,static.hugedomains.com
 DOMAIN,static.idp.sph.com.sg
 DOMAIN,static.ietf.org
 DOMAIN,static.ifunny.co
 DOMAIN,static.incapsula.com
-DOMAIN,static.independent.co.uk
 DOMAIN,static.inferno.iheart.com
 DOMAIN,static.inflect.com
 DOMAIN,static.infomaniak.ch
@@ -2416,11 +2378,14 @@ DOMAIN,static.istockphoto.com
 DOMAIN,static.iyf.tv
 DOMAIN,static.izanmei.icu
 DOMAIN,static.j51.net
+DOMAIN,static.javhd.com
 DOMAIN,static.jsbin.com
 DOMAIN,static.jup.ag
 DOMAIN,static.k2s.cc
+DOMAIN,static.karousell.com
 DOMAIN,static.killedbygoogle.com
 DOMAIN,static.kobo.com
+DOMAIN,static.launchdarkly.com
 DOMAIN,static.licdn.com
 DOMAIN,static.linear.app
 DOMAIN,static.lingq.com
@@ -2444,6 +2409,7 @@ DOMAIN,static.mypikpak.com
 DOMAIN,static.mysph.sph.com.sg
 DOMAIN,static.mytonwallet.io
 DOMAIN,static.na1.visioncritical.com
+DOMAIN,static.narrativ.com
 DOMAIN,static.netify.ai
 DOMAIN,static.newmobilelife.com
 DOMAIN,static.news.bitcoin.com
@@ -2464,7 +2430,6 @@ DOMAIN,static.oracle.com
 DOMAIN,static.parallels.com
 DOMAIN,static.peatio.com
 DOMAIN,static.pepy.tech
-DOMAIN,static.pfrt.yna.co.kr
 DOMAIN,static.pingcap.com
 DOMAIN,static.plus.net
 DOMAIN,static.politico.com
@@ -2497,7 +2462,6 @@ DOMAIN,static.status.io
 DOMAIN,static.tella.tv
 DOMAIN,static.tenki.jp
 DOMAIN,static.test-beta.com
-DOMAIN,static.theguardian.com
 DOMAIN,static.themebuilder.aws.arc.pub
 DOMAIN,static.threatlocker.com
 DOMAIN,static.tokenview.io
@@ -2508,7 +2472,6 @@ DOMAIN,static.tronscan.org
 DOMAIN,static.truemed.com
 DOMAIN,static.tryprofound.com
 DOMAIN,static.tvtropes.org
-DOMAIN,static.twitchcdn.net
 DOMAIN,static.typingclub.com
 DOMAIN,static.ui.com
 DOMAIN,static.uptimia.com
@@ -2524,10 +2487,7 @@ DOMAIN,static.wwto.net
 DOMAIN,static.xgroovy.com
 DOMAIN,static.xns.one
 DOMAIN,static.xxxshake.com
-DOMAIN,static.yfsp.tv
 DOMAIN,static.zanmei.ai
-DOMAIN,static.zaobao.com
-DOMAIN,static.zaobao.com.sg
 DOMAIN,static.zenn.studio
 DOMAIN,static.zuora.com
 DOMAIN,static01.nyt.com
@@ -2535,7 +2495,6 @@ DOMAIN,static02.nyt.com
 DOMAIN,static1.lottiefiles.com
 DOMAIN,static1.smartbear.co
 DOMAIN,static1.squarespace.com
-DOMAIN,static1.straitstimes.com.sg
 DOMAIN,static10.lottiefiles.com
 DOMAIN,static2.avg.com
 DOMAIN,static2.giroditalia.it
@@ -2563,7 +2522,6 @@ DOMAIN,status.ui.com
 DOMAIN,stbff.newfold.com
 DOMAIN,stc.utdstc.com
 DOMAIN,stimg.sooplive.com
-DOMAIN,storage-b.picacomic.com
 DOMAIN,storage.courtlistener.com
 DOMAIN,storage.crisp.chat
 DOMAIN,storage.deepin.org
@@ -2587,11 +2545,13 @@ DOMAIN,styleguide-assets.shannons.com.au
 DOMAIN,sub.creamycake.org
 DOMAIN,subscriptions.news.com.au
 DOMAIN,swan.prod.merch.vpsvc.com
+DOMAIN,sync.getpublica.com
 DOMAIN,t1.picb.cc
 DOMAIN,t2.picb.cc
 DOMAIN,t3.picb.cc
 DOMAIN,t4.picb.cc
 DOMAIN,tag.trovo-tag.com
+DOMAIN,tag.unifyintent.com
 DOMAIN,talk.hyvor.com
 DOMAIN,talk.washingtonpost.com
 DOMAIN,tanju.vip
@@ -2689,7 +2649,6 @@ DOMAIN,ui.powerreviews.com
 DOMAIN,ui.trailhead.com
 DOMAIN,uim.9uu22.com
 DOMAIN,unavatar.io
-DOMAIN,unlimited-cdn.waifu2x.net
 DOMAIN,unsubscribe-imgs.leavemealone.com
 DOMAIN,uos-support-files.svc.ui.com
 DOMAIN,upload.movim.eu
@@ -2699,7 +2658,6 @@ DOMAIN,uploadcare.mwcglobalprofile.com
 DOMAIN,uploads-cdn.omnicalculator.com
 DOMAIN,uploads.bikeindex.org
 DOMAIN,uploads.codesandbox.io
-DOMAIN,uploads.guim.co.uk
 DOMAIN,uploads.linear.app
 DOMAIN,uploads.pullfrog.com
 DOMAIN,uploads.sitepoint.com
@@ -2737,11 +2695,7 @@ DOMAIN,video-meta.humix.com
 DOMAIN,video.cdnbye.com
 DOMAIN,video.dailymail.co.uk
 DOMAIN,video.giroditalia.it
-DOMAIN,video1.7mmtv.sx
-DOMAIN,video2.7mmtv.sx
-DOMAIN,video3.mingpao.com
 DOMAIN,videos.elephas.app
-DOMAIN,videos.ohentai.org
 DOMAIN,videos2-h.sendvid.com
 DOMAIN,videos2.edclub.com
 DOMAIN,vip.dytt-img.com
@@ -2827,6 +2781,7 @@ DOMAIN,www.fumadocs.dev
 DOMAIN,www.pngmart.com
 DOMAIN,www.tbstat.com
 DOMAIN,www.typescriptlang.org
+DOMAIN,wwwfile.realtek.com
 DOMAIN,wwwimages2.adobe.com
 DOMAIN,x0.ifengimg.com
 DOMAIN,x1.ifengimg.com
@@ -2874,7 +2829,6 @@ DOMAIN-SUFFIX,2025cdn.sx
 DOMAIN-SUFFIX,2026cdn.sx
 DOMAIN-SUFFIX,2img.net
 DOMAIN-SUFFIX,4cdn.org
-DOMAIN-SUFFIX,4everland.io
 DOMAIN-SUFFIX,52netflix.com
 DOMAIN-SUFFIX,666565.xyz
 DOMAIN-SUFFIX,91pic.org
@@ -2910,7 +2864,6 @@ DOMAIN-SUFFIX,angularjs.org
 DOMAIN-SUFFIX,anpoimages.com
 DOMAIN-SUFFIX,anpustream.com
 DOMAIN-SUFFIX,ant.design
-DOMAIN-SUFFIX,anyhentai.com
 DOMAIN-SUFFIX,aolcdn.com
 DOMAIN-SUFFIX,apperoni.top
 DOMAIN-SUFFIX,appmifile.com
@@ -2921,7 +2874,6 @@ DOMAIN-SUFFIX,assets.brightspot.abebooks.a2z.com
 DOMAIN-SUFFIX,assets.shortbread.aws.dev
 DOMAIN-SUFFIX,assettype.com
 DOMAIN-SUFFIX,avximg.com
-DOMAIN-SUFFIX,aweber-static.com
 DOMAIN-SUFFIX,awsstatic.com
 DOMAIN-SUFFIX,awxcdn.com
 DOMAIN-SUFFIX,ax1x.com
@@ -2939,6 +2891,7 @@ DOMAIN-SUFFIX,bestjavcdn.com
 DOMAIN-SUFFIX,betterstackcdn.com
 DOMAIN-SUFFIX,bftuvip.com
 DOMAIN-SUFFIX,bfzypic.com
+DOMAIN-SUFFIX,bgbstatic.com
 DOMAIN-SUFFIX,bgstatic.com
 DOMAIN-SUFFIX,biccam.com
 DOMAIN-SUFFIX,bigcdn.cc
@@ -2962,7 +2915,9 @@ DOMAIN-SUFFIX,buildkiteassets.com
 DOMAIN-SUFFIX,buildkiteusercontent.com
 DOMAIN-SUFFIX,bundle.run
 DOMAIN-SUFFIX,bunnycdn.com
+DOMAIN-SUFFIX,butterfly-effect-cdn.dev
 DOMAIN-SUFFIX,bytebucket.org
+DOMAIN-SUFFIX,bytedapm.com
 DOMAIN-SUFFIX,c-dn.net
 DOMAIN-SUFFIX,cartastatic.com
 DOMAIN-SUFFIX,cartocdn.com
@@ -3025,7 +2980,6 @@ DOMAIN-SUFFIX,customeriomail.com
 DOMAIN-SUFFIX,cwwcdn.com
 DOMAIN-SUFFIX,dam-cdn.atl.orangelogic.com
 DOMAIN-SUFFIX,datocms-assets.com
-DOMAIN-SUFFIX,daumcdn.net
 DOMAIN-SUFFIX,dd-static.net
 DOMAIN-SUFFIX,dditsadn.com
 DOMAIN-SUFFIX,dditscdn.com
@@ -3054,6 +3008,7 @@ DOMAIN-SUFFIX,doodcdn.co
 DOMAIN-SUFFIX,doppiocdn.com
 DOMAIN-SUFFIX,doppiocdn.net
 DOMAIN-SUFFIX,dreamscape.cloud
+DOMAIN-SUFFIX,drivecdn.com
 DOMAIN-SUFFIX,dropboxstatic.com
 DOMAIN-SUFFIX,drtst.com
 DOMAIN-SUFFIX,dsc.cloud
@@ -3061,6 +3016,7 @@ DOMAIN-SUFFIX,dubassets.com
 DOMAIN-SUFFIX,dummyimage.com
 DOMAIN-SUFFIX,dummyjson.com
 DOMAIN-SUFFIX,dwcdn.net
+DOMAIN-SUFFIX,dweb.link
 DOMAIN-SUFFIX,dwncdn.net
 DOMAIN-SUFFIX,dynamic-static-assets.com
 DOMAIN-SUFFIX,easylist.to
@@ -3068,9 +3024,11 @@ DOMAIN-SUFFIX,ebayimg.com
 DOMAIN-SUFFIX,ebaystatic.com
 DOMAIN-SUFFIX,eclipsecontent.org
 DOMAIN-SUFFIX,eggjs.org
-DOMAIN-SUFFIX,ehgt.org
+DOMAIN-SUFFIX,elfsightcdn.com
 DOMAIN-SUFFIX,els-cdn.com
 DOMAIN-SUFFIX,embedgram.com
+DOMAIN-SUFFIX,envato-static.com
+DOMAIN-SUFFIX,envatousercontent.com
 DOMAIN-SUFFIX,epimg.net
 DOMAIN-SUFFIX,erocdn.co
 DOMAIN-SUFFIX,eroimg.net
@@ -3149,12 +3107,12 @@ DOMAIN-SUFFIX,grouponcdn.com
 DOMAIN-SUFFIX,gsuus.com
 DOMAIN-SUFFIX,gszyi.com
 DOMAIN-SUFFIX,gtranslate.net
+DOMAIN-SUFFIX,gw3.io
 DOMAIN-SUFFIX,h-cdn.co
 DOMAIN-SUFFIX,h-cdn.com
 DOMAIN-SUFFIX,hackerone-user-content.com
 DOMAIN-SUFFIX,hanime-cdn.com
 DOMAIN-SUFFIX,haproxy.org
-DOMAIN-SUFFIX,hardbin.com
 DOMAIN-SUFFIX,hbfile.net
 DOMAIN-SUFFIX,hdzyk-cdn.com
 DOMAIN-SUFFIX,hembed.com
@@ -3249,7 +3207,6 @@ DOMAIN-SUFFIX,javplayer.me
 DOMAIN-SUFFIX,javtxt.com
 DOMAIN-SUFFIX,jbkcdn.com
 DOMAIN-SUFFIX,jbkcdn.io
-DOMAIN-SUFFIX,jdbstatic.com
 DOMAIN-SUFFIX,jinyingimage.com
 DOMAIN-SUFFIX,jisuimage.com
 DOMAIN-SUFFIX,jpg5.su
@@ -3262,7 +3219,6 @@ DOMAIN-SUFFIX,jspm.org
 DOMAIN-SUFFIX,jstatic.xyz
 DOMAIN-SUFFIX,jw-cdn.org
 DOMAIN-SUFFIX,jwpsrv.com
-DOMAIN-SUFFIX,kakaocdn.net
 DOMAIN-SUFFIX,kc-usercontent.com
 DOMAIN-SUFFIX,kinja-img.com
 DOMAIN-SUFFIX,kinja-static.com
@@ -3281,7 +3237,6 @@ DOMAIN-SUFFIX,lencr.org
 DOMAIN-SUFFIX,liangzipic.com
 DOMAIN-SUFFIX,licensebuttons.net
 DOMAIN-SUFFIX,lichess1.org
-DOMAIN-SUFFIX,live-video.net
 DOMAIN-SUFFIX,livemediahost.com
 DOMAIN-SUFFIX,lllcdn.autos
 DOMAIN-SUFFIX,locimg.com
@@ -3310,7 +3265,6 @@ DOMAIN-SUFFIX,minotar.net
 DOMAIN-SUFFIX,mintcdn.com
 DOMAIN-SUFFIX,mirror-media.xyz
 DOMAIN-SUFFIX,misskeyusercontent.com
-DOMAIN-SUFFIX,misskeyusercontent.jp
 DOMAIN-SUFFIX,missuo.ru
 DOMAIN-SUFFIX,mjedge.net
 DOMAIN-SUFFIX,mktgcdn.com
@@ -3331,13 +3285,11 @@ DOMAIN-SUFFIX,myvideos.info
 DOMAIN-SUFFIX,navismithapis-cdn.com
 DOMAIN-SUFFIX,nc-img.com
 DOMAIN-SUFFIX,ndtvimg.com
-DOMAIN-SUFFIX,nel.goog
 DOMAIN-SUFFIX,nest.land
 DOMAIN-SUFFIX,netlify.app
 DOMAIN-SUFFIX,neweggimages.com
 DOMAIN-SUFFIX,nextui.org
 DOMAIN-SUFFIX,nftstorage.link
-DOMAIN-SUFFIX,ngfiles.com
 DOMAIN-SUFFIX,nhentaimg.com
 DOMAIN-SUFFIX,nincontent.com
 DOMAIN-SUFFIX,nineyu.com
@@ -3381,16 +3333,15 @@ DOMAIN-SUFFIX,payloadcms.app
 DOMAIN-SUFFIX,pcdn.co
 DOMAIN-SUFFIX,permaweb.io
 DOMAIN-SUFFIX,pgimgs.com
-DOMAIN-SUFFIX,phncdn.com
 DOMAIN-SUFFIX,photobucket.com
 DOMAIN-SUFFIX,photocdn.stream
-DOMAIN-SUFFIX,phprcdn.com
 DOMAIN-SUFFIX,pichost.top
 DOMAIN-SUFFIX,picjs.xyz
 DOMAIN-SUFFIX,picsum.photos
 DOMAIN-SUFFIX,pimg.tw
 DOMAIN-SUFFIX,pixelcdn.net
 DOMAIN-SUFFIX,pixfs.net
+DOMAIN-SUFFIX,pixhost.to
 DOMAIN-SUFFIX,pixiv.nl
 DOMAIN-SUFFIX,pixiv.re
 DOMAIN-SUFFIX,place-hold.it
@@ -3405,7 +3356,6 @@ DOMAIN-SUFFIX,porn-cdn.com
 DOMAIN-SUFFIX,porn-d.xyz
 DOMAIN-SUFFIX,porn5.asia
 DOMAIN-SUFFIX,porndudecdn.com
-DOMAIN-SUFFIX,pornimg.xyz
 DOMAIN-SUFFIX,postimg.cc
 DOMAIN-SUFFIX,pravatar.cc
 DOMAIN-SUFFIX,prcdn.co
@@ -3417,14 +3367,12 @@ DOMAIN-SUFFIX,prod-east.frontend.public.atl-paas.net
 DOMAIN-SUFFIX,prod.public.atl-paas.net
 DOMAIN-SUFFIX,project1content.com
 DOMAIN-SUFFIX,prppsn.com
-DOMAIN-SUFFIX,pstatic.net
 DOMAIN-SUFFIX,pstorage.space
 DOMAIN-SUFFIX,push.services.mozilla.com
 DOMAIN-SUFFIX,pxgcdn.com
 DOMAIN-SUFFIX,pxlecdn.com
 DOMAIN-SUFFIX,qbittorrent.org
 DOMAIN-SUFFIX,qiniuyun22.xyz
-DOMAIN-SUFFIX,qooqlevideo.com
 DOMAIN-SUFFIX,quay.io
 DOMAIN-SUFFIX,quip-cdn.com
 DOMAIN-SUFFIX,quip-marketing.com
@@ -3434,10 +3382,11 @@ DOMAIN-SUFFIX,rackcdn.com
 DOMAIN-SUFFIX,radix-ui.com
 DOMAIN-SUFFIX,randomuser.me
 DOMAIN-SUFFIX,ravencoinipfs-gateway.com
+DOMAIN-SUFFIX,rawgit.com
 DOMAIN-SUFFIX,rawgit.org
+DOMAIN-SUFFIX,rawgithub.com
 DOMAIN-SUFFIX,raxcdn.com
 DOMAIN-SUFFIX,rcsobjects.it
-DOMAIN-SUFFIX,rdtcdn.com
 DOMAIN-SUFFIX,react.dev
 DOMAIN-SUFFIX,readthedocs.io
 DOMAIN-SUFFIX,reasoningtheory.net
@@ -3459,7 +3408,6 @@ DOMAIN-SUFFIX,runkit-packages.com
 DOMAIN-SUFFIX,runkitcdn.com
 DOMAIN-SUFFIX,s-nbcnews.com
 DOMAIN-SUFFIX,sascdn.com
-DOMAIN-SUFFIX,sb-cd.com
 DOMAIN-SUFFIX,sbcdnvideo.com
 DOMAIN-SUFFIX,sc-cdn.com
 DOMAIN-SUFFIX,scene7.com
@@ -3512,9 +3460,7 @@ DOMAIN-SUFFIX,stackassets.com
 DOMAIN-SUFFIX,stackblitz.io
 DOMAIN-SUFFIX,static-assets.photoshop.adobe.com
 DOMAIN-SUFFIX,static-upwork.com
-DOMAIN-SUFFIX,static.domains
 DOMAIN-SUFFIX,static.mega.co.nz
-DOMAIN-SUFFIX,static.microsoft
 DOMAIN-SUFFIX,static.pub
 DOMAIN-SUFFIX,statically.io
 DOMAIN-SUFFIX,staticaly.com
@@ -3544,6 +3490,7 @@ DOMAIN-SUFFIX,surrit.com
 DOMAIN-SUFFIX,surrit.store
 DOMAIN-SUFFIX,susercontent.com
 DOMAIN-SUFFIX,svbtleusercontent.com
+DOMAIN-SUFFIX,swiftypecdn.com
 DOMAIN-SUFFIX,sxccdn.com
 DOMAIN-SUFFIX,szjal.cn
 DOMAIN-SUFFIX,t-assets.net
@@ -3554,9 +3501,7 @@ DOMAIN-SUFFIX,targetimg1.com
 DOMAIN-SUFFIX,tauri.app
 DOMAIN-SUFFIX,teamtailor-cdn.com
 DOMAIN-SUFFIX,tedcdn.com
-DOMAIN-SUFFIX,teo-rum.com
 DOMAIN-SUFFIX,teraboxcdn.com
-DOMAIN-SUFFIX,thecontentserver.com
 DOMAIN-SUFFIX,thesourcemediaassets.com
 DOMAIN-SUFFIX,thirdwebcdn.com
 DOMAIN-SUFFIX,thisiscdn.com
@@ -3578,7 +3523,6 @@ DOMAIN-SUFFIX,trackerslist.com
 DOMAIN-SUFFIX,trafficdeposit.com
 DOMAIN-SUFFIX,transcend-cdn.com
 DOMAIN-SUFFIX,travel-assets.com
-DOMAIN-SUFFIX,trustless-gateway.link
 DOMAIN-SUFFIX,trvl-media.com
 DOMAIN-SUFFIX,ttcache.com
 DOMAIN-SUFFIX,ttl.sh
@@ -3608,7 +3552,6 @@ DOMAIN-SUFFIX,vancdn.com
 DOMAIN-SUFFIX,vanillicon.com
 DOMAIN-SUFFIX,vcmdiawe.com
 DOMAIN-SUFFIX,vercel.dev
-DOMAIN-SUFFIX,via0.com
 DOMAIN-SUFFIX,video-cdn.net
 DOMAIN-SUFFIX,vimeocdn.com
 DOMAIN-SUFFIX,vox-cdn.com
@@ -3617,7 +3560,6 @@ DOMAIN-SUFFIX,vusercontent.net
 DOMAIN-SUFFIX,vx-cdn.com
 DOMAIN-SUFFIX,w-corp-staticblitz.com
 DOMAIN-SUFFIX,w-credentialless-staticblitz.com
-DOMAIN-SUFFIX,w3s.link
 DOMAIN-SUFFIX,walmartimages.com
 DOMAIN-SUFFIX,watchlycdn.com
 DOMAIN-SUFFIX,wdfiles.com
@@ -3647,12 +3589,8 @@ DOMAIN-SUFFIX,xascdn.li
 DOMAIN-SUFFIX,xcdnpro.com
 DOMAIN-SUFFIX,xda-cdn.com
 DOMAIN-SUFFIX,xdaimages.com
-DOMAIN-SUFFIX,xhcdn.com
-DOMAIN-SUFFIX,xhpingcdn.com
 DOMAIN-SUFFIX,xingcdn.com
 DOMAIN-SUFFIX,xlog.app
-DOMAIN-SUFFIX,xnxx-cdn.com
-DOMAIN-SUFFIX,xvideos-cdn.com
 DOMAIN-SUFFIX,yastatic.net
 DOMAIN-SUFFIX,yelpcdn.com
 DOMAIN-SUFFIX,yimg.com
@@ -3660,7 +3598,6 @@ DOMAIN-SUFFIX,yimg.jp
 DOMAIN-SUFFIX,ymq.cool
 DOMAIN-SUFFIX,yourimageshare.com
 DOMAIN-SUFFIX,ypcdn.com
-DOMAIN-SUFFIX,ypncdn.com
 DOMAIN-SUFFIX,yps.link
 DOMAIN-SUFFIX,yygimg.im
 DOMAIN-SUFFIX,z4a.net
@@ -3694,10 +3631,6 @@ DOMAIN-WILDCARD,cdn*.pigav.com
 DOMAIN-WILDCARD,cdn*.porn87.com
 DOMAIN-WILDCARD,cdn*.pornhost.com
 DOMAIN-WILDCARD,cdn-*.microsoft.com
-DOMAIN-WILDCARD,cdn-msp?.18comic.org
-DOMAIN-WILDCARD,cdn-msp?.18comic.vip
-DOMAIN-WILDCARD,cdn-msp?.jmcomic-zzz.one
-DOMAIN-WILDCARD,cdn-msp?.jmcomic.me
 DOMAIN-WILDCARD,cdn.*.dmm.co.jp
 DOMAIN-WILDCARD,cdn.*.microsoft.com
 DOMAIN-WILDCARD,cdn.*.office.net

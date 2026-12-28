@@ -25,6 +25,7 @@
 *.zip
 *_backup_*/
 *private*
+!crates/processor/src/promax/private_feed.rs
 *secret*
 *敏感*
 *私密*
@@ -88,3 +89,5 @@ ui/frontend/src-tauri/target
 
 scripts/config-manager-auto-update/bin/
 .serena/
+
+/.smart-build/

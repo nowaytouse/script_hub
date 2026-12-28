@@ -7,34 +7,48 @@ on:
     paths:
       - 'crates/processor/**'
       - 'crates/dev/**'
+      - 'crates/grid/**'
+      - 'modules/source/placements.json'
+      - 'tools/studio-review/adapter.js'
       - 'Cargo.toml'
       - 'Cargo.lock'
+      - 'SmartBuild.toml'
+      - '.github/smart-build-revision'
       - 'rust-toolchain.toml'
       - '.cargo/**'
       - '.gitattributes'
       - '.github/workflows/gui.yml'
+      - '.github/scripts/generation_feedback.py'
       - 'LICENSE'
       - 'README*.md'
       - 'PRIVACY*.md'
       - 'SECURITY*.md'
       - 'THIRD_PARTY_NOTICES*.md'
       - 'rulesets/Sources/licenses/**'
+      - 'rulesets/Sources/Links/*_sources.list'
   pull_request:
     paths:
       - 'crates/processor/**'
       - 'crates/dev/**'
+      - 'crates/grid/**'
+      - 'modules/source/placements.json'
+      - 'tools/studio-review/adapter.js'
       - 'Cargo.toml'
       - 'Cargo.lock'
+      - 'SmartBuild.toml'
+      - '.github/smart-build-revision'
       - 'rust-toolchain.toml'
       - '.cargo/**'
       - '.gitattributes'
       - '.github/workflows/gui.yml'
+      - '.github/scripts/generation_feedback.py'
       - 'LICENSE'
       - 'README*.md'
       - 'PRIVACY*.md'
       - 'SECURITY*.md'
       - 'THIRD_PARTY_NOTICES*.md'
       - 'rulesets/Sources/licenses/**'
+      - 'rulesets/Sources/Links/*_sources.list'
 
 permissions:
   contents: read
@@ -50,42 +64,67 @@ jobs:
       matrix:
         os: [macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 35
+    # Both platforms link the optimized app after the full test suite on a cold cache.
+    timeout-minutes: 55
     env:
-      CARGO_BUILD_JOBS: '1'
-      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      CARGO_BUILD_JOBS: '2'
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+      - id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: toolchain
+        uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
         with:
           rust-src-dir: .
-          toolchain: stable
           cache-workspaces: . -> target
           cache-shared-key: script-hub-processor
           cache-save-if: ${{ github.ref == 'refs/heads/master' }}
           cache-on-failure: false
+      - name: Check the Metal shader compiler
+        id: metal
+        if: runner.os == 'macOS'
+        run: |
+          if ! xcrun -sdk macosx metal --version; then
+            xcodebuild -downloadComponent MetalToolchain
+            xcrun -sdk macosx metal --version
+          fi
       - name: Read package version
         id: version
         shell: bash
         run: |
-          package_id=$(cargo pkgid -p rust_processor)
+          package_id=$(cargo pkgid --locked -p rust_processor)
           version=${package_id##*@}
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Invalid release version'; exit 1; }
           printf 'value=%s\n' "$version" >> "$GITHUB_OUTPUT"
       - name: Format and lint
+        id: lint
         run: |
           cargo fmt --all -- --check
           cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       - name: Tests
+        id: tests
         run: cargo test --locked --workspace --all-targets --all-features -- --test-threads=1
       - name: Verify generated system icons
+        id: icons
         run: cargo icons --check
-      - name: Build and package root application
+      - name: Install pinned Smart Build
+        shell: bash
+        run: |
+          revision=$(cat .github/smart-build-revision)
+          revision=${revision%$'\r'}
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]] || { echo 'Invalid Smart Build revision' >&2; exit 1; }
+          cargo install --locked --git https://github.com/nowaytouse/smart-build.git --rev "$revision" smart-build
+          version=$(smart-build --version) || exit 1
+          version=${version%$'\r'}
+          [[ "$version" == "smart-build 0.12.1 ($revision)" ]] || { echo 'Unexpected Smart Build revision' >&2; exit 1; }
+      - name: Compile native GUI, verify package and archive
+        id: package
         run: cargo app --archive
       - name: Worker smoke test without a display
+        id: smoke_macos
         if: runner.os != 'Windows'
         run: ./ScriptHub.app/Contents/MacOS/script-hub-gui --worker validate --root .
       - name: Windows worker smoke test without a display
+        id: smoke_windows
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -96,6 +135,7 @@ jobs:
           Get-Content $stdout,$stderr
           if ($worker.ExitCode -ne 0) { throw "GUI worker failed: $($worker.ExitCode)" }
       - name: Upload desktop executable
+        id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 (Node 24)
         with:
           name: script-hub-gui-${{ steps.version.outputs.value }}-${{ runner.os }}-${{ runner.arch }}
@@ -104,3 +144,21 @@ jobs:
             target/script-hub-gui-*.zip
           if-no-files-found: error
           retention-days: 30
+
+      - name: Report generation stages
+        id: feedback
+        if: always()
+        env:
+          SCOPE: desktop
+          STEP_RESULTS: ${{ toJSON(steps) }}
+        run: python .github/scripts/generation_feedback.py stages
+
+  record:
+    needs: desktop
+    if: ${{ always() && github.ref == 'refs/heads/master' && github.event_name != 'pull_request' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/generation_record.yml
+    with:
+      scope: desktop
+      result: ${{ needs.desktop.result == 'success' && 'published' || needs.desktop.result }}

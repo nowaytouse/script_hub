@@ -1,3 +1,4 @@
+use crate::rulesets::{REGIONAL_INPUTS, REGIONAL_SERVICES};
 use once_cell::sync::Lazy;
 use regex::Regex;
 use std::collections::{HashMap, HashSet};
@@ -10,12 +11,12 @@ static PRIORITY_ORDER: &[&str] = &[
     "reject-drop.list",
     "reject-no-drop.list",
     "HTTPDNS_Hijack.list",
-    "AI.list",
-    "AI_ip.list",
+    "Microsoft_direct.list",
+    "AI_direct.list",
+    "AI_proxy.list",
+    "AI_proxy_ip.list",
     "SocialMedia.list",
     "SocialMedia_ip.list",
-    "NSFW.list",
-    "NSFW_ip.list",
     "substore.list",
     "substore_ip.list",
     "AppleNews.list",
@@ -28,24 +29,39 @@ static PRIORITY_ORDER: &[&str] = &[
     "StreamJP_ip.list",
     "StreamKR.list",
     "StreamKR_ip.list",
-    "StreamEU.list",
-    "StreamEU_ip.list",
+    "StreamDE.list",
+    "StreamDE_ip.list",
+    "StreamFR.list",
+    "StreamFR_ip.list",
+    "StreamGB.list",
+    "StreamGB_ip.list",
+    "StreamNL.list",
+    "StreamNL_ip.list",
+    "StreamLT.list",
+    "StreamLT_ip.list",
+    "StreamIN.list",
+    "StreamIN_ip.list",
+    "StreamSG.list",
+    "StreamSG_ip.list",
+    "StreamMY.list",
+    "StreamMY_ip.list",
     "StreamHK.list",
     "StreamHK_ip.list",
+    "StreamMO.list",
+    "StreamMO_ip.list",
     "StreamTW.list",
     "StreamTW_ip.list",
     "Spotify.list",
     "Spotify_ip.list",
+    // Package hosts are routed before the broader publisher rules in the templates.
+    "Gaming_Download.list",
     "Gaming.list",
     "Gaming_ip.list",
     "Google.list",
     "Google_ip.list",
     "Apple.list",
     "Apple_ip.list",
-    "Microsoft.list",
-    "Microsoft_ip.list",
-    "GitHub.list",
-    "GitHub_ip.list",
+    "Microsoft_proxy.list",
     "PayPal.list",
     "PayPal_ip.list",
     "Binance.list",
@@ -54,6 +70,12 @@ static PRIORITY_ORDER: &[&str] = &[
     "Cloudflare_ip.list",
     "Bilibili.list",
     "Bilibili_ip.list",
+];
+
+// Named services and regional lists own their hosts before the broad feeds.
+static BROAD_FEEDS: &[&str] = &[
+    "NSFW.list",
+    "NSFW_ip.list",
     "CDN.list",
     "CDN_ip.list",
     "Direct.list",
@@ -122,22 +144,30 @@ static NSFW_CONTAMINATION_KEYWORDS: &[&str] = &[
 static SEMANTIC_COVERAGE_RULESETS: &[&str] = &[
     "AdBlock_",
     "AdBlock.list",
-    "AI.list",
+    "AI_direct.list",
+    "AI_proxy.list",
     "SocialMedia.list",
     "NSFW.list",
     "StreamUS.list",
     "StreamJP.list",
     "StreamKR.list",
-    "StreamEU.list",
+    "StreamDE.list",
+    "StreamFR.list",
+    "StreamGB.list",
+    "StreamNL.list",
+    "StreamLT.list",
+    "StreamIN.list",
+    "StreamSG.list",
+    "StreamMY.list",
     "StreamHK.list",
+    "StreamMO.list",
     "StreamTW.list",
     "Spotify.list",
     "Gaming.list",
     "Google.list",
     "Apple.list",
     "AppleNews.list",
-    "Microsoft.list",
-    "GitHub.list",
+    "Microsoft_proxy.list",
     "PayPal.list",
     "Binance.list",
     "Cloudflare.list",
@@ -274,12 +304,14 @@ fn is_proxyish_domain(rule: &str) -> bool {
     if !valid_types.contains(&rtype.as_str()) {
         return false;
     }
-    for kw in MANDATORY_PROXY_KEYWORDS {
-        if payload.contains(kw) {
-            return true;
+    MANDATORY_PROXY_KEYWORDS.iter().any(|&kw| {
+        // A domain such as t.co is not a substring hint (e.g. 800best.com.cn).
+        if kw.contains('.') {
+            payload == kw || payload.strip_suffix(kw).is_some_and(|p| p.ends_with('.'))
+        } else {
+            payload.contains(kw)
         }
-    }
-    false
+    })
 }
 
 fn is_cn_tld(rule: &str) -> bool {
@@ -459,14 +491,23 @@ pub fn run_cleanup(root_dir: &str) -> Result<HashMap<String, i32>, String> {
         // Subscription unions are rebuilt from cleaned leaf categories later.
         "JP.list",
         "JP_ip.list",
+        "HK.list",
+        "HK_ip.list",
+        "MO.list",
+        "MO_ip.list",
         "TW.list",
         "TW_ip.list",
-        "us.list",
-        "us_ip.list",
+        "Crypto.list",
+        "Crypto_ip.list",
         "Profile_Exceptions.list",
         "Profile_Exceptions_ip.list",
         "Pixiv.list",
         "Pixiv_ip.list",
+        // Retired owners are discarded by the ownership pass, not deduplication inputs.
+        "Microsoft.list",
+        "Microsoft_ip.list",
+        "GitHub.list",
+        "GitHub_ip.list",
     ]
     .iter()
     .cloned()
@@ -474,8 +515,9 @@ pub fn run_cleanup(root_dir: &str) -> Result<HashMap<String, i32>, String> {
 
     let mut file_content = HashMap::new();
     let mut file_paths = HashMap::new();
-    let mut adblock_payloads = HashSet::new();
+    let mut adblock_matchers = HashSet::new();
     let adblock_dir = root.join("rulesets").join("AdBlock");
+    let frozen = crate::promax::compatibility_shards(root)?;
     let mut reject_lists = Vec::new();
     let entries = fs::read_dir(&adblock_dir)
         .map_err(|error| format!("cannot list {}: {error}", adblock_dir.display()))?;
@@ -486,6 +528,9 @@ pub fn run_cleanup(root_dir: &str) -> Result<HashMap<String, i32>, String> {
             .file_type()
             .map_err(|error| format!("cannot inspect {}: {error}", entry.path().display()))?;
         let path = entry.path();
+        if frozen.contains(&path) {
+            continue;
+        }
         let filename = entry.file_name();
         let filename = filename.to_string_lossy();
         if file_type.is_file()
@@ -502,7 +547,11 @@ pub fn run_cleanup(root_dir: &str) -> Result<HashMap<String, i32>, String> {
                 .iter()
                 .any(|prefix| filename.starts_with(prefix))
         {
-            adblock_payloads.extend(load_list(&path)?.into_keys());
+            adblock_matchers.extend(
+                load_list(&path)?
+                    .into_iter()
+                    .map(|(payload, rule)| (extract_type(&rule), payload)),
+            );
         }
     }
     let mut stats = HashMap::new();
@@ -626,7 +675,12 @@ pub fn run_cleanup(root_dir: &str) -> Result<HashMap<String, i32>, String> {
 
     let mut expanded_specific = Vec::new();
     let mut seen_specific = HashSet::new();
-    for p in PRIORITY_ORDER {
+    let order = PRIORITY_ORDER
+        .iter()
+        .chain(REGIONAL_SERVICES)
+        .chain(REGIONAL_INPUTS)
+        .chain(BROAD_FEEDS);
+    for p in order.clone() {
         let is_fb_prefix = fallback_rulesets.iter().any(|fb| fb.starts_with(p));
         if is_fb_prefix {
             continue;
@@ -649,7 +703,7 @@ pub fn run_cleanup(root_dir: &str) -> Result<HashMap<String, i32>, String> {
 
     let mut expanded_fallback = Vec::new();
     let mut seen_fallback = HashSet::new();
-    for p in PRIORITY_ORDER {
+    for p in order {
         for filename in &fallback_files {
             if filename.starts_with(p) && !seen_fallback.contains(filename) {
                 expanded_fallback.push(filename.clone());
@@ -670,7 +724,11 @@ pub fn run_cleanup(root_dir: &str) -> Result<HashMap<String, i32>, String> {
     priority.extend(final_fallback);
 
     let mut effective_semantic_coverage = HashSet::new();
-    for p in SEMANTIC_COVERAGE_RULESETS {
+    for p in SEMANTIC_COVERAGE_RULESETS
+        .iter()
+        .chain(REGIONAL_SERVICES)
+        .chain(REGIONAL_INPUTS)
+    {
         for filename in &all_lists {
             if filename.starts_with(p) {
                 effective_semantic_coverage.insert(filename.clone());
@@ -694,12 +752,17 @@ pub fn run_cleanup(root_dir: &str) -> Result<HashMap<String, i32>, String> {
                     let is_adblock_prefix = ADBLOCK_ONLY_PREFIXES
                         .iter()
                         .any(|pfx| filename.starts_with(pfx));
-                    if !is_adblock_prefix && adblock_payloads.contains(&payload) {
+                    let rule_type = extract_type(rule);
+                    if !is_adblock_prefix
+                        && (adblock_matchers.contains(&(rule_type.clone(), payload.clone()))
+                            || rule_type == "DOMAIN"
+                                && adblock_matchers
+                                    .contains(&("DOMAIN-SUFFIX".to_string(), payload.clone())))
+                    {
                         semantic_cover_removed += 1;
                         continue;
                     }
 
-                    let rule_type = extract_type(rule);
                     if seen_payloads.contains(&(rule_type.clone(), payload.clone())) {
                         cross_file_removed += 1;
                         continue;
@@ -925,8 +988,6 @@ static SCRIPT_NAME_RE: Lazy<Regex> =
 static SCRIPT_LABEL_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?i)^(.+?)\s*=\s*type=").unwrap());
 static SCRIPT_PATH_RE: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"(?i)\bscript-path\s*=\s*([^,\s]+)").unwrap());
-static SCRIPT_TYPE_RE: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"(?i)\btype\s*=\s*([^,\s]+)").unwrap());
 static SCRIPT_PATTERN_RE: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"(?i)\bpattern\s*=\s*([^,]+)").unwrap());
 static SECTION_HEADER_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"^\[([^\]]+)\]\s*$").unwrap());
@@ -1212,21 +1273,13 @@ pub fn dedupe_key_pub(section: &str, line: &str) -> String {
     if section == "URL Rewrite" {
         return format!(
             "rewrite:{}",
-            stripped
-                .split_whitespace()
-                .next()
-                .unwrap_or(stripped)
-                .trim_matches(['\'', '"'])
+            functional_matcher_key_pub(section, stripped).unwrap_or_else(|| stripped.to_owned())
         );
     }
     if section == "Map Local" {
         return format!(
             "maplocal:{}",
-            stripped
-                .split_whitespace()
-                .next()
-                .unwrap_or(stripped)
-                .trim_matches(['\'', '"'])
+            functional_matcher_key_pub(section, stripped).unwrap_or_else(|| stripped.to_owned())
         );
     }
     if section == "Body Rewrite" {
@@ -1252,11 +1305,29 @@ pub fn dedupe_key_pub(section: &str, line: &str) -> String {
 }
 
 pub fn functional_matcher_key_pub(section: &str, line: &str) -> Option<String> {
+    if section == "Map Local" {
+        return crate::rewrite_syntax::map_local::fields(line)
+            .ok()
+            .and_then(|fields| fields.into_iter().next());
+    }
+    if section == "Body Rewrite" {
+        return crate::rewrite_syntax::BodyRewrite::parse_source(line)
+            .ok()
+            .map(|entry| entry.pattern().to_owned());
+    }
+    if matches!(section, "Header Rewrite" | "URL Rewrite") {
+        let fields = crate::rewrite_syntax::parse_source(line).ok()?;
+        let index = usize::from(
+            section == "Header Rewrite"
+                && fields.first().is_some_and(|field| {
+                    matches!(field.as_str(), "http-request" | "http-response")
+                }),
+        );
+        return fields.get(index).cloned();
+    }
     let mut fields = line.split_whitespace();
     let first = fields.next()?;
     let matcher = match section {
-        "URL Rewrite" | "Map Local" => first,
-        "Body Rewrite" | "Header Rewrite" => fields.next()?,
         "Rewrite"
             if first.eq_ignore_ascii_case("http-request")
                 || first.eq_ignore_ascii_case("http-response") =>
@@ -1302,21 +1373,47 @@ fn merge_body_rewrite_jq(lines: &[String]) -> Vec<String> {
 }
 
 pub fn script_matcher_key_pub(line: &str) -> Option<String> {
-    let script_type = SCRIPT_TYPE_RE
-        .captures(line)
-        .map(|captures| captures[1].to_ascii_lowercase());
-    let pattern = SCRIPT_PATTERN_RE
-        .captures(line)
-        .map(|captures| captures[1].trim().to_string());
-    match (script_type.as_deref(), pattern) {
-        (Some(script_type @ ("http-request" | "http-response")), Some(pattern)) => {
-            Some(format!("script:matcher:{script_type}:{pattern}"))
-        }
-        _ => None,
+    let (label, parameters) = line.split_once('=')?;
+    if label.trim().is_empty() || label.trim_start().starts_with('#') {
+        return None;
     }
+    let fields = split_script_parameters(parameters);
+    let parameter = |name: &str| {
+        fields.iter().find_map(|field| {
+            let (key, value) = field.split_once('=')?;
+            key.trim().eq_ignore_ascii_case(name).then(|| value.trim())
+        })
+    };
+    let script_type = parameter("type")?.to_ascii_lowercase();
+    if !matches!(script_type.as_str(), "http-request" | "http-response") {
+        return None;
+    }
+    let pattern = parameter("pattern")?;
+    let pattern = pattern
+        .strip_prefix('"')
+        .and_then(|pattern| pattern.strip_suffix('"'))
+        .or_else(|| {
+            pattern
+                .strip_prefix('\'')
+                .and_then(|pattern| pattern.strip_suffix('\''))
+        })
+        .unwrap_or(pattern);
+    (!pattern.is_empty()).then(|| format!("script:matcher:{script_type}:{pattern}"))
 }
 
 pub fn dedupe_section_lines_pub(section: &str, lines: &[String]) -> Vec<String> {
+    let normalized: Vec<String> = lines
+        .iter()
+        .map(|line| {
+            if line.trim().is_empty() || line.trim_start().starts_with('#') {
+                line.clone()
+            } else {
+                crate::rewrite_syntax::normalize_section_line(section, line)
+                    .unwrap_or_else(|_| line.clone())
+            }
+        })
+        .collect();
+    let lines = &normalized;
     let merged_body_lines = (section == "Body Rewrite").then(|| merge_body_rewrite_jq(lines));
     let lines = merged_body_lines.as_deref().unwrap_or(lines);
     let mut seen = HashSet::new();
@@ -1476,7 +1573,13 @@ pub fn format_module_pub(
             let lines = if dedupe {
                 dedupe_section_lines_pub(section_name, lines)
             } else {
-                lines.clone()
+                lines
+                    .iter()
+                    .map(|line| {
+                        crate::rewrite_syntax::normalize_section_line(section_name, line)
+                            .unwrap_or_else(|_| line.clone())
+                    })
+                    .collect()
             };
             if lines.iter().all(|line| {
                 let line = line.trim();
@@ -1648,7 +1751,6 @@ pub(crate) fn split_script_parameters(input: &str) -> Vec<&str> {
 pub fn merge_mitm_hosts_pub(sections: &[ModuleSectionPub]) -> Vec<ModuleSectionPub> {
     let mut hosts = HashSet::new();
     let mut other = Vec::new();
-    let skip_tokens: HashSet<&str> = ["%INSERT%", "%APPEND%"].iter().cloned().collect();
 
     for sec in sections {
         if sec.name != "MITM" {
@@ -1660,18 +1762,7 @@ pub fn merge_mitm_hosts_pub(sections: &[ModuleSectionPub]) -> Vec<ModuleSectionP
             if let Some((key, value)) = stripped.split_once('=')
                 && key.trim().eq_ignore_ascii_case("hostname")
             {
-                let value = value.trim();
-                let value = value
-                    .strip_prefix("%APPEND%")
-                    .or_else(|| value.strip_prefix("%INSERT%"))
-                    .unwrap_or(value)
-                    .trim();
-                for token in value.split(',') {
-                    let token = token.trim();
-                    if !token.is_empty() && !skip_tokens.contains(token) {
-                        hosts.insert(token.to_string());
-                    }
-                }
+                hosts.extend(crate::mitm_manager::mergeable_hosts(value).map(str::to_owned));
             }
         }
     }
@@ -1746,6 +1837,18 @@ mod ruleset_cleanup_tests {
     }
 
     #[test]
+    fn proxy_domain_hints_require_dns_boundaries() {
+        use super::is_proxyish_domain;
+
+        for name in ["800best.com.cn", "drcnet.com.cn", "lark.com.cn", "not.co"] {
+            assert!(!is_proxyish_domain(&format!("DOMAIN-SUFFIX,{name}")));
+        }
+        for name in ["t.co", "www.t.co", "api.lark.com", "google.com"] {
+            assert!(is_proxyish_domain(&format!("DOMAIN,{name}")));
+        }
+    }
+
+    #[test]
     fn invalid_utf8_preserves_all_inputs_before_cleanup_writes() {
         for (directory, filename) in [
             ("AdBlock", "reject-drop.list"),
@@ -1789,6 +1892,45 @@ mod ruleset_cleanup_tests {
     }
 
     #[test]
+    fn game_downloads_keep_reviewed_patch_hosts_under_publisher_suffixes() {
+        let root = cleanup_fixture("game-patch-owner");
+        let dir = root.join("rulesets/RULE-SET");
+        fs::write(
+            dir.join("Gaming.list"),
+            "DOMAIN-SUFFIX,publisher.example\nDOMAIN,patch.publisher.example\n",
+        )
+        .unwrap();
+        fs::write(
+            dir.join("Gaming_Download.list"),
+            "DOMAIN,patch.publisher.example\nDOMAIN,blocked.publisher.example\n",
+        )
+        .unwrap();
+        fs::write(
+            root.join("rulesets/AdBlock/AdBlock_Tracking_01.list"),
+            "DOMAIN,blocked.publisher.example\n",
+        )
+        .unwrap();
+
+        run_cleanup(root.to_str().unwrap()).unwrap();
+
+        let downloads = fs::read_to_string(dir.join("Gaming_Download.list")).unwrap();
+        let publisher = fs::read_to_string(dir.join("Gaming.list")).unwrap();
+        assert!(
+            downloads
+                .lines()
+                .any(|line| line == "DOMAIN,patch.publisher.example")
+        );
+        assert!(!downloads.contains("blocked.publisher.example"));
+        assert!(
+            publisher
+                .lines()
+                .any(|line| line == "DOMAIN-SUFFIX,publisher.example")
+        );
+        assert!(!publisher.contains("DOMAIN,patch.publisher.example"));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn stale_github_mirrors_cannot_replace_canonical_rules() {
         let root = cleanup_fixture("stale-mirror");
         let rulesets = root.join("rulesets/RULE-SET");
@@ -1809,10 +1951,31 @@ mod ruleset_cleanup_tests {
     }
 
     #[test]
+    fn streaming_wins_before_the_adult_content_feed() {
+        let root = cleanup_fixture("streaming-priority");
+        let dir = root.join("rulesets/RULE-SET");
+        fs::write(dir.join("Netflix.list"), "DOMAIN-SUFFIX,netflix.com\n").unwrap();
+        fs::write(
+            dir.join("NSFW.list"),
+            "DOMAIN-SUFFIX,netflix.com\nDOMAIN-SUFFIX,adult.example\n",
+        )
+        .unwrap();
+        run_cleanup(root.to_str().unwrap()).unwrap();
+        assert!(
+            fs::read_to_string(dir.join("Netflix.list"))
+                .unwrap()
+                .contains("netflix.com")
+        );
+        let nsfw = fs::read_to_string(dir.join("NSFW.list")).unwrap();
+        assert!(nsfw.contains("adult.example") && !nsfw.contains("netflix.com"));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn fully_deduplicated_ruleset_is_removed_without_touching_readme() {
         let root = cleanup_fixture("empty-publication");
         let rulesets = root.join("rulesets/RULE-SET");
-        fs::write(rulesets.join("AI.list"), "DOMAIN,shared.example\n").unwrap();
+        fs::write(rulesets.join("AI_proxy.list"), "DOMAIN,shared.example\n").unwrap();
         let fallback = rulesets.join("Direct.list");
         fs::write(&fallback, "DOMAIN,shared.example\n").unwrap();
         let readme = rulesets.join("README.md");
@@ -1824,6 +1987,39 @@ mod ruleset_cleanup_tests {
         assert_eq!(
             fs::read_to_string(readme).unwrap(),
             "Documentation retained\n"
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn microsoft_sign_in_survives_the_broader_proxy_suffix() {
+        let root = cleanup_fixture("microsoft-split");
+        let rulesets = root.join("rulesets/RULE-SET");
+        let direct = rulesets.join("Microsoft_direct.list");
+        let proxy = rulesets.join("Microsoft_proxy.list");
+        let legacy = rulesets.join("GitHub.list");
+        fs::write(&direct, "DOMAIN,login.live.com\n").unwrap();
+        fs::write(
+            &proxy,
+            "DOMAIN,login.live.com\nDOMAIN-SUFFIX,live.com\nDOMAIN-SUFFIX,github.com\n",
+        )
+        .unwrap();
+        fs::write(&legacy, "DOMAIN-SUFFIX,github.com\n").unwrap();
+
+        run_cleanup(root.to_str().unwrap()).unwrap();
+
+        assert!(
+            fs::read_to_string(direct)
+                .unwrap()
+                .contains("DOMAIN,login.live.com")
+        );
+        let proxy = fs::read_to_string(proxy).unwrap();
+        assert!(!proxy.contains("DOMAIN,login.live.com"));
+        assert!(proxy.contains("DOMAIN-SUFFIX,live.com"));
+        assert!(proxy.contains("DOMAIN-SUFFIX,github.com"));
+        assert_eq!(
+            fs::read_to_string(legacy).unwrap(),
+            "DOMAIN-SUFFIX,github.com\n"
         );
         fs::remove_dir_all(root).unwrap();
     }
@@ -1930,6 +2126,28 @@ mod ruleset_cleanup_tests {
     }
 
     #[test]
+    fn script_dedupe_uses_full_top_level_matcher() {
+        let narrow = r#"narrow = type=http-response, argument="pattern=bogus,type=http-request", Pattern = ^https://ads\.example/[a-z]{1,4}$, script-path=a.js"#;
+        let wide =
+            r"wide = type=http-response,pattern=^https://ads\.example/[a-z]{1,8}$,script-path=b.js";
+        let duplicate = r#"dupe = type=http-response,pattern="^https://ads\.example/[a-z]{1,4}$",script-path=c.js"#;
+        assert_eq!(
+            script_matcher_key_pub(narrow).as_deref(),
+            Some(r"script:matcher:http-response:^https://ads\.example/[a-z]{1,4}$")
+        );
+        assert_ne!(script_matcher_key_pub(narrow), script_matcher_key_pub(wide));
+        assert_eq!(
+            script_matcher_key_pub(narrow),
+            script_matcher_key_pub(duplicate)
+        );
+        let lines = [narrow, wide, duplicate].map(str::to_string);
+        let deduped = dedupe_section_lines_pub("Script", &lines);
+        assert_eq!(deduped.len(), 2);
+        assert!(deduped[0].starts_with("narrow"));
+        assert!(deduped[1].starts_with("wide"));
+    }
+
+    #[test]
     fn body_rewrite_jq_filters_are_chained_in_source_order() {
         let lines = vec![
             r#"http-response-jq ^https://api\.example/feed 'del(.first)'"#.to_string(),
@@ -1943,6 +2161,30 @@ mod ruleset_cleanup_tests {
                     .to_string()
             ]
         );
+    }
+
+    #[test]
+    fn sensitive_services_survive_later_insertion_and_replacement() {
+        for op in ["%INSERT%", "%APPEND%", "%SET%", "%insert%", ""] {
+            let sections = [
+                ModuleSectionPub {
+                    name: "MITM".into(),
+                    lines: vec!["hostname = %INSERT% -secure.login.gov:0".into()],
+                },
+                ModuleSectionPub {
+                    name: "MITM".into(),
+                    lines: vec![format!(
+                        "hostname = {op} *.login.gov:0, profile.login.gov, secure.login.gov, unrelated.test"
+                    )],
+                },
+            ];
+            let merged = merge_mitm_hosts_pub(&sections);
+            assert_eq!(
+                merged[0].lines[0],
+                "hostname = %APPEND% -secure.login.gov:0, profile.login.gov, unrelated.test",
+                "{op}"
+            );
+        }
     }
 
     #[test]
@@ -2014,7 +2256,7 @@ mod ruleset_cleanup_tests {
         let general_dir = root.join("rulesets/RULE-SET");
         fs::create_dir_all(&adblock_dir).unwrap();
         fs::create_dir_all(&general_dir).unwrap();
-        let generated = "# compiler-owned\nDOMAIN-SUFFIX,ads.example\n";
+        let generated = "# compiler-owned\nDOMAIN-SUFFIX,ads.example\nDOMAIN,lookup.example\n";
         fs::write(adblock_dir.join("AdBlock_Local.list"), generated).unwrap();
         fs::write(
             adblock_dir.join("reject-drop.list"),
@@ -2023,7 +2265,7 @@ mod ruleset_cleanup_tests {
         .unwrap();
         fs::write(
             general_dir.join("Example.list"),
-            "DOMAIN-SUFFIX,ads.example\nDOMAIN-SUFFIX,keep.example\n",
+            "DOMAIN-SUFFIX,ads.example\nDOMAIN,host.ads.example\nDOMAIN-SUFFIX,keep.example\nDOMAIN-SUFFIX,lookup.example\n",
         )
         .unwrap();
 
@@ -2034,11 +2276,50 @@ mod ruleset_cleanup_tests {
             generated
         );
         let output = fs::read_to_string(general_dir.join("Example.list")).unwrap();
-        assert!(!output.contains("ads.example"));
+        assert!(!output.contains("DOMAIN-SUFFIX,ads.example"));
         assert!(output.contains("keep.example"));
+        assert!(output.contains("DOMAIN-SUFFIX,lookup.example"));
         let reject = fs::read_to_string(adblock_dir.join("reject-drop.list")).unwrap();
         assert!(!reject.contains("ru1353t"));
         assert!(reject.contains("DOMAIN,ads.example"));
         fs::remove_dir_all(root).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod rewrite_field_tests {
+    use super::*;
+
+    #[test]
+    fn quoted_patterns_keep_their_full_matcher_during_deduplication() {
+        for (section, rows) in [
+            (
+                "URL Rewrite",
+                vec![
+                    r#""^https://example\.test/a b" https://next.example.test/one 302"#.to_owned(),
+                    r#""^https://example\.test/a c" https://next.example.test/two 302"#.to_owned(),
+                ],
+            ),
+            (
+                "Map Local",
+                vec![
+                    r#""^https://example\.test/a b" data-type=text data="one""#.to_owned(),
+                    r#""^https://example\.test/a c" data-type=text data="two""#.to_owned(),
+                ],
+            ),
+        ] {
+            let mut repeated = rows.clone();
+            repeated.push(rows[0].clone());
+            let result = dedupe_section_lines_pub(section, &repeated);
+            assert_eq!(result.len(), 2);
+            assert_eq!(
+                functional_matcher_key_pub(section, &result[0]).as_deref(),
+                Some(r"^https://example\.test/a b")
+            );
+            assert_eq!(
+                functional_matcher_key_pub(section, &result[1]).as_deref(),
+                Some(r"^https://example\.test/a c")
+            );
+        }
     }
 }

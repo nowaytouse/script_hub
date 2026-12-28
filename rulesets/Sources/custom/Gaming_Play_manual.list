@@ -4,7 +4,11 @@
 DOMAIN,master1.ddnet.org
 DOMAIN-SUFFIX,steamserver.net
 DOMAIN-SUFFIX,demonware.net
-DOMAIN,pubg1.battleye.com
+# Game integrity services, including Tencent ACE used by Endfield.
+# https://user.hypergryph.com/protocol/plain/endfield/thirdPartySharedInfo
+DOMAIN-SUFFIX,anticheatexpert.com
+DOMAIN-SUFFIX,battleye.com
+DOMAIN-SUFFIX,easyanticheat.net
 # Epic's official network allowlist: friends, online availability and UT service.
 # https://www.epicgames.com/help/c-36624475/c-35761596/a15422130
 DOMAIN,friends-public-service-prod06.ol.epicgames.com
@@ -14,3 +18,12 @@ DOMAIN,ut-public-service-prod10.ol.epicgames.com
 DOMAIN,m1.ppy.sh
 DOMAIN,c.ppy.sh
 DOMAIN,spectator.ppy.sh
+
+# Multiplayer server discovery and connection coordination.
+# https://wiki.factorio.com/Matchmaking_API
+DOMAIN,multiplayer.factorio.com
+# https://github.com/OpenTTD/OpenTTD/blob/master/src/network/core/config.cpp
+DOMAIN,coordinator.openttd.org
+DOMAIN,stun.openttd.org
+# https://github.com/luanti-org/luanti/blob/master/builtin/settingtypes.txt
+DOMAIN,servers.luanti.org

@@ -1,4 +1,6 @@
 //! Optional, privacy-conscious history for completed desktop jobs.
+#[cfg(feature = "gui")]
+use super::settings::LogLevel;
 use rusqlite::{Connection, OpenFlags, params};
 use std::fs::{self, OpenOptions};
 use std::path::{Path, PathBuf};
@@ -186,6 +188,21 @@ impl HistoryStore {
             .connection
             .unchecked_transaction()
             .map_err(|error| format!("cannot begin task history start: {error}"))?;
+        Self::reserve_record(&transaction)?;
+        transaction
+            .execute(
+                "INSERT INTO history (kind, started_at, outcome) VALUES (?1, ?2, 'running')",
+                params![kind, unix_seconds()],
+            )
+            .map_err(|error| format!("cannot record task history start: {error}"))?;
+        let id = transaction.last_insert_rowid();
+        transaction
+            .commit()
+            .map_err(|error| format!("cannot commit task history start: {error}"))?;
+        Ok(id)
+    }
+
+    fn reserve_record(transaction: &Connection) -> Result<(), String> {
         let count: i64 = transaction
             .query_row("SELECT COUNT(*) FROM history", [], |row| row.get(0))
             .map_err(|error| format!("cannot count task history records: {error}"))?;
@@ -206,17 +223,7 @@ impl HistoryStore {
                 );
             }
         }
-        transaction
-            .execute(
-                "INSERT INTO history (kind, started_at, outcome) VALUES (?1, ?2, 'running')",
-                params![kind, unix_seconds()],
-            )
-            .map_err(|error| format!("cannot record task history start: {error}"))?;
-        let id = transaction.last_insert_rowid();
-        transaction
-            .commit()
-            .map_err(|error| format!("cannot commit task history start: {error}"))?;
-        Ok(id)
+        Ok(())
     }
 
     pub fn finish(
@@ -263,6 +270,44 @@ impl HistoryStore {
             .commit()
             .map_err(|error| format!("cannot commit task history finish: {error}"))
     }
+}
+
+#[cfg(feature = "gui")]
+pub(crate) fn record_relay_completion(
+    path: &Path,
+    kind: &str,
+    outcome: super::job::JobOutcome,
+    elapsed: Duration,
+    level: LogLevel,
+    line: &str,
+) -> Result<(), String> {
+    let mut store = HistoryStore::open(path)?;
+    let started_at =
+        unix_seconds().saturating_sub(i64::try_from(elapsed.as_secs()).unwrap_or(i64::MAX));
+    let elapsed_ms = i64::try_from(elapsed.as_millis()).unwrap_or(i64::MAX);
+    let outcome = match outcome {
+        super::job::JobOutcome::Success => "success",
+        super::job::JobOutcome::Warnings => "warnings",
+        super::job::JobOutcome::Failed => "failed",
+    };
+    let logs = bounded_redacted_logs(Some(line).into_iter().filter(|line| level.includes(line)));
+    let logs_json = serde_json::to_string(&logs)
+        .map_err(|error| format!("cannot encode task history logs: {error}"))?;
+    let transaction = store
+        .connection
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(|error| format!("cannot begin task history completion: {error}"))?;
+    HistoryStore::reserve_record(&transaction)?;
+    transaction
+        .execute(
+            "INSERT INTO history (kind, started_at, elapsed_ms, outcome, logs_json)
+         VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![kind, started_at, elapsed_ms, outcome, logs_json],
+        )
+        .map_err(|error| format!("cannot record task history completion: {error}"))?;
+    transaction
+        .commit()
+        .map_err(|error| format!("cannot commit task history completion: {error}"))
 }
 
 fn prepare_database_file(path: &Path) -> Result<PathBuf, String> {
@@ -374,12 +419,13 @@ where
 }
 
 // shortcut: heuristic redaction can miss unknown secret formats; add patterns when a new format appears.
-fn redact_log_line(line: &str) -> String {
+pub(crate) fn redact_log_line(line: &str) -> String {
     use std::sync::OnceLock;
     static ASSIGNMENT: OnceLock<regex::Regex> = OnceLock::new();
     static AUTHORIZATION: OnceLock<regex::Regex> = OnceLock::new();
     static BEARER: OnceLock<regex::Regex> = OnceLock::new();
     static URL: OnceLock<regex::Regex> = OnceLock::new();
+    static PATH: OnceLock<regex::Regex> = OnceLock::new();
     let assignments = ASSIGNMENT.get_or_init(|| regex::Regex::new(
         r#"(?i)\b(password|passwd|token|access[_-]?token|refresh[_-]?token|api[_-]?key|secret|client[_-]?secret|private[_-]?key|credential|session[_-]?id)(\s*[:=]\s*)(["']?)([^\s"'&,;]+)"#
     ).expect("constant redaction regex"));
@@ -391,34 +437,20 @@ fn redact_log_line(line: &str) -> String {
         regex::Regex::new(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+").expect("constant bearer regex")
     });
     let urls = URL.get_or_init(|| {
-        regex::Regex::new(r#"(?i)\b(?:https?|ftp)://[^\s"'<>]+"#).expect("constant URL regex")
+        regex::Regex::new(r#"(?i)\b[a-z][a-z0-9+.-]{0,20}://[^\s"'<>]+"#)
+            .expect("constant URL regex")
+    });
+    let paths = PATH.get_or_init(|| {
+        regex::Regex::new(r#"(?m)(^|[\s=(])(?:"(?:/|[A-Za-z]:[\\/]|\\\\)[^"]+"|'(?:/|[A-Za-z]:[\\/]|\\\\)[^']+'|(?:/|[A-Za-z]:[\\/]|\\\\)[^\s"')]+)"#)
+            .expect("constant path regex")
     });
     let scrubbed = authorization.replace_all(line, "Authorization: [REDACTED]");
     let scrubbed = assignments.replace_all(&scrubbed, "$1$2[REDACTED]");
     let scrubbed = bearer.replace_all(&scrubbed, "Bearer [REDACTED]");
-    urls.replace_all(&scrubbed, |captures: &regex::Captures<'_>| {
-        let value = captures.get(0).map_or("", |capture| capture.as_str());
-        let punctuation = value
-            .chars()
-            .rev()
-            .take_while(|character| ".,;)]}".contains(*character))
-            .collect::<String>();
-        let url_end = value.len() - punctuation.len();
-        let url = &value[..url_end];
-        let Some((scheme, rest)) = url.split_once("://") else {
-            return value.to_string();
-        };
-        let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
-        let authority = rest[..authority_end]
-            .rsplit('@')
-            .next()
-            .unwrap_or(&rest[..authority_end]);
-        let path = &rest[authority_end..];
-        let path_end = path.find(['?', '#']).unwrap_or(path.len());
-        let punctuation: String = punctuation.chars().rev().collect();
-        format!("{scheme}://{}{}{punctuation}", authority, &path[..path_end])
-    })
-    .into_owned()
+    let scrubbed = urls.replace_all(&scrubbed, "[REDACTED URL]");
+    paths
+        .replace_all(&scrubbed, "${1}[REDACTED PATH]")
+        .into_owned()
 }
 
 #[cfg(test)]
@@ -428,6 +460,39 @@ mod tests {
     use std::collections::VecDeque;
     use std::fs;
     use std::path::{Path, PathBuf};
+
+    #[cfg(feature = "gui")]
+    #[test]
+    fn completed_relay_history_uses_disk_threshold_and_redacts_retained_lines() {
+        use crate::runtime::settings::LogLevel;
+        let dir = TestDir::new();
+        let path = database(&dir);
+        let elapsed = std::time::Duration::from_millis(125);
+        for (outcome, line) in [
+            (JobOutcome::Success, "[INFO] done"),
+            (
+                JobOutcome::Failed,
+                "[ERROR] ss://fixture-secret@private.example:8080 token=fake-token",
+            ),
+        ] {
+            super::record_relay_completion(
+                &path,
+                "relay_preview",
+                outcome,
+                elapsed,
+                LogLevel::Error,
+                line,
+            )
+            .unwrap();
+        }
+        let records = HistoryStore::open(&path).unwrap().recent(10).unwrap();
+        assert_eq!(records.len(), 2);
+        assert_eq!(records[0].outcome, "failed");
+        assert_eq!(records[0].elapsed_ms, 125);
+        assert_eq!(records[0].logs, ["[ERROR] [REDACTED URL] token=[REDACTED]"]);
+        assert_eq!(records[1].outcome, "success");
+        assert!(records[1].logs.is_empty());
+    }
     use std::time::Duration;
 
     struct TestDir(PathBuf);

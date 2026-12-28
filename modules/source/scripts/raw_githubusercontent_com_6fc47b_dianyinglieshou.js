@@ -1,37 +1,34 @@
-/**
- * @author fmz200
- * @function 电影猎手
- * @date 2024-10-11 20:16:13
- */
-
-let requestUrl = $request.url;
-let responseBody = $response.body;
-
-let obj = JSON.parse(responseBody);
-
-// ^https:\/\/app-v1\.ecoliving168\.com\/api\/v1\/movie\/index_recommend\? url script-response-body https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/dianyinglieshou.js
-// 
-// hostname = app-v1.ecoliving168.com
-if (requestUrl.includes("/api/v1/movie/index_recommend?")) {
-  // 判断obj.data是否存在且是数组
-  if (Array.isArray(obj.data)) {
-    console.log('去广告开始💕');
-    // 遍历obj.data中的每个元素
-    obj.data = obj.data.filter(item => {
-      // 如果item.layout等于'advert_self'，则不保留这个元素
-      if (item.layout === 'advert_self') {
-        return false;
-      }
-
-      // 如果item.list是数组，则遍历并处理list中的元素
-      if (Array.isArray(item.list)) {
-        item.list = item.list.filter(subItem => subItem.type !== 3);
-      }
-
-      return true; // 保留其他元素
-    });
-  }
-  console.log('去广告结束💕');
-}
-
-$done({body: JSON.stringify(obj)});
+// Generated from https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/dianyinglieshou.js by Script Hub.
+(function () {
+    function rewrite() {
+        if (!$request.url.includes("/api/v1/movie/index_recommend?")) return {};
+        const body = $response.body;
+        if (typeof body !== "string" || (!body.includes("advert_self") &&
+            !body.includes('"type"') && !body.includes("\\u"))) return {};
+        const page = JSON.parse(body);
+        if (!Array.isArray(page?.data)) return {};
+        let kept = 0, changed = false;
+        for (const row of page.data) {
+            if (row == null) return {};
+            if (row.layout === "advert_self") continue;
+            if (Array.isArray(row.list)) {
+                let count = 0;
+                for (const item of row.list) {
+                    if (item == null) return {};
+                    if (item.type === 3) continue;
+                    if (row.list[count] !== item) row.list[count] = item;
+                    count++;
+                }
+                if (count !== row.list.length) { row.list.length = count; changed = true; }
+            }
+            if (page.data[kept] !== row) page.data[kept] = row;
+            kept++;
+        }
+        if (kept === page.data.length && !changed) return {};
+        page.data.length = kept;
+        return { body: JSON.stringify(page) };
+    }
+    let result = {};
+    try { result = rewrite(); } catch { /* Leave malformed responses untouched. */ }
+    $done(result);
+})();

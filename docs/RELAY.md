@@ -2,6 +2,8 @@
 
 [English](RELAY.md) · [简体中文](RELAY.zh-CN.md)
 
+For a first export, open **Rust Sub-Store → Import & export** (⌘2 on Mac, Ctrl+2 on Windows). Choose **Try an offline sample**, select a client, check the format, then allow plaintext output and save the file. The `.invalid` sample nodes exercise the real export path but cannot carry traffic. Use your own nodes to test connectivity. A Gist or library password is not needed.
+
 1. Add a **subscription** or **collection** in the library. A subscription accepts an HTTPS link, Gist, pasted nodes, or a local node file.
 2. Edit parameters and ordered operations. Native presets append editable steps; they do not execute the Entrance JavaScript or reproduce every feature of it.
 3. Preview. The preparation action is Rust-only; optional protocol health checks use the separately detected core.

@@ -103,6 +103,67 @@ test('fresh reconciliation retains only the latest ten when runs arrive during d
   assert.deepEqual(result.workflows[0].kept, [13, 12, 11, 10, 9, 8, 7, 6, 5, 4]);
 });
 
+test('a stale list cannot resurrect a run confirmed absent by its direct API', async () => {
+  const f = fixture([{ id: 1, runs: Array.from({ length: 11 }, (_, i) => run(i + 1)) }], ({ path, live }) => {
+    if (path.includes('/runs?') && !live.has(1)) {
+      return { data: { total_count: 11, workflow_runs: [run(1), ...live.values()] }, headers: {} };
+    }
+  });
+  const result = await retainRuns({ ...f.options, dryRun: false });
+  assert.equal(result.refreshed, true);
+  assert.deepEqual(result.deleted, [1]);
+  assert.equal(result.remaining, 0);
+  assert.equal(result.workflows[0].total, 10);
+  assert.equal(f.calls.filter((call) => call.method === 'DELETE').length, 1);
+  assert.equal(f.calls.filter((call) => call.method === 'GET' && call.path.endsWith('/runs/1')).length, 2);
+});
+
+test('an acknowledged deletion is still counted if the direct API finds the run', async () => {
+  const f = fixture([{ id: 1, runs: Array.from({ length: 11 }, (_, i) => run(i + 1)) }], ({ method, path }) => {
+    if (method === 'DELETE' && path.endsWith('/runs/1')) return { status: 204 };
+  });
+  const result = await retainRuns({ ...f.options, dryRun: false });
+  assert.deepEqual(result.deleted, [1]);
+  assert.equal(result.remaining, 1);
+  assert.equal(f.calls.filter((call) => call.method === 'DELETE').length, 1);
+  assert.equal(f.calls.filter((call) => call.method === 'GET' && call.path.endsWith('/runs/1')).length, 2);
+});
+
+test('stale totals after deletion retry the inventory without deleting twice', async () => {
+  let reads = 0;
+  const f = fixture([{ runs: Array.from({ length: 11 }, (_, i) => run(i + 1)) }], ({ path, live }) => {
+    if (path.includes('?') && ++reads === 2) {
+      return { data: { total_count: 11, workflow_runs: [...live.values()] }, headers: {} };
+    }
+  });
+  const result = await retainRuns({ ...f.options, dryRun: false });
+  assert.equal(reads, 3);
+  assert.equal(result.refreshed, true);
+  assert.equal(result.remaining, 0);
+  assert.deepEqual(f.calls.filter(c => c.method === 'DELETE').map(c => c.path), ['/repos/owner/repo/actions/runs/1']);
+});
+
+test('changed totals on later pages restart from page one', async () => {
+  const f = fixture([{ runs: Array.from({ length: 101 }, (_, i) => run(i + 1)) }], ({ path, calls }) => {
+    if (calls.length === 2 && path.endsWith('page=2')) return {
+      data: { total_count: 102, workflow_runs: [run(1)] }, headers: {},
+    };
+  });
+  const result = await retainRuns(f.options);
+  assert.equal(result.candidates, 91);
+  assert.equal(f.calls.length, 4);
+  assert.equal(f.calls[0].path, f.calls[2].path);
+});
+
+test('persistent count drift stops after three reads and never authorizes deletion', async () => {
+  const f = fixture([], () => ({
+    data: { total_count: 10, workflow_runs: Array.from({ length: 11 }, (_, i) => run(i + 1)) }, headers: {},
+  }));
+  await assert.rejects(retainRuns({ ...f.options, dryRun: false }), /Incomplete GitHub/);
+  assert.equal(f.calls.length, 3);
+  assert.ok(f.calls.every(c => c.method === 'GET'));
+});
+
 test('a failed final inventory exposes unverified partial cleanup instead of snapshot success', async () => {
   let inventories = 0;
   const f = fixture([{ id: 1, runs: Array.from({ length: 11 }, (_, i) => run(i + 1)) }], ({ path }) => {
@@ -231,7 +292,7 @@ test('malformed identities and limits are rejected before live requests', async 
 
 async function workflowRetention(f, maxDeletions = 100, dryRun = false) {
   const workflow = readFileSync(require('node:path').join(__dirname, '../workflows/actions_retention.yml'), 'utf8');
-  const script = workflow.match(/script: \|\n([\s\S]*)/)[1].replace(/^ {12}/gm, '');
+  const script = workflow.match(/script: \|\n((?: {12}.*\n?)+)/)[1].replace(/^ {12}/gm, '');
   const failures = [];
   const summary = { addHeading() { return this; }, addRaw() { return this; }, async write() {} };
   const core = { info() {}, setFailed: (message) => failures.push(message), summary };
@@ -277,7 +338,7 @@ test('automatic workflow explains protected active excess without cancelling or 
 test('privileged workflow uses only default-branch code and cannot recursively trigger itself', () => {
   const workflow = readFileSync(require('node:path').join(__dirname, '../workflows/actions_retention.yml'), 'utf8');
   const listeners = workflow.match(/workflows: \[([^\]]+)\]/)[1].split(',').map((value) => value.trim());
-  assert.deepEqual(listeners, ['Guard Generated Tree', 'Rust GUI', 'Dependency Audit', 'Update Rulesets', 'Dependency Graph']);
+  assert.deepEqual(listeners, ['Guard Generated Tree', 'Rust GUI', 'Dependency Audit', 'Update Rulesets', 'Publish GeoSite', 'Dependency Graph']);
   assert.ok(!listeners.includes('Actions Retention'));
   assert.ok(workflow.includes('ref: ${{ github.event.repository.default_branch }}'));
   assert.ok(workflow.includes('persist-credentials: false'));

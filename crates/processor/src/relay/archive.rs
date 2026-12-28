@@ -23,11 +23,28 @@ pub(crate) fn detect(input: &[u8]) -> bool {
         || input.starts_with(b"-----BEGIN AGE ENCRYPTED FILE-----")
 }
 
+#[expect(
+    deprecated,
+    reason = "Relay archives use existing age1 X25519 recipients"
+)]
+pub(crate) fn parse_recipient(input: &str) -> Result<x25519::Recipient, ArchiveError> {
+    input.parse().map_err(|_| ArchiveError::InvalidKey)
+}
+
+#[cfg(test)]
+#[expect(
+    deprecated,
+    reason = "Exercise the existing X25519 relay archive format"
+)]
+pub(crate) fn test_identity() -> x25519::Identity {
+    x25519::Identity::generate()
+}
+
 pub(crate) fn encrypt(input: &[u8], recipient: &str) -> Result<Zeroizing<Vec<u8>>, ArchiveError> {
     if input.len() > MAX_PLAINTEXT {
         return Err(ArchiveError::TooLarge);
     }
-    let recipient: x25519::Recipient = recipient.parse().map_err(|_| ArchiveError::InvalidKey)?;
+    let recipient = parse_recipient(recipient)?;
     let ciphertext =
         age::encrypt_and_armor(&recipient, input).map_err(|_| ArchiveError::EncryptionFailed)?;
     if ciphertext.len() > MAX_CIPHERTEXT {
@@ -85,7 +102,7 @@ mod tests {
 
     #[test]
     fn roundtrip_and_reject_damage() {
-        let key = x25519::Identity::generate();
+        let key = test_identity();
         let secret = key.to_string();
         let ciphertext = encrypt(b"eyJ0ZXN0Ijp0cnVlfQ==", &key.to_public().to_string()).unwrap();
         assert!(detect(&ciphertext));
@@ -93,7 +110,7 @@ mod tests {
             &**decrypt(&ciphertext, secret.expose_secret()).unwrap(),
             b"eyJ0ZXN0Ijp0cnVlfQ=="
         );
-        let other = x25519::Identity::generate().to_string();
+        let other = test_identity().to_string();
         assert!(decrypt(&ciphertext, other.expose_secret()).is_err());
         assert!(decrypt(&ciphertext[..ciphertext.len() / 2], secret.expose_secret()).is_err());
         assert!(decrypt(&ciphertext[..ciphertext.len() - 10], secret.expose_secret()).is_err());
@@ -110,7 +127,7 @@ mod tests {
 
     #[test]
     fn bounds_and_unsupported_inputs() {
-        let key = x25519::Identity::generate();
+        let key = test_identity();
         let secret = key.to_string();
         assert_eq!(
             encrypt(&vec![0; MAX_PLAINTEXT + 1], &key.to_public().to_string()).unwrap_err(),
@@ -133,7 +150,7 @@ mod tests {
 
     #[test]
     fn rejects_passphrase_before_work_factor() {
-        let key = x25519::Identity::generate().to_string();
+        let key = test_identity().to_string();
         let passphrase = age::scrypt::Recipient::new("test-only".to_owned().into());
         let ciphertext = age::encrypt(&passphrase, b"test").unwrap();
         let end = ciphertext.iter().position(|&b| b == b'\n').unwrap() + 1;
@@ -151,7 +168,7 @@ mod tests {
 
     #[test]
     fn rejects_oversized_binary_and_armored_headers() {
-        let key = x25519::Identity::generate();
+        let key = test_identity();
         let secret = key.to_string();
         let mut binary = b"age-encryption.org/v1\n".to_vec();
         for _ in 0..200 {

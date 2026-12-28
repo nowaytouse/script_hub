@@ -14,10 +14,9 @@ let result = {}
     } catch (e) {
       throw new Error('$argument 解析失败')
     }
-    $.log(JSON.stringify(actions, null, 2))
   }
   let shouldParseJSON = actions.find(([action]) => action.startsWith('json'))
-  $.log(`shouldParseJSON: ${shouldParseJSON ? 'true' : 'false'}`)
+  let changed = false
 
   let body
   if (typeof $response != 'undefined') {
@@ -32,7 +31,8 @@ let result = {}
     //   },
     // })
   }
-  // $.log($.toStr(body))
+  if (!body) return
+  const input = body
   if (shouldParseJSON) {
     try {
       body = JSON.parse(body)
@@ -44,44 +44,43 @@ let result = {}
   for (let [action, items] of actions) {
     if (action === 'json-del') {
       for (let item of items) {
-        unset(body, item)
+        if (unset(body, item)) changed = true
       }
     } else if (action === 'json-add') {
       for (let item of items) {
-        $.lodash_set(body, item[0], item[1])
+        if ($.lodash_get(body, item[0]) !== item[1]) {
+          $.lodash_set(body, item[0], item[1])
+          changed = true
+        }
       }
     } else if (action === 'json-replace') {
       for (let item of items) {
-        if ($.lodash_get(body, item[0]) !== undefined) {
+        const previous = $.lodash_get(body, item[0])
+        if (previous !== undefined && previous !== item[1]) {
+          changed = true
           $.lodash_set(body, item[0], item[1])
         }
       }
     } else if (action === 'replace-regex') {
-      if (shouldParseJSON) {
-        body = JSON.stringify(body)
-      }
+      const original = shouldParseJSON ? (changed ? JSON.stringify(body) : input) : body
+      let text = original
       for (let item of items) {
-        body = body.replace(new RegExp(item[0], 'g'), item[1])
+        text = text.replace(new RegExp(item[0], 'g'), item[1])
       }
-      try {
-        body = JSON.parse(body)
-      } catch (e) {
-        throw new Error('replace-regex 过程中 JSON 解析失败')
+      if (text !== original) {
+        changed = true
+        body = shouldParseJSON ? JSON.parse(text) : text
       }
     }
   }
 
-  result = {
-    body: shouldParseJSON ? JSON.stringify(body) : body,
-  }
+  if (changed) result.body = shouldParseJSON ? JSON.stringify(body) : body
 })()
   .catch(async e => {
     $.logErr(e)
-    $.logErr($.toStr(e))
     await notify(TITLE, '❌', `${$.lodash_get(e, 'message') || $.lodash_get(e, 'error') || e}`)
   })
   .finally(async () => {
-    // $.log($.toStr(result))
     $.done(result)
   })
 function parseJsonPath(_path) {
@@ -105,38 +104,21 @@ function parseJsonPath(_path) {
   return output
 }
 function unset(object, path) {
-  if (object == null) {
+  const keys = parseJsonPath(path)
+  const last = keys.pop()
+  let target = object
+  for (const key of keys) {
+    if (!target || !Object.prototype.hasOwnProperty.call(target, key)) return false
+    target = target[key]
+  }
+  if (!target || typeof target !== 'object' || last === undefined ||
+      !Object.prototype.hasOwnProperty.call(target, last)) return false
+  if (Array.isArray(target)) {
+    if (!/^\d+$/.test(last) || Number(last) >= target.length) return false
+    target.splice(Number(last), 1)
     return true
   }
-
-  const paths = parseJsonPath(path)
-
-  var current = object
-  for (var i = 0; i < paths.length - 1; i++) {
-    var key = paths[i]
-    if (!(key in current)) {
-      return true
-    }
-    current = current[key]
-    if (current == null) {
-      return true
-    }
-  }
-
-  var finalKey = paths[paths.length - 1]
-
-  // 处理数组的情况
-  if (Array.isArray(current)) {
-    var index = parseInt(finalKey, 10)
-    if (!isNaN(index)) {
-      current.splice(index, 1)
-      return true
-    }
-  }
-
-  // 处理对象的属性删除
-  delete current[finalKey]
-  return true
+  return delete target[last]
 }
 // 通知
 async function notify(title, subt, desc, opts) {

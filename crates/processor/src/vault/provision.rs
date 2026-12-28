@@ -142,19 +142,22 @@ mod tests {
     use super::*;
     use crate::vault::{read_bounded, unlock};
     use std::fs;
+    use std::sync::atomic::{AtomicUsize, Ordering};
     use std::time::{SystemTime, UNIX_EPOCH};
 
     struct TestDirectory(PathBuf);
 
     impl TestDirectory {
         fn new() -> Self {
+            static SEQUENCE: AtomicUsize = AtomicUsize::new(0);
             let unique = SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .unwrap()
                 .as_nanos();
             let path = std::env::temp_dir().canonicalize().unwrap().join(format!(
-                "script-hub-provision-{}-{unique}",
-                std::process::id()
+                "script-hub-provision-{}-{unique}-{}",
+                std::process::id(),
+                SEQUENCE.fetch_add(1, Ordering::Relaxed)
             ));
             fs::create_dir(&path).unwrap();
             Self(path)
@@ -192,11 +195,14 @@ mod tests {
                 .contains("subscription.fixture")
         );
         assert_eq!(fs::read_to_string(source).unwrap(), original);
-        let registry: serde_json::Value = serde_json::from_slice(
-            &read_bounded(&directory.0.join(".cache/vaults/locations.json")).unwrap(),
-        )
-        .unwrap();
-        assert_eq!(registry["originals"], "originals.vault");
+        assert!(
+            crate::vault::managed::ManagedStore::new(&directory.0)
+                .unwrap()
+                .restore()
+                .unwrap()
+                .is_none()
+        );
+        assert!(!directory.0.join(".cache/vaults/locations.json").exists());
     }
 
     #[test]

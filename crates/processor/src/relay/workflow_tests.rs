@@ -19,6 +19,65 @@ fn config() -> RelayConfig {
 }
 
 #[test]
+fn migrated_name_dedup_survives_workspace_backup_and_exports() {
+    use export::OutputFormat;
+    let backup = br#"{"subs":[{"name":"Local","source":"local",
+        "content":"[Proxy]\nA = socks5, first.invalid, 1080\nB = socks5, second.invalid, 1080\nC = socks5, third.invalid, 1080\na = socks5, fourth.invalid, 1080\n",
+        "process":[{"type":"Regex Rename Operator","args":[{"expr":"^C$","now":"A"}]},
+                   {"type":"Handle Duplicate Operator","args":{"action":"delete"}},
+                   {"type":"Type Filter","args":["socks5"]}]}]}"#;
+    let report = compat::import(backup).unwrap();
+    assert_eq!(report.unsupported_count, 0);
+    let (workspace, _) =
+        library_import::import(&library::Workspace::default(), &report, true).unwrap();
+    let workspace = library::Workspace::decode(&workspace.encode().unwrap()).unwrap();
+    let content = Zeroizing::new(workspace.subscriptions[0].content.clone());
+    let mut cfg = config();
+    cfg.source.clear();
+    cfg.output.clear();
+    cfg.local_content = Some(content.clone());
+    cfg.expected_source = Some(content.clone());
+    cfg.processing = workspace.subscriptions[0].processing.clone();
+    cfg.test_nodes = false;
+    let restored = backup::decode(&backup::encode(&cfg, &content).unwrap()).unwrap();
+    cfg = restored.config.clone();
+    cfg.local_content = Some(restored.content.clone());
+    cfg.test_nodes = false;
+    let fixture = Fixture::new(vec![]);
+    let preview = run_with(
+        &cfg,
+        &fixture.client(),
+        RunMode::Preview,
+        &AtomicBool::new(false),
+        &|_| {},
+        &|_, _, _, _| panic!("must not check nodes"),
+    )
+    .unwrap();
+    for format in [
+        OutputFormat::Surge,
+        OutputFormat::Mihomo,
+        OutputFormat::SingBox,
+    ] {
+        let exported = export::export_subscription(&preview.content, format).unwrap();
+        let parsed = model::Subscription::parse(&exported).unwrap();
+        let nodes: Vec<_> = parsed
+            .nodes()
+            .iter()
+            .map(|node| (node.name(), node.server()))
+            .collect();
+        assert_eq!(
+            nodes,
+            [
+                ("A", "first.invalid"),
+                ("B", "second.invalid"),
+                ("a", "fourth.invalid")
+            ]
+        );
+    }
+    assert!(fixture.request_methods().is_empty());
+}
+
+#[test]
 fn migrated_sub_store_sort_survives_preview_exports_and_backup() {
     use export::{OutputFormat, export_subscription};
     let backup = r#"{
@@ -880,6 +939,49 @@ fn script_uses_planned_format_and_stale_preview_cannot_publish() {
 }
 
 #[test]
+fn cached_remote_preview_preserves_script_source_kind() {
+    use model::pipeline::{Operation, Step};
+
+    let mut cfg = config();
+    cfg.output.clear();
+    cfg.test_nodes = false;
+    cfg.local_content = Some(Zeroizing::new(SOURCE.into()));
+    cfg.expected_source = cfg.local_content.clone();
+    cfg.processing.pipeline = vec![Step {
+        id: 1,
+        enabled: true,
+        operation: Operation::Script {
+            source: r#"fn transform(node, context) {
+                node.name = context.source_kind + " " + node.name;
+                node
+            }"#
+            .into(),
+            arguments: Default::default(),
+        },
+    }];
+    let fixture = Fixture::new(vec![]);
+    for (url, filename, expected_kind) in [
+        (INPUT_ID, "nodes.txt", "gist"),
+        ("https://subscription.example.invalid/nodes", "", "https"),
+    ] {
+        cfg.source = url.into();
+        cfg.source_file = filename.into();
+        let preview = run_with(
+            &cfg,
+            &fixture.client(),
+            RunMode::Preview,
+            &AtomicBool::new(false),
+            &|_| {},
+            &|_, _, _, _| panic!("must not check nodes"),
+        )
+        .unwrap();
+        let nodes = model::Subscription::parse(&preview.content).unwrap();
+        assert_eq!(nodes.nodes()[0].name(), format!("{expected_kind} A"));
+    }
+    assert!(fixture.request_methods().is_empty());
+}
+
+#[test]
 fn surge_gist_receipt_follows_verified_creation_update_and_unchanged_output() {
     let source = "A = socks5, a.example.invalid, 1080\n";
     let mut config = config();
@@ -972,6 +1074,33 @@ fn conversion_failure_cannot_begin_a_gist_write() {
             Err(RelayError::ExportNode { index: 1, .. })
         ));
     }
+    assert!(fixture.request_methods().is_empty());
+}
+
+#[test]
+fn incompatible_vless_stays_in_preview_and_cannot_start_a_gist_write() {
+    let mut config = config();
+    config.source.clear();
+    config.output.clear();
+    let input = "vless://fixture@node.example.invalid:443?type=xhttp&security=tls#Fixture";
+    config.local_content = Some(Zeroizing::new(input.into()));
+    config.test_nodes = false;
+    config.output_format = export::OutputFormat::Surge;
+    let fixture = Fixture::new(vec![]);
+    let cancel = AtomicBool::new(false);
+    let preview = run_with(
+        &config,
+        &fixture.client(),
+        RunMode::Preview,
+        &cancel,
+        &|_| {},
+        &check,
+    )
+    .unwrap();
+    assert!(matches!(
+        upload_with(&config, &fixture.client(), preview, &cancel, &|_| {}),
+        Err(RelayError::ExportNode { index: 1, .. })
+    ));
     assert!(fixture.request_methods().is_empty());
 }
 

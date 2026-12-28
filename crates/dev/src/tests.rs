@@ -17,16 +17,70 @@ const ROOT_FILES: &[&str] = &[
     "THIRD_PARTY_NOTICES.md",
     "THIRD_PARTY_NOTICES.zh-CN.md",
 ];
-const FONTS: &[&str] = &[
-    "Hack-Regular.txt",
-    "OFL.txt",
-    "UFL.txt",
-    "egui-icons.txt",
-    "emoji-icon-font-mit-license.txt",
-];
 const COMMIT: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const MAC_HOST: &str = "aarch64-apple-darwin";
 const WINDOWS_HOST: &str = "x86_64-pc-windows-msvc";
+
+#[test]
+fn macos_gui_keeps_native_font_rasterization_enabled() {
+    let manifest = include_str!("../../processor/Cargo.toml");
+    let macos = manifest
+        .split("[target.'cfg(target_os = \"macos\")'.dependencies]")
+        .nth(1)
+        .unwrap_or("")
+        .split("\n[")
+        .next()
+        .unwrap();
+    assert!(
+        macos
+            .lines()
+            .any(|line| line.starts_with("gpui_platform = ") && line.contains("\"font-kit\"")),
+        "macOS GPUI needs font-kit; otherwise it silently uses NoopTextSystem and renders no glyphs"
+    );
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn mac_archive_keeps_files_but_omits_host_identity_and_extended_attributes() {
+    let fixture = Fixture::new();
+    let path = "ScriptHub.app/public file";
+    fixture.write(path, b"synthetic binary");
+    let file = fixture.0.join(path);
+    let archive = fixture.0.join("synthetic.tar.gz");
+    checked(
+        Command::new("/usr/bin/xattr")
+            .args(["-w", "org.example.fixture", "synthetic-attribute"])
+            .arg(&file),
+    )
+    .unwrap();
+    checked(&mut archive_command(Platform::MacOs, &fixture.0, &archive)).unwrap();
+    let listing = output(Command::new("/usr/bin/tar").arg("-tvzf").arg(&archive)).unwrap();
+    assert_eq!(listing.lines().count(), 2);
+    assert!(listing.lines().any(|s| s.ends_with(path)));
+    for line in listing.lines() {
+        assert!(line.split_whitespace().skip(2).take(2).eq(["0", "0"]));
+    }
+    let inflated = Command::new("/usr/bin/gzip")
+        .arg("-dc")
+        .arg(&archive)
+        .output()
+        .unwrap();
+    assert!(inflated.status.success());
+    let contents = String::from_utf8_lossy(&inflated.stdout);
+    assert!(!contents.contains("._ScriptHub.app"));
+    assert!(!contents.contains("._public file"));
+    assert!(!contents.contains("org.example.fixture"));
+    assert_eq!(
+        output(
+            Command::new("/usr/bin/xattr")
+                .args(["-p", "org.example.fixture"])
+                .arg(&file)
+        )
+        .unwrap()
+        .trim_end_matches('\n'),
+        "synthetic-attribute"
+    );
+}
 
 struct Fixture(PathBuf);
 impl Fixture {
@@ -64,18 +118,7 @@ impl Fixture {
         for name in ROOT_FILES {
             fixture.write(name, format!("synthetic {name}").as_bytes());
         }
-        for name in FONTS {
-            fixture.write(
-                &format!("crates/processor/licenses/epaint_default_fonts/{name}"),
-                b"synthetic font notice",
-            );
-        }
-        for name in [
-            "AdGuard-CNAME-MIT.txt",
-            "app2smile-MIT.txt",
-            "README.md",
-            "README.zh-CN.md",
-        ] {
+        for name in UPSTREAM_NOTICES {
             fixture.write(
                 &format!("rulesets/Sources/licenses/{name}"),
                 b"synthetic upstream notice",
@@ -243,7 +286,7 @@ fn windows_stage_keeps_sidecars_in_one_resources_directory() {
     assert!(
         fixture
             .stage()
-            .join("ScriptHub.resources/licenses/epaint_default_fonts/OFL.txt")
+            .join("ScriptHub.resources/THIRD_PARTY_LICENSES.txt")
             .is_file()
     );
     assert!(!fixture.stage().join("templates.vault").exists());
@@ -256,7 +299,11 @@ fn stage_requires_known_licenses_without_copying_unlisted_files() {
         fixture.write("rulesets/Sources/licenses/local-only.txt", b"never bundle");
         stage(&fixture.0, &fixture.stage(), platform, &Fixture::metadata()).unwrap();
         let resources = fixture.stage().join(resources(platform));
-        for name in ["AdGuard-CNAME-MIT.txt", "app2smile-MIT.txt"] {
+        for name in [
+            "AdGuard-CNAME-MIT.txt",
+            "app2smile-MIT.txt",
+            "hostsVN-MIT.txt",
+        ] {
             assert!(resources.join("licenses").join(name).is_file());
         }
         assert!(!resources.join("licenses/local-only.txt").exists());
@@ -521,6 +568,12 @@ fn compiler_host_must_be_native_and_one_safe_path_component() {
 }
 
 #[test]
+fn package_timing_preserves_failed_phases() {
+    let failure = timed("Synthetic compile", || Err::<(), _>("exit 101".to_owned()));
+    assert_eq!(failure.unwrap_err(), "Synthetic compile: exit 101");
+}
+
+#[test]
 fn native_build_selects_explicit_host_and_not_stale_flat_output() {
     let fixture = Fixture::new();
     let executable = build_native_with(&fixture.0, Platform::MacOs, MAC_HOST, |command| {
@@ -528,12 +581,12 @@ fn native_build_selects_explicit_host_and_not_stale_flat_output() {
             .get_args()
             .map(|argument| argument.to_string_lossy().into_owned())
             .collect();
-        assert!(
-            arguments
-                .windows(2)
-                .any(|pair| pair == ["--target", MAC_HOST])
+        assert_eq!(command.get_program(), "smart-build");
+        assert!(!command.get_envs().any(|(key, _)| key == "CARGO_BUILD_JOBS"));
+        assert_eq!(
+            arguments,
+            ["--config", "SmartBuild.toml", "--target", MAC_HOST]
         );
-        assert!(arguments.contains(&"--locked".to_owned()));
         fixture.write(
             &format!("target/{MAC_HOST}/release/script-hub-gui"),
             b"fresh native executable",
@@ -564,6 +617,28 @@ fn native_build_selects_explicit_host_and_not_stale_flat_output() {
         .unwrap(),
         b"fresh native executable"
     );
+}
+
+#[cfg(windows)]
+#[test]
+fn windows_native_build_passes_conventional_paths_to_cargo() {
+    let fixture = Fixture::new();
+    let root = fixture.0.canonicalize().unwrap();
+    let ordinary_root = dunce::simplified(&root);
+    assert_ne!(ordinary_root.as_os_str(), root.as_os_str());
+    let target = ordinary_root.join("target");
+    build_native_with(&root, Platform::Windows, WINDOWS_HOST, |command| {
+        assert_eq!(command.get_current_dir(), Some(ordinary_root));
+        assert!(command.get_envs().any(|(key, value)| {
+            key == "CARGO_TARGET_DIR" && value == Some(target.as_os_str())
+        }));
+        fixture.write(
+            &format!("target/{WINDOWS_HOST}/release/script-hub-gui.exe"),
+            b"synthetic native executable",
+        );
+        Ok(())
+    })
+    .unwrap();
 }
 
 #[cfg(unix)]

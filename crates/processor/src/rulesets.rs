@@ -10,6 +10,20 @@ use std::fs;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
 
+// These regional sites are combined with existing subscription inputs after cleanup.
+pub(crate) const REGIONAL_INPUTS: &[&str] = &[
+    "RegionJP.list",
+    "RegionHK.list",
+    "RegionMO.list",
+    "RegionTW.list",
+];
+
+// Optional regions share stable domain-only entry points across all clients.
+pub(crate) const REGIONAL_SERVICES: &[&str] = &[
+    "KR.list", "SG.list", "MY.list", "IN.list", "DE.list", "FR.list", "GB.list", "NL.list",
+    "LT.list",
+];
+
 static VALID_IPV4_CIDR: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^(\d{1,3}\.){3}\d{1,3}(/\d{1,2})?$").unwrap());
 static VALID_IPV6_CIDR: Lazy<Regex> =
@@ -18,7 +32,19 @@ static VALID_IPV6_CIDR: Lazy<Regex> =
 // Existing service-owned brand zones must not be confused with open registration
 // suffixes such as com/co.uk. Ownership stays with their dedicated categories.
 const SERVICE_BRAND_SUFFIXES: &[&str] = &[
-    "apple", "goog", "gle", "android", "chrome", "bing", "azure", "office", "windows", "skype",
+    "apple",
+    "goog",
+    "gle",
+    "android",
+    "chrome",
+    "bing",
+    "azure",
+    "office",
+    "windows",
+    "skype",
+    "youtube",
+    "playstation",
+    "xbox",
 ];
 
 fn is_invalid_domain_regex(payload: &str) -> bool {
@@ -69,7 +95,10 @@ fn unrepresentable_domain_regex(line: &str) -> bool {
     let line = line
         .strip_prefix('-')
         .map_or(line, |line| line.trim().trim_matches(['\'', '"']));
-    if !line.to_ascii_uppercase().starts_with("DOMAIN-REGEX,") {
+    if !line
+        .get(.."DOMAIN-REGEX,".len())
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("DOMAIN-REGEX,"))
+    {
         return false;
     }
     normalize_rule(line).is_none_or(|rule| convert_domain_regex_for_surge(&rule).is_none())
@@ -82,7 +111,10 @@ fn validate_rule_value(rule_type: &str, value: &str) -> bool {
     match rule_type {
         "DOMAIN" | "DOMAIN-SUFFIX" => {
             let val = value.trim_start_matches('.');
-            val.parse::<IpAddr>().is_err() && (val.contains('.') || val.len() > 2)
+            !val.eq_ignore_ascii_case("http")
+                && !val.eq_ignore_ascii_case("https")
+                && val.parse::<IpAddr>().is_err()
+                && (val.contains('.') || val.len() > 2)
         }
         "DOMAIN-KEYWORD" => {
             if value.len() < 2 {
@@ -142,6 +174,7 @@ pub fn is_ruleset_watermark(value: &str) -> bool {
     let value = value.to_ascii_lowercase();
     value.ends_with(".skk.moe")
         && (value.contains("ru1353t.1s.m4d3.by.5ukk4w")
+            || value.contains("rul353t.1s.m4d3.by.sukk4w")
             || value.contains("ru1353t_1s_m4d3_by_5ukk4w")
             || value.contains("rul35et_i5_mad3_by_5ukk4w")
             || value.contains("rule5et_1s_m4d3_by_5ukk4w")
@@ -198,9 +231,9 @@ pub(crate) fn normalize_rule(line: &str) -> Option<String> {
     Some(rule.render_external())
 }
 
-fn clean_rule(
+pub(crate) fn clean_rule(
     rule: &str,
-    _ruleset_name: &str,
+    ruleset_name: &str,
     conflict_domains: &[String],
     skip_conflict: bool,
 ) -> Option<String> {
@@ -263,6 +296,32 @@ fn clean_rule(
     }
 
     if !skip_conflict {
+        if matches!(ruleset_name, "AI_direct" | "AI_proxy") {
+            // Broad keywords and shared hosting networks do not identify an AI service.
+            let mut fields = normalized.split(',');
+            let kind = fields.next()?;
+            let value = fields.next()?;
+            if matches!(kind, "DOMAIN-KEYWORD" | "IP-ASN" | "GEOIP")
+                || (kind == "IP-CIDR" && !value.ends_with("/32"))
+                || (kind == "IP-CIDR6" && !value.ends_with("/128"))
+                || [
+                    "zijieapi.com",
+                    "bytednsdoc.com",
+                    "bytedance.com",
+                    "tiktok.com",
+                    "tiktokcdn.com",
+                ]
+                .iter()
+                .any(|root| {
+                    value == *root
+                        || value
+                            .strip_suffix(root)
+                            .is_some_and(|prefix| prefix.ends_with('.'))
+                })
+            {
+                return None;
+            }
+        }
         let payload = normalized.split(',').nth(1);
         for dom in conflict_domains {
             if payload == Some(dom.as_str()) {
@@ -505,6 +564,19 @@ mod tests {
         let complex = r"DOMAIN-REGEX,^ads[0-9]+\.example\.com$";
         assert!(super::clean_rule(complex, "fixture", &[], false).is_none());
         assert!(super::unrepresentable_domain_regex(complex));
+    }
+
+    #[test]
+    fn regex_diagnostic_prefix_matches_ascii_case_without_splitting_unicode() {
+        for line in [
+            r"domain-regex,^ads[0-9]+\.example\.com$",
+            r#" - 'Domain-Regex,^ads[0-9]+\.example\.com$'"#,
+        ] {
+            assert!(super::unrepresentable_domain_regex(line), "{line}");
+        }
+        for line in ["DOMAIN,example.com", "ééééééé", "DOMAIN-REGEX"] {
+            assert!(!super::unrepresentable_domain_regex(line), "{line}");
+        }
     }
 
     #[test]
@@ -801,7 +873,30 @@ mod tests {
     }
 
     #[test]
+    fn ai_services_do_not_claim_shared_networks_or_broad_keywords() {
+        for name in ["AI_direct", "AI_proxy"] {
+            for rule in [
+                "IP-ASN,14061",
+                "IP-CIDR,23.41.4.0/22",
+                "DOMAIN-KEYWORD,colab",
+                "DOMAIN-SUFFIX,bytednsdoc.com",
+            ] {
+                assert!(super::clean_rule(rule, name, &[], false).is_none());
+            }
+            for rule in ["IP-CIDR,192.0.2.1/32,no-resolve", "DOMAIN,notzijieapi.com"] {
+                assert_eq!(
+                    super::clean_rule(rule, name, &[], false).as_deref(),
+                    Some(rule)
+                );
+            }
+        }
+    }
+
+    #[test]
     fn identifies_upstream_ruleset_watermarks_without_matching_normal_hosts() {
+        assert!(is_ruleset_watermark(
+            "7h15.rul353t.1s.m4d3.by.sukk4w.skk.moe"
+        ));
         assert!(is_ruleset_watermark(
             "7h15.ru1353t.1s.m4d3.by.5ukk4w.skk.moe"
         ));

@@ -2,10 +2,13 @@
 # Policy: USER-DEFINED
 # Purpose: Adult/NSFW content classification; no routing action implied
 
-# Manual rules (local) - 812 domains
+# Manual rules (local)
 ../custom/NSFW_manual.list
 
-# Online sources
+# Rolling domain feed; the classifier removes shared services before publication.
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-porn.list
+
+# Reviewed local snapshots
 ../vendor/yfamilys_Kemono.list
 ../vendor/blocked_sites_south_korea.list
 

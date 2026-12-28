@@ -1,8 +1,7 @@
-# StreamUS - 美国流媒体规则源 (包含 Netflix + Disney + 其他美国流媒体)
-# 更新: 2025-12-07
+# US streaming except Netflix, which has its own feed.
+../custom/StreamUS_manual.list
 
 # blackmatrix7 美国流媒体
-https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Netflix/Netflix.list
 https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Disney/Disney.list
 https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Hulu/Hulu.list
 https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/HBO/HBO.list
@@ -12,3 +11,11 @@ https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Disco
 
 # Smart-Config-Kit Supplement
 ../custom/SmartConfigKit/SCK_StreamUS.list
+
+# Twitch service domains and exact CDN hosts.
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/twitch.list
+
+# V2Fly DLC: reviewed US playback and service endpoints only.
+https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/hulu
+https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/tubi
+https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/plutotv

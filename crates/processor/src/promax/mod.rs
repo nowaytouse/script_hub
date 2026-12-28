@@ -1,14 +1,25 @@
 pub mod artifact;
+mod browser_filter;
 mod compiler;
+mod drop_feed;
 pub(crate) mod feed;
 pub mod functional;
+pub(crate) mod heidai_feed;
+mod inline;
+mod matching;
+pub(crate) mod placements;
+pub mod private_feed;
 pub mod rule;
 pub mod safety;
 pub mod script_resources;
 pub mod source;
+pub mod threat_intel;
 pub mod validation;
 
-pub use compiler::{migrate_published_rule_layout, refresh_published_index, run_adblock_manager};
+pub(crate) use compiler::{compatibility_shards, reconcile_audit};
+pub use compiler::{
+    migrate_published_rule_layout, refresh_published_index, repository_safety, run_adblock_manager,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProductKind {
@@ -22,14 +33,17 @@ pub struct Product {
     pub path: &'static str,
 }
 
+pub(crate) const SURGE_PROMAX_PATH: &str = "modules/surge/head_expanse/🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).sgmodule";
+const SURGE_PROMAX_RAW_PATH: &str = "modules/surge/head_expanse/github/🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).sgmodule";
+
 const PRODUCTS: &[Product] = &[
     Product {
         kind: ProductKind::Surge,
-        path: "modules/surge/head_expanse/🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).sgmodule",
+        path: SURGE_PROMAX_PATH,
     },
     Product {
         kind: ProductKind::Surge,
-        path: "modules/surge/head_expanse/github/🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).sgmodule",
+        path: SURGE_PROMAX_RAW_PATH,
     },
     Product {
         kind: ProductKind::Shadowrocket,

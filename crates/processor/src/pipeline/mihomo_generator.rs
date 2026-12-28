@@ -49,22 +49,7 @@ pub fn render_classical(input: &str) -> Result<Option<Rendered>, String> {
         if rule.policy.is_some() {
             return Err(format!("policy in rule on line {}", index + 1));
         }
-        let ip = matches!(
-            rule.kind,
-            RuleKind::IpCidr | RuleKind::IpCidr6 | RuleKind::IpAsn | RuleKind::GeoIp
-        );
-        let domain = matches!(
-            rule.kind,
-            RuleKind::Domain
-                | RuleKind::DomainSuffix
-                | RuleKind::DomainKeyword
-                | RuleKind::DomainWildcard
-        );
-        if rule.options.iter().any(|option| match option.as_str() {
-            "NO-RESOLVE" => !ip,
-            "EXTENDED-MATCHING" => !domain && rule.kind != RuleKind::UrlRegex,
-            _ => true,
-        }) {
+        if !rule.has_valid_provider_options() {
             return Err(format!("unsupported rule option on line {}", index + 1));
         }
         let common = matches!(
@@ -115,7 +100,11 @@ pub fn render_classical(input: &str) -> Result<Option<Rendered>, String> {
     let mut content = String::from("payload:\n");
     for rule in rules {
         content.push_str("  - '");
-        content.push_str(&rule.replace('\'', "''"));
+        if rule.contains('\'') {
+            content.push_str(&rule.replace('\'', "''"));
+        } else {
+            content.push_str(&rule);
+        }
         content.push_str("'\n");
     }
     Ok(Some(Rendered {
@@ -128,6 +117,7 @@ pub fn render_classical(input: &str) -> Result<Option<Rendered>, String> {
 
 fn plan(root: &Path) -> Result<BTreeMap<PathBuf, String>, String> {
     let mut outputs = BTreeMap::new();
+    let frozen = crate::promax::compatibility_shards(root)?;
     let mut source_count = 0;
     for (source, destination) in [
         (root.join("rulesets/RULE-SET"), root.join("rulesets/Mihomo")),
@@ -142,6 +132,9 @@ fn plan(root: &Path) -> Result<BTreeMap<PathBuf, String>, String> {
             let entry =
                 entry.map_err(|e| format!("cannot read {} entry: {e}", source.display()))?;
             let path = entry.path();
+            if frozen.contains(&path) {
+                continue;
+            }
             if path.extension().is_none_or(|extension| extension != "list") {
                 continue;
             }
@@ -189,8 +182,17 @@ fn plan(root: &Path) -> Result<BTreeMap<PathBuf, String>, String> {
     Ok(outputs)
 }
 
-// Only files carrying the generator's ownership marker are eligible for pruning.
-fn existing(root: &Path) -> Result<BTreeMap<PathBuf, String>, String> {
+#[derive(PartialEq, Eq)]
+enum Existing {
+    Identical,
+    Changed,
+    Unowned,
+}
+
+fn existing(
+    root: &Path,
+    planned: &BTreeMap<PathBuf, String>,
+) -> Result<BTreeMap<PathBuf, Existing>, String> {
     let mut outputs = BTreeMap::new();
     for dir in [
         root.join("rulesets/Mihomo"),
@@ -228,9 +230,20 @@ fn existing(root: &Path) -> Result<BTreeMap<PathBuf, String>, String> {
                 return Err(format!("not a regular output file: {}", path.display()));
             }
             let content = fs::read_to_string(&path)
-                .map_err(|e| format!("cannot read {}: {e}", path.display()))?
-                .replace("\r\n", "\n");
-            outputs.insert(path, content);
+                .map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+            let content = if content.contains("\r\n") {
+                content.replace("\r\n", "\n")
+            } else {
+                content
+            };
+            let status = if !content.starts_with(OWNER) {
+                Existing::Unowned
+            } else if planned.get(&path) == Some(&content) {
+                Existing::Identical
+            } else {
+                Existing::Changed
+            };
+            outputs.insert(path, status);
         }
     }
     Ok(outputs)
@@ -239,9 +252,9 @@ fn existing(root: &Path) -> Result<BTreeMap<PathBuf, String>, String> {
 /// Validate all inputs and destinations before atomic per-file publication.
 pub fn run_generator(root: &Path) -> Result<usize, String> {
     let planned = plan(root)?;
-    let old = existing(root)?;
-    for (path, content) in &old {
-        if !content.starts_with(OWNER) {
+    let old = existing(root, &planned)?;
+    for (path, status) in &old {
+        if *status == Existing::Unowned {
             return Err(format!(
                 "unexpected or unowned Mihomo file: {}",
                 path.display()
@@ -249,7 +262,7 @@ pub fn run_generator(root: &Path) -> Result<usize, String> {
         }
     }
     for (path, content) in &planned {
-        if old.get(path) == Some(content) {
+        if old.get(path) == Some(&Existing::Identical) {
             continue;
         }
         let parent = path
@@ -260,9 +273,9 @@ pub fn run_generator(root: &Path) -> Result<usize, String> {
         crate::filesystem::replace_file(path, content.as_bytes())
             .map_err(|e| format!("cannot publish {}: {e}", path.display()))?;
     }
-    for (path, content) in old {
-        if content.starts_with(OWNER) && !planned.contains_key(&path) {
-            fs::remove_file(&path)
+    for path in old.keys() {
+        if !planned.contains_key(path) {
+            fs::remove_file(path)
                 .map_err(|e| format!("cannot remove stale {}: {e}", path.display()))?;
         }
     }
@@ -272,9 +285,9 @@ pub fn run_generator(root: &Path) -> Result<usize, String> {
 /// Recompute the expected outputs and reject missing, altered or stale owned files.
 pub fn validate_generated(root: &Path) -> Result<usize, String> {
     let planned = plan(root)?;
-    let old = existing(root)?;
-    for (path, expected) in &planned {
-        if old.get(path) != Some(expected) {
+    let old = existing(root, &planned)?;
+    for path in planned.keys() {
+        if old.get(path) != Some(&Existing::Identical) {
             return Err(format!(
                 "missing or mismatched Mihomo output: {}",
                 path.display()

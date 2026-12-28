@@ -1,3 +1,5 @@
+mod phishing;
+
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::error::Error;
 use std::fmt;
@@ -77,8 +79,101 @@ impl Downloader {
         self.get_until(url, Some(Instant::now() + self.config.batch_timeout))
     }
 
+    pub(super) fn get_without_redirects(&self, url: &str) -> Result<String, DownloadError> {
+        self.get_candidates_authorized(
+            url,
+            &[url.to_string()],
+            Some(Instant::now() + self.config.batch_timeout),
+            None,
+            false,
+        )
+    }
+
+    /// Probe the published spelling, without credentials, mirror fallback, or a body download.
+    pub(crate) fn public_script_status(&self, url: &str, deadline: Instant) -> Option<u16> {
+        if !public_script_url(url) {
+            return None;
+        }
+        let mut target = url.to_owned();
+        for _ in 0..5 {
+            if !self.wait_for_origin_slot(&target, Some(deadline)) {
+                return None;
+            }
+            let timeout = self
+                .config
+                .timeout
+                .min(deadline.checked_duration_since(Instant::now())?);
+            let response = self
+                .agent
+                .get(&target)
+                .config()
+                .https_only(true)
+                .max_redirects(0)
+                .max_redirects_will_error(false)
+                .timeout_global(Some(timeout))
+                .build()
+                .call()
+                .ok()?;
+            let status = response.status().as_u16();
+            if response.status().is_redirection() {
+                let location = response.headers().get("location")?.to_str().ok()?;
+                let next = if target.starts_with("https://github.com/") && location.starts_with('/')
+                {
+                    format!("https://github.com{location}")
+                } else {
+                    location.to_owned()
+                };
+                // Release downloads redirect to GitHub's signed asset URL. Never forward it elsewhere.
+                if !public_script_url(&next) && !(target.starts_with("https://github.com/") &&
+                    next.starts_with("https://release-assets.githubusercontent.com/github-production-release-asset/")) {
+                    return None;
+                }
+                target = next;
+            } else {
+                if let Some(delay) =
+                    server_cooldown_delay(status, response.headers(), SystemTime::now(), 1)
+                {
+                    self.defer_origin(&target, delay);
+                }
+                return Some(status);
+            }
+        }
+        None
+    }
+
+    pub(crate) fn get_github(&self, url: &str, token: &str) -> Result<String, DownloadError> {
+        if !url.parse::<ureq::http::Uri>().ok().is_some_and(|uri| {
+            uri.scheme_str() == Some("https")
+                && uri
+                    .authority()
+                    .is_some_and(|host| host.as_str() == "api.github.com")
+        }) || token.is_empty()
+            || token.len() > 4096
+            || !token
+                .bytes()
+                .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b'.'))
+        {
+            return Err(DownloadError(
+                "invalid GitHub API authorization target or token".into(),
+            ));
+        }
+        self.get_candidates_authorized(
+            url,
+            &[url.to_string()],
+            Some(Instant::now() + self.config.batch_timeout),
+            Some(token),
+            false,
+        )
+    }
+
     fn get_until(&self, url: &str, deadline: Option<Instant>) -> Result<String, DownloadError> {
-        self.get_candidates_until(url, &download_candidates(url), deadline)
+        let fetch = |target: &str| {
+            self.get_candidates_until(target, &download_candidates(target), deadline)
+        };
+        if url == super::browser_filter::PHISHING_DATABASE {
+            return phishing::snapshot(self.config.max_bytes, fetch);
+        }
+        fetch(url)
     }
 
     fn get_candidates_until(
@@ -87,22 +182,40 @@ impl Downloader {
         candidates: &[String],
         deadline: Option<Instant>,
     ) -> Result<String, DownloadError> {
+        self.get_candidates_authorized(url, candidates, deadline, None, true)
+    }
+
+    fn get_candidates_authorized(
+        &self,
+        url: &str,
+        candidates: &[String],
+        deadline: Option<Instant>,
+        token: Option<&str>,
+        redirects: bool,
+    ) -> Result<String, DownloadError> {
         let attempts = self.config.attempts.max(1);
         let mut attempted_candidates = BTreeSet::new();
         let mut missing_candidates = BTreeSet::new();
+        let mut deferred_candidates = BTreeSet::new();
         let mut last_error = None;
         let mut performed_attempts = 0;
         for attempt in 1..=attempts {
             let Some(candidate) = candidates
                 .iter()
-                .find(|candidate| !attempted_candidates.contains(candidate.as_str()))
+                .find(|candidate| {
+                    !attempted_candidates.contains(candidate.as_str())
+                        && !deferred_candidates.contains(candidate.as_str())
+                })
                 .or_else(|| {
                     candidates
                         .iter()
                         .cycle()
                         .skip((attempt - 1) % candidates.len().max(1))
                         .take(candidates.len())
-                        .find(|candidate| !missing_candidates.contains(candidate.as_str()))
+                        .find(|candidate| {
+                            !missing_candidates.contains(candidate.as_str())
+                                && !deferred_candidates.contains(candidate.as_str())
+                        })
                 })
             else {
                 break;
@@ -121,10 +234,11 @@ impl Downloader {
                 ));
             }
             if !self.wait_for_origin_slot(candidate, deadline) {
-                last_error = Some(
-                    "batch deadline reached or origin cooldown exceeds remaining time".to_string(),
-                );
-                break;
+                deferred_candidates.insert(candidate.as_str());
+                last_error.get_or_insert_with(|| {
+                    "batch deadline reached or origin cooldown exceeds remaining time".to_string()
+                });
+                continue;
             }
             let timeout = deadline
                 .map(|deadline| deadline.saturating_duration_since(Instant::now()))
@@ -138,15 +252,21 @@ impl Downloader {
             let mut retryable = true;
             attempted_candidates.insert(candidate.as_str());
             performed_attempts += 1;
-            match self
+            let request = self
                 .agent
                 .get(candidate)
                 .config()
                 .timeout_global(Some(timeout))
                 .https_only(requires_https(candidate))
-                .build()
-                .call()
-            {
+                // Credentials must never follow a source relocation or mirror.
+                .max_redirects(if redirects && token.is_none() { 5 } else { 0 })
+                .build();
+            let request = if let Some(token) = token {
+                request.header("Authorization", format!("Bearer {token}"))
+            } else {
+                request
+            };
+            match request.call() {
                 Ok(mut response) if response.status().is_success() => {
                     match response
                         .body_mut()
@@ -154,7 +274,22 @@ impl Downloader {
                         .limit(self.config.max_bytes)
                         .read_to_string()
                     {
-                        Ok(body) if valid_source_body(&body) => return Ok(body),
+                        Ok(body) if valid_source_body(&body) => {
+                            if sukka_list(url).is_some()
+                                && let Err(reason) =
+                                    crate::pipeline::helper_hosts::check_sukka(&body)
+                            {
+                                last_error =
+                                    Some(format!("{}: {reason}", crate::redact_url(candidate)));
+                            } else if let Some((_, title)) = ubo_feed(url)
+                                && (body.lines().next() != Some(title)
+                                    || !body.lines().any(|l| l.starts_with("||")))
+                            {
+                                last_error = Some("unexpected uBlock filter header".into());
+                            } else {
+                                return Ok(body);
+                            }
+                        }
                         Ok(_) => {
                             last_error = Some(format!(
                                 "{}: empty source or HTML error response",
@@ -230,6 +365,9 @@ impl Downloader {
             .into_iter()
             .map(|url| url.as_ref().to_string())
             .collect();
+        if urls.is_empty() {
+            return DownloadBatch::default();
+        }
         let mut requested_concurrency = std::env::var("SCRIPTHUB_DOWNLOAD_CONCURRENCY")
             .ok()
             .and_then(|value| value.parse::<usize>().ok())
@@ -295,7 +433,6 @@ impl Downloader {
                     )
                 }),
         );
-        results.sort_by(|left, right| left.0.cmp(&right.0));
         let success_count = results.iter().filter(|(_, result)| result.is_ok()).count();
         let mut batch = DownloadBatch {
             contents: HashMap::with_capacity(success_count),
@@ -312,6 +449,7 @@ impl Downloader {
                 }),
             }
         }
+        batch.failures.sort_unstable_by(|a, b| a.url.cmp(&b.url));
         batch
     }
 
@@ -327,7 +465,7 @@ impl Downloader {
                 if deadline.is_some_and(|deadline| now >= deadline) {
                     return false;
                 }
-                not_before.retain(|key, next| key == "github" || *next > now);
+                not_before.retain(|_, next| *next > now);
                 if let Some(next) = not_before.get(&origin).copied().filter(|next| *next > now) {
                     if deadline.is_some_and(|deadline| next >= deadline) {
                         return false;
@@ -385,9 +523,7 @@ fn rate_limit_delay(headers: &ureq::http::HeaderMap, now: SystemTime, attempt: u
                 .ok()
                 .map(Duration::from_secs)
                 .or_else(|| {
-                    let timestamp = chrono::DateTime::parse_from_rfc2822(value.trim())
-                        .ok()?
-                        .timestamp();
+                    let timestamp = crate::parse_http_date(value.trim())?.as_second();
                     let timestamp = u64::try_from(timestamp).ok()?;
                     let retry_at = UNIX_EPOCH.checked_add(Duration::from_secs(timestamp))?;
                     Some(retry_at.duration_since(now).unwrap_or(Duration::ZERO))
@@ -426,12 +562,10 @@ fn server_cooldown_delay(
 }
 
 fn origin_key(url: &str) -> Option<String> {
+    // The GitHub API, raw content and CDNs have independent rate limits.
     let uri = url.parse::<ureq::http::Uri>().ok()?;
     let scheme = uri.scheme_str()?;
     let host = uri.host()?;
-    if is_github_url(url) {
-        return Some("github".to_string());
-    }
     let port = uri.port_u16().or(match scheme {
         "http" => Some(80),
         "https" => Some(443),
@@ -496,7 +630,31 @@ fn proxy_from_values(
     builder.build().ok().or(Some(proxy))
 }
 
-fn download_candidates(url: &str) -> Vec<String> {
+const UBO_PAGES: &str = "https://ublockorigin.github.io/uAssetsCDN/filters/";
+
+fn ubo_feed(url: &str) -> Option<(&str, &'static str)> {
+    let file = url.strip_prefix(UBO_PAGES)?;
+    let title = match file {
+        "privacy.min.txt" => "! Title: uBlock filters – Privacy",
+        "badware.min.txt" => "! Title: uBlock filters – Badware risks",
+        _ => return None,
+    };
+    Some((file, title))
+}
+
+fn sukka_list(url: &str) -> Option<&str> {
+    let path = url.strip_prefix("https://ruleset.skk.moe/List/")?;
+    let (kind, file) = path.split_once('/')?;
+    let name = file.strip_suffix(".conf")?;
+    (matches!(kind, "domainset" | "ip" | "non_ip")
+        && !name.is_empty()
+        && name
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_')))
+    .then_some(path)
+}
+
+pub(crate) fn download_candidates(url: &str) -> Vec<String> {
     let mut candidates = vec![url.to_string()];
     // Authenticated/signed URLs must never be forwarded to a different mirror.
     if url.contains(['?', '#'])
@@ -510,6 +668,21 @@ fn download_candidates(url: &str) -> Vec<String> {
             .unwrap_or(false)
     {
         return candidates;
+    }
+    // Same publisher and file as Pages. Keep the canonical URL as the
+    // provenance key for source-specific filtering and safety checks.
+    if let Some(path) = sukka_list(url) {
+        candidates.push(format!(
+            "https://raw.githubusercontent.com/SukkaLab/ruleset.skk.moe/master/List/{path}"
+        ));
+    }
+    if let Some((file, _)) = ubo_feed(url) {
+        candidates.push(format!(
+            "https://raw.githubusercontent.com/uBlockOrigin/uAssetsCDN/main/filters/{file}"
+        ));
+    }
+    if url == "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt" {
+        candidates.push("https://raw.githubusercontent.com/AdguardTeam/AdGuardSDNSFilter/gh-pages/Filters/filter.txt".into());
     }
     if let Some(name) =
         url.strip_prefix("https://gitlab.com/hagezi/mirror/-/raw/main/dns-blocklists/adblock/")
@@ -542,9 +715,18 @@ fn download_candidates(url: &str) -> Vec<String> {
         && let Some((repository_ref, path)) = rest.split_once('/')
         && let Some((repository, reference)) = repository_ref.rsplit_once('@')
     {
-        candidates.push(format!(
-            "https://raw.githubusercontent.com/{owner}/{repository}/{reference}/{path}"
-        ));
+        let raw =
+            format!("https://raw.githubusercontent.com/{owner}/{repository}/{reference}/{path}");
+        // Branch-based subscriptions should see the publisher's current file first.
+        // Do not reinterpret CDN selectors, tags, or immutable versions as branches.
+        if matches!(
+            reference,
+            "main" | "master" | "release" | "meta" | "gh-pages"
+        ) {
+            candidates.insert(0, raw);
+        } else {
+            candidates.push(raw);
+        }
     }
     candidates
 }
@@ -564,6 +746,45 @@ fn is_github_url(url: &str) -> bool {
         || host == "github.io"
         || host.ends_with(".github.io")
         || host == "cdn.jsdelivr.net" && uri.path().starts_with("/gh/")
+}
+
+/// Only unauthenticated GitHub files, release assets and their jsDelivr equivalents are probed.
+pub(crate) fn public_script_url(url: &str) -> bool {
+    let Some((host, path)) = url
+        .strip_prefix("https://")
+        .and_then(|rest| rest.split_once('/'))
+    else {
+        return false;
+    };
+    if ["github_pat_", "ghp_", "gho_", "ghu_", "ghs_", "ghr_"]
+        .iter()
+        .any(|prefix| path.contains(prefix))
+    {
+        return false;
+    }
+    let parts: Vec<_> = path.split('/').collect();
+    if !parts.iter().all(|part| {
+        !matches!(*part, "" | "." | "..")
+            && part
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'@' | b'-' | b'+'))
+    }) || ![".js", ".mjs", ".json"]
+        .iter()
+        .any(|ext| path.ends_with(ext))
+    {
+        return false;
+    }
+    match host {
+        "raw.githubusercontent.com" => parts.len() >= 4,
+        "cdn.jsdelivr.net" => {
+            matches!(parts.as_slice(), ["gh", _, repo_ref, _, ..] if repo_ref.contains('@'))
+        }
+        "github.com" => matches!(
+            parts.as_slice(),
+            [_, _, "releases", "latest", "download", _] | [_, _, "releases", "download", _, _]
+        ),
+        _ => false,
+    }
 }
 
 fn bounded_concurrency(configured: usize, jobs: usize) -> usize {
@@ -612,6 +833,72 @@ mod tests {
             .unwrap();
         });
         (format!("http://{address}/rules.list"), server)
+    }
+
+    #[test]
+    fn github_authorization_rejects_other_origins_and_invalid_tokens_before_connecting() {
+        let downloader = Downloader::new(DownloadConfig::default());
+        let token = "unit_test_github_token";
+        for url in [
+            "http://api.github.com/repos/example",
+            "https://api.github.com.evil.test/repos/example",
+            "https://api.github.com@evil.test/repos/example",
+            "https://api.github.com:8443/repos/example",
+            "https://raw.githubusercontent.com/example/list",
+        ] {
+            let error = downloader.get_github(url, token).unwrap_err().to_string();
+            assert!(!error.contains(token));
+        }
+        for token in ["", "invalid token", "bad\r\nheader"] {
+            assert!(
+                downloader
+                    .get_github("https://api.github.com/repos/example", token)
+                    .is_err()
+            );
+        }
+    }
+
+    #[test]
+    fn authenticated_download_does_not_forward_credentials_on_redirects() {
+        let target = TcpListener::bind("127.0.0.1:0").unwrap();
+        target.set_nonblocking(true).unwrap();
+        let redirect = format!("http://{}/other", target.local_addr().unwrap());
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/source", listener.local_addr().unwrap());
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            stream
+                .set_read_timeout(Some(Duration::from_secs(2)))
+                .unwrap();
+            let mut request = Vec::new();
+            while !request.ends_with(b"\r\n\r\n") && request.len() < 4096 {
+                let mut byte = [0];
+                stream.read_exact(&mut byte).unwrap();
+                request.extend(byte);
+            }
+            write!(stream, "HTTP/1.1 302 Found\r\nLocation: {redirect}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap();
+            String::from_utf8(request).unwrap()
+        });
+        let token = "unit_test_github_token";
+        let downloader = Downloader::new(DownloadConfig {
+            attempts: 1,
+            ..DownloadConfig::default()
+        });
+        let error = downloader
+            .get_candidates_authorized(&url, std::slice::from_ref(&url), None, Some(token), false)
+            .unwrap_err();
+        assert!(!error.to_string().contains(token));
+        assert!(
+            server
+                .join()
+                .unwrap()
+                .to_ascii_lowercase()
+                .contains("authorization: bearer unit_test_github_token\r\n")
+        );
+        assert_eq!(
+            target.accept().unwrap_err().kind(),
+            std::io::ErrorKind::WouldBlock
+        );
     }
 
     fn serve_socks5_once(body: &str) -> (String, JoinHandle<()>) {
@@ -891,6 +1178,22 @@ mod tests {
     }
 
     #[test]
+    fn github_api_cooldown_does_not_block_public_assets() {
+        let api = "https://api.github.com/repos/owner/repo/contents/rules.list";
+        let raw = "https://raw.githubusercontent.com/owner/repo/main/rules.list";
+        let cdn = "https://cdn.jsdelivr.net/gh/owner/repo@main/rules.list";
+        let downloader = Downloader::new(test_config(1024));
+        downloader.defer_origin(api, Duration::from_secs(30));
+        let deadline = || Some(std::time::Instant::now() + Duration::from_millis(5));
+        let allowed = [api, raw, cdn].map(|url| downloader.wait_for_origin_slot(url, deadline()));
+        let mut gate = ORIGIN_NOT_BEFORE.lock().unwrap();
+        for url in [api, raw, cdn] {
+            gate.remove(&origin_key(url).unwrap());
+        }
+        assert_eq!(allowed, [false, true, true]);
+    }
+
+    #[test]
     fn non_github_cooldown_blocks_same_origin_only_within_deadline() {
         let url = "https://origin.example:8443/rules.list";
         let another_path = "https://origin.example:8443/other.list";
@@ -990,7 +1293,15 @@ mod tests {
 
         let batch = Downloader::new(config).download_many(urls);
 
-        assert_eq!(batch.failures.len(), 2);
+        assert!(
+            batch
+                .failures
+                .iter()
+                .map(|failure| failure.url.as_str())
+                .eq(urls)
+        );
+        let empty = Downloader::new(test_config(1024)).download_many(Vec::<String>::new());
+        assert!(empty.contents.is_empty() && empty.failures.is_empty());
     }
 
     #[test]
@@ -1018,6 +1329,79 @@ mod tests {
                 assert_eq!(download_candidates(&untrusted), [untrusted]);
             }
         }
+    }
+
+    #[test]
+    fn public_rule_mirrors_are_scoped_and_do_not_accept_partial_sukka_lists() {
+        let url = "https://ruleset.skk.moe/List/domainset/reject.conf";
+        let full = "# Size: 1\nexample.org\n### EOF ###";
+        let (partial, _) = serve_once("200 OK", "# Size: 2\nexample.org\n### EOF ###");
+        let (backup, server) = serve_once("200 OK", full);
+        let mut config = test_config(1024);
+        config.attempts = 2;
+        assert_eq!(
+            Downloader::new(config)
+                .get_candidates_until(url, &[partial, backup], None)
+                .unwrap(),
+            full
+        );
+        server.join().unwrap();
+        assert_eq!(
+            download_candidates(url)[1],
+            "https://raw.githubusercontent.com/SukkaLab/ruleset.skk.moe/master/List/domainset/reject.conf"
+        );
+        let (wrong, _) = serve_once(
+            "200 OK",
+            "! Title: uBlock filters – Privacy\n||example.org^",
+        );
+        let badware = "! Title: uBlock filters – Badware risks\n||invalid.test^";
+        let (backup, server) = serve_once("200 OK", badware);
+        let mut config = test_config(1024);
+        config.attempts = 2;
+        assert_eq!(
+            Downloader::new(config)
+                .get_candidates_until(
+                    "https://ublockorigin.github.io/uAssetsCDN/filters/badware.min.txt",
+                    &[wrong, backup],
+                    None
+                )
+                .unwrap(),
+            badware
+        );
+        server.join().unwrap();
+        for feed in ["privacy", "badware"] {
+            let url = format!("https://ublockorigin.github.io/uAssetsCDN/filters/{feed}.min.txt");
+            assert_eq!(
+                download_candidates(&url)[1],
+                format!(
+                    "https://raw.githubusercontent.com/uBlockOrigin/uAssetsCDN/main/filters/{feed}.min.txt"
+                )
+            );
+        }
+        for other in [
+            "https://ruleset.skk.moe/List/domainset/../script.conf",
+            "https://ruleset.skk.moe/List/domainset/reject.conf?key=test",
+            "https://ruleset.skk.moe/List/domainset/a%2fb.conf",
+            "https://ublockorigin.github.io/uAssetsCDN/filters/unreviewed.min.txt",
+        ] {
+            assert_eq!(download_candidates(other), [other]);
+        }
+    }
+
+    #[test]
+    fn adguard_fallback_only_applies_to_the_public_dns_feed() {
+        let url = "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt";
+        assert_eq!(
+            super::download_candidates(url),
+            [
+                url,
+                "https://raw.githubusercontent.com/AdguardTeam/AdGuardSDNSFilter/gh-pages/Filters/filter.txt"
+            ]
+        );
+        assert_eq!(
+            super::download_candidates(&format!("{url}?private=1")).len(),
+            1
+        );
     }
 
     #[test]
@@ -1049,10 +1433,30 @@ mod tests {
         assert_eq!(
             download_candidates("https://cdn.jsdelivr.net/gh/acme/rules@main/Surge/ad.list"),
             [
-                "https://cdn.jsdelivr.net/gh/acme/rules@main/Surge/ad.list",
                 "https://raw.githubusercontent.com/acme/rules/main/Surge/ad.list",
+                "https://cdn.jsdelivr.net/gh/acme/rules@main/Surge/ad.list",
             ]
         );
+    }
+
+    #[test]
+    fn rolling_feed_origin_preference_preserves_pins_and_private_urls() {
+        for branch in ["main", "master", "release", "meta", "gh-pages"] {
+            let cdn = format!("https://cdn.jsdelivr.net/gh/owner/repo@{branch}/dir/feed.list");
+            assert_eq!(
+                download_candidates(&cdn),
+                [
+                    format!("https://raw.githubusercontent.com/owner/repo/{branch}/dir/feed.list"),
+                    cdn,
+                ]
+            );
+        }
+        for reference in ["v1.2.3", "a1b2c3d4", "latest"] {
+            let cdn = format!("https://cdn.jsdelivr.net/gh/owner/repo@{reference}/feed.list");
+            assert_eq!(download_candidates(&cdn)[0], cdn);
+        }
+        let private = "https://cdn.jsdelivr.net/gh/owner/repo@main/feed.list?key=fixture";
+        assert_eq!(download_candidates(private), [private]);
     }
 
     #[test]

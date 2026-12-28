@@ -1,10 +1,19 @@
 use crate as rust_processor;
-use crate::runtime::progress::{Stage, emit_stage};
+mod module_versions;
+use crate::runtime::progress::{Stage, emit_stage, report_incomplete_refresh};
 use std::io::{BufRead, BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 
 const MAX_GENERATED_FILE_BYTES: usize = 128 * 1024 * 1024;
+
+fn git_command() -> Command {
+    if matches!(std::env::var("SCRIPT_HUB_GUI_EVENTS").as_deref(), Ok("1")) {
+        crate::process::background_command("git")
+    } else {
+        Command::new("git")
+    }
+}
 
 fn read_batch_blob(
     input: &mut impl Write,
@@ -59,19 +68,20 @@ fn read_batch_blob(
     Ok(Some(content))
 }
 
-fn read_head_blob(
+fn read_base_blob(
     root: &Path,
+    base: &str,
     name: &str,
     input: &mut impl Write,
     output: &mut impl BufRead,
 ) -> Result<Option<Vec<u8>>, String> {
     if name.contains('\n') || name.contains('\r') {
-        let old = Command::new("git")
+        let old = git_command()
             .args([
                 "rev-parse",
                 "--verify",
                 "--end-of-options",
-                &format!("HEAD:{name}"),
+                &format!("{base}:{name}"),
             ])
             .current_dir(root)
             .output()
@@ -83,12 +93,39 @@ fn read_head_blob(
             .map_err(|error| format!("invalid git object ID: {error}"))?;
         return read_batch_blob(input, output, object.trim());
     }
-    read_batch_blob(input, output, &format!("HEAD:{name}"))
+    read_batch_blob(input, output, &format!("{base}:{name}"))
 }
 
 fn discard_semantic_noop_changes(root: &Path) -> Result<(), String> {
-    let names = Command::new("git")
-        .args([
+    reconcile(root, "HEAD", false, false)
+}
+
+pub fn verify_module_versions(root: &Path, base: &str) -> Result<(), String> {
+    reconcile(root, base, true, true)
+}
+
+pub(crate) fn stamp_modules(root: &Path) -> Result<(), String> {
+    if !root.join(".git").exists() {
+        return Ok(());
+    }
+    reconcile(root, "HEAD", true, false)
+}
+
+fn reconcile(root: &Path, base: &str, modules_only: bool, verify: bool) -> Result<(), String> {
+    let mut git = git_command();
+    if modules_only {
+        git.args([
+            "ls-files",
+            "-z",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+            "--",
+            "modules/surge",
+            "modules/flclash-rs",
+        ]);
+    } else {
+        git.args([
             "diff",
             "--name-only",
             "-z",
@@ -96,7 +133,9 @@ fn discard_semantic_noop_changes(root: &Path) -> Result<(), String> {
             "modules",
             "rulesets",
             "dns",
-        ])
+        ]);
+    }
+    let names = git
         .current_dir(root)
         .output()
         .map_err(|error| format!("cannot inspect generated changes: {error}"))?;
@@ -106,6 +145,9 @@ fn discard_semantic_noop_changes(root: &Path) -> Result<(), String> {
     let changed_names = String::from_utf8_lossy(&names.stdout);
     let mut files = Vec::new();
     for name in changed_names.split('\0').filter(|name| !name.is_empty()) {
+        if modules_only && !module_versions::active(name) {
+            continue;
+        }
         let path = root.join(name);
         let source_input = rust_processor::url_rewriter::is_pipeline_source_path_pub(&path)
             && !name.starts_with("modules/source/build/")
@@ -144,7 +186,7 @@ fn discard_semantic_noop_changes(root: &Path) -> Result<(), String> {
         return Ok(());
     }
 
-    let mut cat_file = Command::new("git")
+    let mut cat_file = git_command()
         .args(["cat-file", "--batch"])
         .current_dir(root)
         .stdin(Stdio::piped())
@@ -163,11 +205,14 @@ fn discard_semantic_noop_changes(root: &Path) -> Result<(), String> {
             .take()
             .ok_or_else(|| "cannot open git object output".to_string())?,
     );
+    let today = crate::publication_now().strftime("%Y.%m.%d").to_string();
     let processing = (|| {
         for (name, path) in files {
-            let Some(old_bytes) = read_head_blob(root, &name, &mut input, &mut output)? else {
+            let previous = read_base_blob(root, base, &name, &mut input, &mut output)?;
+            if previous.is_none() && !modules_only {
                 continue;
-            };
+            }
+            let old_bytes = previous.unwrap_or_default();
             let mut new_bytes = Vec::new();
             std::fs::File::open(&path)
                 .and_then(|file| {
@@ -177,6 +222,23 @@ fn discard_semantic_noop_changes(root: &Path) -> Result<(), String> {
                 .map_err(|error| format!("cannot read generated file {name}: {error}"))?;
             if new_bytes.len() > MAX_GENERATED_FILE_BYTES {
                 return Err(format!("generated file {name} exceeds the byte limit"));
+            }
+            if modules_only {
+                let old = std::str::from_utf8(&old_bytes)
+                    .map_err(|_| format!("invalid UTF-8: {name}"))?;
+                let new = std::str::from_utf8(&new_bytes)
+                    .map_err(|_| format!("invalid UTF-8: {name}"))?;
+                if verify {
+                    module_versions::check(&path, old, new).map_err(|e| format!("{name}: {e}"))?;
+                } else {
+                    let stamped = module_versions::stamp(&path, old, new, &today)
+                        .map_err(|e| format!("{name}: {e}"))?;
+                    if stamped != new {
+                        crate::filesystem::replace_file(&path, stamped.as_bytes())
+                            .map_err(|e| format!("cannot version {name}: {e}"))?;
+                    }
+                }
+                continue;
             }
             if old_bytes.contains(&0) || new_bytes.contains(&0) {
                 continue;
@@ -211,12 +273,54 @@ fn arg_value(args: &mut impl Iterator<Item = String>, flag: &str) -> Result<Path
         .ok_or_else(|| format!("missing value for {flag}"))
 }
 
+// Every path producing rule exports shares the same audit and ordering.
+// Standalone exports may use a directory without git or a PROMAX catalog.
+pub(crate) fn finish_rulesets(
+    root: &Path,
+    singbox: Option<&Path>,
+    sync_mirrors: bool,
+) -> Result<(), String> {
+    if let Some(path) = singbox
+        && !path.is_file()
+    {
+        return Err(format!("sing-box executable not found: {}", path.display()));
+    }
+    emit_stage(Stage::Validate);
+    rust_processor::promax::reconcile_audit(root, true)?;
+    if sync_mirrors || root.join("rulesets/AdBlock/catalog.json").is_file() {
+        emit_stage(Stage::Mirrors);
+        let count = crate::general_update::manual_routing::sync(root, true)?;
+        println!("[INFO] synchronized {count} manual routing files");
+        rust_processor::url_rewriter::copy_github_variants(&root.to_string_lossy())?;
+        rust_processor::functional_update::flclash_variants(root, true)?;
+    }
+    emit_stage(Stage::Providers);
+    let count = rust_processor::mihomo_generator::run_generator(root)?;
+    println!("[INFO] synchronized {count} policy-neutral Mihomo providers");
+    if let Some(path) = singbox {
+        emit_stage(Stage::Srs);
+        if !rust_processor::srs_generator::run_srs_generator(
+            &root.to_string_lossy(),
+            &path.to_string_lossy(),
+        ) {
+            return Err("SRS generation failed".into());
+        }
+    }
+    emit_stage(Stage::Finalize);
+    if root.join(".git").exists() {
+        discard_semantic_noop_changes(root)?;
+        stamp_modules(root)?;
+    }
+    Ok(())
+}
+
 fn run(
     root: &Path,
     execute: bool,
     singbox: Option<&Path>,
     quick: bool,
     adblock_only: bool,
+    strict_upstream: bool,
 ) -> Result<(), String> {
     emit_stage(Stage::Prepare);
     if !root
@@ -233,6 +337,16 @@ fn run(
         emit_stage(Stage::Functional);
         let failures = rust_processor::functional_update::run_functional_updates(root);
         if !failures.is_empty() {
+            if strict_upstream {
+                return Err(format!(
+                    "functional upstream refresh incomplete: {}",
+                    failures.join(", ")
+                ));
+            }
+            report_incomplete_refresh(&format!(
+                "{} functional source or bundle steps did not refresh. See the updater log for affected sources.",
+                failures.len()
+            ));
             eprintln!(
                 "[WARN] {} functional update step(s) reported failures: {}",
                 failures.len(),
@@ -242,11 +356,27 @@ fn run(
         emit_stage(Stage::General);
         let failures = rust_processor::general_update::run_general_updates(root);
         if !failures.is_empty() {
+            if strict_upstream {
+                return Err(format!(
+                    "general upstream refresh incomplete: {}",
+                    failures.join(", ")
+                ));
+            }
+            report_incomplete_refresh(&format!(
+                "{} general ruleset refresh errors. See the updater log for affected sources.",
+                failures.len()
+            ));
             eprintln!(
                 "[WARN] {} general ruleset(s) kept at their last validated version: {}",
                 failures.len(),
                 failures.join(", ")
             );
+        }
+        emit_stage(Stage::Geo);
+        if singbox.is_some() {
+            rust_processor::pipeline::geo_rulesets::refresh_or_keep_countries(root)?;
+        } else {
+            rust_processor::pipeline::geo_rulesets::refresh_databases(root)?;
         }
     }
 
@@ -297,23 +427,17 @@ fn run(
     {
         return Err("MITM cleanup failed".to_string());
     }
-    emit_stage(Stage::Shadowrocket);
-    let converted = rust_processor::functional_update::sync_shadowrocket_variants(root)?;
-    println!("[INFO] synchronized {converted} Shadowrocket module variant(s)");
-
     emit_stage(Stage::Security);
     let publication_version = rust_processor::publication_now()
-        .format("%Y.%m.%d")
+        .strftime("%Y.%m.%d")
         .to_string();
     let refreshed =
         rust_processor::firewall_sync::refresh_security_modules(root, &publication_version)?;
     println!("[INFO] refreshed {refreshed} DNS/Apple/firewall helper module(s)");
 
     let ports_source = root.join("rulesets/Sources/conf/SurgeConf_DirectPorts.list");
-    let firewall_modules = [
-        modules.join("surge/head_expanse/🔥 Firewall Port Blocker 🛡️🚫.sgmodule"),
-        modules.join("shadowrocket/head_expanse/🔥 Firewall Port Blocker 🛡️🚫.module"),
-    ];
+    let firewall_modules =
+        [modules.join("surge/head_expanse/🔥 Firewall Port Blocker 🛡️🚫.sgmodule")];
     let firewall_refs: Vec<&str> = firewall_modules
         .iter()
         .filter(|path| path.is_file())
@@ -327,33 +451,15 @@ fn run(
             &publication_version,
         );
     }
-    emit_stage(Stage::Mirrors);
-    rust_processor::url_rewriter::copy_github_variants(&root.to_string_lossy())?;
-    if singbox.is_some_and(|path| path.is_file()) {
-        emit_stage(Stage::Srs);
-    }
-    if let Some(singbox) = singbox.filter(|path| path.is_file())
-        && !rust_processor::srs_generator::run_srs_generator(
-            &root.to_string_lossy(),
-            &singbox.to_string_lossy(),
-        )
-    {
-        return Err("SRS generation failed".to_string());
-    }
-
-    if execute {
-        emit_stage(Stage::Finalize);
-        let providers = rust_processor::mihomo_generator::run_generator(root)?;
-        println!("[INFO] synchronized {providers} policy-neutral Mihomo providers");
-        discard_semantic_noop_changes(root)?;
-        let status = Command::new("git")
-            .args(["diff", "--check"])
-            .current_dir(root)
-            .status()
-            .map_err(|error| format!("git diff check failed to start: {error}"))?;
-        if !status.success() {
-            return Err("generated tree contains whitespace errors".to_string());
-        }
+    finish_rulesets(root, singbox, true)?;
+    rust_processor::promax::threat_intel::validate_publication(root)?;
+    let status = git_command()
+        .args(["diff", "--check"])
+        .current_dir(root)
+        .status()
+        .map_err(|error| format!("git diff check failed to start: {error}"))?;
+    if !status.success() {
+        return Err("generated tree contains whitespace errors".to_string());
     }
 
     Ok(())
@@ -368,6 +474,13 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
     let mut adblock_only = false;
     let mut exports_only = false;
     let mut classify_only = false;
+    let mut rewrites_only = false;
+    let mut geo_only = false;
+    let mut dns_only = false;
+    let mut ipgeo_only = false;
+    let mut tools_only = false;
+    let mut scripts_only = false;
+    let mut strict_upstream = false;
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--root" => root = Some(arg_value(&mut args, "--root")),
@@ -378,9 +491,16 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
             "--adblock-only" => adblock_only = true,
             "--exports-only" => exports_only = true,
             "--classify-only" => classify_only = true,
+            "--rewrites-only" => rewrites_only = true,
+            "--geo-only" => geo_only = true,
+            "--dns-only" => dns_only = true,
+            "--ipgeo-only" => ipgeo_only = true,
+            "--tools-only" => tools_only = true,
+            "--scripts-only" => scripts_only = true,
+            "--strict-upstream" => strict_upstream = true,
             "--help" | "-h" => {
                 println!(
-                    "Usage: update --root <repository> [--execute|--unattended] [--singbox <path>] [--quick|--gaming-only|--adblock-only|--exports-only|--classify-only]"
+                    "Usage: update --root <repository> [--execute|--unattended] [--strict-upstream] [--singbox <path>] [--quick|--gaming-only|--adblock-only|--exports-only|--classify-only|--rewrites-only|--geo-only|--dns-only|--ipgeo-only|--tools-only|--scripts-only]"
                 );
                 return ExitCode::SUCCESS;
             }
@@ -397,6 +517,12 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
         adblock_only,
         exports_only,
         classify_only,
+        rewrites_only,
+        geo_only,
+        dns_only,
+        ipgeo_only,
+        tools_only,
+        scripts_only,
     ]
     .into_iter()
     .filter(|enabled| *enabled)
@@ -427,60 +553,155 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
         None => None,
     };
 
-    let result = if (exports_only || classify_only) && !execute {
+    if execute
+        && let Some(path) = singbox.as_deref()
+        && !path.is_file()
+    {
+        eprintln!("sing-box executable not found: {}", path.display());
+        return ExitCode::from(2);
+    }
+
+    if execute
+        && !(scripts_only
+            || tools_only
+            || ipgeo_only
+            || rewrites_only
+            || exports_only
+            || gaming_only
+            || classify_only)
+        && let Err(error) = rust_processor::pipeline::source_registry::check(&root, None)
+    {
+        eprintln!("[ERROR] {error}");
+        return ExitCode::FAILURE;
+    }
+    let (mode, stage) = [
+        (scripts_only, "response scripts", Stage::Scripts),
+        (tools_only, "tools", Stage::Tools),
+        (geo_only, "geo", Stage::Geo),
+        (dns_only, "Helper DNS", Stage::General),
+        (ipgeo_only, "country and ASN databases", Stage::Geo),
+        (rewrites_only, "rewrites", Stage::Rewrites),
+        (exports_only, "client exports", Stage::Providers),
+        (classify_only, "classification", Stage::Categories),
+        (gaming_only, "gaming", Stage::Gaming),
+        (adblock_only, "adblock", Stage::Adblock),
+        (quick, "quick update", Stage::Prepare),
+    ]
+    .into_iter()
+    .find_map(|(enabled, mode, stage)| enabled.then_some((mode, stage)))
+    .unwrap_or(("project update", Stage::Prepare));
+    emit_stage(stage);
+    let result = if dns_only && execute {
+        rust_processor::general_update::refresh_helper_dns(&root)
+    } else if dns_only {
+        println!("[INFO] dry run: Helper DNS refresh skipped");
+        Ok(())
+    } else if scripts_only && !execute {
+        println!("[INFO] dry run: script refresh skipped");
+        Ok(())
+    } else if scripts_only {
+        rust_processor::functional_update::refresh_response_scripts(&root)
+    } else if tools_only && !execute {
+        println!("[INFO] dry run: tools refresh skipped");
+        Ok(())
+    } else if tools_only {
+        rust_processor::functional_update::refresh_tools_only(&root).and_then(|_| {
+            rust_processor::functional_update::flclash_variants(&root, true)?;
+            stamp_modules(&root)
+        })
+    } else if (geo_only || ipgeo_only) && !execute {
+        println!("[INFO] dry run: ipgeo refresh skipped");
+        Ok(())
+    } else if ipgeo_only {
+        singbox
+            .as_deref()
+            .filter(|path| path.is_file())
+            .ok_or_else(|| "--ipgeo-only requires --singbox <executable>".to_owned())
+            .and_then(|path| {
+                rust_processor::pipeline::geo_rulesets::update_country_assets(&root, path)
+            })
+    } else if geo_only {
+        (|| {
+            let singbox = singbox
+                .as_ref()
+                .filter(|path| path.is_file())
+                .ok_or("--geo-only requires --singbox <executable>")?;
+            rust_processor::pipeline::geo_rulesets::refresh_or_keep_countries(&root)?;
+            rust_processor::general_update::refresh_geosite_supplements(&root)?;
+            finish_rulesets(&root, Some(singbox), true)
+        })()
+    } else if rewrites_only && !execute {
+        println!("[INFO] dry run: rewrite normalization skipped");
+        Ok(())
+    } else if rewrites_only {
+        rust_processor::pipeline::rewrite_normalize::run(&root).and_then(|count| {
+            discard_semantic_noop_changes(&root)?;
+            stamp_modules(&root)?;
+            println!("[INFO] normalized {count} native modules");
+            Ok(())
+        })
+    } else if (exports_only || classify_only) && !execute {
         println!("[INFO] dry run: client exports skipped");
         Ok(())
     } else if exports_only || classify_only {
         (|| {
             if classify_only {
+                // A changed AdBlock snapshot can expose previously pruned fallback members.
+                if root
+                    .join("rulesets/Sources/Links/GlobalProxy_sources.list")
+                    .is_file()
+                {
+                    rust_processor::general_update::consolidate_rulesets(&root)?;
+                }
                 rust_processor::general_update::enforce_category_boundaries(&root)?;
                 rust_processor::general_update::enforce_jp_ownership(&root)?;
                 rust_processor::general_update::split_published_rulesets(&root)?;
-                rust_processor::url_rewriter::copy_github_variants(&root.to_string_lossy())?;
             }
-            let count = rust_processor::mihomo_generator::run_generator(&root)?;
-            println!("[INFO] synchronized {count} policy-neutral Mihomo providers");
-            if let Some(singbox) = &singbox
-                && !rust_processor::srs_generator::run_srs_generator(
-                    &root.to_string_lossy(),
-                    &singbox.to_string_lossy(),
-                )
+            if exports_only
+                && root
+                    .join("modules/surge/head_expanse")
+                    .join(rust_processor::firewall_sync::HELPER_SURGE_FILE)
+                    .is_file()
             {
-                return Err("SRS generation failed".to_string());
+                // Use reviewed local inputs. Re-exporting must not refresh upstream feeds.
+                let version = rust_processor::publication_now()
+                    .strftime("%Y.%m.%d")
+                    .to_string();
+                rust_processor::firewall_sync::refresh_dns_modules(&root, &version)?;
             }
-            discard_semantic_noop_changes(&root)
+            finish_rulesets(&root, singbox.as_deref(), classify_only)
         })()
     } else if gaming_only && !execute {
         println!("[INFO] dry run: game classification skipped");
         Ok(())
     } else if gaming_only {
-        emit_stage(Stage::Prepare);
-        emit_stage(Stage::Gaming);
         rust_processor::general_update::split_gaming_rules(&root).and_then(|()| {
+            rust_processor::general_update::enforce_category_boundaries(&root)?;
             rust_processor::general_update::split_published_rulesets(&root)?;
-            rust_processor::url_rewriter::copy_github_variants(&root.to_string_lossy())?;
-            rust_processor::mihomo_generator::run_generator(&root)?;
-            if let Some(singbox) = &singbox {
-                emit_stage(Stage::Srs);
-                if !rust_processor::srs_generator::run_srs_generator(
-                    &root.to_string_lossy(),
-                    &singbox.to_string_lossy(),
-                ) {
-                    return Err("SRS generation failed".to_string());
-                }
-            }
-            Ok(())
+            finish_rulesets(&root, singbox.as_deref(), true)
         })
     } else {
-        run(&root, execute, singbox.as_deref(), quick, adblock_only)
+        run(
+            &root,
+            execute,
+            singbox.as_deref(),
+            quick,
+            adblock_only,
+            strict_upstream,
+        )
     };
     match result {
         Ok(()) => {
-            println!("[SUCCESS] Rust ruleset update completed");
+            let outcome = if execute {
+                "completed"
+            } else {
+                "dry run completed"
+            };
+            println!("[SUCCESS] {mode}: {outcome}");
             ExitCode::SUCCESS
         }
         Err(error) => {
-            eprintln!("[ERROR] {error}");
+            eprintln!("[ERROR] {mode}: {error}");
             ExitCode::from(1)
         }
     }
@@ -498,7 +719,15 @@ mod tests {
         let root =
             std::env::temp_dir().join(format!("script-hub-dry-local-{}", std::process::id()));
         assert!(!root.exists());
-        for mode in ["--exports-only", "--classify-only"] {
+        for mode in [
+            "--exports-only",
+            "--classify-only",
+            "--rewrites-only",
+            "--geo-only",
+            "--dns-only",
+            "--ipgeo-only",
+            "--tools-only",
+        ] {
             assert_eq!(
                 run_cli(
                     [
@@ -512,6 +741,66 @@ mod tests {
             );
             assert!(!root.exists());
         }
+    }
+
+    fn first_publication(body: &str) -> String {
+        let date = crate::publication_now().strftime("%Y.%m.%d");
+        body.replacen('\n', &format!("\n#!version={date}.1\n"), 1)
+    }
+
+    #[test]
+    fn rewrites_only_normalizes_published_modules_and_shared_sources() {
+        let unique = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = std::env::temp_dir().join(format!("script-hub-rewrite-only-{unique}"));
+        let paths = [
+            root.join("modules/surge/head_expanse/Test.sgmodule"),
+            root.join("modules/shadowrocket/head_expanse/Test.module"),
+            root.join("modules/source/build/promax_splits/Test.sgmodule"),
+        ];
+        let input = "#!name=Synthetic\n[Body Rewrite]\nhttp-response ^https://example.test offset_ms\":\\d+ offset_ms\":99\n";
+        let expected = crate::rewrite_syntax::normalize_module(input).unwrap();
+        assert_ne!(expected, input);
+        for path in &paths {
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, input).unwrap();
+        }
+        assert!(
+            Command::new("git")
+                .args(["init", "--quiet"])
+                .current_dir(&root)
+                .status()
+                .unwrap()
+                .success()
+        );
+        assert_eq!(
+            run_cli(
+                [
+                    "--root".into(),
+                    root.to_string_lossy().into_owned(),
+                    "--execute".into(),
+                    "--rewrites-only".into(),
+                ]
+                .into_iter()
+            ),
+            ExitCode::SUCCESS
+        );
+        for path in paths {
+            let expected = if path.starts_with(root.join("modules/surge")) {
+                first_publication(&expected)
+            } else {
+                expected.clone()
+            };
+            assert_eq!(
+                std::fs::read_to_string(&path).unwrap(),
+                expected,
+                "{}",
+                path.display()
+            );
+        }
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -543,7 +832,7 @@ mod tests {
         }
         for (path, host) in [
             ("rulesets/Sources/custom/JP_manual.list", "misskey.io"),
-            ("rulesets/Sources/compiled/Pixiv.list", "pixiv.net"),
+            ("rulesets/RULE-SET/Pixiv.list", "pixiv.net"),
         ] {
             std::fs::write(root.join(path), format!("DOMAIN-SUFFIX,{host}\n")).unwrap();
         }
@@ -582,8 +871,14 @@ mod tests {
             ExitCode::SUCCESS
         );
         assert!(root.join("rulesets/Mihomo/Direct.yaml").is_file());
+        let published = first_publication(std::str::from_utf8(contents).unwrap());
         for relative in modules {
             let path = root.join(relative);
+            let contents: &[u8] = if relative.starts_with("modules/surge/") {
+                published.as_bytes()
+            } else {
+                contents
+            };
             assert_eq!(
                 std::fs::read(&path).unwrap(),
                 contents,
@@ -595,7 +890,11 @@ mod tests {
                 .unwrap()
                 .join("github")
                 .join(path.file_name().unwrap());
-            assert_eq!(std::fs::read(mirror).unwrap(), contents);
+            if relative.starts_with("modules/shadowrocket/") {
+                assert!(!mirror.exists(), "must not generate a frozen mirror");
+            } else {
+                assert_eq!(std::fs::read(mirror).unwrap(), contents);
+            }
         }
         std::fs::remove_dir_all(root).unwrap();
     }
@@ -608,6 +907,11 @@ mod tests {
             "--adblock-only",
             "--exports-only",
             "--classify-only",
+            "--rewrites-only",
+            "--geo-only",
+            "--dns-only",
+            "--ipgeo-only",
+            "--tools-only",
         ];
         for (index, first) in modes.iter().enumerate() {
             for second in &modes[index + 1..] {

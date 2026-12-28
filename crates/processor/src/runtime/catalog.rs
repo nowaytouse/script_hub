@@ -3,6 +3,17 @@
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+#[path = "../rule_catalog.rs"]
+mod rule_catalog;
+use rule_catalog::load_rules;
+pub use rule_catalog::{RuleItem, subscription_url};
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ModulePlatform {
+    #[default]
+    Surge,
+    Shadowrocket,
+}
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct ModuleItem {
@@ -21,21 +32,22 @@ pub struct ModuleItem {
 }
 
 impl ModuleItem {
+    pub fn flclash_vendor_url(&self) -> Option<String> {
+        use crate::pipeline::firewall_sync::{HELPER_SURGE_FILE, VENDOR_RS};
+        (self.filename == HELPER_SURGE_FILE).then(|| {
+            subscription_url(
+                &format!("modules/flclash-rs/head_expanse/github/{VENDOR_RS}"),
+                true,
+            )
+        })
+    }
+
     pub fn matches(&self, query: &str, category: &str) -> bool {
         (category.is_empty() || self.category == category)
             && [&self.name, &self.desc, &self.category, &self.author]
                 .iter()
                 .any(|value| value.to_lowercase().contains(query))
     }
-}
-
-#[derive(Clone, Debug)]
-pub struct RuleItem {
-    pub name: String,
-    pub category: String,
-    pub cdn: String,
-    pub github: String,
-    pub count: Option<u64>,
 }
 
 #[derive(Default)]
@@ -84,6 +96,56 @@ pub fn selected_module_urls(
         .filter(|url| safe_https_single_field_url(url))
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+pub struct FlClashLinks {
+    pub urls: String,
+    pub includes_promax: bool,
+}
+
+/// The RS publisher skips the Surge-only Studio controller. Its independent
+/// PROMAX module lives beside the other head_expanse modules.
+pub fn selected_flclash_urls(
+    modules: &[ModuleItem],
+    selected: &BTreeSet<usize>,
+) -> Option<FlClashLinks> {
+    let raw = |folder: &str, file: &str| {
+        subscription_url(&format!("modules/surge/{folder}/github/{file}"), true)
+    };
+    let mut urls = Vec::new();
+    let mut includes_promax = false;
+    for &index in selected {
+        let module = modules.get(index)?;
+        if !module.merged_into.is_empty() {
+            continue;
+        }
+        let folder = match module.category.as_str() {
+            "head_expanse" if module.filename == crate::module_header::STUDIO_FILE => "studio",
+            dir @ ("head_expanse" | "amplify_nexus") => dir,
+            _ => return None,
+        };
+        if !module.filename.ends_with(".sgmodule")
+            || module.filename.contains(['/', '\\'])
+            || !crate::module_header::catalog_entry(folder, Path::new(&module.filename))
+            || module.github_install_url != raw(folder, &module.filename)
+        {
+            return None;
+        }
+        let url = if folder == "studio" {
+            includes_promax = true;
+            let file = Path::new(crate::promax::SURGE_PROMAX_PATH)
+                .file_name()?
+                .to_str()?;
+            raw("head_expanse", file)
+        } else {
+            module.github_install_url.clone()
+        };
+        urls.push(url.replacen("/modules/surge/", "/modules/flclash-rs/", 1));
+    }
+    (!urls.is_empty()).then(|| FlClashLinks {
+        urls: urls.join("\n"),
+        includes_promax,
+    })
 }
 
 pub fn selected_rule_urls(rules: &[RuleItem], selected: &BTreeSet<usize>, github: bool) -> String {
@@ -138,6 +200,33 @@ pub fn selected_surge_rule_set_snippets(
 }
 
 impl Catalog {
+    pub fn bundled(platform: ModulePlatform) -> Self {
+        let read = |platform| {
+            let json = match platform {
+                ModulePlatform::Surge => {
+                    include_str!(concat!(env!("OUT_DIR"), "/modules-surge.json"))
+                }
+                ModulePlatform::Shadowrocket => {
+                    include_str!(concat!(env!("OUT_DIR"), "/modules-shadowrocket.json"))
+                }
+            };
+            serde_json::from_str(json).expect("build-generated public module inventory")
+        };
+        Self {
+            modules: read(platform),
+            counterparts: read(if platform == ModulePlatform::Surge {
+                ModulePlatform::Shadowrocket
+            } else {
+                ModulePlatform::Surge
+            }),
+            rules: serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/rules.json")))
+                .expect("build-generated public ruleset inventory"),
+        }
+    }
+
+    pub fn load_platform(root: &Path, platform: ModulePlatform) -> Result<Self, String> {
+        Self::load(root, platform == ModulePlatform::Shadowrocket)
+    }
     pub fn load(root: &Path, shadowrocket: bool) -> Result<Self, String> {
         let modules =
             serde_json::from_value(crate::module_catalog::catalog_snapshot(root, shadowrocket)?)
@@ -166,79 +255,74 @@ impl Catalog {
     }
 }
 
-pub fn subscription_url(path: &str, github: bool) -> String {
-    let path = path
-        .split('/')
-        .map(|part| {
-            percent_encoding::utf8_percent_encode(part, percent_encoding::NON_ALPHANUMERIC)
-                .to_string()
-        })
-        .collect::<Vec<_>>()
-        .join("/");
-    let prefix = if github {
-        "https://raw.githubusercontent.com/nowaytouse/script_hub/master/"
-    } else {
-        "https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/"
-    };
-    format!("{prefix}{path}")
-}
-
-fn load_rules(root: &Path) -> Result<Vec<RuleItem>, String> {
-    let path = root.join("rulesets").join("AdBlock").join("catalog.json");
-    let content = std::fs::read_to_string(&path)
-        .map_err(|error| format!("Cannot read {}: {error}", path.display()))?;
-    let catalog: serde_json::Value =
-        serde_json::from_str(&content).map_err(|error| format!("Invalid rule catalog: {error}"))?;
-    let shards = catalog["shards"]
-        .as_array()
-        .ok_or("Rule catalog has no shards array")?;
-    let mut rules = Vec::new();
-    for shard in shards {
-        rules.push(RuleItem {
-            name: shard["file"]
-                .as_str()
-                .or_else(|| shard["filename"].as_str())
-                .ok_or("Shard has no filename")?
-                .to_string(),
-            category: shard["category"].as_str().unwrap_or("AdBlock").to_string(),
-            cdn: shard["cdn_url"]
-                .as_str()
-                .ok_or("Shard has no CDN URL")?
-                .to_string(),
-            github: shard["github_url"]
-                .as_str()
-                .ok_or("Shard has no GitHub URL")?
-                .to_string(),
-            count: shard["rule_count"].as_u64(),
-        });
-    }
-    let directory = root.join("rulesets").join("RULE-SET");
-    for entry in std::fs::read_dir(&directory)
-        .map_err(|error| format!("Cannot read {}: {error}", directory.display()))?
-    {
-        let entry = entry.map_err(|error| format!("Cannot read ruleset entry: {error}"))?;
-        if entry
-            .file_type()
-            .map_err(|error| error.to_string())?
-            .is_file()
-            && entry
-                .path()
-                .extension()
-                .is_some_and(|extension| extension == "list")
-        {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            let relative = format!("rulesets/RULE-SET/{name}");
-            rules.push(RuleItem {
-                name,
-                category: "Routing".into(),
-                cdn: subscription_url(&relative, false),
-                github: subscription_url(&relative, true),
-                count: None,
-            });
+#[cfg(test)]
+mod bundled_tests {
+    use super::*;
+    #[test]
+    fn bundled_modules_match_public_workspace_and_copy_without_opening_it() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        for (platform, namespace) in [
+            (ModulePlatform::Surge, "modules/surge/"),
+            (ModulePlatform::Shadowrocket, "modules/shadowrocket/"),
+        ] {
+            let bundled = Catalog::bundled(platform);
+            let live = Catalog::load_platform(&root, platform).unwrap();
+            assert!(!bundled.modules.is_empty());
+            if namespace == "modules/surge/" {
+                let studio: Vec<_> = bundled
+                    .modules
+                    .iter()
+                    .filter(|m| m.name.contains("PROMAX") && m.merged_into.is_empty())
+                    .inspect(|m| assert_eq!(m.category, "head_expanse"))
+                    .map(|m| m.name.as_str())
+                    .collect();
+                assert_eq!(studio, ["PROMAX-Studio"]);
+            }
+            let indices = (0..bundled.modules.len()).collect();
+            let live_indices = (0..live.modules.len()).collect();
+            let urls = selected_module_urls(&bundled.modules, &indices, true);
+            assert!(!urls.is_empty());
+            assert!(urls.lines().all(|url| url.contains(namespace)));
+            assert_eq!(
+                urls,
+                selected_module_urls(&live.modules, &live_indices, true)
+            );
+            assert_eq!(bundled.modules.len(), live.modules.len());
+            for (bundled, live) in bundled.modules.iter().zip(&live.modules) {
+                assert_eq!(bundled.name, live.name);
+                assert_eq!(bundled.desc, live.desc);
+            }
         }
     }
-    rules.sort_by(|left, right| left.name.cmp(&right.name));
-    Ok(rules)
+
+    #[test]
+    fn bundled_rules_are_browsable_and_copyable_without_a_workspace() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let catalog = Catalog::bundled(ModulePlatform::Surge);
+        let live = Catalog::load_platform(&root, ModulePlatform::Surge).unwrap();
+        for name in [
+            "AI_direct.list",
+            "AI_proxy.list",
+            "rulesets/AdBlock/AdBlock_Local.list",
+        ] {
+            let (index, rule) = catalog
+                .rules
+                .iter()
+                .enumerate()
+                .find(|(_, rule)| rule.name == name)
+                .expect("public ruleset is present");
+            assert!(live.rules.contains(rule));
+            let selected = BTreeSet::from([index]);
+            for (github, url) in [(true, &rule.github), (false, &rule.cdn)] {
+                assert!(safe_https_single_field_url(url));
+                assert_eq!(selected_rule_urls(&catalog.rules, &selected, github), *url);
+                assert_eq!(
+                    selected_surge_rule_set_snippets(&catalog.rules, &selected, github, "DIRECT"),
+                    Some(format!("RULE-SET,{url},DIRECT,no-resolve"))
+                );
+            }
+        }
+    }
 }
 
 pub fn discover_root() -> PathBuf {
@@ -270,6 +354,95 @@ pub fn select_root(explicit: Option<PathBuf>, saved: &str, discovered: PathBuf) 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn flclash_single_and_bulk_copy_target_published_modules_without_studio() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        for catalog in [
+            Catalog::bundled(ModulePlatform::Surge),
+            Catalog::load_platform(&root, ModulePlatform::Surge).unwrap(),
+        ] {
+            let modules = &catalog.modules;
+            let mut singles = Vec::new();
+            let mut promax = 0;
+            for (index, module) in modules.iter().enumerate() {
+                let pick = BTreeSet::from([index]);
+                let link = selected_flclash_urls(modules, &pick);
+                if !module.merged_into.is_empty() {
+                    assert!(link.is_none());
+                    continue;
+                }
+                let link = link.unwrap();
+                let decoded = percent_encoding::percent_decode_str(&link.urls)
+                    .decode_utf8()
+                    .unwrap();
+                let target = decoded.strip_prefix(
+                    "https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/flclash-rs/",
+                ).unwrap();
+                assert!(
+                    root.join("modules/flclash-rs").join(target).is_file(),
+                    "missing {target}"
+                );
+                if module.filename == "PROMAX-Studio.sgmodule" {
+                    assert!(link.includes_promax);
+                    assert!(target.starts_with("head_expanse/github/"));
+                    assert!(target.ends_with("PROMAX (Kali-style).sgmodule"));
+                    assert!(selected_module_urls(modules, &pick, true).contains("/studio/github/"));
+                    promax += 1;
+                } else {
+                    assert!(!link.includes_promax);
+                    assert_eq!(
+                        link.urls,
+                        module
+                            .github_install_url
+                            .replace("/modules/surge/", "/modules/flclash-rs/")
+                    );
+                }
+                singles.push(link.urls);
+            }
+            assert_eq!(promax, 1);
+            let all = (0..modules.len()).collect();
+            let bulk = selected_flclash_urls(modules, &all).unwrap();
+            assert!(bulk.includes_promax);
+            assert_eq!(bulk.urls, singles.join("\n"));
+            assert!(selected_flclash_urls(modules, &BTreeSet::new()).is_none());
+            let mut invalid = modules.clone();
+            let studio = invalid
+                .iter_mut()
+                .find(|m| m.filename == "PROMAX-Studio.sgmodule")
+                .unwrap();
+            studio.github_install_url = "https://wrong.test/modules/surge/file".into();
+            assert!(selected_flclash_urls(&invalid, &all).is_none());
+            assert!(selected_flclash_urls(modules, &BTreeSet::from([modules.len()])).is_none());
+        }
+    }
+
+    #[test]
+    fn only_the_surge_helper_offers_extra_flclash_links() {
+        for platform in [ModulePlatform::Surge, ModulePlatform::Shadowrocket] {
+            let catalog = Catalog::bundled(platform);
+            let urls: Vec<_> = catalog
+                .modules
+                .iter()
+                .filter_map(ModuleItem::flclash_vendor_url)
+                .collect();
+            assert_eq!(urls.len(), usize::from(platform == ModulePlatform::Surge));
+            for url in urls {
+                let decoded = percent_encoding::percent_decode_str(&url)
+                    .decode_utf8()
+                    .unwrap();
+                let path = decoded.split_once("/master/").unwrap().1;
+                assert!(path.starts_with("modules/flclash-rs/"));
+                assert!(path.ends_with(crate::firewall_sync::VENDOR_RS));
+                assert!(
+                    Path::new(env!("CARGO_MANIFEST_DIR"))
+                        .join("../..")
+                        .join(path)
+                        .is_file()
+                );
+            }
+        }
+    }
 
     #[test]
     fn subscription_paths_encode_components_without_losing_separators() {

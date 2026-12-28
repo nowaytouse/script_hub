@@ -34,7 +34,7 @@ pub enum RuleKind {
 }
 
 impl RuleKind {
-    fn parse(value: &str) -> Result<Self, RuleError> {
+    pub(super) fn parse(value: &str) -> Result<Self, RuleError> {
         match value.trim().to_ascii_uppercase().as_str() {
             "DOMAIN" => Ok(Self::Domain),
             "DOMAIN-SUFFIX" => Ok(Self::DomainSuffix),
@@ -83,6 +83,29 @@ impl RuleKind {
         matches!(self, Self::DomainRegex | Self::UrlRegex)
     }
 
+    pub(crate) fn is_ip(self) -> bool {
+        matches!(
+            self,
+            Self::IpCidr | Self::IpCidr6 | Self::IpAsn | Self::GeoIp
+        )
+    }
+
+    pub(crate) fn ip_matcher(row: &str) -> Option<Self> {
+        let (kind, _) = row.split_once(',')?;
+        Self::parse(kind).ok().filter(|kind| kind.is_ip())
+    }
+
+    fn supports_extended_matching(self) -> bool {
+        matches!(
+            self,
+            Self::Domain
+                | Self::DomainSuffix
+                | Self::DomainKeyword
+                | Self::DomainWildcard
+                | Self::UrlRegex
+        )
+    }
+
     pub(crate) fn supports_pre_matching(self) -> bool {
         matches!(
             self,
@@ -109,7 +132,58 @@ pub struct SurgeRule {
 }
 
 impl SurgeRule {
+    // Syntax and upstream data quality are separate: these strings are valid
+    // rule syntax, but should not become new blocking targets.
+    pub(super) fn parse_source(line: &str) -> Result<Self, RuleError> {
+        let rule = Self::parse(line)?;
+        let payload = rule.payload.as_str();
+        // Only inspect anchored literal IPv4 authorities, never general regex patterns.
+        if rule.kind == RuleKind::UrlRegex
+            && let Some(rest) = payload.strip_prefix(r"^http:\/\/")
+            && let Some((host, _)) = rest.split_once(r"\/")
+            && host.split(r"\.").count() == 4
+            && host
+                .split(r"\.")
+                .all(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
+            && host
+                .replace(r"\.", ".")
+                .parse::<std::net::Ipv4Addr>()
+                .is_err()
+        {
+            return Err(RuleError("invalid literal IPv4 in URL rule".into()));
+        }
+        if matches!(rule.kind, RuleKind::Domain | RuleKind::DomainSuffix) {
+            // Template placeholders and policy fragments are not hostnames. Do not
+            // guess a corrected target: a typo must never create a new block.
+            if payload.eq_ignore_ascii_case("null")
+                || payload.eq_ignore_ascii_case("undefined")
+                || payload.rsplit_once('.').is_some_and(|(_, label)| {
+                    ["-NO-DROP", "-REJECT-DROP", "-REJECT"].iter().any(|s| {
+                        label
+                            .get(label.len().saturating_sub(s.len())..)
+                            .is_some_and(|tail| tail.eq_ignore_ascii_case(s))
+                    })
+                })
+            {
+                return Err(RuleError("placeholder or misplaced domain policy".into()));
+            }
+        }
+        Ok(rule)
+    }
+
     pub fn parse(line: &str) -> Result<Self, RuleError> {
+        // Most published provider lines are two unquoted fields with no policy or options.
+        if let Some((kind, payload)) = line.split_once(',')
+            && !payload.contains([',', '"'])
+            && !kind.contains('"')
+        {
+            return Self::from_fields(
+                RuleKind::parse(kind)?,
+                payload.trim().to_owned(),
+                Vec::new(),
+                None,
+            );
+        }
         let mut fields = split_fields(line.trim())?;
         if fields.len() < 2 {
             return Err(RuleError("missing rule payload".to_string()));
@@ -151,6 +225,15 @@ impl SurgeRule {
         } else {
             fields[1..end].join(",")
         };
+        Self::from_fields(kind, payload, options, policy)
+    }
+
+    fn from_fields(
+        kind: RuleKind,
+        payload: String,
+        options: Vec<String>,
+        policy: Option<String>,
+    ) -> Result<Self, RuleError> {
         if payload.is_empty() {
             return Err(RuleError("empty rule payload".to_string()));
         }
@@ -170,6 +253,16 @@ impl SurgeRule {
 
     pub fn render_module(&self, default_policy: &str) -> String {
         self.render(true, default_policy, false)
+    }
+
+    /// Common input contract for policy-neutral providers. Each target still
+    /// decides which valid matchers and options it can represent.
+    pub(crate) fn has_valid_provider_options(&self) -> bool {
+        self.options.iter().all(|option| match option.as_str() {
+            "NO-RESOLVE" => self.kind.is_ip(),
+            "EXTENDED-MATCHING" => self.kind.supports_extended_matching(),
+            _ => false,
+        })
     }
 
     pub(crate) fn ip_rewrite_target(&self) -> Option<String> {
@@ -203,11 +296,7 @@ impl SurgeRule {
     }
 
     pub(crate) fn prevent_dns_resolution(&mut self) {
-        if matches!(
-            self.kind,
-            RuleKind::IpCidr | RuleKind::IpCidr6 | RuleKind::GeoIp | RuleKind::IpAsn
-        ) && !self.options.iter().any(|option| option == "NO-RESOLVE")
-        {
+        if self.kind.is_ip() && !self.options.iter().any(|option| option == "NO-RESOLVE") {
             self.options.push("NO-RESOLVE".to_string());
         }
     }
@@ -252,10 +341,7 @@ impl SurgeRule {
 
 fn option_allowed(kind: RuleKind, option: &str, external: bool) -> bool {
     match option {
-        "NO-RESOLVE" => matches!(
-            kind,
-            RuleKind::IpCidr | RuleKind::IpCidr6 | RuleKind::GeoIp | RuleKind::IpAsn
-        ),
+        "NO-RESOLVE" => kind.is_ip(),
         "EXTENDED-MATCHING" => true,
         "PRE-MATCHING" => !external && kind.supports_pre_matching(),
         "FORCE-CELLULAR" => !external,
@@ -454,6 +540,24 @@ pub(crate) fn split_fields(line: &str) -> Result<Vec<String>, RuleError> {
 #[cfg(test)]
 mod tests {
     use super::SurgeRule;
+
+    #[test]
+    fn simple_provider_lines_match_the_quoted_parser() {
+        for (kind, payload) in [
+            ("domain-suffix", "example.com"),
+            ("DOMAIN", " bad/name "),
+            ("IP-CIDR6", "2001:db8::/48"),
+            ("URL-REGEX", "^ab+$"),
+            ("DOMAIN", ""),
+            ("unknown", "payload"),
+            ("PROCESS-NAME", "应用 test"),
+        ] {
+            assert_eq!(
+                SurgeRule::parse(&format!("  {kind} , {payload}  ")),
+                SurgeRule::parse(&format!("  \"{kind}\" , \"{payload}\" "))
+            );
+        }
+    }
 
     #[test]
     fn quoted_url_regex_keeps_commas_and_peels_policy() {

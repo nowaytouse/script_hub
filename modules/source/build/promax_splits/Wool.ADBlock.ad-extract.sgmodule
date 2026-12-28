@@ -1,9 +1,537 @@
 #!name=PROMAX split · Wool.ADBlock.sgmodule
-#!desc=从混合模块拆出的去广告行 3742/4614；解锁/增强仍留在原模块
+#!desc=从混合模块拆出的去广告行 3716/4677；解锁/增强仍留在原模块
 #!author=ScriptHub-Automated
 #!split-source=modules/source/local/Wool.ADBlock.sgmodule
 
 [Rule]
+DOMAIN-SUFFIX,v3.fstats.xyz,REJECT
+DOMAIN-SUFFIX,wss.haoyundmn.com,REJECT
+DOMAIN-SUFFIX,new.xiongzhangad.com,REJECT
+DOMAIN-SUFFIX,alexametrics.com,REJECT
+DOMAIN-KEYWORD,in-page-push,REJECT
+DOMAIN-SUFFIX,ad.17173.com,REJECT
+DOMAIN-SUFFIX,cvda.17173.com,REJECT
+DOMAIN-SUFFIX,log1.17173.com,REJECT
+DOMAIN-SUFFIX,vda.17173.com,REJECT
+DOMAIN-SUFFIX,s.17173cdn.com,REJECT
+DOMAIN-SUFFIX,market.178.com,REJECT
+DOMAIN-SUFFIX,tuiguang.178.com,REJECT
+DOMAIN-SUFFIX,img1.18183.com,REJECT
+DOMAIN-SUFFIX,eezdx.erc.18183.com,REJECT
+DOMAIN-SUFFIX,zpe.klre.18183.com,REJECT
+DOMAIN-SUFFIX,mlog.m1905.cn,REJECT
+DOMAIN-SUFFIX,vodlog.m1905.cn,REJECT
+DOMAIN-SUFFIX,afp.m1905.com,REJECT
+DOMAIN-SUFFIX,counter.m1905.com,REJECT
+DOMAIN-SUFFIX,dl.2345.com,REJECT
+DOMAIN-SUFFIX,download.2345.com,REJECT
+DOMAIN-SUFFIX,ggcode.2345.com,REJECT
+DOMAIN-SUFFIX,houtai.2345.com,REJECT
+DOMAIN-SUFFIX,jifen.2345.com,REJECT
+DOMAIN-SUFFIX,minipage.2345.com,REJECT
+DOMAIN-SUFFIX,wan.2345.com,REJECT
+DOMAIN-SUFFIX,zhushou.2345.com,REJECT
+DOMAIN-SUFFIX,tg.jifen.2345.com,REJECT
+DOMAIN-SUFFIX,update.minipage.2345.com,REJECT
+DOMAIN-SUFFIX,g.wan.2345.com,REJECT
+DOMAIN-SUFFIX,pjogndc8ixoidna.360doc.cn,REJECT
+DOMAIN-SUFFIX,w5sac788c1.360doc.cn,REJECT
+DOMAIN-SUFFIX,360shopping.com.cn,REJECT
+DOMAIN-SUFFIX,cps.360buy.com,REJECT
+DOMAIN-SUFFIX,eclick.360doc.com,REJECT
+DOMAIN-SUFFIX,ad.360in.com,REJECT
+DOMAIN-SUFFIX,dl.360safe.com,REJECT
+DOMAIN-SUFFIX,kuaikan.netmon.360safe.com,REJECT
+DOMAIN-SUFFIX,ini.update.360safe.com,REJECT
+DOMAIN-SUFFIX,display.360totalsecurity.com,REJECT
+DOMAIN-SUFFIX,hot.m.shouji.360tpcdn.com,REJECT
+DOMAIN-SUFFIX,ad.360yield.com,REJECT
+DOMAIN-SUFFIX,guess.h.qhimg.com,REJECT
+DOMAIN-SUFFIX,top.h.qhimg.com,REJECT
+DOMAIN-SUFFIX,jspassport.ssl.qhimg.com,REJECT
+DOMAIN-SUFFIX,top.h.qhmsg.com,REJECT
+DOMAIN-SUFFIX,hs.qhupdate.com,REJECT
+DOMAIN-SUFFIX,res.qhupdate.com,REJECT
+DOMAIN-SUFFIX,s.qhupdate.com,REJECT
+DOMAIN-SUFFIX,haostat.qihoo.com,REJECT
+DOMAIN-SUFFIX,sh.qihoo.com,REJECT
+DOMAIN-SUFFIX,s.sh.qihoo.com,REJECT
+DOMAIN-SUFFIX,spro.so.com,REJECT
+DOMAIN-SUFFIX,mbrowser.news.so.com,REJECT
+DOMAIN-SUFFIX,tran.news.so.com,REJECT
+DOMAIN-SUFFIX,ad.365rili.com,REJECT
+DOMAIN-SUFFIX,app-g.39.net,REJECT
+DOMAIN-SUFFIX,d.39.net,REJECT
+DOMAIN-SUFFIX,dpvc.39.net,REJECT
+DOMAIN-SUFFIX,thetestpage.39.net,REJECT
+DOMAIN-SUFFIX,gg.51cto.com,REJECT
+DOMAIN-SUFFIX,gg2.51cto.com,REJECT
+DOMAIN-SUFFIX,gg3.51cto.com,REJECT
+DOMAIN-SUFFIX,58.xgo.com.cn,REJECT
+DOMAIN-SUFFIX,imp.xgo.com.cn,REJECT
+DOMAIN,track.58.com,REJECT
+DOMAIN,tracklog.58.com,REJECT
+DOMAIN-SUFFIX,58mingri.cn,REJECT
+DOMAIN-SUFFIX,58mingtian.cn,REJECT
+DOMAIN-SUFFIX,sc.58mingtian.cn,REJECT
+DOMAIN-SUFFIX,t1.58cdn.com.cn,REJECT
+DOMAIN-SUFFIX,t2.58cdn.com.cn,REJECT
+DOMAIN-SUFFIX,t3.58cdn.com.cn,REJECT
+DOMAIN-SUFFIX,adshow.58.com,REJECT
+DOMAIN-SUFFIX,brandshow.58.com,REJECT
+DOMAIN-SUFFIX,jing.58.com,REJECT
+DOMAIN-SUFFIX,jumpluna.58.com,REJECT
+DOMAIN-SUFFIX,news.58.com,REJECT
+DOMAIN-SUFFIX,track.58.com,REJECT
+DOMAIN-SUFFIX,tracklog.58.com,REJECT
+DOMAIN-SUFFIX,zzpush.58.com,REJECT
+DOMAIN-SUFFIX,jump.luna.58.com,REJECT
+IP-CIDR,203.107.1.1/24,REJECT,no-resolve
+DOMAIN-SUFFIX,d0.xcar.com.cn,REJECT
+DOMAIN-SUFFIX,dw.xcar.com.cn,REJECT
+DOMAIN-SUFFIX,pv.xcar.com.cn,REJECT
+DOMAIN-SUFFIX,apas.aipai.com,REJECT
+DOMAIN-SUFFIX,atiws.aipai.com,REJECT
+DOMAIN-SUFFIX,mlog.aipai.com,REJECT
+DOMAIN,cr-status.iqiyi.com,REJECT
+DOMAIN,f74f7f7765f8a2f6.ngaa.net.cn,REJECT
+DOMAIN,ef-dongfeng.tanx.com,REJECT
+DOMAIN,iqiyim.adtrack.enlightent.cn,REJECT
+DOMAIN,dig.bdurl.net,REJECT
+DOMAIN,t7z.cupid.iqiyi.com,REJECT
+DOMAIN,t7z.cupid.ptqy.gitv.tv,REJECT
+DOMAIN-SUFFIX,cupid.iqiyi.com,REJECT
+DOMAIN-SUFFIX,t7z.cupid.iqiyi.com,REJECT
+DOMAIN-SUFFIX,static-s.iqiyi.com,REJECT
+DOMAIN-SUFFIX,a.ckm.iqiyi.com,REJECT
+DOMAIN-SUFFIX,ad.m.iqiyi.com,REJECT
+DOMAIN-SUFFIX,afp.iqiyi.com,REJECT
+DOMAIN-SUFFIX,api.cupid.iqiyi.com,REJECT
+DOMAIN-SUFFIX,api.cupid.qiyi.com,REJECT
+DOMAIN-SUFFIX,c.uaa.iqiyi.com,REJECT
+DOMAIN-SUFFIX,cloudpush.iqiyi.com,REJECT
+DOMAIN-SUFFIX,cm.passport.iqiyi.com,REJECT
+DOMAIN-SUFFIX,count.game.pps.tv,REJECT
+DOMAIN-SUFFIX,emoticon.sns.iqiyi.com,REJECT
+DOMAIN-SUFFIX,gamecenter.iqiyi.com,REJECT
+DOMAIN-SUFFIX,mbdlog.iqiyi.com,REJECT
+DOMAIN-SUFFIX,msg.iqiyi.com,REJECT
+DOMAIN-SUFFIX,msg.video.qiyi.com,REJECT
+DOMAIN-SUFFIX,msg2.video.qiyi.com,REJECT
+DOMAIN-SUFFIX,static.g.iqiyi.com,REJECT
+DOMAIN-SUFFIX,static.g.ppstream.com,REJECT
+DOMAIN-SUFFIX,store.iqiyi.com,REJECT
+DOMAIN-SUFFIX,tracker.sns.iqiyi.com,REJECT
+DOMAIN-SUFFIX,yuedu.iqiyi.com,REJECT
+DOMAIN-SUFFIX,msga.cupid.iqiyi.com,REJECT
+DOMAIN-SUFFIX,nl.notice.iqiyi.com,REJECT
+DOMAIN-SUFFIX,nl.rcd.iqiyi.com,REJECT
+DOMAIN-SUFFIX,notice.iqiyi.com,REJECT
+DOMAIN-SUFFIX,noxagile.duapp.com,REJECT
+DOMAIN-SUFFIX,paopao.iqiyi.com,REJECT
+DOMAIN-SUFFIX,policy.video.iqiyi.com,REJECT
+DOMAIN-SUFFIX,ifacelog.iqiyi.com,REJECT
+IP-CIDR,203.107.63.154/32,REJECT,no-resolve
+IP-CIDR,101.227.97.240/32,REJECT,no-resolve
+IP-CIDR,101.227.200.11/32,REJECT,no-resolve
+IP-CIDR,101.227.200.28/32,REJECT,no-resolve
+IP-CIDR,124.192.153.42/32,REJECT,no-resolve
+DOMAIN-SUFFIX,3dns-2.adobe.com,REJECT
+DOMAIN-SUFFIX,3dns-3.adobe.com,REJECT
+DOMAIN-SUFFIX,adobe-dns.adobe.com,REJECT
+DOMAIN-SUFFIX,adobe-dns-2.adobe.com,REJECT
+DOMAIN-SUFFIX,adobe-dns-3.adobe.com,REJECT
+DOMAIN-SUFFIX,ereg.adobe.com,REJECT
+DOMAIN-SUFFIX,get3.adobe.com,REJECT
+DOMAIN-SUFFIX,hl2rcv.adobe.com,REJECT
+DOMAIN-SUFFIX,hlrcv.stage.adobe.com,REJECT
+DOMAIN-SUFFIX,ereg.wip3.adobe.com,REJECT
+DOMAIN-SUFFIX,marketo.com,REJECT
+DOMAIN-SUFFIX,asia.marketo.com,REJECT
+DOMAIN-SUFFIX,pages2.marketo.com,REJECT
+DOMAIN-SUFFIX,marketo.net,REJECT
+DOMAIN-SUFFIX,munchkin.marketo.net,REJECT
+DOMAIN-SUFFIX,amazon-adsystem.com,REJECT
+DOMAIN-SUFFIX,adinfo.aol.com,REJECT
+DOMAIN-SUFFIX,dynamic.aol.com,REJECT
+DOMAIN-SUFFIX,free.aol.com,REJECT
+DOMAIN-SUFFIX,mads.aol.com,REJECT
+DOMAIN-SUFFIX,cdn.komentary.aol.com,REJECT
+DOMAIN,api-adservices.apple.com,REJECT
+DOMAIN,webproxy-advp.iad-apple.com,REJECT
+DOMAIN,lookup.api.bsb.baidu.com,REJECT
+DOMAIN,safebrowsing.urlsec.qq.com,REJECT
+DOMAIN,vs6.bj2ct.u3.ucweb.com,REJECT
+DOMAIN-SUFFIX,u3.ucweb.com,REJECT
+DOMAIN,advertise.baicizhan.com,REJECT
+DOMAIN,advertise.baicizhan.org,REJECT
+DOMAIN-SUFFIX,duapps.com,REJECT
+DOMAIN-SUFFIX,cpro.baidu.com,REJECT
+DOMAIN-SUFFIX,pos.baidu.com,REJECT
+DOMAIN,afd.baidu.com,REJECT
+DOMAIN,als.baidu.com,REJECT
+DOMAIN,duclick.baidu.com,REJECT
+DOMAIN,mobads.baidu.com,REJECT
+DOMAIN,mobads-logs.baidu.com,REJECT
+DOMAIN,nadvideo2.baidu.com,REJECT
+DOMAIN,nsclick.baidu.com,REJECT
+DOMAIN-SUFFIX,bce.baidu.com,REJECT
+DOMAIN-SUFFIX,bar.baidu.com,REJECT
+DOMAIN-SUFFIX,baiduyubaidu.com,REJECT
+DOMAIN-SUFFIX,baidutv.baidu.com,REJECT
+DOMAIN-SUFFIX,baichuan.baidu.com,REJECT
+DOMAIN-SUFFIX,appc.baidu.com,REJECT
+DOMAIN-SUFFIX,anquan.baidu.com,REJECT
+DOMAIN-SUFFIX,adscdn.baidu.com,REJECT
+DOMAIN-SUFFIX,adm.baidu.com,REJECT
+DOMAIN-SUFFIX,ad.player.baidu.com,REJECT
+DOMAIN-SUFFIX,a.baidu.com,REJECT
+DOMAIN-SUFFIX,antivirus.baidu.com,REJECT
+DOMAIN-SUFFIX,baifen.music.baidu.com,REJECT
+DOMAIN-SUFFIX,banlv.baidu.com,REJECT
+DOMAIN-SUFFIX,cm.baidu.com,REJECT
+DOMAIN-SUFFIX,cpro.zhidao.baidu.com,REJECT
+DOMAIN-SUFFIX,cleaner.baidu.com,REJECT
+DOMAIN-SUFFIX,cjhq.baidu.com,REJECT
+DOMAIN-SUFFIX,cb.baidu.com,REJECT
+DOMAIN-SUFFIX,c.baidu.com,REJECT
+DOMAIN-SUFFIX,btlaunch.baidu.com,REJECT
+DOMAIN-SUFFIX,bdplus.baidu.com,REJECT
+DOMAIN-SUFFIX,cbjs.baidu.com,REJECT
+DOMAIN-SUFFIX,cpro2.baidu.com,REJECT
+DOMAIN-SUFFIX,cpu-admin.baidu.com,REJECT
+DOMAIN-SUFFIX,10086.cn.baidu.cdn.yiwk.com,REJECT
+DOMAIN-SUFFIX,360baidus.com,REJECT
+DOMAIN-SUFFIX,app.ibaiducdn.com,REJECT
+DOMAIN-SUFFIX,baidu.cybcyw.com,REJECT
+DOMAIN-SUFFIX,baidu.dsp.tansuotv.com,REJECT
+DOMAIN-SUFFIX,baidu.greenxf.cn,REJECT
+DOMAIN-SUFFIX,baidu.jz5u.net,REJECT
+DOMAIN-SUFFIX,baiduace.com,REJECT
+DOMAIN-SUFFIX,baidujs.cnys.com,REJECT
+DOMAIN-SUFFIX,baidulao.com,REJECT
+DOMAIN-SUFFIX,baidu-union-js.xiachufang.com,REJECT
+DOMAIN-SUFFIX,baidu-union-pos.xiachufang.com,REJECT
+DOMAIN-SUFFIX,baiduzhidahao.cc,REJECT
+DOMAIN-SUFFIX,cpro.baidu.cn,REJECT
+DOMAIN-SUFFIX,crs.baidu.com,REJECT
+DOMAIN-SUFFIX,datax.baidu.com,REJECT
+DOMAIN-SUFFIX,dl.client.baidu.com,REJECT
+DOMAIN-SUFFIX,dl.ops.baidu.com,REJECT
+DOMAIN-SUFFIX,dl1sw.baidu.com,REJECT
+DOMAIN-SUFFIX,dl2.bav.baidu.com,REJECT
+DOMAIN-SUFFIX,dlsw.baidu.com,REJECT
+DOMAIN-SUFFIX,dlsw.br.baidu.com,REJECT
+DOMAIN-SUFFIX,download.bav.baidu.com,REJECT
+DOMAIN-SUFFIX,download.sd.baidu.com,REJECT
+DOMAIN-SUFFIX,drmcmm.baidu.com,REJECT
+DOMAIN-SUFFIX,duiwai.baidu.com,REJECT
+DOMAIN-SUFFIX,dxp.baidu.com,REJECT
+DOMAIN-SUFFIX,dzl.baidu.com,REJECT
+DOMAIN-SUFFIX,e.baidu.com,REJECT
+DOMAIN-SUFFIX,eclick.baidu.com,REJECT
+DOMAIN-SUFFIX,eiv.baidu.com,REJECT
+DOMAIN-SUFFIX,em.baidu.com,REJECT
+DOMAIN-SUFFIX,entry.baidu.com,REJECT
+DOMAIN-SUFFIX,ers.baidu.com,REJECT
+DOMAIN-SUFFIX,fclick.baidu.com,REJECT
+DOMAIN-SUFFIX,feed.baidu.com,REJECT
+DOMAIN-SUFFIX,fexclick.baidu.com,REJECT
+DOMAIN-SUFFIX,g.baidu.com,REJECT
+DOMAIN-SUFFIX,gimg.baidu.com,REJECT
+DOMAIN-SUFFIX,guanjia.baidu.com,REJECT
+DOMAIN-SUFFIX,hc.baidu.com,REJECT
+DOMAIN-SUFFIX,hdj.baidu.com,REJECT
+DOMAIN-SUFFIX,hpd.baidu.com,REJECT
+DOMAIN-SUFFIX,idm-su.baidu.com,REJECT
+DOMAIN-SUFFIX,iebar.baidu.com,REJECT
+DOMAIN-SUFFIX,ikcode.baidu.com,REJECT
+DOMAIN-SUFFIX,iwanad.baidu.com,REJECT
+DOMAIN-SUFFIX,j.br.baidu.com,REJECT
+DOMAIN-SUFFIX,jb.mbaidu.top,REJECT
+DOMAIN-SUFFIX,js.mbaidu.top,REJECT
+DOMAIN-SUFFIX,kstj.baidu.com,REJECT
+DOMAIN-SUFFIX,m.baidu.com.yiqisee.cn,REJECT
+DOMAIN-SUFFIX,m.baidu.com.zhiduo.org,REJECT
+DOMAIN-SUFFIX,m1.baidu.com,REJECT
+DOMAIN-SUFFIX,ma.baidu.com,REJECT
+DOMAIN-SUFFIX,mpro.baidu.com,REJECT
+DOMAIN-SUFFIX,msite.baidu.com,REJECT
+DOMAIN-SUFFIX,mssp.baidu.com,REJECT
+DOMAIN-SUFFIX,mtj.baidu.com,REJECT
+DOMAIN-SUFFIX,neirong.baidu.com,REJECT
+DOMAIN-SUFFIX,nlog.baidu.com,REJECT
+DOMAIN-SUFFIX,nsclickvideo.baidu.com,REJECT
+DOMAIN-SUFFIX,openrcv.baidu.com,REJECT
+DOMAIN-SUFFIX,paimgcdn.baidu.com,REJECT
+DOMAIN-SUFFIX,pc.videoclick.baidu.com,REJECT
+DOMAIN-SUFFIX,push.zhanzhang.baidu.com,REJECT
+DOMAIN-SUFFIX,qianclick.baidu.com,REJECT
+DOMAIN-SUFFIX,release.baidu.com,REJECT
+DOMAIN-SUFFIX,river.zhidao.baidu.com,REJECT
+DOMAIN-SUFFIX,rj.baidu.com,REJECT
+DOMAIN-SUFFIX,rplog.baidu.com,REJECT
+DOMAIN-SUFFIX,s.baidu.com,REJECT
+DOMAIN-SUFFIX,sclick.baidu.com,REJECT
+DOMAIN-SUFFIX,sestat.baidu.com,REJECT
+DOMAIN-SUFFIX,shadu.baidu.com,REJECT
+DOMAIN-SUFFIX,sobar.baidu.com,REJECT
+DOMAIN-SUFFIX,sobartop.baidu.com,REJECT
+DOMAIN-SUFFIX,spcode.baidu.com,REJECT
+DOMAIN-SUFFIX,tk.baidu.com,REJECT
+DOMAIN-SUFFIX,tkweb.baidu.com,REJECT
+DOMAIN-SUFFIX,toolbar.baidu.com,REJECT
+DOMAIN-SUFFIX,tuijian.baidu.com,REJECT
+DOMAIN-SUFFIX,tuisong.baidu.com,REJECT
+DOMAIN-SUFFIX,ucstat.baidu.com,REJECT
+DOMAIN-SUFFIX,ulic.baidu.com,REJECT
+DOMAIN-SUFFIX,ulog.imap.baidu.com,REJECT
+DOMAIN-SUFFIX,union.baidu.com,REJECT
+DOMAIN-SUFFIX,union.baidustatic.guannin.com,REJECT
+DOMAIN-SUFFIX,unionimage.baidu.com,REJECT
+DOMAIN-SUFFIX,utility.baidu.com,REJECT
+DOMAIN-SUFFIX,utk.baidu.com,REJECT
+DOMAIN-SUFFIX,videopush.baidu.com,REJECT
+DOMAIN-SUFFIX,w.gdown.baidu.com,REJECT
+DOMAIN-SUFFIX,w.x.baidu.com,REJECT
+DOMAIN-SUFFIX,wangmeng.baidu.com,REJECT
+DOMAIN-SUFFIX,weishi.baidu.com,REJECT
+DOMAIN-SUFFIX,wisepush.video.baidu.com,REJECT
+DOMAIN-SUFFIX,wm.baidu.com,REJECT
+DOMAIN-SUFFIX,yingxiao.baidu.com,REJECT
+DOMAIN-SUFFIX,znsv.baidu.com,REJECT
+DOMAIN-SUFFIX,baidustatic.com,REJECT
+DOMAIN-SUFFIX,als.baidu.com,REJECT
+DOMAIN-SUFFIX,duclick.baidu.com,REJECT
+DOMAIN-SUFFIX,hm.baidu.com,REJECT
+DOMAIN-SUFFIX,hmma.baidu.com,REJECT
+DOMAIN-SUFFIX,mobads.baidu.com,REJECT
+DOMAIN-SUFFIX,mobads-logs.baidu.com,REJECT
+DOMAIN-SUFFIX,nsclick.baidu.com,REJECT
+DOMAIN,hm.baidu.com,REJECT
+DOMAIN,hmma.baidu.com,REJECT
+DOMAIN,afdconf.baidu.com,REJECT
+DOMAIN,httpdns.baidubce.com,REJECT
+DOMAIN,lc.map.baidu.com,REJECT
+IP-CIDR,180.76.76.200/32,REJECT,no-resolve
+DOMAIN-SUFFIX,admx.baixing.com,REJECT
+DOMAIN-SUFFIX,tu.baixing.com,REJECT
+DOMAIN-SUFFIX,d.admx.baixing.com,REJECT
+DOMAIN-SUFFIX,bd-js.baixing.net,REJECT
+DOMAIN-SUFFIX,bd-s.baixing.net,REJECT
+DOMAIN-SUFFIX,script-bd.baixing.net,REJECT
+DOMAIN-SUFFIX,bayimob.com,REJECT
+DOMAIN-SUFFIX,hdggcdn.bayimob.com,REJECT
+DOMAIN-SUFFIX,interaction.bayimob.com,REJECT
+DOMAIN-SUFFIX,titan.babytree.com,REJECT
+DOMAIN-SUFFIX,titan01.babytree.com,REJECT
+DOMAIN-SUFFIX,active.baofeng.com,REJECT
+DOMAIN-SUFFIX,logger.baofeng.com,REJECT
+DOMAIN-SUFFIX,midinfo.baofeng.com,REJECT
+DOMAIN-SUFFIX,p2pmid.baofeng.com,REJECT
+DOMAIN-SUFFIX,data.danmu.baofeng.com,REJECT
+DOMAIN-SUFFIX,co.dtech.baofeng.com,REJECT
+DOMAIN-SUFFIX,eventlog.hd.baofeng.com,REJECT
+DOMAIN-SUFFIX,pvlog.hd.baofeng.com,REJECT
+DOMAIN-SUFFIX,action.logger.baofeng.com,REJECT
+DOMAIN-SUFFIX,duration.logger.baofeng.com,REJECT
+DOMAIN-SUFFIX,houyi.logger.baofeng.com,REJECT
+DOMAIN-SUFFIX,storm.logger.baofeng.com,REJECT
+DOMAIN-SUFFIX,tips.logger.baofeng.com,REJECT
+DOMAIN-SUFFIX,tree.logger.baofeng.com,REJECT
+DOMAIN-SUFFIX,sclog.moviebox.baofeng.com,REJECT
+DOMAIN-SUFFIX,timelog.moviebox.baofeng.com,REJECT
+DOMAIN-SUFFIX,vvlog.moviebox.baofeng.com,REJECT
+DOMAIN-SUFFIX,breeze.olclient.baofeng.com,REJECT
+DOMAIN-SUFFIX,coop.pop.baofeng.com,REJECT
+DOMAIN-SUFFIX,androidlog.shouji.baofeng.com,REJECT
+DOMAIN-SUFFIX,iphonelog.shouji.baofeng.com,REJECT
+DOMAIN-SUFFIX,dailylog.storm.baofeng.com,REJECT
+DOMAIN-SUFFIX,logger.treexml.baofeng.com,REJECT
+DOMAIN-SUFFIX,config.baofeng.net,REJECT
+DOMAIN-SUFFIX,houyi.baofeng.net,REJECT
+DOMAIN-SUFFIX,listlog.baofeng.net,REJECT
+DOMAIN-SUFFIX,loading.baofeng5.baofeng.net,REJECT
+DOMAIN-SUFFIX,onlinetips.baofeng5.baofeng.net,REJECT
+DOMAIN-SUFFIX,app.houyi.baofeng.net,REJECT
+DOMAIN-SUFFIX,ck.houyi.baofeng.net,REJECT
+DOMAIN-SUFFIX,corner.houyi.baofeng.net,REJECT
+DOMAIN-SUFFIX,d3f.houyi.baofeng.net,REJECT
+DOMAIN-SUFFIX,mid.houyi.baofeng.net,REJECT
+DOMAIN-SUFFIX,parser.houyi.baofeng.net,REJECT
+DOMAIN-SUFFIX,wbwl.houyi.baofeng.net,REJECT
+DOMAIN-SUFFIX,web.houyi.baofeng.net,REJECT
+DOMAIN-SUFFIX,wl.houyi.baofeng.net,REJECT
+DOMAIN-SUFFIX,wx.houyi.baofeng.net,REJECT
+DOMAIN-SUFFIX,xs.houyi.baofeng.net,REJECT
+DOMAIN-SUFFIX,nclog.mars.baofeng.net,REJECT
+DOMAIN-SUFFIX,clicklog.moviebox.baofeng.net,REJECT
+DOMAIN-SUFFIX,pvlog.moviebox.baofeng.net,REJECT
+DOMAIN-SUFFIX,rec.moviebox.baofeng.net,REJECT
+DOMAIN-SUFFIX,nclog.pad.baofeng.net,REJECT
+DOMAIN-SUFFIX,jfm4.pop.baofeng.net,REJECT
+DOMAIN-SUFFIX,a.baomihua.com,REJECT
+DOMAIN-SUFFIX,djs.baomihua.com,REJECT
+DOMAIN-SUFFIX,resource.baomihua.com,REJECT
+DOMAIN-SUFFIX,ad.pantum.com,REJECT
+DOMAIN-SUFFIX,ad.bh3.com,REJECT
+DOMAIN-SUFFIX,j.biquge520.cc,REJECT
+DOMAIN-SUFFIX,m.biquge5200.cc,REJECT
+DOMAIN-SUFFIX,tt.biquge.la,REJECT
+AND,((DOMAIN-SUFFIX,chat.bilibili.com),(OR,((DOMAIN-KEYWORD,stun),(DOMAIN-KEYWORD,tracker)))),REJECT
+DOMAIN-SUFFIX,visualscience.external.bbc.co.uk,REJECT
+DOMAIN-SUFFIX,bat.bing.com,REJECT
+DOMAIN-SUFFIX,c.bing.com,REJECT
+DOMAIN-SUFFIX,iad.appboy.com,REJECT
+DOMAIN-SUFFIX,iad-03.appboy.com,REJECT
+DOMAIN-SUFFIX,iad-01.braze.com,REJECT
+DOMAIN-SUFFIX,iad-02.braze.com,REJECT
+DOMAIN-SUFFIX,iad-03.braze.com,REJECT
+DOMAIN-SUFFIX,iad-04.braze.com,REJECT
+DOMAIN-SUFFIX,iad-05.braze.com,REJECT
+DOMAIN-SUFFIX,iad-06.braze.com,REJECT
+DOMAIN-SUFFIX,iad-08.braze.com,REJECT
+DOMAIN-SUFFIX,bshare.cn,REJECT
+DOMAIN-SUFFIX,bshare.optimix.asia,REJECT
+DOMAIN-SUFFIX,apollo.caixin.com,REJECT
+DOMAIN-SUFFIX,logstat.caixin.com,REJECT
+DOMAIN-SUFFIX,promote.caixin.com,REJECT
+DOMAIN-SUFFIX,atrace.chelaile.net.cn,REJECT
+DOMAIN,logs.chelaile.net.cn,REJECT
+DOMAIN,ad.chelaile.net.cn,REJECT
+DOMAIN-SUFFIX,hoisin.coocaa.com,REJECT
+DOMAIN-SUFFIX,hoisin.coocaatv.com,REJECT
+DOMAIN,data-hoisin.coocaa.com,REJECT
+DOMAIN-SUFFIX,alienskins.cn,REJECT
+DOMAIN-SUFFIX,anydeskchina.cn,REJECT
+DOMAIN-SUFFIX,betterzipcn.com,REJECT
+DOMAIN-SUFFIX,dongmansoft.com,REJECT
+DOMAIN-SUFFIX,earmasterchina.cn,REJECT
+DOMAIN-SUFFIX,folxchina.cn,REJECT
+DOMAIN-SUFFIX,hypeapp.cn,REJECT
+DOMAIN-SUFFIX,idmchina.net,REJECT
+DOMAIN-SUFFIX,imazingchina.com,REJECT
+DOMAIN-SUFFIX,luping.net.cn,REJECT
+DOMAIN-SUFFIX,mindmanager.cn,REJECT
+DOMAIN-SUFFIX,officesoftcn.com,REJECT
+DOMAIN-SUFFIX,xitongqingli.com,REJECT
+DOMAIN,dispatcher.360in.com,REJECT
+DOMAIN,ad.360in.com,REJECT
+DOMAIN,exp.360in.com,REJECT
+DOMAIN-SUFFIX,customad.cnn.com,REJECT
+DOMAIN-SUFFIX,gdyn.cnn.com,REJECT
+DOMAIN-SUFFIX,metrics.cnn.com,REJECT
+DOMAIN-SUFFIX,cnn.dyn.cnn.com,REJECT
+DOMAIN-SUFFIX,i.l.cnn.net,REJECT
+DOMAIN-SUFFIX,ad.csdn.net,REJECT
+DOMAIN-SUFFIX,counter.csdn.net,REJECT
+DOMAIN-SUFFIX,dc.csdn.net,REJECT
+DOMAIN-SUFFIX,dc2.csdn.net,REJECT
+DOMAIN-SUFFIX,medal.blog.csdn.net,REJECT
+DOMAIN-SUFFIX,a.dangdang.com,REJECT
+DOMAIN-SUFFIX,schprompt.dangdang.com,REJECT
+DOMAIN-SUFFIX,t.dangdang.com,REJECT
+DOMAIN-SUFFIX,btn.pchome.net,REJECT
+DOMAIN-SUFFIX,js-1.pchome.net,REJECT
+DOMAIN-SUFFIX,pf.pchome.net,REJECT
+DOMAIN-SUFFIX,pf-2.pchome.net,REJECT
+DOMAIN-SUFFIX,ad.pchome.com.tw,REJECT
+DOMAIN-SUFFIX,adcl.pchome.com.tw,REJECT
+DOMAIN-KEYWORD,image.bianxianmao.com,REJECT
+DOMAIN,trackercollect.ddxq.mobi,REJECT
+DOMAIN,ddfs-public.ddimg.mobi,REJECT
+DOMAIN,rttrack.ddxq.mobi,REJECT
+DOMAIN-SUFFIX,bduserlog.eastmoney.com,REJECT
+DOMAIN-SUFFIX,js4.eastmoney.com,REJECT
+DOMAIN-SUFFIX,same.eastmoney.com,REJECT
+DOMAIN-SUFFIX,afpimages.eastday.com,REJECT
+DOMAIN-SUFFIX,jiaoben.eastday.com,REJECT
+DOMAIN-SUFFIX,mini.eastday.com,REJECT
+DOMAIN-SUFFIX,tt123.eastday.com,REJECT
+DOMAIN-SUFFIX,tt321.eastday.com,REJECT
+DOMAIN-SUFFIX,afpimages.eastday,REJECT
+DOMAIN-KEYWORD,apimg.qunliao.info,REJECT
+DOMAIN-SUFFIX,wan.douyu.com,REJECT
+DOMAIN-SUFFIX,g.wan.douyu.com,REJECT
+DOMAIN-SUFFIX,dotcounter.douyutv.com,REJECT
+DOMAIN-SUFFIX,erebor.douban.com,REJECT
+DOMAIN-SUFFIX,ad.doubanio.com,REJECT
+DOMAIN-SUFFIX,bayescom.com,REJECT
+DOMAIN-SUFFIX,ad.duoduo.link,REJECT
+IP-CIDR,211.161.101.110/32,REJECT,no-resolve
+DOMAIN-SUFFIX,client-api.ele.me,REJECT
+DOMAIN-SUFFIX,grand.ele.me,REJECT
+DOMAIN-SUFFIX,mobile-pubt.ele.me,REJECT
+DOMAIN-SUFFIX,newton-api.ele.me,REJECT
+DOMAIN,activity-ag.awemeughun.com,REJECT
+DOMAIN,apd-pcdnwxlogin.teg.tencent-cloud.net,REJECT
+DOMAIN,api.iegadp.qq.com,REJECT
+DOMAIN-SUFFIX,byteorge.com,REJECT
+IP-CIDR,49.71.37.101/32,REJECT,no-resolve
+IP-CIDR,117.71.105.23/32,REJECT,no-resolve
+IP-CIDR,218.94.207.205/32,REJECT,no-resolve
+IP-CIDR,117.92.229.188/32,REJECT,no-resolve
+IP-CIDR,101.36.166.16/32,REJECT,no-resolve
+IP-CIDR,180.96.2.114/32,REJECT,no-resolve
+DOMAIN-SUFFIX,click1n.soufun.com,REJECT
+DOMAIN-SUFFIX,countubn.light.soufun.com,REJECT
+DOMAIN,adv-adlog.variflight.com,REJECT
+DOMAIN,adv-ads.variflight.com,REJECT
+DOMAIN,app-ad.variflight.com,REJECT
+DOMAIN-SUFFIX,pb.funshion.net.cn,REJECT
+DOMAIN-SUFFIX,ad.funshion.org.cn,REJECT
+DOMAIN-SUFFIX,adk.funshion.com,REJECT
+DOMAIN-SUFFIX,adm.funshion.com,REJECT
+DOMAIN-SUFFIX,conf.funshion.com,REJECT
+DOMAIN-SUFFIX,pub.funshion.com,REJECT
+DOMAIN-SUFFIX,vas.funshion.com,REJECT
+DOMAIN-SUFFIX,vs.funshion.com,REJECT
+DOMAIN-SUFFIX,aa0.pub.funshion.com,REJECT
+DOMAIN-SUFFIX,aa1.pub.funshion.com,REJECT
+DOMAIN-SUFFIX,rt.funshion.net,REJECT
+DOMAIN-SUFFIX,deliver.ifeng.com,REJECT
+DOMAIN-SUFFIX,stadig.ifeng.com,REJECT
+DOMAIN-SUFFIX,stadig0.ifeng.com,REJECT
+DOMAIN-SUFFIX,exp.3g.ifeng.com,REJECT
+DOMAIN-SUFFIX,ifengad.3g.ifeng.com,REJECT
+DOMAIN-SUFFIX,dmpclick.deliver.ifeng.com,REJECT
+DOMAIN-SUFFIX,dol.deliver.ifeng.com,REJECT
+DOMAIN-SUFFIX,dolphin.deliver.ifeng.com,REJECT
+DOMAIN-SUFFIX,ids.deliver.ifeng.com,REJECT
+DOMAIN-SUFFIX,ids1.deliver.ifeng.com,REJECT
+DOMAIN-SUFFIX,iis1.deliver.ifeng.com,REJECT
+DOMAIN-SUFFIX,iis3g.deliver.ifeng.com,REJECT
+DOMAIN-SUFFIX,mfp.deliver.ifeng.com,REJECT
+DOMAIN-SUFFIX,api.iapps.ifeng.com,REJECT
+DOMAIN-SUFFIX,api.newad.ifeng.com,REJECT
+DOMAIN-SUFFIX,cz.ifeng0.com,REJECT
+DOMAIN-SUFFIX,c0.ifengimg.com,REJECT
+DOMAIN-SUFFIX,c1.ifengimg.com,REJECT
+DOMAIN-SUFFIX,facebookma.cn,REJECT
+DOMAIN-SUFFIX,atdmt.com,REJECT
+DOMAIN-SUFFIX,staticxx.facebook.com,REJECT
+DOMAIN-SUFFIX,jiaoben.ganji.cn,REJECT
+DOMAIN-SUFFIX,wuliao.ganji.cn,REJECT
+DOMAIN-SUFFIX,ad.ganji.com,REJECT
+DOMAIN-SUFFIX,ganjituiguang.ganji.com,REJECT
+DOMAIN-SUFFIX,sta.ganji.com,REJECT
+DOMAIN-SUFFIX,tralog.ganji.com,REJECT
+DOMAIN,icloud-amap.com,REJECT
+DOMAIN,logs.amap.com,REJECT
+DOMAIN-SUFFIX,dualstack-logs.amap.com,REJECT
+DOMAIN-SUFFIX,logs.amap.com,REJECT
+DOMAIN-SUFFIX,optimus-ads.amap.com,REJECT
+DOMAIN,optimus-ads.amap.com,REJECT
+DOMAIN,optimus-ads.amap.com.w.alikunlun.com,REJECT
+DOMAIN-SUFFIX,shouji.sougou.com,REJECT
+DOMAIN,u51.me,REJECT
+DOMAIN-SUFFIX,u51.me,REJECT
+DOMAIN-SUFFIX,gozendata.com,REJECT
+DOMAIN-SUFFIX,gzads.com,REJECT
+DOMAIN-SUFFIX,gz-data.com,REJECT
+DOMAIN-SUFFIX,browser.gwdang.com,REJECT
+DOMAIN-SUFFIX,router.gwdang.com,REJECT
+DOMAIN-KEYWORD,talk.bz.getui.com,REJECT
 DOMAIN-SUFFIX,miaozhen.com,REJECT
 DOMAIN-KEYWORD,asiad.byteactivity,REJECT
 DOMAIN-KEYWORD,pangolin-sdk-toutiao,REJECT
@@ -16,7 +544,6 @@ DOMAIN-SUFFIX,log.aliyuncs.com,REJECT
 DOMAIN-SUFFIX,zlsdk.1rtb.net,REJECT
 DOMAIN-SUFFIX,cdntips.net,REJECT
 DOMAIN-SUFFIX,tfogc.com,REJECT
-AND,((NOT,((DOMAIN,volcengine-kdocs-cache.wpscdn.cn))),(NOT,((DOMAIN,vod-settings.volcvod.com))),(NOT,((DOMAIN,volcengine-kdocs-cache.wpscdn.cn))),(OR,((DOMAIN-KEYWORD,volc)))),REJECT
 DOMAIN-KEYWORD,umeng,REJECT
 DOMAIN-SUFFIX,1a-1791.com,REJECT
 DOMAIN-SUFFIX,rumble.com,REJECT
@@ -391,547 +918,6 @@ DOMAIN,zgsdk.zhugeio.com,REJECT
 DOMAIN-SUFFIX,zedo.com,REJECT
 DOMAIN-SUFFIX,d8.zedo.com,REJECT
 DOMAIN-SUFFIX,z1.zedo.com,REJECT
-DOMAIN-SUFFIX,v3.fstats.xyz,REJECT
-DOMAIN-SUFFIX,wss.haoyundmn.com,REJECT
-DOMAIN-SUFFIX,new.xiongzhangad.com,REJECT
-DOMAIN-SUFFIX,alexametrics.com,REJECT
-DOMAIN-KEYWORD,in-page-push,REJECT
-DOMAIN-SUFFIX,ad.17173.com,REJECT
-DOMAIN-SUFFIX,cvda.17173.com,REJECT
-DOMAIN-SUFFIX,log1.17173.com,REJECT
-DOMAIN-SUFFIX,vda.17173.com,REJECT
-DOMAIN-SUFFIX,s.17173cdn.com,REJECT
-DOMAIN-SUFFIX,market.178.com,REJECT
-DOMAIN-SUFFIX,tuiguang.178.com,REJECT
-DOMAIN-SUFFIX,img1.18183.com,REJECT
-DOMAIN-SUFFIX,eezdx.erc.18183.com,REJECT
-DOMAIN-SUFFIX,zpe.klre.18183.com,REJECT
-DOMAIN-SUFFIX,mlog.m1905.cn,REJECT
-DOMAIN-SUFFIX,vodlog.m1905.cn,REJECT
-DOMAIN-SUFFIX,afp.m1905.com,REJECT
-DOMAIN-SUFFIX,counter.m1905.com,REJECT
-DOMAIN-SUFFIX,dl.2345.com,REJECT
-DOMAIN-SUFFIX,download.2345.com,REJECT
-DOMAIN-SUFFIX,ggcode.2345.com,REJECT
-DOMAIN-SUFFIX,houtai.2345.com,REJECT
-DOMAIN-SUFFIX,jifen.2345.com,REJECT
-DOMAIN-SUFFIX,minipage.2345.com,REJECT
-DOMAIN-SUFFIX,wan.2345.com,REJECT
-DOMAIN-SUFFIX,zhushou.2345.com,REJECT
-DOMAIN-SUFFIX,tg.jifen.2345.com,REJECT
-DOMAIN-SUFFIX,update.minipage.2345.com,REJECT
-DOMAIN-SUFFIX,g.wan.2345.com,REJECT
-DOMAIN-SUFFIX,pjogndc8ixoidna.360doc.cn,REJECT
-DOMAIN-SUFFIX,w5sac788c1.360doc.cn,REJECT
-DOMAIN-SUFFIX,360shopping.com.cn,REJECT
-DOMAIN-SUFFIX,cps.360buy.com,REJECT
-DOMAIN-SUFFIX,eclick.360doc.com,REJECT
-DOMAIN-SUFFIX,ad.360in.com,REJECT
-DOMAIN-SUFFIX,dl.360safe.com,REJECT
-DOMAIN-SUFFIX,kuaikan.netmon.360safe.com,REJECT
-DOMAIN-SUFFIX,ini.update.360safe.com,REJECT
-DOMAIN-SUFFIX,display.360totalsecurity.com,REJECT
-DOMAIN-SUFFIX,hot.m.shouji.360tpcdn.com,REJECT
-DOMAIN-SUFFIX,ad.360yield.com,REJECT
-DOMAIN-SUFFIX,guess.h.qhimg.com,REJECT
-DOMAIN-SUFFIX,top.h.qhimg.com,REJECT
-DOMAIN-SUFFIX,jspassport.ssl.qhimg.com,REJECT
-DOMAIN-SUFFIX,top.h.qhmsg.com,REJECT
-DOMAIN-SUFFIX,hs.qhupdate.com,REJECT
-DOMAIN-SUFFIX,res.qhupdate.com,REJECT
-DOMAIN-SUFFIX,s.qhupdate.com,REJECT
-DOMAIN-SUFFIX,haostat.qihoo.com,REJECT
-DOMAIN-SUFFIX,sh.qihoo.com,REJECT
-DOMAIN-SUFFIX,s.sh.qihoo.com,REJECT
-DOMAIN-SUFFIX,spro.so.com,REJECT
-DOMAIN-SUFFIX,mbrowser.news.so.com,REJECT
-DOMAIN-SUFFIX,tran.news.so.com,REJECT
-DOMAIN-SUFFIX,ad.365rili.com,REJECT
-DOMAIN-SUFFIX,app-g.39.net,REJECT
-DOMAIN-SUFFIX,d.39.net,REJECT
-DOMAIN-SUFFIX,dpvc.39.net,REJECT
-DOMAIN-SUFFIX,thetestpage.39.net,REJECT
-DOMAIN-SUFFIX,gg.51cto.com,REJECT
-DOMAIN-SUFFIX,gg2.51cto.com,REJECT
-DOMAIN-SUFFIX,gg3.51cto.com,REJECT
-DOMAIN-SUFFIX,58.xgo.com.cn,REJECT
-DOMAIN-SUFFIX,imp.xgo.com.cn,REJECT
-DOMAIN,track.58.com,REJECT
-DOMAIN,tracklog.58.com,REJECT
-DOMAIN-SUFFIX,58mingri.cn,REJECT
-DOMAIN-SUFFIX,58mingtian.cn,REJECT
-DOMAIN-SUFFIX,sc.58mingtian.cn,REJECT
-DOMAIN-SUFFIX,t1.58cdn.com.cn,REJECT
-DOMAIN-SUFFIX,t2.58cdn.com.cn,REJECT
-DOMAIN-SUFFIX,t3.58cdn.com.cn,REJECT
-DOMAIN-SUFFIX,adshow.58.com,REJECT
-DOMAIN-SUFFIX,brandshow.58.com,REJECT
-DOMAIN-SUFFIX,jing.58.com,REJECT
-DOMAIN-SUFFIX,jumpluna.58.com,REJECT
-DOMAIN-SUFFIX,news.58.com,REJECT
-DOMAIN-SUFFIX,track.58.com,REJECT
-DOMAIN-SUFFIX,tracklog.58.com,REJECT
-DOMAIN-SUFFIX,zzpush.58.com,REJECT
-DOMAIN-SUFFIX,jump.luna.58.com,REJECT
-IP-CIDR,203.107.1.1/24,REJECT,no-resolve
-DOMAIN-SUFFIX,d0.xcar.com.cn,REJECT
-DOMAIN-SUFFIX,dw.xcar.com.cn,REJECT
-DOMAIN-SUFFIX,pv.xcar.com.cn,REJECT
-DOMAIN-SUFFIX,apas.aipai.com,REJECT
-DOMAIN-SUFFIX,atiws.aipai.com,REJECT
-DOMAIN-SUFFIX,mlog.aipai.com,REJECT
-DOMAIN,api.iqiyi.com,REJECT
-DOMAIN,cr-status.iqiyi.com,REJECT
-DOMAIN,f74f7f7765f8a2f6.ngaa.net.cn,REJECT
-DOMAIN,ef-dongfeng.tanx.com,REJECT
-DOMAIN,iqiyim.adtrack.enlightent.cn,REJECT
-DOMAIN,dig.bdurl.net,REJECT
-DOMAIN,t7z.cupid.iqiyi.com,REJECT
-DOMAIN,t7z.cupid.ptqy.gitv.tv,REJECT
-DOMAIN-SUFFIX,cupid.iqiyi.com,REJECT
-DOMAIN-SUFFIX,t7z.cupid.iqiyi.com,REJECT
-DOMAIN-SUFFIX,static-s.iqiyi.com,REJECT
-DOMAIN-SUFFIX,a.ckm.iqiyi.com,REJECT
-DOMAIN-SUFFIX,ad.m.iqiyi.com,REJECT
-DOMAIN-SUFFIX,afp.iqiyi.com,REJECT
-DOMAIN-SUFFIX,api.cupid.iqiyi.com,REJECT
-DOMAIN-SUFFIX,api.cupid.qiyi.com,REJECT
-DOMAIN-SUFFIX,c.uaa.iqiyi.com,REJECT
-DOMAIN-SUFFIX,cloudpush.iqiyi.com,REJECT
-DOMAIN-SUFFIX,cm.passport.iqiyi.com,REJECT
-DOMAIN-SUFFIX,count.game.pps.tv,REJECT
-DOMAIN-SUFFIX,emoticon.sns.iqiyi.com,REJECT
-DOMAIN-SUFFIX,gamecenter.iqiyi.com,REJECT
-DOMAIN-SUFFIX,mbdlog.iqiyi.com,REJECT
-DOMAIN-SUFFIX,msg.iqiyi.com,REJECT
-DOMAIN-SUFFIX,msg.video.qiyi.com,REJECT
-DOMAIN-SUFFIX,msg2.video.qiyi.com,REJECT
-DOMAIN-SUFFIX,static.g.iqiyi.com,REJECT
-DOMAIN-SUFFIX,static.g.ppstream.com,REJECT
-DOMAIN-SUFFIX,store.iqiyi.com,REJECT
-DOMAIN-SUFFIX,tracker.sns.iqiyi.com,REJECT
-DOMAIN-SUFFIX,yuedu.iqiyi.com,REJECT
-DOMAIN-SUFFIX,msga.cupid.iqiyi.com,REJECT
-DOMAIN-SUFFIX,nl.notice.iqiyi.com,REJECT
-DOMAIN-SUFFIX,nl.rcd.iqiyi.com,REJECT
-DOMAIN-SUFFIX,notice.iqiyi.com,REJECT
-DOMAIN-SUFFIX,noxagile.duapp.com,REJECT
-DOMAIN-SUFFIX,paopao.iqiyi.com,REJECT
-DOMAIN-SUFFIX,policy.video.iqiyi.com,REJECT
-DOMAIN-SUFFIX,ifacelog.iqiyi.com,REJECT
-IP-CIDR,203.107.63.154/32,REJECT,no-resolve
-IP-CIDR,101.227.97.240/32,REJECT,no-resolve
-IP-CIDR,101.227.200.11/32,REJECT,no-resolve
-IP-CIDR,101.227.200.28/32,REJECT,no-resolve
-IP-CIDR,124.192.153.42/32,REJECT,no-resolve
-DOMAIN-SUFFIX,3dns-2.adobe.com,REJECT
-DOMAIN-SUFFIX,3dns-3.adobe.com,REJECT
-DOMAIN-SUFFIX,activate.adobe.com,REJECT
-DOMAIN-SUFFIX,activate-sea.adobe.com,REJECT
-DOMAIN-SUFFIX,activate-sjc0.adobe.com,REJECT
-DOMAIN-SUFFIX,adobe-dns.adobe.com,REJECT
-DOMAIN-SUFFIX,adobe-dns-2.adobe.com,REJECT
-DOMAIN-SUFFIX,adobe-dns-3.adobe.com,REJECT
-DOMAIN-SUFFIX,ereg.adobe.com,REJECT
-DOMAIN-SUFFIX,get3.adobe.com,REJECT
-DOMAIN-SUFFIX,hl2rcv.adobe.com,REJECT
-DOMAIN-SUFFIX,practivate.adobe.com,REJECT
-DOMAIN-SUFFIX,wip3.adobe.com,REJECT
-DOMAIN-SUFFIX,lm.licenses.adobe.com,REJECT
-DOMAIN-SUFFIX,na2m-pr.licenses.adobe.com,REJECT
-DOMAIN-SUFFIX,na1r.services.adobe.com,REJECT
-DOMAIN-SUFFIX,hlrcv.stage.adobe.com,REJECT
-DOMAIN-SUFFIX,activate.wip3.adobe.com,REJECT
-DOMAIN-SUFFIX,ereg.wip3.adobe.com,REJECT
-DOMAIN-SUFFIX,lmlicenses.wip4.adobe.com,REJECT
-DOMAIN-SUFFIX,marketo.com,REJECT
-DOMAIN-SUFFIX,asia.marketo.com,REJECT
-DOMAIN-SUFFIX,pages2.marketo.com,REJECT
-DOMAIN-SUFFIX,marketo.net,REJECT
-DOMAIN-SUFFIX,munchkin.marketo.net,REJECT
-DOMAIN,geo2.adobe.com,REJECT
-DOMAIN-SUFFIX,amazon-adsystem.com,REJECT
-DOMAIN-SUFFIX,adinfo.aol.com,REJECT
-DOMAIN-SUFFIX,dynamic.aol.com,REJECT
-DOMAIN-SUFFIX,free.aol.com,REJECT
-DOMAIN-SUFFIX,mads.aol.com,REJECT
-DOMAIN-SUFFIX,cdn.komentary.aol.com,REJECT
-DOMAIN,api-adservices.apple.com,REJECT
-DOMAIN,webproxy-advp.iad-apple.com,REJECT
-DOMAIN,lookup.api.bsb.baidu.com,REJECT
-DOMAIN,safebrowsing.g.applimg.com,REJECT
-DOMAIN,safebrowsing.urlsec.qq.com,REJECT
-DOMAIN,vs6.bj2ct.u3.ucweb.com,REJECT
-DOMAIN-SUFFIX,u3.ucweb.com,REJECT
-DOMAIN,advertise.baicizhan.com,REJECT
-DOMAIN,advertise.baicizhan.org,REJECT
-DOMAIN-SUFFIX,duapps.com,REJECT
-DOMAIN-SUFFIX,cpro.baidu.com,REJECT
-DOMAIN-SUFFIX,pos.baidu.com,REJECT
-DOMAIN,afd.baidu.com,REJECT
-DOMAIN,als.baidu.com,REJECT
-DOMAIN,duclick.baidu.com,REJECT
-DOMAIN,mobads.baidu.com,REJECT
-DOMAIN,mobads-logs.baidu.com,REJECT
-DOMAIN,nadvideo2.baidu.com,REJECT
-DOMAIN,nsclick.baidu.com,REJECT
-DOMAIN-SUFFIX,bce.baidu.com,REJECT
-DOMAIN-SUFFIX,bar.baidu.com,REJECT
-DOMAIN-SUFFIX,baiduyubaidu.com,REJECT
-DOMAIN-SUFFIX,baidutv.baidu.com,REJECT
-DOMAIN-SUFFIX,baichuan.baidu.com,REJECT
-DOMAIN-SUFFIX,appc.baidu.com,REJECT
-DOMAIN-SUFFIX,anquan.baidu.com,REJECT
-DOMAIN-SUFFIX,adscdn.baidu.com,REJECT
-DOMAIN-SUFFIX,adm.baidu.com,REJECT
-DOMAIN-SUFFIX,ad.player.baidu.com,REJECT
-DOMAIN-SUFFIX,a.baidu.com,REJECT
-DOMAIN-SUFFIX,antivirus.baidu.com,REJECT
-DOMAIN-SUFFIX,baifen.music.baidu.com,REJECT
-DOMAIN-SUFFIX,banlv.baidu.com,REJECT
-DOMAIN-SUFFIX,cm.baidu.com,REJECT
-DOMAIN-SUFFIX,cpro.zhidao.baidu.com,REJECT
-DOMAIN-SUFFIX,cleaner.baidu.com,REJECT
-DOMAIN-SUFFIX,cjhq.baidu.com,REJECT
-DOMAIN-SUFFIX,cb.baidu.com,REJECT
-DOMAIN-SUFFIX,c.baidu.com,REJECT
-DOMAIN-SUFFIX,btlaunch.baidu.com,REJECT
-DOMAIN-SUFFIX,bdplus.baidu.com,REJECT
-DOMAIN-SUFFIX,cbjs.baidu.com,REJECT
-DOMAIN-SUFFIX,cpro2.baidu.com,REJECT
-DOMAIN-SUFFIX,cpu-admin.baidu.com,REJECT
-DOMAIN-SUFFIX,10086.cn.baidu.cdn.yiwk.com,REJECT
-DOMAIN-SUFFIX,360baidus.com,REJECT
-DOMAIN-SUFFIX,app.ibaiducdn.com,REJECT
-DOMAIN-SUFFIX,baidu.cybcyw.com,REJECT
-DOMAIN-SUFFIX,baidu.dsp.tansuotv.com,REJECT
-DOMAIN-SUFFIX,baidu.greenxf.cn,REJECT
-DOMAIN-SUFFIX,baidu.jz5u.net,REJECT
-DOMAIN-SUFFIX,baiduace.com,REJECT
-DOMAIN-SUFFIX,baidujs.cnys.com,REJECT
-DOMAIN-SUFFIX,baidulao.com,REJECT
-DOMAIN-SUFFIX,baidu-union-js.xiachufang.com,REJECT
-DOMAIN-SUFFIX,baidu-union-pos.xiachufang.com,REJECT
-DOMAIN-SUFFIX,baiduzhidahao.cc,REJECT
-DOMAIN-SUFFIX,cpro.baidu.cn,REJECT
-DOMAIN-SUFFIX,crs.baidu.com,REJECT
-DOMAIN-SUFFIX,datax.baidu.com,REJECT
-DOMAIN-SUFFIX,dl.client.baidu.com,REJECT
-DOMAIN-SUFFIX,dl.ops.baidu.com,REJECT
-DOMAIN-SUFFIX,dl1sw.baidu.com,REJECT
-DOMAIN-SUFFIX,dl2.bav.baidu.com,REJECT
-DOMAIN-SUFFIX,dlsw.baidu.com,REJECT
-DOMAIN-SUFFIX,dlsw.br.baidu.com,REJECT
-DOMAIN-SUFFIX,download.bav.baidu.com,REJECT
-DOMAIN-SUFFIX,download.sd.baidu.com,REJECT
-DOMAIN-SUFFIX,drmcmm.baidu.com,REJECT
-DOMAIN-SUFFIX,duiwai.baidu.com,REJECT
-DOMAIN-SUFFIX,dxp.baidu.com,REJECT
-DOMAIN-SUFFIX,dzl.baidu.com,REJECT
-DOMAIN-SUFFIX,e.baidu.com,REJECT
-DOMAIN-SUFFIX,eclick.baidu.com,REJECT
-DOMAIN-SUFFIX,eiv.baidu.com,REJECT
-DOMAIN-SUFFIX,em.baidu.com,REJECT
-DOMAIN-SUFFIX,entry.baidu.com,REJECT
-DOMAIN-SUFFIX,ers.baidu.com,REJECT
-DOMAIN-SUFFIX,fclick.baidu.com,REJECT
-DOMAIN-SUFFIX,feed.baidu.com,REJECT
-DOMAIN-SUFFIX,fexclick.baidu.com,REJECT
-DOMAIN-SUFFIX,g.baidu.com,REJECT
-DOMAIN-SUFFIX,gimg.baidu.com,REJECT
-DOMAIN-SUFFIX,guanjia.baidu.com,REJECT
-DOMAIN-SUFFIX,hc.baidu.com,REJECT
-DOMAIN-SUFFIX,hdj.baidu.com,REJECT
-DOMAIN-SUFFIX,hpd.baidu.com,REJECT
-DOMAIN-SUFFIX,idm-su.baidu.com,REJECT
-DOMAIN-SUFFIX,iebar.baidu.com,REJECT
-DOMAIN-SUFFIX,ikcode.baidu.com,REJECT
-DOMAIN-SUFFIX,iwanad.baidu.com,REJECT
-DOMAIN-SUFFIX,j.br.baidu.com,REJECT
-DOMAIN-SUFFIX,jb.mbaidu.top,REJECT
-DOMAIN-SUFFIX,js.mbaidu.top,REJECT
-DOMAIN-SUFFIX,kstj.baidu.com,REJECT
-DOMAIN-SUFFIX,m.baidu.com.yiqisee.cn,REJECT
-DOMAIN-SUFFIX,m.baidu.com.zhiduo.org,REJECT
-DOMAIN-SUFFIX,m1.baidu.com,REJECT
-DOMAIN-SUFFIX,ma.baidu.com,REJECT
-DOMAIN-SUFFIX,mpro.baidu.com,REJECT
-DOMAIN-SUFFIX,msite.baidu.com,REJECT
-DOMAIN-SUFFIX,mssp.baidu.com,REJECT
-DOMAIN-SUFFIX,mtj.baidu.com,REJECT
-DOMAIN-SUFFIX,neirong.baidu.com,REJECT
-DOMAIN-SUFFIX,nlog.baidu.com,REJECT
-DOMAIN-SUFFIX,nsclickvideo.baidu.com,REJECT
-DOMAIN-SUFFIX,openrcv.baidu.com,REJECT
-DOMAIN-SUFFIX,paimgcdn.baidu.com,REJECT
-DOMAIN-SUFFIX,pc.videoclick.baidu.com,REJECT
-DOMAIN-SUFFIX,push.zhanzhang.baidu.com,REJECT
-DOMAIN-SUFFIX,qianclick.baidu.com,REJECT
-DOMAIN-SUFFIX,release.baidu.com,REJECT
-DOMAIN-SUFFIX,river.zhidao.baidu.com,REJECT
-DOMAIN-SUFFIX,rj.baidu.com,REJECT
-DOMAIN-SUFFIX,rplog.baidu.com,REJECT
-DOMAIN-SUFFIX,s.baidu.com,REJECT
-DOMAIN-SUFFIX,sclick.baidu.com,REJECT
-DOMAIN-SUFFIX,sestat.baidu.com,REJECT
-DOMAIN-SUFFIX,shadu.baidu.com,REJECT
-DOMAIN-SUFFIX,sobar.baidu.com,REJECT
-DOMAIN-SUFFIX,sobartop.baidu.com,REJECT
-DOMAIN-SUFFIX,spcode.baidu.com,REJECT
-DOMAIN-SUFFIX,tk.baidu.com,REJECT
-DOMAIN-SUFFIX,tkweb.baidu.com,REJECT
-DOMAIN-SUFFIX,toolbar.baidu.com,REJECT
-DOMAIN-SUFFIX,tuijian.baidu.com,REJECT
-DOMAIN-SUFFIX,tuisong.baidu.com,REJECT
-DOMAIN-SUFFIX,ucstat.baidu.com,REJECT
-DOMAIN-SUFFIX,ulic.baidu.com,REJECT
-DOMAIN-SUFFIX,ulog.imap.baidu.com,REJECT
-DOMAIN-SUFFIX,union.baidu.com,REJECT
-DOMAIN-SUFFIX,union.baidustatic.guannin.com,REJECT
-DOMAIN-SUFFIX,unionimage.baidu.com,REJECT
-DOMAIN-SUFFIX,utility.baidu.com,REJECT
-DOMAIN-SUFFIX,utk.baidu.com,REJECT
-DOMAIN-SUFFIX,videopush.baidu.com,REJECT
-DOMAIN-SUFFIX,w.gdown.baidu.com,REJECT
-DOMAIN-SUFFIX,w.x.baidu.com,REJECT
-DOMAIN-SUFFIX,wangmeng.baidu.com,REJECT
-DOMAIN-SUFFIX,weishi.baidu.com,REJECT
-DOMAIN-SUFFIX,wisepush.video.baidu.com,REJECT
-DOMAIN-SUFFIX,wm.baidu.com,REJECT
-DOMAIN-SUFFIX,yingxiao.baidu.com,REJECT
-DOMAIN-SUFFIX,znsv.baidu.com,REJECT
-DOMAIN-SUFFIX,baidustatic.com,REJECT
-DOMAIN-SUFFIX,als.baidu.com,REJECT
-DOMAIN-SUFFIX,duclick.baidu.com,REJECT
-DOMAIN-SUFFIX,hm.baidu.com,REJECT
-DOMAIN-SUFFIX,hmma.baidu.com,REJECT
-DOMAIN-SUFFIX,mobads.baidu.com,REJECT
-DOMAIN-SUFFIX,mobads-logs.baidu.com,REJECT
-DOMAIN-SUFFIX,nsclick.baidu.com,REJECT
-DOMAIN,hm.baidu.com,REJECT
-DOMAIN,hmma.baidu.com,REJECT
-DOMAIN,afdconf.baidu.com,REJECT
-DOMAIN,httpdns.baidubce.com,REJECT
-DOMAIN,lc.map.baidu.com,REJECT
-IP-CIDR,180.76.76.200/32,REJECT,no-resolve
-DOMAIN-SUFFIX,admx.baixing.com,REJECT
-DOMAIN-SUFFIX,tu.baixing.com,REJECT
-DOMAIN-SUFFIX,d.admx.baixing.com,REJECT
-DOMAIN-SUFFIX,bd-js.baixing.net,REJECT
-DOMAIN-SUFFIX,bd-s.baixing.net,REJECT
-DOMAIN-SUFFIX,script-bd.baixing.net,REJECT
-DOMAIN-SUFFIX,bayimob.com,REJECT
-DOMAIN-SUFFIX,hdggcdn.bayimob.com,REJECT
-DOMAIN-SUFFIX,interaction.bayimob.com,REJECT
-DOMAIN-SUFFIX,titan.babytree.com,REJECT
-DOMAIN-SUFFIX,titan01.babytree.com,REJECT
-DOMAIN-SUFFIX,active.baofeng.com,REJECT
-DOMAIN-SUFFIX,logger.baofeng.com,REJECT
-DOMAIN-SUFFIX,midinfo.baofeng.com,REJECT
-DOMAIN-SUFFIX,p2pmid.baofeng.com,REJECT
-DOMAIN-SUFFIX,data.danmu.baofeng.com,REJECT
-DOMAIN-SUFFIX,co.dtech.baofeng.com,REJECT
-DOMAIN-SUFFIX,eventlog.hd.baofeng.com,REJECT
-DOMAIN-SUFFIX,pvlog.hd.baofeng.com,REJECT
-DOMAIN-SUFFIX,action.logger.baofeng.com,REJECT
-DOMAIN-SUFFIX,duration.logger.baofeng.com,REJECT
-DOMAIN-SUFFIX,houyi.logger.baofeng.com,REJECT
-DOMAIN-SUFFIX,storm.logger.baofeng.com,REJECT
-DOMAIN-SUFFIX,tips.logger.baofeng.com,REJECT
-DOMAIN-SUFFIX,tree.logger.baofeng.com,REJECT
-DOMAIN-SUFFIX,sclog.moviebox.baofeng.com,REJECT
-DOMAIN-SUFFIX,timelog.moviebox.baofeng.com,REJECT
-DOMAIN-SUFFIX,vvlog.moviebox.baofeng.com,REJECT
-DOMAIN-SUFFIX,breeze.olclient.baofeng.com,REJECT
-DOMAIN-SUFFIX,coop.pop.baofeng.com,REJECT
-DOMAIN-SUFFIX,androidlog.shouji.baofeng.com,REJECT
-DOMAIN-SUFFIX,iphonelog.shouji.baofeng.com,REJECT
-DOMAIN-SUFFIX,dailylog.storm.baofeng.com,REJECT
-DOMAIN-SUFFIX,logger.treexml.baofeng.com,REJECT
-DOMAIN-SUFFIX,config.baofeng.net,REJECT
-DOMAIN-SUFFIX,houyi.baofeng.net,REJECT
-DOMAIN-SUFFIX,listlog.baofeng.net,REJECT
-DOMAIN-SUFFIX,loading.baofeng5.baofeng.net,REJECT
-DOMAIN-SUFFIX,onlinetips.baofeng5.baofeng.net,REJECT
-DOMAIN-SUFFIX,app.houyi.baofeng.net,REJECT
-DOMAIN-SUFFIX,ck.houyi.baofeng.net,REJECT
-DOMAIN-SUFFIX,corner.houyi.baofeng.net,REJECT
-DOMAIN-SUFFIX,d3f.houyi.baofeng.net,REJECT
-DOMAIN-SUFFIX,mid.houyi.baofeng.net,REJECT
-DOMAIN-SUFFIX,parser.houyi.baofeng.net,REJECT
-DOMAIN-SUFFIX,wbwl.houyi.baofeng.net,REJECT
-DOMAIN-SUFFIX,web.houyi.baofeng.net,REJECT
-DOMAIN-SUFFIX,wl.houyi.baofeng.net,REJECT
-DOMAIN-SUFFIX,wx.houyi.baofeng.net,REJECT
-DOMAIN-SUFFIX,xs.houyi.baofeng.net,REJECT
-DOMAIN-SUFFIX,nclog.mars.baofeng.net,REJECT
-DOMAIN-SUFFIX,clicklog.moviebox.baofeng.net,REJECT
-DOMAIN-SUFFIX,pvlog.moviebox.baofeng.net,REJECT
-DOMAIN-SUFFIX,rec.moviebox.baofeng.net,REJECT
-DOMAIN-SUFFIX,nclog.pad.baofeng.net,REJECT
-DOMAIN-SUFFIX,jfm4.pop.baofeng.net,REJECT
-DOMAIN-SUFFIX,a.baomihua.com,REJECT
-DOMAIN-SUFFIX,djs.baomihua.com,REJECT
-DOMAIN-SUFFIX,resource.baomihua.com,REJECT
-DOMAIN-SUFFIX,ad.pantum.com,REJECT
-DOMAIN-SUFFIX,ad.bh3.com,REJECT
-DOMAIN-SUFFIX,j.biquge520.cc,REJECT
-DOMAIN-SUFFIX,m.biquge5200.cc,REJECT
-DOMAIN-SUFFIX,tt.biquge.la,REJECT
-AND,((DOMAIN-SUFFIX,chat.bilibili.com),(OR,((DOMAIN-KEYWORD,stun),(DOMAIN-KEYWORD,tracker)))),REJECT
-DOMAIN-SUFFIX,visualscience.external.bbc.co.uk,REJECT
-DOMAIN-SUFFIX,bat.bing.com,REJECT
-DOMAIN-SUFFIX,c.bing.com,REJECT
-DOMAIN-SUFFIX,iad.appboy.com,REJECT
-DOMAIN-SUFFIX,iad-03.appboy.com,REJECT
-DOMAIN-SUFFIX,iad-01.braze.com,REJECT
-DOMAIN-SUFFIX,iad-02.braze.com,REJECT
-DOMAIN-SUFFIX,iad-03.braze.com,REJECT
-DOMAIN-SUFFIX,iad-04.braze.com,REJECT
-DOMAIN-SUFFIX,iad-05.braze.com,REJECT
-DOMAIN-SUFFIX,iad-06.braze.com,REJECT
-DOMAIN-SUFFIX,iad-08.braze.com,REJECT
-DOMAIN-SUFFIX,bshare.cn,REJECT
-DOMAIN-SUFFIX,bshare.optimix.asia,REJECT
-DOMAIN-SUFFIX,apollo.caixin.com,REJECT
-DOMAIN-SUFFIX,logstat.caixin.com,REJECT
-DOMAIN-SUFFIX,promote.caixin.com,REJECT
-DOMAIN-SUFFIX,atrace.chelaile.net.cn,REJECT
-DOMAIN,logs.chelaile.net.cn,REJECT
-DOMAIN,ad.chelaile.net.cn,REJECT
-DOMAIN-SUFFIX,hoisin.coocaa.com,REJECT
-DOMAIN-SUFFIX,hoisin.coocaatv.com,REJECT
-DOMAIN,data-hoisin.coocaa.com,REJECT
-DOMAIN-SUFFIX,alienskins.cn,REJECT
-DOMAIN-SUFFIX,anydeskchina.cn,REJECT
-DOMAIN-SUFFIX,betterzipcn.com,REJECT
-DOMAIN-SUFFIX,dongmansoft.com,REJECT
-DOMAIN-SUFFIX,earmasterchina.cn,REJECT
-DOMAIN-SUFFIX,folxchina.cn,REJECT
-DOMAIN-SUFFIX,hypeapp.cn,REJECT
-DOMAIN-SUFFIX,idmchina.net,REJECT
-DOMAIN-SUFFIX,imazingchina.com,REJECT
-DOMAIN-SUFFIX,luping.net.cn,REJECT
-DOMAIN-SUFFIX,mindmanager.cn,REJECT
-DOMAIN-SUFFIX,officesoftcn.com,REJECT
-DOMAIN-SUFFIX,xitongqingli.com,REJECT
-DOMAIN,dispatcher.360in.com,REJECT
-DOMAIN,ad.360in.com,REJECT
-DOMAIN,exp.360in.com,REJECT
-DOMAIN-SUFFIX,customad.cnn.com,REJECT
-DOMAIN-SUFFIX,gdyn.cnn.com,REJECT
-DOMAIN-SUFFIX,metrics.cnn.com,REJECT
-DOMAIN-SUFFIX,cnn.dyn.cnn.com,REJECT
-DOMAIN-SUFFIX,i.l.cnn.net,REJECT
-DOMAIN-SUFFIX,ad.csdn.net,REJECT
-DOMAIN-SUFFIX,counter.csdn.net,REJECT
-DOMAIN-SUFFIX,dc.csdn.net,REJECT
-DOMAIN-SUFFIX,dc2.csdn.net,REJECT
-DOMAIN-SUFFIX,medal.blog.csdn.net,REJECT
-DOMAIN-SUFFIX,a.dangdang.com,REJECT
-DOMAIN-SUFFIX,schprompt.dangdang.com,REJECT
-DOMAIN-SUFFIX,t.dangdang.com,REJECT
-DOMAIN-SUFFIX,btn.pchome.net,REJECT
-DOMAIN-SUFFIX,js-1.pchome.net,REJECT
-DOMAIN-SUFFIX,pf.pchome.net,REJECT
-DOMAIN-SUFFIX,pf-2.pchome.net,REJECT
-DOMAIN-SUFFIX,ad.pchome.com.tw,REJECT
-DOMAIN-SUFFIX,adcl.pchome.com.tw,REJECT
-DOMAIN-KEYWORD,image.bianxianmao.com,REJECT
-DOMAIN,trackercollect.ddxq.mobi,REJECT
-DOMAIN,ddfs-public.ddimg.mobi,REJECT
-DOMAIN,rttrack.ddxq.mobi,REJECT
-DOMAIN-SUFFIX,bduserlog.eastmoney.com,REJECT
-DOMAIN-SUFFIX,js4.eastmoney.com,REJECT
-DOMAIN-SUFFIX,same.eastmoney.com,REJECT
-DOMAIN-SUFFIX,afpimages.eastday.com,REJECT
-DOMAIN-SUFFIX,jiaoben.eastday.com,REJECT
-DOMAIN-SUFFIX,mini.eastday.com,REJECT
-DOMAIN-SUFFIX,tt123.eastday.com,REJECT
-DOMAIN-SUFFIX,tt321.eastday.com,REJECT
-DOMAIN-SUFFIX,afpimages.eastday,REJECT
-DOMAIN-KEYWORD,apimg.qunliao.info,REJECT
-DOMAIN-SUFFIX,wan.douyu.com,REJECT
-DOMAIN-SUFFIX,g.wan.douyu.com,REJECT
-DOMAIN-SUFFIX,dotcounter.douyutv.com,REJECT
-DOMAIN-SUFFIX,erebor.douban.com,REJECT
-DOMAIN-SUFFIX,ad.doubanio.com,REJECT
-DOMAIN-SUFFIX,bayescom.com,REJECT
-DOMAIN-SUFFIX,ad.duoduo.link,REJECT
-IP-CIDR,211.161.101.110/32,REJECT,no-resolve
-DOMAIN-SUFFIX,client-api.ele.me,REJECT
-DOMAIN-SUFFIX,grand.ele.me,REJECT
-DOMAIN-SUFFIX,mobile-pubt.ele.me,REJECT
-DOMAIN-SUFFIX,newton-api.ele.me,REJECT
-DOMAIN,activity-ag.awemeughun.com,REJECT
-DOMAIN,apd-pcdnwxlogin.teg.tencent-cloud.net,REJECT
-DOMAIN,api.iegadp.qq.com,REJECT
-DOMAIN-SUFFIX,byteorge.com,REJECT
-IP-CIDR,49.71.37.101/32,REJECT,no-resolve
-IP-CIDR,117.71.105.23/32,REJECT,no-resolve
-IP-CIDR,218.94.207.205/32,REJECT,no-resolve
-IP-CIDR,117.92.229.188/32,REJECT,no-resolve
-IP-CIDR,101.36.166.16/32,REJECT,no-resolve
-IP-CIDR,180.96.2.114/32,REJECT,no-resolve
-DOMAIN-SUFFIX,click1n.soufun.com,REJECT
-DOMAIN-SUFFIX,countubn.light.soufun.com,REJECT
-DOMAIN,adv-adlog.variflight.com,REJECT
-DOMAIN,adv-ads.variflight.com,REJECT
-DOMAIN,app-ad.variflight.com,REJECT
-DOMAIN-SUFFIX,pb.funshion.net.cn,REJECT
-DOMAIN-SUFFIX,ad.funshion.org.cn,REJECT
-DOMAIN-SUFFIX,adk.funshion.com,REJECT
-DOMAIN-SUFFIX,adm.funshion.com,REJECT
-DOMAIN-SUFFIX,conf.funshion.com,REJECT
-DOMAIN-SUFFIX,pub.funshion.com,REJECT
-DOMAIN-SUFFIX,vas.funshion.com,REJECT
-DOMAIN-SUFFIX,vs.funshion.com,REJECT
-DOMAIN-SUFFIX,aa0.pub.funshion.com,REJECT
-DOMAIN-SUFFIX,aa1.pub.funshion.com,REJECT
-DOMAIN-SUFFIX,rt.funshion.net,REJECT
-DOMAIN-SUFFIX,deliver.ifeng.com,REJECT
-DOMAIN-SUFFIX,stadig.ifeng.com,REJECT
-DOMAIN-SUFFIX,stadig0.ifeng.com,REJECT
-DOMAIN-SUFFIX,exp.3g.ifeng.com,REJECT
-DOMAIN-SUFFIX,ifengad.3g.ifeng.com,REJECT
-DOMAIN-SUFFIX,dmpclick.deliver.ifeng.com,REJECT
-DOMAIN-SUFFIX,dol.deliver.ifeng.com,REJECT
-DOMAIN-SUFFIX,dolphin.deliver.ifeng.com,REJECT
-DOMAIN-SUFFIX,ids.deliver.ifeng.com,REJECT
-DOMAIN-SUFFIX,ids1.deliver.ifeng.com,REJECT
-DOMAIN-SUFFIX,iis1.deliver.ifeng.com,REJECT
-DOMAIN-SUFFIX,iis3g.deliver.ifeng.com,REJECT
-DOMAIN-SUFFIX,mfp.deliver.ifeng.com,REJECT
-DOMAIN-SUFFIX,api.iapps.ifeng.com,REJECT
-DOMAIN-SUFFIX,api.newad.ifeng.com,REJECT
-DOMAIN-SUFFIX,cz.ifeng0.com,REJECT
-DOMAIN-SUFFIX,c0.ifengimg.com,REJECT
-DOMAIN-SUFFIX,c1.ifengimg.com,REJECT
-DOMAIN-SUFFIX,facebookma.cn,REJECT
-DOMAIN-SUFFIX,atdmt.com,REJECT
-DOMAIN-SUFFIX,staticxx.facebook.com,REJECT
-DOMAIN-SUFFIX,jiaoben.ganji.cn,REJECT
-DOMAIN-SUFFIX,wuliao.ganji.cn,REJECT
-DOMAIN-SUFFIX,ad.ganji.com,REJECT
-DOMAIN-SUFFIX,ganjituiguang.ganji.com,REJECT
-DOMAIN-SUFFIX,sta.ganji.com,REJECT
-DOMAIN-SUFFIX,tralog.ganji.com,REJECT
-DOMAIN,icloud-amap.com,REJECT
-DOMAIN,logs.amap.com,REJECT
-DOMAIN-SUFFIX,dualstack-logs.amap.com,REJECT
-DOMAIN-SUFFIX,logs.amap.com,REJECT
-DOMAIN-SUFFIX,optimus-ads.amap.com,REJECT
-DOMAIN,optimus-ads.amap.com,REJECT
-DOMAIN,optimus-ads.amap.com.w.alikunlun.com,REJECT
-DOMAIN-SUFFIX,shouji.sougou.com,REJECT
-DOMAIN,u51.me,REJECT
-DOMAIN-SUFFIX,u51.me,REJECT
-DOMAIN-SUFFIX,gozendata.com,REJECT
-DOMAIN-SUFFIX,gzads.com,REJECT
-DOMAIN-SUFFIX,gz-data.com,REJECT
-DOMAIN-SUFFIX,browser.gwdang.com,REJECT
-DOMAIN-SUFFIX,router.gwdang.com,REJECT
-DOMAIN-KEYWORD,talk.bz.getui.com,REJECT
 DOMAIN,apis.alenable.com,REJECT
 DOMAIN-SUFFIX,prom.gome.com.cn,REJECT
 DOMAIN-SUFFIX,gridsumdissector.cn,REJECT
@@ -1046,7 +1032,6 @@ DOMAIN,richmanrules.jxedt.com,REJECT
 DOMAIN,o2o-ad-log-gateway.alibaba.com,REJECT
 DOMAIN-KEYWORD,clk.gentags.net,REJECT
 DOMAIN-KEYWORD,uop.umeng.com,REJECT
-DOMAIN-KEYWORD,m.suning.com,REJECT
 DOMAIN-KEYWORD,tunion-api.m.taobao.com,REJECT
 DOMAIN-KEYWORD,a3.bytecdn.cn,REJECT
 DOMAIN-SUFFIX,ad.toutiao.com,REJECT
@@ -1108,7 +1093,6 @@ DOMAIN-SUFFIX,policy.jd.com,REJECT
 DOMAIN-SUFFIX,kepler.jd.com,REJECT
 DOMAIN-SUFFIX,bdsp.x.jd.com,REJECT
 DOMAIN-SUFFIX,keplerapi.jd.com,REJECT
-DOMAIN-SUFFIX,mapi.m.jd.com,REJECT
 DOMAIN-SUFFIX,ad.3.cn,REJECT
 DOMAIN-SUFFIX,jd.c-ptsp.com.cn,REJECT
 DOMAIN,dns.jd.com,REJECT
@@ -1209,6 +1193,7 @@ AND,((DOMAIN-KEYWORD,if),(DOMAIN-KEYWORD,-analytics.bytescm.com)),REJECT
 AND,((DOMAIN-KEYWORD,lf),(DOMAIN-KEYWORD,-analytics.bytescm.com)),REJECT
 AND,((DOMAIN-KEYWORD,ads),(DOMAIN-KEYWORD,normal),(DOMAIN-SUFFIX,zijieapi.com)),REJECT
 AND,((DOMAIN-KEYWORD,ads),(DOMAIN-KEYWORD,-normal-lq),(DOMAIN-SUFFIX,zijieapi.com)),REJECT
+DOMAIN,mon.zijieapi.com,REJECT
 DOMAIN,lf-ad-ies.bytecdn.cn,REJECT
 DOMAIN,log.snssdk.com,REJECT
 DOMAIN,tosv.boe.byted.org,REJECT
@@ -1906,21 +1891,6 @@ DOMAIN-SUFFIX,ad.thsi.cn,REJECT
 DOMAIN,analytics.tuhu.com,REJECT
 DOMAIN,ta.tuhu.cn,REJECT
 DOMAIN-KEYWORD,img1.czb365.com,REJECT
-DOMAIN-SUFFIX,adsp.xunlei.com,REJECT
-DOMAIN-SUFFIX,static-xl9-ssl.xunlei.com,REJECT
-DOMAIN-SUFFIX,biz.live.xunlei.com,REJECT
-DOMAIN-SUFFIX,ct.niu.xunlei.com,REJECT
-DOMAIN-SUFFIX,mou.niu.xunlei.com,REJECT
-DOMAIN-SUFFIX,tw13b093.sandai.net,REJECT
-DOMAIN-SUFFIX,xlmc.sandai.net,REJECT
-DOMAIN-SUFFIX,cpm.cm.sandai.net,REJECT
-DOMAIN-SUFFIX,master.wap.dphub.sandai.net,REJECT
-DOMAIN-SUFFIX,idx.m.hub.sandai.net,REJECT
-DOMAIN-SUFFIX,liveupdate.mac.sandai.net,REJECT
-DOMAIN-SUFFIX,hub5pn.wap.sandai.net,REJECT
-DOMAIN-SUFFIX,etl.xlmc.sandai.net,REJECT
-DOMAIN-SUFFIX,test.api.xlmc.sandai.net,REJECT
-DOMAIN-SUFFIX,pre.api.tw06.xlmc.sandai.net,REJECT
 DOMAIN-SUFFIX,tappx.com,REJECT
 DOMAIN-SUFFIX,impression.link,REJECT
 DOMAIN-SUFFIX,jampp.com,REJECT
@@ -2160,6 +2130,17 @@ IP-CIDR,59.111.239.62/32,REJECT,no-resolve
 IP-CIDR,115.236.121.51/32,REJECT,no-resolve
 IP-CIDR,115.236.121.195/32,REJECT,no-resolve
 DOMAIN,iadmatapk.nosdn.127.net,REJECT
+URL-REGEX,"^https?:\/\/api-cloudim\.api\.weibo\.com\/v1\/log\/",REJECT-DROP
+DOMAIN-SUFFIX,weibomingzi.com,REJECT
+DOMAIN-SUFFIX,ads.viber.com,REJECT
+DOMAIN-SUFFIX,ads-d.viber.com,REJECT
+DOMAIN-SUFFIX,ads.aws.viber.com,REJECT
+DOMAIN-SUFFIX,biz.weibo.com.cn,REJECT
+DOMAIN-SUFFIX,alitui.weibo.com.cn,REJECT
+DOMAIN-SUFFIX,wax.weibo.com.cn,REJECT
+DOMAIN-SUFFIX,ad.weibo.com,REJECT
+DOMAIN,datacollection.uve.weibo.com,REJECT
+DOMAIN,adpinpai.video.weibocdn.com,REJECT
 DOMAIN-SUFFIX,waps.cn,REJECT
 DOMAIN-SUFFIX,app.waps.cn,REJECT
 DOMAIN-SUFFIX,wapx.cn,REJECT
@@ -2203,6 +2184,7 @@ DOMAIN-SUFFIX,upos-app.ximalaya.com,REJECT
 AND,((URL-REGEX,"^http:\/\/.+\/amdc\/mobileDispatch"),(USER-AGENT,"%E9%97%B2%E9%B1%BC*")),REJECT
 DOMAIN-KEYWORD,iyes.youku.com,REJECT
 DOMAIN,mistat.xiaomi.com,REJECT
+DOMAIN,ads-img-qc.xhscdn.com,REJECT
 DOMAIN,t-ads.xiaohongshu.com,REJECT
 AND,((PROTOCOL,QUIC),(DOMAIN-SUFFIX,xiaohongshu.com)),REJECT
 DOMAIN-KEYWORD,mpos-pic.helipay.com,REJECT
@@ -2372,6 +2354,21 @@ DOMAIN-KEYWORD,ossp.voicecloud.cn,REJECT
 DOMAIN-KEYWORD,bj.imp.voiceads.cn,REJECT
 DOMAIN-KEYWORD,m.panda.voiceads.cn,REJECT
 DOMAIN-KEYWORD,iflyad.bj.openstorage.cn,REJECT
+DOMAIN-SUFFIX,adsp.xunlei.com,REJECT
+DOMAIN-SUFFIX,static-xl9-ssl.xunlei.com,REJECT
+DOMAIN-SUFFIX,biz.live.xunlei.com,REJECT
+DOMAIN-SUFFIX,ct.niu.xunlei.com,REJECT
+DOMAIN-SUFFIX,mou.niu.xunlei.com,REJECT
+DOMAIN-SUFFIX,tw13b093.sandai.net,REJECT
+DOMAIN-SUFFIX,xlmc.sandai.net,REJECT
+DOMAIN-SUFFIX,cpm.cm.sandai.net,REJECT
+DOMAIN-SUFFIX,master.wap.dphub.sandai.net,REJECT
+DOMAIN-SUFFIX,idx.m.hub.sandai.net,REJECT
+DOMAIN-SUFFIX,liveupdate.mac.sandai.net,REJECT
+DOMAIN-SUFFIX,hub5pn.wap.sandai.net,REJECT
+DOMAIN-SUFFIX,etl.xlmc.sandai.net,REJECT
+DOMAIN-SUFFIX,test.api.xlmc.sandai.net,REJECT
+DOMAIN-SUFFIX,pre.api.tw06.xlmc.sandai.net,REJECT
 DOMAIN-SUFFIX,ad.asiainfo.com,REJECT
 DOMAIN,galaxy.bjcathay.com,REJECT
 DOMAIN,mdrecv.app.cntvwb.cn,REJECT
@@ -2816,6 +2813,9 @@ https?:\/\/helper\.2bulu\.com\/(greenPea\/queryTasks|proSpecial\/allData|saveSpl
 ^https:\/\/axxd\.xmseeyouyima\.com\/ad_statistics\? - reject
 ^https:\/\/axxd\.xmseeyouyima\.com\/v1\/getad\? - reject
 ^https:\/\/axxd\.xmseeyouyima\.com\/pregetad\? - reject
+^https?:\/\/apiwz\.midukanshu\.com\/advert\/getPopup$ - reject
+^https?:\/\/apiwz\.midukanshu\.com\/advert\/treasureInfo$ - reject
+^https?:\/\/apiwz\.midukanshu\.com\/config\/getAds$ - reject
 ^https?:\/\/b-api\.ins\.miaopai\.com\/\d\/ad/ - reject
 ^https?:\/\/api\.mgzf\.com\/renter-operation\/home\/startHomePage - reject
 ^https?:\/\/dispatcher\.camera360\.com\/api\/v\d\/list$ - reject
@@ -2897,7 +2897,6 @@ https://ios.sspai.com/api/v3/recommend/page/get\?ad.*ios_home_modal - reject
 ^https?:\/\/feedback\.uc\.cn\/feedback\/api\/get_unread_status - reject
 ^https?:\/\/.+\.shuqireader\.com\/sapi\/.+ - reject
 ^https?:\/\/mapi\.sfbest\.com\/brokerservice-server\/cms\/getPositionById.* - reject
-^https?://(ios|android)\.sogou\.com/[^/]+/sogou_input_[^/]+/[^/]+/index\.html - reject
 ^https?:\/\/(api|api-bk\d+)\.tv\.sohu\.com\/agg\/api\/app\/config\/bootstrap - reject
 ^https?:\/\/pic\.k\.sohu\.com\/img\d\/wb\/tj\/ - reject
 ^https?:\/\/mpcs\.suning\.com\/mpcs\/dm\/getDmInfo - reject
@@ -2932,16 +2931,13 @@ https://support.you.163.com/appversync/check.do - reject
 ^https?:\/\/nex.163.com\/q - reject
 ^https?:\/\/g1.163.com\/madfeedback - reject
 ^https?:\/\/api\.wfdata\.club\/v\d\/yesfeng\/(infoCenterAd|yesList) - reject
+^https:\/\/api\.weibo\.cn\/2\/logservice\/service\? - reject
 ^https?:\/\/b\.appsimg\.com\/upload\/momin - reject
 ^https?:\/\/mapi\.appvipshop\.com\/vips-mobile\/rest\/iosAdInfo\/report - reject
 ^https?:\/\/snailsleep\.net\/snail\/v\d\/adTask\/ - reject
 ^https?:\/\/snailsleep\.net\/snail\/v\d\/screen\/qn\/get\? - reject
 ^https?:\/\/res-release\.wuta-cam\.com\/json\/ads_component_cache\.json - reject
-hostname - reject
 ^https?:\/\/ios\.wps\.cn\/ad-statistics-service - reject
-^https?:\/\/apiwz\.midukanshu\.com\/advert\/getPopup$ - reject
-^https?:\/\/apiwz\.midukanshu\.com\/advert\/treasureInfo$ - reject
-^https?:\/\/apiwz\.midukanshu\.com\/config\/getAds$ - reject
 ^https:\/\/mobileapi\.xiamenair\.com\/mobile-starter - reject
 ^https?:\/\/pzoap\.moedot\.net\/xgapp\.php\/v2\/top_notice - reject
 ^https?:\/\/acs\.m\.taobao\.com\/gw\/mtop\.alimusic\.common\.mobileservice\.startinit\/ - reject
@@ -3005,7 +3001,6 @@ hostname - reject
 
 [Map Local]
 ^http?:\/\/tianqi\.2345\.com\/api\/content\/getContentFeeds\.php data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https?:\/\/ad\.life\.360\.cn\/v2\/app\/advertisement\/config\?sdk_ver= data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/api\.u51\.com\/(generic-config-gateway|rs-resys)\/api\/v\d\/(creditpage-config|recommend) data-type=text data=" " status-code=200
 ^https?:\/\/vip7\.fzwdyy\.cn:8083\/api\/(getAdvertInfo|getGOOGAdvert) data-type=text data=" " status-code=200
 ^https?:\/\/app\.58\.com\/api\/home\/invite\/popupAdv data-type=text data=" " status-code=200
@@ -3063,14 +3058,9 @@ hostname - reject
 ^https?:\/\/bd-api\.kuwo\.cn\/api\/play\/listening\/entrance\/music\?musicId data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/h5app\.kuwo\.cn\/m\/kwtemplatePage\/index\.html\?id=1157&app=bodianhdzx data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/h5app\.kuwo\.cn\/m\/bdvipact2205\/index\.html\?fromsrc=huodong data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https?:\/\/lens\.leoao\.com\/lens\/conduct\/app\/rpc\/v2\/com\.lefit\.dubbo\.cms\.api\.front\.AppAdvertisingFrontService\/getAppAdvertisingNew data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https?:\/\/lens\.leoao\.com\/lens\/conduct\/app\/rpc\/v2\/com\.lefit\.dubbo\.cms\.api\.bff\.ClientFrontFacade\/queryHomeMiddleInfo data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https?:\/\/lens\.leoao\.com\/lens\/conduct\/app\/rpc\/v2\/com\.lefit\.dubbo\.cms\.api\.front\.AdvertiseConfigFrontService\/getAdvertiseConfigNew data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https?:\/\/cdn-xyk-app\.bankofbeijing\.com\.cn\/cdn\/resource\/image\/advertise data-type=text data=" " status-code=200
 ^https?:\/\/social\.blued\.cn\/users\/recommend data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/social\.blued\.cn\/users\/no_auth\/benefit data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/api\.caiyunapp\.com\/v1\/activity data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https?:\/\/wrapper\.cyapi\.cn\/v1\/activity\? data-type=file data="https://raw.githubusercontent.com/Keywos/rule/main/mocks/caiyun.json" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/cn-acs\.m\.cainiao\.com\/gw\/mtop\.cainiao\.adkeyword\.get\.cn data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/cn-acs\.m\.cainiao\.com\/gw\/mtop\.cainiao\.cncommunity\.my\.station\.query\.cn data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/cn-acs\.m\.cainiao\.com\/gw\/mtop\.cainiao\.guoguo\.nbnetflow\.ads\.(batch\.show\.v2|index)\.cn data-type=text data="{}" status-code=200 header="Content-Type:application/json"
@@ -3143,6 +3133,7 @@ hostname - reject
 ^https?:\/\/api\.futunn\.com\/v2\/optimus\/my-homepage-config data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/api\.futunn\.com\/v2\/config\/promote-config data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/optimus-ads\.amap\.com\/uploadimg\/[a-zA-Z0-9]+.gif data-type=text data=" " status-code=200
+^https:\/\/qiye\.gaoding\.com\/api\/v3\/oc\/v2\/delivery-pits\/ios-splash\/ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/api\.gongkaoleida\.com\/api\/v2\/ad\/info data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/gugongmini\.dpm\.org\.cn\/gugong_applet\/open-screen data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/kano\.guahao\.cn\/[a-zA-Z0-9]{12} data-type=text data=" " status-code=200
@@ -3195,7 +3186,6 @@ https?:\/\/awg\.enmonster\.com\/apa\/(advert\/demand\/home\/poster|index\/advert
 ^https?:\/\/jdread-api\.jd\.com\/jdread\/api\/channel\/module\/opens data-type=text data=" " status-code=200
 ^https?:\/\/jdread-api\.jd\.com\/jdread\/api\/popup data-type=text data=" " status-code=200
 ^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=start data-type=tiny-gif status-code=200
-^https?:\/\/(bdsp-x|dsp-x)\.jd\.com\/adx\/ data-type=text data=" " status-code=200
 ^https?:\/\/router-app-api\.jdcloud\.com\/v\d\/board\/routerAppSplash data-type=text data=" " status-code=200
 ^https?:\/\/www\.oschina\.net\/action\/apiv2\/get_launcher data-type=tiny-gif status-code=200
 ^https:\/\/bp-api\.bestv\.com\.cn\/cms\/api\/free\/open\/advertisingV2 data-type=text data="{}" status-code=200 header="Content-Type:application/json"
@@ -3214,6 +3204,9 @@ https?:\/\/awg\.enmonster\.com\/apa\/(advert\/demand\/home\/poster|index\/advert
 ^https?:\/\/118\.178\.214\.118\/yyting\/advertclient\/ClientAdvertList\.action data-type=tiny-gif status-code=200
 ^https?:\/\/dapis\.mting\.info\/yyting\/advertclient\/ClientAdvertList\.action data-type=tiny-gif status-code=200
 ^https?:\/\/tbgapplet\.carlsberg\.asia\/tuborg\/banner\/(loading|index) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/lens\.leoao\.com\/lens\/conduct\/app\/rpc\/v2\/com\.lefit\.dubbo\.cms\.api\.front\.AppAdvertisingFrontService\/getAppAdvertisingNew data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/lens\.leoao\.com\/lens\/conduct\/app\/rpc\/v2\/com\.lefit\.dubbo\.cms\.api\.bff\.ClientFrontFacade\/queryHomeMiddleInfo data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/lens\.leoao\.com\/lens\/conduct\/app\/rpc\/v2\/com\.lefit\.dubbo\.cms\.api\.front\.AdvertiseConfigFrontService\/getAdvertiseConfigNew data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https:\/\/abcapi\.lenovoimage\.com\/v1\/promote\/startup data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 (?i)^https://lzmh\.lz-qs\.com:6025/lzmh_app_api/api/v1/app3rd/getApp3rdGenreList\? data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 (?i)^https://lzmh\.lz-qs\.com:6025/lzmh_app_api/api/v1/ad/ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
@@ -3251,8 +3244,6 @@ https?:\/\/awg\.enmonster\.com\/apa\/(advert\/demand\/home\/poster|index\/advert
 ^https?:\/\/sfo\.mddcloud\.com\.cn\/api\/v\d\/sfo\/popup_displays? data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/toblog\.ctobsnssdk\.com data-type=text data=" " status-code=200
 ^https?:\/\/conf-darwin\.xycdn\.com data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https?:\/\/creditcardapp\.bankcomm\.(com|cn)\/mappweb_interface\/common\/(qryPopAds|qryLaunchAds)\.do data-type=text data=" " status-code=200
-^https?:\/\/creditcardapp\.bankcomm\.(com|cn)\/mappweb_interaction\/appInfo\/appNewestVersion data-type=text data=" " status-code=200
 ^https?:\/\/api\.mcd\.cn\/bff\/portal\/home\/splash data-type=text data=" " status-code=200
 ^https?:\/\/damang\.api\.mgtv\.com\/station\/album\/red\/dot\? data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/hb-boom\.api\.mgtv\.com\/release\/pullReleaseInfo data-type=text data="{}" status-code=200 header="Content-Type:application/json"
@@ -3316,7 +3307,7 @@ http:\/\/dili.sqcosmos.com\/jiekou\/endpage\/ad data-type=text data="{}" status-
 https://api.rr.tv/storage/business/rootName/app/homePage\?dataType=JSON data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/oneapph5\.dongfeng-nissan\.com\.cn\/mb-gw\/vmsp-discover\/rest\/business-service\/v1\/advert\/advertinfo data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/app\.meruki\.cn\/\?n=Sig\.Front\.AppFront\.GetOpenAdDoorzo data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https?:\/\/(ec|c)api\.lkcoffee\.com\/resource\/m\/eorder\/product\/popAppTagProductList data-type=text data="{"status":"SUCCESS"}" header="Content-Type:application/json"
+^https?:\/\/(ec|c)api\.lkcoffee\.com\/resource\/m\/eorder\/product\/popAppTagProductList data-type=text data="{\"status\":\"SUCCESS\"}" header=Content-Type:application/json
 ^https?:\/\/dyncdn\.me\/static\/\d{0,2}\/js\/expla\d{0,4}\.js$ data-type=text data=" " status-code=200
 ^https?:\/\/api-sams\.walmartmobile\.cn\/api\/v\d\/sams\/channel\/portal\/AdgroupData data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/api-sams\.walmartmobile\.cn\/api\/v\d\/sams\/configuration\/personCenterEntrance\/query data-type=text data="{}" status-code=200 header="Content-Type:application/json"
@@ -3401,14 +3392,11 @@ https://api.rr.tv/storage/business/rootName/app/homePage\?dataType=JSON data-typ
 ^https?:\/\/client\.tujia\.com\/bnbapp-node data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/m\.tuniu\.com\/api\/operation\/splash\/ data-type=text data=" " status-code=200
 ^https?:\/\/m\.pvp\.xoyo\.com\/conf\/server-mapping data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https?:\/\/images\.client\.vip\.xunlei\.com\/.+?\/advert\/ data-type=text data=" " status-code=200
-^https?:\/\/api-shoulei-ssl\.xunlei\.com\/flowhub\/v\d\/slots:batchGet data-type=text data=" " status-code=200
 ^https?:\/\/alt-r\.my\.com\/mobile data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/imgx\.jampp\.com\/imgsrv\/tn data-type=tiny-gif status-code=200
 ^https?:\/\/api\.taptapdada\.com\/startup-logo\/v\d\/combo\? data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/ads\.zhinengxiyifang\.cn\/api\/v1\.1\/ads\/* data-type=text data=" " status-code=200
 ^https?:\/\/open3\.vistastory\.com\/v\d\/api\/inde/loading_ad data-type=text data=" " status-code=200
-^https:\/\/qiye\.gaoding\.com\/api\/v3\/oc\/v2\/delivery-pits\/ios-splash\/ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/recite\.perfectlingo\.com\/api\/recite\/app-act\/act-list.+ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/recite\.perfectlingo\.com\/api\/recite\/content-recommend\/v\d\/get-by-uid.+ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/recite\.perfectlingo\.com\/api\/recite\/floating-window\/v\d\/get-show.+ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
@@ -3430,6 +3418,10 @@ https://api.rr.tv/storage/business/rootName/app/homePage\?dataType=JSON data-typ
 ^https?:\/\/impservice\.dictapp\.youdao\.com\/imp\/request data-type=tiny-gif status-code=200
 ^https?:\/\/oral\.youdao\.com\/oral\/adInfo data-type=tiny-gif status-code=200
 https?:\/\/(ipv4|interface\d?)\.music\.163.com\/e?api\/ad data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/api\.weibo\.c(n|om)\/\d\/(cardlist\?v_f=\d|ad\/weibointl\?) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/weibointl\.api\.weibo\.c(n|om)\/portal\.php\?a=hot_search_users data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/weibointl\.api\.weibo\.c(n|om)\/portal\.php\?a=get_searching_info data-type=text data="{}" status-code=200 header="Content-Type:application/json"
+^https?:\/\/weibointl\.api\.weibo\.c(n|om)\/portal\.php\?a=treehole&auth= data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/thor\.weidian\.com\/ares\/home\.splash data-type=text data=" " status-code=200
 ^https?:\/\/mapi\.appvipshop\.com\/vips-mobile\/rest\/activity\/advertisement\/get data-type=text data=" " status-code=200
 ^https?:\/\/mapi\.appvipshop\.com\/vips-mobile\/rest\/layout\/productList\/eventData\/v data-type=text data=" " status-code=200
@@ -3445,21 +3437,6 @@ https?:\/\/(ipv4|interface\d?)\.music\.163.com\/e?api\/ad data-type=text data="{
 ^https:\/\/vapp\.tmuyun\.com\/api\/buoy\/list data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/wcprd\.hilton\.com\.cn\/app-middleware\/graphql\?type=splashAd data-type=text data=" " status-code=200
 ^https?:\/\/cstore-en-public-tx\.seewo\.com\/easinote5_public data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https:\/\/(search|searchwsa)\.ximalaya\.com\/hub\/(guideWord|hotWord)V\d\/ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https:\/\/(mobile|mobilehera|mobwsa)\.ximalaya\.com\/discovery-feed\/v\d\/scene\/listen\/refresh\? data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https:\/\/(m|mwsa)\.ximalaya\.com\/x-web-activity\/signIn\/getHomePageSignInInfo\/ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https:\/\/(mobile|mobilehera|mobwsa)\.ximalaya\.com\/subscribe\/v\d\/subscribe\/tagAlbumList$ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https:\/\/(mobile|mobilehera|mobwsa)\.ximalaya\.com\/track-feed\/v\d\/chase\/recommend\/ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https:\/\/(mobile|mobilehera|mobwsa)\.ximalaya\.com\/social-web\/follow-stream\/category\/\d+$ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https:\/\/(mobile|mobilehera|mobwsa)\.ximalaya\.com\/mobile-playpage\/playpage\/recommendContentV\d\/ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https:\/\/(mobile|mobilehera|mobwsa)\.ximalaya\.com\/mobile-playpage\/playpage\/recommend\/resource\/allocation\/ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https:\/\/(mobile|mobilehera|mobwsa)\.ximalaya\.com\/firework-portal\/v\d+\/sync\? data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https:\/\/(mobile|mobilehera|mobwsa)\.ximalaya\.com\/business-sale-promotion-guide-mobile-web\/popup\/ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https:\/\/(mobile|mobilehera|mobwsa)\.ximalaya\.com\/app-skin-service\/skin\/setting\/info\/ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https:\/\/(live|livewsa)\.ximalaya\.com\/lamia\/v1\/subscribe\/status$ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https:\/\/(mobile|mobilehera|mobwsa)\.ximalaya\.com\/subscribe\/v\d\/subscribe\/recommend\? data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https:\/\/(mobile|mobilehera|mobwsa)\.ximalaya\.com\/mobile-user\/v\d\/purchased\/recommend\/ data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https:\/\/(m|mwsa)\.ximalaya\.com\/community\/square\/v\d\/stream\? data-type=text data="{"data":{"cards":[{"content":{},"type":"RECOMMENDS"}]},"ret":0}" status-code=200 header="Content-Type:application/json"
 ^http?:\/\/.*\.pglstatp-toutiao\.com data-type=text data=" " status-code=200
 ^http:\/\/res1\.hubcloud\.com\.cn data-type=text data=" " status-code=200
 ^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\/2\.0 data-type=text data="{}" status-code=200 header="Content-Type:application/json"
@@ -3519,6 +3496,8 @@ https://mgesq.api.mgtv.com/v2/user/center/icon data-type=text data="{}" status-c
 ^https:\/\/stock\.xueqiu\.com\/v5\/stock\/group\/recommend\/default\/list\.json data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https:\/\/api\.xueqiu\.com\/livestream\/structure\/live\/hotCard\.json data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/imeclient\.openspeech\.cn\/adservice\/ data-type=text data=" " status-code=200
+^https?:\/\/images\.client\.vip\.xunlei\.com\/.+?\/advert\/ data-type=text data=" " status-code=200
+^https?:\/\/api-shoulei-ssl\.xunlei\.com\/flowhub\/v\d\/slots:batchGet data-type=text data=" " status-code=200
 ^https?:\/\/portal-xunyou\.qingcdn\.com\/api\/v\d\/ios\/ads\/ data-type=text data=" " status-code=200
 ^https?:\/\/portal-xunyou\.qingcdn\.com\/api\/v\d\/ios\/configs\/(?>splash_ad|ad_urls) data-type=text data=" " status-code=200
 ^https?:\/\/api2\.yaduo\.com\/atourlife\/activity\/appLaunch data-type=text data="{}" status-code=200 header="Content-Type:application/json"
@@ -3560,10 +3539,10 @@ https://.+\.gamersky.com/v1/statisticAd data-type=text data="{}" status-code=200
 ^https:\/\/gw3\.ykccn\.com\/api\/omp\/mt\/charge\/activity\/package\/newest data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/restapi\.iyunmai\.com\/api\/ios\/ad\/ data-type=text data=" " status-code=200
 ^https?:\/\/live\.inst-service\.htsc\.com\/live data-type=text data="{}" status-code=200 header="Content-Type:application/json"
-^https?:\/\/geetest\.htsc\.com:8888\/pre_get_token data-type=text data=" " status-code=200
 ^https?:\/\/119\.29\.29\.\d+\/d data-type=text data=" " status-code=200
 ^https?:\/\/djcapp\.game\.qq\.com\/daoju\/igw\/main\/\?_service=welink\.ad\.list&_ret_key=result&site_set data-type=text data=" " status-code=200
 ^https?:\/\/quanguo\.mygolbs\.com:8081\/MyBusServer\/servlet\/MyGoServer\.HttpPool\.HttpHandlerServlet data-type=text data=" " status-code=200
+^https?:\/\/cdn-xyk-app\.bankofbeijing\.com\.cn\/cdn\/resource\/image\/advertise data-type=text data=" " status-code=200
 ^https?:\/\/vapp\.tmuyun\.com\/api\/app_start_page\/list\/new data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 ^https?:\/\/us\.l\.qq\.com\/exapp data-type=text data=" " status-code=200
 ^https?:\/\/ih2\.ireader\.com\/zyapi\/bookstore\/ad\/ data-type=text data=" " status-code=200
@@ -3635,13 +3614,13 @@ blued登录后个人界面广告                                     = type=http
 菜鸟裹裹                                               = type=http-response, pattern=^https?:\/\/amdc\.m\.taobao\.com\/amdc\/mobileDispatch$, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/header.js, timeout=60
 滴滴出行                                               = type=http-response, pattern=^https?:\/\/ct\.xiaojukeji\.com\/agent\/v3\/feeds, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/didi/didiAds.js, requires-body=true, timeout=60
 微信小程序个人中心净化                                        = type=http-response, pattern=^https?:\/\/common\.diditaxi\.com\.cn\/common\/v5, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/didi/didiAds.js, requires-body=true, timeout=60
-电影猎手去广告                                            = type=http-response, pattern=^https:\/\/app-v1\.ecoliving168\.com\/api\/v1\/movie\/index_recommend\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/dianyinglieshou.js, requires-body=true, timeout=60
+电影猎手去广告                                            = type=http-response, pattern=^https:\/\/app-v1\.ecoliving168\.com\/api\/v1\/movie\/index_recommend\?, script-path=https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/raw_githubusercontent_com_6fc47b_dianyinglieshou.js, requires-body=true, timeout=60
 叮咚买菜                                               = type=http-response, pattern=^https?:\/\/maicai\.api\.ddxq\.mobi\/homeApi\/(?>bottomNavi|homeFlowDetail), script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/ddxq.js, requires-body=true, timeout=60
 飞客茶馆                                               = type=http-response, pattern=^https?:\/\/47\.100\.65\.202\/source\/plugin\/mobile\/mobile\.php\?module=threadpost&.+?&page=1, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/fly.js, requires-body=true, timeout=60
 粉笔开屏广告                                             = type=http-response, pattern=^https?:\/\/tiku\.fenbi\.com\/activity\/app\/launcher\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/fenbi.js, requires-body=true, timeout=60
-复游会微信小程序                                           = type=http-response, pattern=^https?:\/\/apis\.folidaymall\.com\/online\/capi\/component\/getPageComponents, script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/foliday.js, requires-body=true, timeout=60
+复游会微信小程序                                           = type=http-response, pattern=^https?:\/\/apis\.folidaymall\.com\/online\/capi\/component\/getPageComponents, script-path=https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/raw_githubusercontent_com_bc070f_foliday.js, requires-body=true, timeout=60
 航旅纵横                                               = type=http-response, pattern=^http?:\/\/(114\.115\.217\.129)|(home\.umetrip\.com)\/gateway\/api\/umetrip\/native$, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/umetrip/umetrip_ads.js, requires-body=true, timeout=60
-汇付天下                                               = type=http-response, pattern=^https:\/\/mcsp\.cloudpnr\.com\/api\/miniapp\/popular\/T_MINIAPP$, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/huifutianxia_ads.js, requires-body=true, timeout=60
+汇付天下                                               = type=http-response, pattern=^https://mcsp\.cloudpnr\.com/api/miniapp/popular/T_MINIAPP$, script-path=https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/huifu-ads.js, requires-body=true, timeout=60
 ithome                                             = type=http-response, pattern=^https?:\/\/napi\.ithome\.com\/api\/(news\/index|topmenu\/getfeeds), script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/ithome/ithome.js, requires-body=true, timeout=60
 建行生活内置饿了么                                          = type=http-response, pattern=^https?:\/\/g\.alicdn\.com\/.*o2o-ad, script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/alicdn.js, requires-body=true, timeout=60
 京东                                                 = type=http-response, pattern=^https:\/\/api\.m\.jd\.com\/client\.action\?functionId=(deliverLayer|getTabHomeInfo|myOrderInfo|orderTrackBusiness|personinfoBusiness|start|welcomeHome), script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/jingdong/jingdong.js, requires-body=true, timeout=60
@@ -3652,15 +3631,13 @@ ithome                                             = type=http-response, pattern
 快手联盟,优量汇,穿山甲「广告联盟」                                 = type=http-response, pattern=^https:\/\/(api-access\.pangolin-sdk-toutiao\.com\/api\/ad\/union\/sdk\/get_ads|open\.e\.kuaishou\.com\/rest\/e\/v3\/open\/univ$|mi\.gdt\.qq\.com\/gdt_mview\.fcg\?), script-path=https://raw.githubusercontent.com/app2smile/rules/master/js/adsense.js, requires-body=true, timeout=60
 keep                                               = type=http-response, pattern=^https?:\/\/api\.gotokeep\.com\/athena\/v\d\/people\/my$, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/keep.js, requires-body=true, timeout=60
 旅途随身听                                              = type=http-response, pattern=^https?:\/\/www\.1314zhilv\.com\/ltsstnew\/(common\/getJGQIconNew|city\/getAllBannelByCity), script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/lvtusuishenting/ltsst-ad.js, requires-body=true, timeout=60
-罗森点点                                               = type=http-response, pattern=^https:\/\/lawsonapi\.yorentown\.com\/area\/sh-lawson\/app\/v1\/, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/lawson.js, requires-body=true, timeout=60
+罗森点点                                               = type=http-response, pattern=^https://lawsonapi\.yorentown\.com/area/sh-lawson/app/v1/(?:home/(?:getReservation|getRecommendations|getConfigInfo)/|mina/systemSetting)\?, script-path=https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/raw_githubusercontent_com_eac411_lawson.js, requires-body=true, timeout=60
 马蜂窝                                                = type=http-response, pattern=^https?:\/\/mapi\.mafengwo\.cn\/user\/profile\/get_(list|profile), script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/mafengwo.js, requires-body=true, timeout=60
-mdb                                                = type=http-response, pattern=^https?:\/\/creditcardapp\.bankcomm\.(com|cn)\/rcg\/index\.html\?callbackurl=rcg\/index\.html&orclogin=1&, script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/mdb.js, requires-body=true, timeout=60
 芒果TV我的页面                                           = type=http-response, pattern=^https?:\/\/me\.bz\.mgtv\.com\/v3\/module\/list\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/cnftp.js, requires-body=true, timeout=60
 芒果TV首页信息流,顶部tab                                    = type=http-response, pattern=^https?:\/\/mob-st\.bz\.mgtv\.com\/odin\/c1\/channel\/index\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/cnftp.js, requires-body=true, timeout=60
 芒果TV底部tab                                          = type=http-response, pattern=^https?:\/\/mobile\.api\.mgtv\.com\/mobile\/config\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/cnftp.js, requires-body=true, timeout=60
 芒果TV播放详情页                                          = type=http-response, pattern=^https?:\/\/mobile-thor\.api\.mgtv\.com\/v1\/vod\/info\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/cnftp.js, requires-body=true, timeout=60
 芒果TV搜索框填充词                                         = type=http-response, pattern=^https?:\/\/mobileso\.bz\.mgtv\.com\/mobile\/recommend\/v2\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/cnftp.js, requires-body=true, timeout=60
-美丽修行广告                                             = type=http-response, pattern=^https:\/\/api\.bevol\.com\/(?:appmain\/app\/home\/page|usercenter\/account\/info|personal\/page|appmain\/app\/home\/launch|trialbox\/shop\/app\/homePage)$, script-path=https://github.com/fmz200/wool_scripts/raw/main/Scripts/mlxx/mlxx.js, requires-body=true, timeout=60
 美柚App净化                                            = type=http-response, pattern=^https:\/\/config-service\.seeyouyima\.com\/api\/configs\/batch\?, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/meiyou/meiyou_ads.js, requires-body=true, timeout=60
 朴朴超市                                               = type=http-response, pattern=^https:\/\/j1\.pupuapi\.com\/client\/search\/hot_keywords\/v3, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/PupuSplashAds.js, requires-body=true, timeout=60
 51job                                              = type=http-response, pattern=^https?:\/\/cupid\.51job(app)?\.com\/open\/noauth\/recommend\/job-tab-dynamic, script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/51job.js, requires-body=true, timeout=60
@@ -3674,6 +3651,7 @@ soul_ads                                           = type=http-response, pattern
 淘宝                                                 = type=http-response, pattern=^https?:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.(cloudvideo\.video\.query|wireless\.home\.splash\.awesome\.get), script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/myBlockAds.js, requires-body=true, timeout=60
 vgTime                                             = type=http-response, pattern=^https?:\/\/app02\.vgtime\.com:8080\/vgtime-app\/api\/v2\/init\/ad\.json, script-path=https://raw.githubusercontent.com/app2smile/rules/master/js/vgtime.js, requires-body=true, timeout=60
 网易有道词典                                             = type=http-response, pattern=^https?:\/\/dict\.youdao\.com\/(homepage\/promotion|course\/tab\/home|homepage\/tile), script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/youdao/dict-youdao-ad.js, requires-body=true, timeout=60
+非会员设置tab皮肤                                         = type=http-response, pattern=^https?:\/\/new\.vip\.weibo\.c(n|om)\/littleskin\/preview, script-path=https://raw.githubusercontent.com/zmqcherish/proxy-script/main/weibo_main.js, requires-body=true, timeout=60
 温尼伯站                                               = type=http-response, pattern=^https:\/\/vue3-api\.zhixiny\.cn\/v1\/initui\?key=index, script-path=https://raw.githubusercontent.com/Sliverkiss/QuantumultX/main/AdBlock/xmApp/wnbz.js, requires-body=true, timeout=60
 个人主页                                               = type=http-response, pattern=^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.idle\.user\.page\.my\.adapter\/, script-path=https://raw.githubusercontent.com/ishowshu/qx/refs/heads/main/script/goofish.js, requires-body=true
 首页顶部频道菜单                                           = type=http-response, pattern=^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.circle\.list\/1\.0, script-path=https://raw.githubusercontent.com/ishowshu/qx/refs/heads/main/script/goofish.js, requires-body=true
@@ -3682,7 +3660,7 @@ vgTime                                             = type=http-response, pattern
 同城页横幅广告                                            = type=http-response, pattern=^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.flow\.plat\.section, script-path=https://raw.githubusercontent.com/ishowshu/qx/refs/heads/main/script/goofish.js, requires-body=true
 小芒APP主页广告                                          = type=http-response, pattern=https://mgesq.api.mgtv.com/dsl/index.+, script-path=https://raw.githubusercontent.com/Sliverkiss/QuantumultX/main/AdBlock/xmApp/xmApp.js, requires-body=true, timeout=60
 小米商城                                               = type=http-response, pattern=^https?:\/\/api\.m\.mi\.com\/v1\/app\/start, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/myBlockAds.js, requires-body=true, timeout=60
-小兔充充                                               = type=http-response, pattern=^https?:\/\/mapi\.xiaotucc\.com\/(mall\/main|main_page\/index\/getActivity), script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/xiaotucc.js, requires-body=true, timeout=60
+小兔充充                                               = type=http-response, pattern=^https?://mapi\.xiaotucc\.com/main_page/index/getActivity(?:\?|$), script-path=https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/xiaotucc-ads.js, requires-body=true, timeout=60
 usmile                                             = type=http-response, pattern=^https?:\/\/www\.myusmile\.online\/user\/plaqueTopic\/selectByType, script-path=https://raw.githubusercontent.com/zirawell/R-Store/main/Res/Scripts/AntiAd/usmile.js
 优酷                                                 = type=http-response, pattern=^https?:\/\/acs\.youku\.com\/gw\/mtop\.youku\.columbus\.(gateway\.new\.execute|home\.feed|home\.query|uc\.query|ycp\.query), script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/cnftp.js, requires-body=true, timeout=60
 优酷底部tab                                            = type=http-response, pattern=^https?:\/\/acs\.youku\.com\/gw\/mtop\.youku\.haidai\.lantern\.appconfig\.get, script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/cnftp.js, requires-body=true, timeout=60
@@ -3698,7 +3676,7 @@ usmile                                             = type=http-response, pattern
 
 [Body Rewrite]
 http-response-jq ^https:\/\/app\.bilibili\.com\/x\/v2\/splash\/(list|show|event\/list2)\? '.data |= with_entries(if .key | IN("show", "event_list") then .value = [] else . end)'
-http-response ^https?:\/\/beta-api\.crunchyroll\.com\/cms offset_ms":\d+ offset_ms":99999999999999
+http-response ^https?:\/\/beta-api\.crunchyroll\.com\/cms "offset_ms\":\d+" "offset_ms\":99999999999999"
 http-response ^https?:\/\/adservice\.sigmob\.cn\/extconfig false true
 http-response ^https?:\/\/maicai\.api\.ddxq\.mobi\/homeApi\/newDetails suspension fmz200
 http-response ^https?:\/\/47\.100\.65\.202\/api\/mobile\/index\.php\?version=\d&mobile=yes&module=basicdata&type=forumlist adv fmz200
@@ -3713,24 +3691,20 @@ http-response-jq ^https?:\/\/p\.kuaidi100\.com\/apicenter\/xcx\.dox 'delpaths([[
 http-response-jq ^https:\/\/az2-live\.ksapisrv\.com\/rest\/n\/live\/feed\/square\/refresh\? 'delpaths([["data","banners"]])'
 http-response-jq (?i)^https://lzmh\.lz-qs\.com:6025/lzmh_app_api/api/v2/user/getUserBaseInfoAndConfig\? 'del(.value.config)'
 http-response-jq http:\/\/dili.sqcosmos.com\/jiekou\/mains\/p\d+.html '.album |= map(select(.id != "4154" and .id != "4165"))'
-http-response ^https?:\/\/mobile\.yangkeduo\.com\/proxy\/api\/api\/express\/post\/waybill\/red_packet\/goods_list$ "list":\[.+\] "list":[]
+http-response ^https?:\/\/mobile\.yangkeduo\.com\/proxy\/api\/api\/express\/post\/waybill\/red_packet\/goods_list$ "\"list\":\[.+\]" "\"list\":[]"
 http-response-jq ^https:\/\/j1\.pupuapi\.com\/client\/notification\/message_center\/unread_number '.data = []'
-http-response ^https?:\/\/capi\.lkcoffee\.com\/resource\/m\/sys\/app\/adposNew \{.+\} {"status":"SUCCESS"}
-http-response ^https?:\/\/m\.lkcoffee\.com\/ecapi\/resource\/m\/member\/exchange\/page \{.+\} {"status":"SUCCESS"}
-http-response ^https?:\/\/m\.lkcoffee\.com\/capi\/resource\/m\/growUp\/main "popTitle":".+?" "popTitle":""
+http-response ^https?:\/\/capi\.lkcoffee\.com\/resource\/m\/sys\/app\/adposNew \{.+\} "{\"status\":\"SUCCESS\"}"
+http-response ^https?:\/\/m\.lkcoffee\.com\/ecapi\/resource\/m\/member\/exchange\/page \{.+\} "{\"status\":\"SUCCESS\"}"
+http-response ^https?:\/\/m\.lkcoffee\.com\/capi\/resource\/m\/growUp\/main "\"popTitle\":\".+?\"" "\"popTitle\":\"\""
 http-response ^https?:\/\/dyncdn\.me\/static\/\d{0,2}\/js\/showads\.js$ true false
 http-response-jq ^https://www\.tailgdd\.com/v8/smart/app/config/get$ 'if (getpath([]) | has("data")) then (setpath(["data"]; {})) else . end'
 http-response ^https?:\/\/tft-app\.cdtft\.cn\/gateway-customer\/tftapp\/tft-ams\/api\/appAd officialAdvertResultVo fmz200
-http-response ^https?:\/\/chl\.tf\.cn\/channelmg\/sys\/socso\/order\/queryOrderInfo "imgUrl" response-body
-http-response ^https?:\/\/client\.tujia\.com\/bnbapp-node\/app\/portal\/getportalconfig\/bnb\/v2 "banners":\[.+\], "banners":[],
+http-response ^https?:\/\/chl\.tf\.cn\/channelmg\/sys\/socso\/order\/queryOrderInfo imgUrl fmz200
+http-response ^https?:\/\/client\.tujia\.com\/bnbapp-node\/app\/portal\/getportalconfig\/bnb\/v2 "\"banners\":\[.+\]," "\"banners\":[],"
 http-response-jq ^https:\/\/misc-api-prd-mx\.wandafilm\.com\/commend\/common_banner_batch\.api '.data.objects["OpenAPP-&-FlashAD"] = [] | .data.objects["InTheaters-&-BoxAD"] = []'
-http-response ^https?:\/\/misc-api-prd-mx\.wandafilm\.com\/commend\/common_banner_batch\.api\?bannerInfos=%5B%7B%22cinemaI "WX_index_mp-&-boxAD" "fmz200"
+http-response ^https?:\/\/misc-api-prd-mx\.wandafilm\.com\/commend\/common_banner_batch\.api\?bannerInfos=%5B%7B%22cinemaI WX_index_mp-&-boxAD fmz200
 http-response-jq ^https:\/\/app-conf\.ds\.163\.com\/v\d\/app\/base\/conf\/static\/start-config\? 'delpaths([["result","updateConfig",2,"itemList",94,"itemList",2]])'
-http-response-jq ^https:\/\/(mobile|mobilehera|mobwsa)\.ximalaya\.com\/discovery-feed\/v\d\/mix\/ '.heData |= map(select(.item.list[].bizType != "SceneListenCard"))'
-http-response-jq ^https:\/\/(mobile|mobilehera|mobwsa)\.ximalaya\.com\/football-portal\/diff2\/batch\? '(delpaths([["json","ad"]])) | (delpaths([["json","toc"]]))'
-http-response-jq ^https:\/\/(mobile|mobilehera|mobwsa)\.ximalaya\.com\/nexus-web\/v\d\/tabs\/customTabs\? '.data.feedTabs |= map(select(.name != "大赛"))'
 http-response-jq ^https:\/\/mobwsa\.ximalaya\.com\/mobile-playpage\/playpage\/tabs\/v2\/ '(delpaths([["data","playpage","resourceMap","defaultResource"]])) | (delpaths([["data","playpage","resourceMap","playPageTip"]]))'
-http-response-jq ^https:\/\/(mobile|mobilehera|mobwsa)\.ximalaya\.com\/mobile-user\/v\d\/homePage\/ '(delpaths([["data","freeListenV2"]])) | (.data.serviceModule.entrances |= map(select(.name == "全部服务")))'
 http-response-jq ^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.shade\/ 'del(.data)'
 http-response-jq ^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.user\.strategy\.list\/ 'del(.data)'
 http-response-jq ^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.group\.myself\.banner\/ '.data.bannerList = []'
@@ -3751,6 +3725,6 @@ http-response-jq ^https?:\/\/oneapp-api\.faw-vw\.com\/content\/(customize\/getCu
 http-response-jq ^https?:\/\/oneapp-api\.faw-vw\.com\/content\/(collection\/getCollectionList)\/v1\?.* '. = { returnStatus: "SUCCEED", hasMore: false, data: {} }'
 http-response-jq http:\/\/.+\.gamersky.com/.+/lists/getListElements '.listElements |= map(select(has("adCategory") | not))'
 http-response-jq ^https?:\/\/portal\.zjzwfw\.gov\.cn\/app_api\/appHome\/selectStartPic 'if (getpath([]) | has("data")) then (setpath(["data"]; {})) else . end'
-http-response ^https?:\/\/app-izz\.zhengzhou\.gov\.cn:10019\/bizgw\/gateway\.do "imgUrl19_5x9":".+?" "imgUrl19_5x9":""
+http-response ^https?:\/\/app-izz\.zhengzhou\.gov\.cn:10019\/bizgw\/gateway\.do "\"imgUrl19_5x9\":\".+?\"" "\"imgUrl19_5x9\":\"\""
 http-response ^https?:\/\/app\.zhuanzhuan\.com\/zz\/v2\/zzinfoshow\/getfeedflowinfo\? userRed fmz200
 http-response ^https?:\/\/app\.zhuanzhuan\.com\/zz\/v2\/zzinfoshow\/getchoicegoodsinfos infoData fmz200

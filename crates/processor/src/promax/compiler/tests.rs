@@ -4,6 +4,751 @@ use std::fs;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 #[test]
+fn netease_split_projects_only_reviewed_ad_routes_from_the_vendored_module() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let source = "rulesets/Sources/vendor/adultraplus.sgmodule";
+    let mut manager = AdBlockManager::new(root.clone());
+    manager.load_whitelist().unwrap();
+    let generated = manager
+        .stage_promax_split_artifact(
+            &root.join(source),
+            &fs::read_to_string(root.join(source)).unwrap(),
+            source,
+        )
+        .unwrap();
+    let reviewed = |text: &str| -> Vec<String> {
+        text.lines()
+            .filter(|line| line.starts_with("wyres"))
+            .map(str::to_owned)
+            .collect()
+    };
+    let lines = reviewed(&generated);
+    assert_eq!(lines.len(), 3);
+    assert!(
+        lines
+            .iter()
+            .all(|line| crate::promax::script_resources::reviewed_netease_ad_line(line))
+    );
+    assert_eq!(
+        lines,
+        reviewed(
+            &fs::read_to_string(
+                root.join("modules/source/build/promax_splits/adultraplus.ad-extract.sgmodule")
+            )
+            .unwrap()
+        )
+    );
+    assert_eq!(
+        manager
+            .quarantine
+            .iter()
+            .filter(|r| r.source == source && r.reason.ends_with("retired-mixed-netease-handler"))
+            .count(),
+        4
+    );
+    for product in crate::promax::published_products() {
+        let content = fs::read_to_string(root.join(product.path)).unwrap();
+        if !product.path.contains("PROMAX (Kali-style)") {
+            continue;
+        }
+        let channel = crate::url_rewriter::surge_options::project(
+            &content,
+            !product.path.contains("/github/"),
+            false,
+        );
+        let published = reviewed(&channel);
+        assert_eq!(published.len(), 3);
+        assert!(
+            published
+                .iter()
+                .all(|line| crate::promax::script_resources::reviewed_netease_ad_line(line))
+        );
+    }
+}
+
+#[test]
+fn published_promax_covers_representative_ad_probes_without_blocking_services() {
+    // Probe names from https://github.com/jason5ng32/MyIP/blob/main/frontend/data/adblock-probes.js;
+    // test the released module's actual shards, not the test page or cosmetic bait.
+    // adservice.google.com and gemini.yahoo.com are in MetaCubeX category-ads-all,
+    // but current google/gemini keyword protections intentionally take precedence.
+    // Firebase logging is mixed-use; TikTok and Twitter have protected service parents.
+    // AdBlock Tester also exercises Yandex Direct: https://adblock-tester.com/
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let module = fs::read_to_string(root.join("modules/surge/head_expanse/🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).sgmodule")).unwrap();
+    let module = crate::url_rewriter::surge_options::project(&module, true, false).into_owned();
+    let mut rules = module.clone();
+    let mut shards = 0;
+    for line in module.lines().filter(|line| line.starts_with("RULE-SET,")) {
+        let url = line.split(',').nth(1).unwrap();
+        if let Some(name) = url.split("/rulesets/AdBlock/").nth(1) {
+            assert!(!name.contains('/'));
+            rules.push('\n');
+            rules.push_str(&fs::read_to_string(root.join("rulesets/AdBlock").join(name)).unwrap());
+            shards += 1;
+        }
+    }
+    assert!(shards > 0, "published module has no AdBlock shards");
+    let mut domains = HashSet::new();
+    let mut suffixes = HashSet::new();
+    let mut keywords = HashSet::new();
+    for line in rules.lines() {
+        let mut fields = line.split(',');
+        let (Some(kind), Some(host)) = (fields.next(), fields.next()) else {
+            continue;
+        };
+        match kind {
+            "DOMAIN" => {
+                domains.insert(host);
+            }
+            "DOMAIN-SUFFIX" => {
+                suffixes.insert(host);
+            }
+            "DOMAIN-KEYWORD" => {
+                keywords.insert(host);
+            }
+            _ => {}
+        }
+    }
+    let blocked = |host: &str| {
+        domains.contains(host)
+            || host
+                .match_indices('.')
+                .map(|(i, _)| &host[i + 1..])
+                .chain(std::iter::once(host))
+                .any(|suffix| suffixes.contains(suffix))
+            || keywords.iter().any(|keyword| host.contains(keyword))
+    };
+    for host in [
+        "dm.wo.com.cn",
+        "zzhc.vnet.cn",
+        "typdm.tydevice.com",
+        "a.fxltsbl.com",
+        "ad.doubleclick.net",
+        "aax.amazon-adsystem.com",
+        "js.adsrvr.org",
+        "cdn.taboola.com",
+        "ads.pubmatic.com",
+        "static.ads-twitter.com",
+        "htlb.casalemedia.com",
+        "an.yandex.ru",
+        "adashx.ut.ele.me",
+        "cm.ad.bilibili.com",
+    ] {
+        assert!(blocked(host), "published ad coverage missing: {host}");
+    }
+    for host in [
+        "189.vnet.cn",
+        "mail.wo.com.cn",
+        "store.steampowered.com",
+        "api.steampowered.com",
+        "login.steampowered.com",
+        "store.steamstatic.com",
+        "shared.steamstatic.com",
+        "store.fastly.steamstatic.com",
+        "shared.fastly.steamstatic.com",
+        "ipcheck.ing",
+        "adblock-tester.com",
+        "firebaselogging-pa.googleapis.com",
+        "crashlyticsreports-pa.googleapis.com",
+        "video.tiktok.com",
+        "api.twitter.com",
+        "ipassport.ele.me",
+        "s2.hdslb.com",
+        "api.live.bilibili.com",
+        "zj-cn-live-comet.chat.bilibili.com",
+        "www.youtube.com",
+        "challenges.cloudflare.com",
+        "grok.com",
+        "accounts.x.ai",
+    ] {
+        assert!(!blocked(host), "protected service blocked: {host}");
+    }
+}
+
+#[test]
+fn phone_a_uses_exact_rules_under_shared_parents() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut manager = AdBlockManager::new(root);
+    manager.load_whitelist().unwrap();
+    let source = crate::promax::browser_filter::PHONE_A;
+    let hosts = [
+        "zzhc.vnet.cn",
+        "dm.wo.com.cn",
+        "vhs.wwstat.com.ctdns.cn",
+        "logserver.nzxcloud.cn",
+        "metric.account-samsung.com",
+        "sentry.sec.miui.com",
+        "monitor-stsdk.vivoglobal.com",
+        "sentry.be.xiaomi.com",
+        "extranet.c3.miui-l7-feedback.1irknwwveg.elb.xiaomi.com",
+        "extranet.eu-east-1.miui-l7-feedback.c7qiwffdmn.elb.xiaomi.com",
+        "extranet.ap-southeast-1.miui-l7-feedback.d6ocem01vo.elb.xiaomi.com",
+        "intranet.c3.bigdata-l7-trackservice.eup4xvxeqr.elb.xiaomi.com",
+        "extranet.eu-east-1.miui-l7-feedback.fvlyh0lisv.elb.xiaomi.com",
+        "extranet.c4.miui-l7-feedback.izsagsovue.elb.xiaomi.com",
+        "extranet.c3.bigdata-l7-trackservice.nbnpzmfyom.elb.xiaomi.com",
+        "extranet.c4.miui-l7-feedback.q2fo3bs76f.elb.xiaomi.com",
+        "logs.n.xiaomi.com",
+        "report.n.xiaomi.com",
+        "bugreport.pt.xiaomi.com",
+        "log.pt.xiaomi.com",
+        "monitor.scf.pt.xiaomi.com",
+        "staging.stat.pt.xiaomi.com",
+        "mon.zijieapi.com",
+    ];
+    let input = format!(
+        "# 不翻车 bufanche.com 手机隐私上传屏蔽清单 A 级，{} 条\n{}",
+        hosts.len(),
+        hosts.join("\n")
+    );
+    let rules =
+        crate::promax::browser_filter::project(source, &input, &manager.safety.protected_keywords)
+            .unwrap();
+    manager.current_source = source.into();
+    for (_, rule) in rules {
+        manager.add_rule_line(&rule, "REJECT", "Privacy");
+    }
+    let missing: Vec<_> = hosts
+        .into_iter()
+        .filter(|name| !manager.rules["REJECT"]["Privacy"].contains(&format!("DOMAIN,{name}")))
+        .collect();
+    assert!(missing.is_empty(), "{missing:?}");
+}
+
+#[test]
+fn local_exact_reject_keeps_tydevice_siblings_out_of_the_block() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let path = "rulesets/Sources/Local_Exact_Reject.list";
+    let input = fs::read_to_string(root.join(path)).unwrap();
+    let mut manager = AdBlockManager::new(root);
+    manager.load_whitelist().unwrap();
+    manager.extract_from_text(&input, "REJECT", "Local", false, false, path);
+    let matches: Vec<_> = manager.rules["REJECT"]["Local"]
+        .iter()
+        .filter(|line| line.contains("tydevice.com"))
+        .collect();
+    assert_eq!(matches.len(), 1);
+    assert_eq!(matches[0].as_str(), "DOMAIN,typdm.tydevice.com");
+}
+
+#[test]
+fn missing_or_truncated_declared_functional_sources_cannot_publish() {
+    let root = std::env::temp_dir().join(format!(
+        "promax-functional-inputs-{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let manifest = root.join("rulesets/Sources/Links/AdBlock_functional_sources.list");
+    fs::create_dir_all(manifest.parent().unwrap()).unwrap();
+    let previous = root.join("modules/surge/head_expanse/PROMAX.sgmodule");
+    fs::create_dir_all(previous.parent().unwrap()).unwrap();
+    fs::write(&previous, "previous valid publication").unwrap();
+    let source = "../required-adblock.sgmodule";
+    let url = "https://example.test/functional.sgmodule";
+    let mut manager = AdBlockManager::new(root.clone());
+
+    fs::write(&manifest, source).unwrap();
+    let missing = manager.integrate_functional_sections(&HashMap::new());
+    fs::write(&manifest, [b'#', b'\n', 0xff]).unwrap();
+    let malformed = manager.integrate_functional_sections(&HashMap::new());
+    fs::write(&manifest, url).unwrap();
+    let no_download = manager.integrate_functional_sections(&HashMap::new());
+    let placeholder = "#!name=Upstream placeholder response\n[Script]\n# No active rows\n[MITM]\nhostname = example.test";
+    let inactive =
+        manager.integrate_functional_sections(&HashMap::from([(url.into(), placeholder.into())]));
+    assert_eq!(
+        fs::read_to_string(previous).unwrap(),
+        "previous valid publication"
+    );
+    fs::remove_dir_all(root).unwrap();
+    assert!(
+        missing.is_err(),
+        "missing explicit source was silently ignored"
+    );
+    assert!(
+        malformed.is_err(),
+        "invalid UTF-8 truncated the manifest silently"
+    );
+    assert!(
+        no_download.is_err(),
+        "missing remote result was silently ignored"
+    );
+    assert!(
+        inactive.is_err(),
+        "remote placeholder was accepted as a working module"
+    );
+}
+
+#[test]
+fn source_manifest_cannot_drop_rows_or_expose_their_contents_on_error() {
+    let root = std::env::temp_dir().join(format!(
+        "promax-source-{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let path = root.join("rulesets/Sources/Links/AdBlock_sources.list");
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let manager = AdBlockManager::new(root.clone());
+    assert!(manager.load_source_entries().is_err());
+    fs::write(&path, "# empty\n").unwrap();
+    assert!(manager.load_source_entries().is_err());
+    for line in [
+        "|REJECT|auto|Local",
+        "private|REJECT-DORP|domainset|Privacy",
+        "private|REJECT-DROP|browser-domains|Privacy",
+        "private|REJECT|unknown|Privacy",
+        "private|REJECT|auto|unknown",
+        "private|REJECT|auto|Privacy|DIRECT",
+    ] {
+        fs::write(&path, format!("# test\nvalid\n{line}\n")).unwrap();
+        let message = manager.load_source_entries().err().unwrap();
+        assert!(message.contains("line 3") && !message.contains("private"));
+    }
+    fs::write(&path, b"valid\n\xff\n").unwrap();
+    assert!(manager.load_source_entries().is_err());
+    fs::write(&path, "plain\nplain | reject | Auto |\nquiet|reject-drop|domainset|Privacy\nfast|reject-no-drop\n").unwrap();
+    let entries = manager.load_source_entries().unwrap();
+    assert_eq!(entries.len(), 3);
+    assert_eq!(entries[0].policy, "REJECT");
+    assert_eq!(entries[0].kind, "auto");
+    assert_eq!(entries[1].policy, "REJECT-DROP");
+    assert_eq!(entries[2].policy, "REJECT-NO-DROP");
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn phone_feed_cannot_bypass_review_or_ingest_a_mixed_response() {
+    let root = std::env::temp_dir().join(format!(
+        "promax-phone-{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let path = root.join("rulesets/Sources/Links/AdBlock_sources.list");
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let mut manager = AdBlockManager::new(root.clone());
+    let source = crate::promax::browser_filter::PHONE_A;
+    fs::write(&path, format!("{source}|REJECT|auto|Privacy")).unwrap();
+    assert!(manager.load_source_entries().is_err());
+    fs::write(&path, format!("{source}||browser-domains|Privacy")).unwrap();
+    let entries = manager.load_source_entries().unwrap();
+    let response = |tier| {
+        HashMap::from([(
+            source.to_string(),
+            format!("# 不翻车 bufanche.com 手机隐私上传屏蔽清单 {tier}，1 条\nping.fixture.net\n"),
+        )])
+    };
+    let errors = manager.process_source_entries(&entries, &response("B 级（包含 A 级）"));
+    assert_eq!(errors.len(), 1);
+    assert!(manager.rules["REJECT"]["Privacy"].is_empty());
+    assert!(
+        manager
+            .process_source_entries(&entries, &response("A 级"))
+            .is_empty()
+    );
+    assert_eq!(manager.rules["REJECT"]["Privacy"].len(), 1);
+    assert!(manager.rules["REJECT"]["Privacy"].contains("DOMAIN,ping.fixture.net"));
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn remote_promax_inputs_have_an_alternate_origin_or_a_reviewed_exception() {
+    use crate::promax::{browser_filter, drop_feed, source};
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let manager = AdBlockManager::new(root);
+    let (_, modules) = manager.load_functional_source_paths().unwrap();
+    let feeds = manager.load_source_entries().unwrap();
+    assert!(feeds.iter().any(|entry| entry.is_remote()));
+    let urls = feeds
+        .iter()
+        .filter(|entry| entry.is_remote())
+        .map(|entry| &entry.source);
+    for url in urls.chain(&modules) {
+        match url.as_str() {
+            // Checked shards and a previously verified dual-stack pair, respectively.
+            browser_filter::PHISHING_DATABASE | drop_feed::DROP_V4 | drop_feed::DROP_V6 => continue,
+            // No equivalent mirror: fail closed rather than mixing in higher-risk tiers.
+            browser_filter::PHONE_A => continue,
+            _ => {}
+        }
+        let origins: HashSet<_> = source::download_candidates(url)
+            .into_iter()
+            .filter_map(|s| s.parse::<ureq::http::Uri>().ok())
+            .filter(|uri| uri.scheme_str() == Some("https"))
+            .filter_map(|uri| uri.host().map(str::to_ascii_lowercase))
+            .collect();
+        assert!(
+            origins.len() > 1,
+            "Review single-origin PROMAX input: {}",
+            crate::redact_url(url)
+        );
+    }
+}
+
+#[test]
+fn repository_functional_manifest_resolves_active_local_sources() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let (paths, remotes) = AdBlockManager::new(root)
+        .load_functional_source_paths()
+        .unwrap();
+    assert!(!paths.is_empty());
+    assert!(!remotes.is_empty());
+}
+
+#[test]
+fn x_web_ads_follows_reviewed_upstream_without_unprotecting_x() {
+    use crate::promax::{
+        functional,
+        rule::SurgeRule,
+        safety::{SafetyDecision, SafetyPolicy},
+    };
+
+    let upstream = r"#!name=Fixture X Web Ads
+[Script]
+X = type=http-response, pattern=^https?:\/\/x\.com\/i\/api\/graphql\/[^\/]+\/(HomeTimeline|HomeLatestTimeline|TweetDetail), script-path=https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/X/X_ads.js, requires-body=true
+[MITM]
+hostname = %APPEND% x.com";
+    let canonical = functional::project_x_web_source(upstream).unwrap();
+    assert_eq!(canonical.matches("x-web-ads-safe.js").count(), 1);
+    assert!(canonical.contains(functional::X_WEB_SOURCE));
+    assert!(
+        functional::project_x_web_source(&upstream.replace("HomeTimeline|", ""))
+            .unwrap()
+            .contains("(HomeLatestTimeline|TweetDetail)")
+    );
+    for unreviewed in [
+        upstream.replace("TweetDetail", "Login"),
+        upstream.replace("%APPEND% x.com", "%APPEND% *.x.com"),
+        upstream.replace("requires-body=true", "requires-body=true, argument=secret"),
+        format!("{upstream}\n[Rule]\nDOMAIN,x.com,REJECT"),
+    ] {
+        assert!(functional::project_x_web_source(&unreviewed).is_err());
+    }
+    let mut manager = AdBlockManager::new(std::env::temp_dir().join("script-hub-x-web-fixture"));
+    manager.safety = SafetyPolicy::from_lines(["DOMAIN-SUFFIX,x.com"]);
+    assert!(matches!(
+        manager
+            .safety
+            .decision(&SurgeRule::parse("DOMAIN,x.com").unwrap()),
+        SafetyDecision::Quarantine(_)
+    ));
+    let rogue = canonical.replace("x-web-ads-safe.js", "unknown.js");
+    manager.extract_from_text(&rogue, "REJECT", "Local", true, false, "unreviewed");
+    manager.retain_referenced_mitm_hosts();
+    assert!(!manager.mitm_hosts.contains("x.com"));
+    assert!(manager.sections["Script"].is_empty());
+    manager.extract_from_text(&canonical, "REJECT", "Local", true, false, "reviewed");
+    manager.retain_referenced_mitm_hosts();
+    assert!(manager.mitm_hosts.contains("x.com"));
+    assert_eq!(manager.sections["Script"].len(), 1);
+    assert!(functional::is_reviewed_x_web_script(
+        &manager.sections["Script"][0]
+    ));
+}
+
+#[test]
+fn quarantine_broken_hosts_and_shared_service_entries() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut manager = AdBlockManager::new(root);
+    manager.load_whitelist().unwrap();
+    for row in [
+        "DOMAIN-SUFFIX,null,REJECT-DROP",
+        "DOMAIN-SUFFIX,undefined,REJECT-DROP",
+        "DOMAIN,tmead.y.qq.com-NO-DROP,REJECT",
+        "DOMAIN-KEYWORD,m.suning.com",
+        "DOMAIN,safebrowsing.g.applimg.com",
+        "DOMAIN,api.iqiyi.com",
+        "DOMAIN-SUFFIX,mapi.m.jd.com",
+        r"URL-REGEX,^http:\/\/xmc\.ximalaya\.com\/xmlymain-login-web\/login\/",
+        r"URL-REGEX,^http:\/\/182\.256\.116\.116\/d",
+    ] {
+        let before = manager.quarantine.len();
+        manager.add_rule_line(row, "REJECT", "Local");
+        assert_eq!(manager.quarantine.len(), before + 1, "{row}");
+    }
+    for row in [
+        "DOMAIN,undefined.example.org",
+        "DOMAIN-SUFFIX,mads.suning.com",
+        "DOMAIN,tmead.y.qq.com",
+    ] {
+        manager.add_rule_line(row, "REJECT", "Local");
+        assert!(manager.rules["REJECT"]["Local"].contains(row), "{row}");
+    }
+}
+
+#[test]
+fn duplicate_domain_has_one_stable_owner_in_either_feed_order() {
+    let rule = "DOMAIN,known-threat.example.org";
+    for order in [
+        ["AntiAD", "Advertising", "Security"],
+        ["Security", "Advertising", "AntiAD"],
+    ] {
+        let mut manager = AdBlockManager::new(std::env::temp_dir().join("studio-ownership"));
+        for category in order {
+            manager.add_rule_line(rule, "REJECT", category);
+        }
+        assert!(manager.rules["REJECT"]["Security"].contains(rule));
+        assert_eq!(
+            manager.rules["REJECT"]
+                .values()
+                .filter(|rows| rows.contains(rule))
+                .count(),
+            1
+        );
+    }
+}
+
+#[test]
+fn declared_domain_sets_preserve_exact_hosts_across_publication() {
+    let entry = |name: &str, kind: &str, policy: &str| super::SourceEntry {
+        manifest_path: "rulesets/Sources/Links/AdBlock_sources.list".into(),
+        source: format!("https://example.test/{name}.list"),
+        policy: policy.into(),
+        kind: kind.into(),
+        category: Some("Advertising".into()),
+    };
+    let mut sources = [
+        entry("domains", "domainset", "REJECT"),
+        entry("drop", "domainset", "REJECT-DROP"),
+        entry("mixed", "auto", "REJECT"),
+    ];
+    sources[2].category = Some("ThreatIntel_Ultimate".into());
+    let contents = HashMap::from([
+        (
+            sources[0].source.clone(),
+            "# Header\n Only.Example.test \r\nonly.example.test\n\
+             .family.example.test  // includes children\n# unrelated.test\n\
+             note.example.test # exact\n*.sub.example.test\n\
+             masked.example.test\n@@||masked.example.test^\n\
+             also.example.test\n192.0.2.1\n"
+                .into(),
+        ),
+        (sources[1].source.clone(), "drop.example.test\n".into()),
+        (
+            sources[2].source.clone(),
+            "default.example.test\n||also.example.test^\n0.0.0.0 local.example.test\n".into(),
+        ),
+    ]);
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let root = std::env::temp_dir().join(format!("promax-domain-set-{stamp}"));
+    let mut manager = AdBlockManager::new(root.clone());
+    assert!(
+        manager
+            .process_source_entries(&sources, &contents)
+            .is_empty()
+    );
+    assert_eq!(
+        manager.rules["REJECT-DROP"]["Advertising"]
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+        ["DOMAIN,drop.example.test"]
+    );
+    let (_, artifacts) = manager.generate_ruleset().unwrap();
+    // A separate feed explicitly covers this exact name and its children.
+    // Only that feed should own the suffix after global compaction.
+    assert!(artifacts.iter().any(|artifact| {
+        artifact
+            .target
+            .ends_with("AdBlock_ThreatIntel_Ultimate.list")
+            && artifact
+                .content
+                .lines()
+                .any(|line| line == "DOMAIN-SUFFIX,also.example.test")
+    }));
+    let rows: Vec<_> = artifacts
+        .iter()
+        .flat_map(|artifact| artifact.content.lines())
+        .filter(|line| line.starts_with("DOMAIN"))
+        .collect();
+    let expected = [
+        "DOMAIN,only.example.test",
+        "DOMAIN,note.example.test",
+        "DOMAIN,local.example.test",
+        "DOMAIN-SUFFIX,family.example.test",
+        "DOMAIN-SUFFIX,default.example.test",
+        "DOMAIN-SUFFIX,also.example.test",
+        "DOMAIN-WILDCARD,*.sub.example.test",
+    ];
+    assert_eq!(rows.len(), expected.len(), "{rows:?}");
+    assert_eq!(
+        rows.into_iter().collect::<HashSet<_>>(),
+        HashSet::from(expected)
+    );
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn reviewed_browser_host_survives_a_network_suffix_in_another_category() {
+    let browser = "https://raw.githubusercontent.com/kargig/greek-adblockplus-filter/master/void-gr-filters.txt";
+    let network = "https://example.test/compiled.list";
+    let entry = |source: &str, kind: &str, category: &str| super::SourceEntry {
+        manifest_path: "rulesets/Sources/Links/AdBlock_sources.list".into(),
+        source: source.into(),
+        policy: "REJECT".into(),
+        kind: kind.into(),
+        category: Some(category.into()),
+    };
+    let sources = [
+        entry(browser, "browser-domains", "Advertising"),
+        entry(network, "auto", "ThreatIntel"),
+    ];
+    let contents = HashMap::from([
+        (browser.into(), "||adman.kathimerini.gr^".into()),
+        (network.into(), "DOMAIN-SUFFIX,adman.kathimerini.gr".into()),
+    ]);
+    let mut manager =
+        AdBlockManager::new(std::env::temp_dir().join("script-hub-browser-dedupe-fixture"));
+    assert!(
+        manager
+            .process_source_entries(&sources, &contents)
+            .is_empty()
+    );
+    let exceptions = manager.source_exception_matcher().unwrap();
+    let published =
+        |category| AdBlockManager::partition_rules(&manager.rules["REJECT"][category], &exceptions);
+    assert_eq!(
+        published("ThreatIntel")[0],
+        ["DOMAIN-SUFFIX,adman.kathimerini.gr"]
+    );
+    assert_eq!(published("Advertising")[0], ["DOMAIN,adman.kathimerini.gr"]);
+}
+
+#[test]
+fn sdk_substring_is_quarantined_without_weakening_explicit_actions() {
+    let mut manager = AdBlockManager::new(Default::default());
+    manager.add_rule_line("DOMAIN-KEYWORD,AdSDK", "REJECT", "Advertising");
+    assert_eq!(manager.quarantine.len(), 1);
+    assert_eq!(manager.quarantine[0].reason, "ambiguous-sdk-keyword");
+    manager.add_rule_line("DOMAIN,adsdk.paper.com", "REJECT", "Advertising");
+    assert_eq!(
+        manager.rules["REJECT"]["Advertising"],
+        HashSet::from(["DOMAIN,adsdk.paper.com".to_string()])
+    );
+    for policy in ["REJECT-DROP", "REJECT-NO-DROP"] {
+        manager.add_rule_line(
+            &format!("DOMAIN-KEYWORD,adsdk,{policy}"),
+            "REJECT",
+            "Advertising",
+        );
+        assert!(manager.rules[policy]["Advertising"].contains("DOMAIN-KEYWORD,adsdk"));
+    }
+}
+
+#[test]
+fn supplemental_ads_fill_gaps_without_consuming_routes_actions_or_exceptions() {
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let root = std::env::temp_dir().join(format!("hub-browser-{stamp}"));
+    let routes = root.join("rulesets/RULE-SET");
+    fs::create_dir_all(&routes).unwrap();
+    fs::write(
+        routes.join("fixture.list"),
+        concat!(
+            "DOMAIN,ads.precise.com\nDOMAIN-SUFFIX,normal.com\n",
+            "DOMAIN-WILDCARD,*.route?.com\nDOMAIN-KEYWORD,special\n",
+        ),
+    )
+    .unwrap();
+    let browser = "https://raw.githubusercontent.com/ShadowWhisperer/BlockLists/master/Lists/Ads";
+    let names = [
+        "fresh", "precise", "normal", "route1", "special", "dropx", "nodropx", "optioned",
+        "existing", "benign", "risky", "excepted", "keyword", "child",
+    ];
+    let text = format!(
+        "# File: Ads\n# RAW: {browser}\n# Domains: {}\n{}",
+        names.len(),
+        names.map(|s| format!("ads.{s}.com")).join("\n")
+    );
+    let sources = [super::SourceEntry {
+        manifest_path: "rulesets/Sources/Links/AdBlock_sources.list".into(),
+        source: browser.into(),
+        policy: "REJECT".into(),
+        kind: "browser-domains".into(),
+        category: Some("Advertising".into()),
+    }];
+    let contents = HashMap::from([(browser.into(), text)]);
+    let mut manager = AdBlockManager::new(root.clone());
+    for (policy, rule) in [
+        ("REJECT-DROP", "DOMAIN-SUFFIX,dropx.com"),
+        ("REJECT-NO-DROP", "DOMAIN,ads.nodropx.com"),
+        ("REJECT", "DOMAIN,ads.optioned.com,extended-matching"),
+        ("REJECT", "DOMAIN,ads.existing.com"),
+        ("DIRECT", "DOMAIN,ads.benign.com"),
+        ("REJECT", "DOMAIN-KEYWORD,keyword"),
+        ("REJECT", "DOMAIN-WILDCARD,*.risky.com"),
+        ("REJECT", "DOMAIN-SUFFIX,child.com"),
+    ] {
+        manager.add_rule_line(rule, policy, "ThreatIntel");
+    }
+    manager.source_exceptions.insert("excepted.com".into());
+    let errors = manager.process_source_entries(&sources, &contents);
+    assert!(errors.is_empty(), "{errors:?}");
+    let exceptions = manager.source_exception_matcher().unwrap();
+    let actual =
+        AdBlockManager::partition_rules(&manager.rules["REJECT"]["Advertising"], &exceptions);
+    assert_eq!(actual[0], ["DOMAIN,ads.fresh.com"]);
+    assert!(manager.rules["REJECT-DROP"]["ThreatIntel"].contains("DOMAIN-SUFFIX,dropx.com"));
+    assert!(manager.rules["REJECT-NO-DROP"]["ThreatIntel"].contains("DOMAIN,ads.nodropx.com"));
+    assert!(manager.rules["REJECT"]["ThreatIntel"].contains("DOMAIN,ads.existing.com"));
+    fs::remove_dir_all(&root).unwrap();
+    assert!(
+        !manager
+            .process_source_entries(&sources, &contents)
+            .is_empty()
+    );
+}
+
+#[test]
+fn retirement_keeps_legacy_cname_urls_current_and_disjoint() {
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let root = std::env::temp_dir().join(format!("hub-cname-{stamp}"));
+    let mut manager = AdBlockManager::new(root.clone());
+    let names: HashSet<_> = (0..23)
+        .map(|n| format!("DOMAIN,pixel{n}.example.org"))
+        .collect();
+    for name in &names {
+        manager.add_rule_line(name, "REJECT", "Privacy_CNAME");
+    }
+    let (paths, artifacts) = manager.generate_ruleset().unwrap();
+    assert_eq!(paths.len(), 4);
+    let mut actual = HashSet::new();
+    for (i, artifact) in artifacts.iter().enumerate() {
+        let file = format!("rulesets/AdBlock/AdBlock_Privacy_CNAME_{:02}.list", i + 1);
+        assert_eq!(paths[i], file);
+        assert_eq!(artifact.target, root.join(file));
+        let mut rows = artifact
+            .content
+            .lines()
+            .filter(|s| s.starts_with("DOMAIN,"))
+            .peekable();
+        assert!(rows.peek().is_some());
+        for row in rows {
+            assert!(actual.insert(row.to_owned()));
+        }
+    }
+    assert_eq!(actual, names);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn content_service_roots_are_quarantined_without_whitelisting_subdomains_or_threats() {
     let stamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -17,12 +762,13 @@ fn content_service_roots_are_quarantined_without_whitelisting_subdomains_or_thre
     for file in [
         "rulesets/Sources/adblock_whitelist.list",
         "rulesets/RULE-SET/Apple.list",
+        "rulesets/RULE-SET/Apple_ip.list",
     ] {
         let target = root.join(file);
         fs::create_dir_all(target.parent().unwrap()).unwrap();
         fs::copy(repository.join(file), target).unwrap();
     }
-    let path = root.join("rulesets/Sources/compiled/NSFW.list");
+    let path = root.join("rulesets/RULE-SET/NSFW.list");
     fs::create_dir_all(path.parent().unwrap()).unwrap();
     fs::write(&path, "DOMAIN-SUFFIX,www.service.fixture.test\nIP-CIDR,192.0.2.0/24\nDOMAIN,invalid..test\nDOMAIN,invalid_name.test\n").unwrap();
     let manual = root.join("rulesets/Sources/custom/NSFW_manual.list");
@@ -62,6 +808,134 @@ fn content_service_roots_are_quarantined_without_whitelisting_subdomains_or_thre
 }
 
 #[test]
+fn scam_feed_review_follows_new_hosts_and_withdrawals() {
+    let refresh = |count: usize, body: &str| {
+        let source =
+            "https://raw.githubusercontent.com/durablenapkin/scamblocklist/master/hosts.txt";
+        let entry = super::SourceEntry {
+            manifest_path: "rulesets/Sources/Links/AdBlock_sources.list".into(),
+            source: source.into(),
+            policy: "REJECT".into(),
+            kind: "auto".into(),
+            category: Some("ThreatIntel".into()),
+        };
+        let mut manager =
+            AdBlockManager::new(std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."));
+        manager.load_whitelist().unwrap();
+        let contents = HashMap::from([(
+            source.into(),
+            format!(
+                "# Scam Blocklist by DurableNapkin\n# Domains: {count}\n# License: MIT (https://mit-license.org/)\n{body}"
+            ),
+        )]);
+        let errors = manager.process_source_entries(&[entry], &contents);
+        let rules = manager.rules["REJECT"]
+            .get("ThreatIntel")
+            .cloned()
+            .unwrap_or_default();
+        (errors, rules)
+    };
+    let rows = "0.0.0.0 fresh-fixture.pages.dev\n0.0.0.0 next-fixture-steam.com\n0.0.0.0 github.io\n0.0.0.0 login.steampowered.com\n0.0.0.0 s3.amazonaws.com\n";
+    let (errors, rules) = refresh(5, rows);
+    assert!(errors.is_empty());
+    assert_eq!(
+        rules,
+        HashSet::from([
+            "DOMAIN,fresh-fixture.pages.dev".into(),
+            "DOMAIN,next-fixture-steam.com".into()
+        ])
+    );
+    let (errors, rules) = refresh(1, "0.0.0.0 replaced-fixture.vercel.app\n");
+    assert!(errors.is_empty());
+    assert_eq!(
+        rules,
+        HashSet::from(["DOMAIN,replaced-fixture.vercel.app".into()])
+    );
+    let (errors, rules) = refresh(
+        3,
+        "0.0.0.0 𝚋yest𝚊r.test\n0.0.0.0 www.𝚋yest𝚊r.test\n0.0.0.0 bücher.test\n",
+    );
+    assert!(errors.is_empty(), "{errors:?}");
+    for host in ["byestar.test", "www.byestar.test", "xn--bcher-kva.test"] {
+        assert!(rules.contains(&format!("DOMAIN,{host}")), "{rules:?}");
+    }
+    for malformed in [
+        rows,
+        "0.0.0.0 𝚋yest𝚊r.test\n0.0.0.0 byestar.test\n",
+        "0.0.0.0 valid.test\n0.0.0.0 bad，REJECT.test\n",
+        "0.0.0.0 valid.test\n0.0.0.0 １２７.0.0.1\n",
+        "DOMAIN-SUFFIX,pages.dev\n",
+        "0.0.0.0 a.pages.dev\n0.0.0.0 a.pages.dev\n",
+    ] {
+        let (errors, rules) = refresh(2, malformed);
+        assert!(!errors.is_empty() && rules.is_empty());
+    }
+}
+
+#[test]
+fn exact_scam_tenants_do_not_open_shared_zone_exemptions() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut manager = AdBlockManager::new(root);
+    manager.load_whitelist().unwrap();
+    let source = "https://raw.githubusercontent.com/durablenapkin/scamblocklist/master/hosts.txt";
+    let rows = "0.0.0.0 freebitcoin.pages.dev telegramweb.vercel.app pages.dev status.pages.dev arbitrary.freebitcoin.pages.dev github.io amazonaws.com\nDOMAIN-SUFFIX,freebitcoin.pages.dev\n";
+    manager.extract_from_text(rows, "REJECT", "ThreatIntel", false, false, "unknown");
+    manager.extract_from_text(rows, "REJECT", "Advertising", false, false, source);
+    assert!(
+        manager
+            .rules
+            .values()
+            .all(|categories| categories.values().all(HashSet::is_empty))
+    );
+    manager.extract_from_text(rows, "REJECT", "ThreatIntel", false, false, source);
+    assert_eq!(
+        manager.rules["REJECT"]["ThreatIntel"],
+        HashSet::from([
+            "DOMAIN,freebitcoin.pages.dev".into(),
+            "DOMAIN,telegramweb.vercel.app".into()
+        ])
+    );
+}
+
+#[test]
+fn confirmed_scam_hosts_do_not_inherit_brand_keyword_exemptions() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut manager = AdBlockManager::new(root);
+    manager.load_whitelist().unwrap();
+    let source = "https://raw.githubusercontent.com/durablenapkin/scamblocklist/master/hosts.txt";
+    manager.extract_from_text(
+        "0.0.0.0 steamunlock.com www.steamunlock.com store.twitterr.com login.steampowered.com twitter.com x.github.io\nDOMAIN-SUFFIX,steamunlock.com\n",
+        "REJECT", "ThreatIntel", false, false, source,
+    );
+    manager.extract_from_text(
+        "DOMAIN,steamgateways.com\n",
+        "REJECT",
+        "ThreatIntel",
+        false,
+        false,
+        "unknown",
+    );
+    manager.extract_from_text(
+        "DOMAIN,discordlogin.com\nDOMAIN,discord-verification.com\nDOMAIN,login.discord.com\nDOMAIN-SUFFIX,discordlogin.com\n",
+        "REJECT",
+        "ThreatIntel",
+        false,
+        false,
+        "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.txt",
+    );
+    assert_eq!(
+        manager.rules["REJECT"]["ThreatIntel"],
+        HashSet::from([
+            "DOMAIN,discordlogin.com".to_owned(),
+            "DOMAIN,discord-verification.com".to_owned(),
+            "DOMAIN,steamunlock.com".to_owned(),
+            "DOMAIN,www.steamunlock.com".to_owned(),
+            "DOMAIN,store.twitterr.com".to_owned()
+        ])
+    );
+}
+
+#[test]
 fn hosts_sinkholes_keep_all_exact_aliases_and_normal_service_exemptions() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut manager = AdBlockManager::new(root);
@@ -80,7 +954,7 @@ fn hosts_sinkholes_keep_all_exact_aliases_and_normal_service_exemptions() {
 }
 
 #[test]
-fn published_promax_keeps_one_ip_fallback_without_external_ip_shards() {
+fn published_promax_keeps_one_ip_fallback_and_only_externalizes_attributed_drop() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let ports = crate::firewall_sync::read_port_rules(
         &root.join("rulesets/Sources/conf/SurgeConf_DirectPorts.list"),
@@ -89,9 +963,12 @@ fn published_promax_keeps_one_ip_fallback_without_external_ip_shards() {
     for mirror in ["", "github/"] {
         let path = root.join(format!("modules/surge/head_expanse/{mirror}🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).sgmodule"));
         let content = fs::read_to_string(path).unwrap();
+        let content =
+            crate::url_rewriter::surge_options::project(&content, mirror.is_empty(), false);
+        let expanded = crate::promax::inline::expand(&content).unwrap().unwrap();
         for port_rule in &ports {
             assert_eq!(
-                content.lines().filter(|line| *line == port_rule).count(),
+                expanded.lines().filter(|line| *line == port_rule).count(),
                 1,
                 "{port_rule}"
             );
@@ -100,7 +977,8 @@ fn published_promax_keeps_one_ip_fallback_without_external_ip_shards() {
         let mut seen = HashSet::new();
         let mut rewrites = 0;
         let mut subscriptions = 0;
-        for line in content.lines().map(str::trim) {
+        let mut threat_bindings = 0;
+        for line in expanded.lines().map(str::trim) {
             if line.starts_with('[') && line.ends_with(']') {
                 section = line;
                 continue;
@@ -112,6 +990,15 @@ fn published_promax_keeps_one_ip_fallback_without_external_ip_shards() {
                 continue;
             }
             if line.starts_with("RULE-SET,") {
+                let base = if mirror.is_empty() {
+                    super::CDN_BASE_URL
+                } else {
+                    super::GITHUB_RAW_URL
+                };
+                if line == crate::promax::threat_intel::binding(base) {
+                    threat_bindings += 1;
+                    continue;
+                }
                 subscriptions += 1;
                 let file = line.split(',').nth(1).unwrap().rsplit('/').next().unwrap();
                 assert!(
@@ -139,11 +1026,23 @@ fn published_promax_keeps_one_ip_fallback_without_external_ip_shards() {
             }
         }
         assert!(rewrites > 0 && subscriptions > 0 && !seen.is_empty());
-        let shadowrocket = root.join(format!("modules/shadowrocket/head_expanse/{mirror}🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).module"));
         assert_eq!(
-            crate::promax::artifact::convert_surge_to_shadowrocket(&content),
-            fs::read_to_string(shadowrocket).unwrap()
+            threat_bindings, 1,
+            "the attributed IP ruleset must be published together with its single binding"
         );
+        let shadowrocket = root.join(format!("modules/shadowrocket/head_expanse/{mirror}🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).module"));
+        // The frozen release and today's conversion must both be valid, not identical.
+        for (module, expected) in [
+            (fs::read_to_string(shadowrocket).unwrap(), 25),
+            (
+                crate::promax::artifact::convert_surge_to_shadowrocket(&content),
+                subscriptions + threat_bindings,
+            ),
+        ] {
+            let errors = crate::promax::validation::validate_shadowrocket_module(&module);
+            assert!(errors.is_empty(), "{errors:?}");
+            assert_eq!(module.matches("RULE-SET,").count(), expected);
+        }
         eprintln!(
             "published PROMAX {mirror}: IP rewrites={rewrites}, unique inline IP rules={}, external non-IP shards={subscriptions}",
             seen.len()
@@ -202,20 +1101,34 @@ fn staged_ip_shards_are_inlined_without_losing_nonidentical_rules() {
         content: content.to_string(),
         kind: ArtifactKind::ExternalRuleset,
     }];
-    for mirror in ["cdn", "github"] {
-        let module = manager
-            .generate_module_with_artifacts(std::slice::from_ref(&path), &artifacts, mirror)
-            .unwrap()
-            .content;
+    let [cdn, raw] = manager
+        .generate_modules(std::slice::from_ref(&path), &artifacts)
+        .unwrap();
+    assert_eq!(
+        cdn.target,
+        manager.root_dir.join(crate::promax::SURGE_PROMAX_PATH)
+    );
+    assert_eq!(
+        raw.target,
+        manager.root_dir.join(crate::promax::SURGE_PROMAX_RAW_PATH)
+    );
+    assert_eq!(raw.target.file_name(), cdn.target.file_name());
+    assert_eq!(
+        crate::url_rewriter::module_variant(&cdn.content, false),
+        raw.content
+    );
+    for module in [cdn.content, raw.content] {
         assert!(
             !module
                 .lines()
                 .any(|line| line.starts_with("RULE-SET,") && line.contains(&path))
         );
         assert!(
-            module.contains("IP-ASN,13335,REJECT,no-resolve,pre-matching")
-                || module.contains("IP-ASN,13335,REJECT,pre-matching,no-resolve")
+            module.contains(
+                "RULE-SET,Script Hub PROMAX IP pre-match 01,REJECT,no-resolve,pre-matching"
+            )
         );
+        assert!(module.contains("IP-ASN,13335,no-resolve"));
         assert_eq!(
             module.matches("198.51.100.1/24").count() + module.matches("198.51.100.0/24").count(),
             1
@@ -231,7 +1144,7 @@ fn staged_ip_shards_are_inlined_without_losing_nonidentical_rules() {
     assert_eq!(artifacts[0].content, content);
     assert!(
         manager
-            .generate_module_with_artifacts(std::slice::from_ref(&path), &[], "cdn")
+            .generate_modules(std::slice::from_ref(&path), &[])
             .is_err()
     );
     let invalid = GeneratedArtifact {
@@ -241,7 +1154,7 @@ fn staged_ip_shards_are_inlined_without_losing_nonidentical_rules() {
     };
     assert!(
         manager
-            .generate_module_with_artifacts(std::slice::from_ref(&path), &[invalid], "cdn")
+            .generate_modules(std::slice::from_ref(&path), &[invalid])
             .is_err()
     );
     let empty = GeneratedArtifact {
@@ -251,16 +1164,12 @@ fn staged_ip_shards_are_inlined_without_losing_nonidentical_rules() {
     };
     assert!(
         manager
-            .generate_module_with_artifacts(std::slice::from_ref(&path), &[empty], "cdn")
+            .generate_modules(std::slice::from_ref(&path), &[empty])
             .is_err()
     );
     assert!(
         manager
-            .generate_module_with_artifacts(
-                &[path],
-                &[artifacts[0].clone(), artifacts[0].clone()],
-                "cdn"
-            )
+            .generate_modules(&[path], &[artifacts[0].clone(), artifacts[0].clone()])
             .is_err()
     );
     fs::remove_dir_all(root).unwrap();
@@ -293,15 +1202,16 @@ fn inlined_reject_keeps_distinct_drop_fallback() {
         content: "IP-CIDR,198.51.100.0/24\n".to_string(),
         kind: ArtifactKind::ExternalRuleset,
     };
-    let module = manager
-        .generate_module_with_artifacts(&[path], &[artifact], "cdn")
-        .unwrap()
-        .content;
+    let [cdn, _] = manager.generate_modules(&[path], &[artifact]).unwrap();
+    let module = cdn.content;
+    assert!(
+        module
+            .contains("RULE-SET,Script Hub PROMAX IP pre-match 01,REJECT,no-resolve,pre-matching")
+    );
     assert!(
         module
             .lines()
-            .any(|line| line.starts_with("IP-CIDR,198.51.100.0/24,REJECT,")
-                && line.contains("pre-matching"))
+            .any(|line| line == "IP-CIDR,198.51.100.0/24,no-resolve")
     );
     assert!(module.contains("IP-CIDR,198.51.100.0/24,REJECT-DROP,no-resolve"));
     assert!(crate::promax::validation::validate_surge_module(&module).is_empty());
@@ -363,7 +1273,7 @@ fn user_confirmed_ip_drops_are_authored_exact_inputs_and_generated_with_fallback
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut manager = AdBlockManager::new(root.clone());
     manager.load_whitelist().unwrap();
-    let entries = manager.load_source_entries();
+    let entries = manager.load_source_entries().unwrap();
     let entry = entries
         .iter()
         .find(|entry| entry.source == "/rulesets/Sources/IP_Drop_Reviewed.list")
@@ -467,7 +1377,9 @@ fn mainland_weibo_log_handlers_are_retained_without_auth_or_thumbnail_targets() 
     ] {
         manager.add_section_line("URL Rewrite", pattern);
         assert!(
-            manager.sections["URL Rewrite"].contains(&pattern.to_string()),
+            manager.sections["URL Rewrite"]
+                .iter()
+                .any(|entry| entry == pattern),
             "{pattern}"
         );
     }
@@ -480,7 +1392,9 @@ fn mainland_weibo_log_handlers_are_retained_without_auth_or_thumbnail_targets() 
     ] {
         manager.add_section_line("URL Rewrite", pattern);
         assert!(
-            !manager.sections["URL Rewrite"].contains(&pattern.to_string()),
+            !manager.sections["URL Rewrite"]
+                .iter()
+                .any(|entry| entry == pattern),
             "{pattern}"
         );
     }
@@ -499,7 +1413,9 @@ fn mainland_override_rejects_top_level_request_alternatives() {
     ] {
         manager.add_section_line("URL Rewrite", pattern);
         assert!(
-            !manager.sections["URL Rewrite"].contains(&pattern.to_string()),
+            !manager.sections["URL Rewrite"]
+                .iter()
+                .any(|entry| entry == pattern),
             "{pattern}"
         );
     }
@@ -521,7 +1437,9 @@ fn mainland_override_rejects_nullable_separators_and_unterminated_intent_tokens(
     ] {
         manager.add_section_line("URL Rewrite", pattern);
         assert!(
-            !manager.sections["URL Rewrite"].contains(&pattern.to_string()),
+            !manager.sections["URL Rewrite"]
+                .iter()
+                .any(|entry| entry == pattern),
             "{pattern}"
         );
     }
@@ -544,7 +1462,9 @@ fn mainland_override_keeps_literal_separator_terminal_and_query_proofs() {
     ] {
         manager.add_section_line("URL Rewrite", pattern);
         assert!(
-            manager.sections["URL Rewrite"].contains(&pattern.to_string()),
+            manager.sections["URL Rewrite"]
+                .iter()
+                .any(|entry| entry == pattern),
             "{pattern}"
         );
     }
@@ -557,7 +1477,11 @@ fn mainland_override_does_not_borrow_ad_intent_from_alternative_paths() {
     manager.load_whitelist().unwrap();
     let mixed = r#"^https?:\/\/www\.xiaohongshu\.com\/api\/sns\/(v\d+\/ads\/resource|v\d+\/hey\/\w+\/hey_gallery) data="https://example.test/empty.json""#;
     manager.add_section_line("Map Local", mixed);
-    assert!(!manager.sections["Map Local"].contains(&mixed.to_string()));
+    assert!(
+        !manager.sections["Map Local"]
+            .iter()
+            .any(|entry| entry == mixed)
+    );
     for pattern in [
         r"^https://api\.bilibili\.com/api/ad(mission|s) - reject",
         r"^https://api\.bilibili\.com/api/ad[ms] - reject",
@@ -566,7 +1490,9 @@ fn mainland_override_does_not_borrow_ad_intent_from_alternative_paths() {
     ] {
         manager.add_section_line("URL Rewrite", pattern);
         assert!(
-            !manager.sections["URL Rewrite"].contains(&pattern.to_string()),
+            !manager.sections["URL Rewrite"]
+                .iter()
+                .any(|entry| entry == pattern),
             "{pattern}"
         );
     }
@@ -579,7 +1505,11 @@ fn mainland_override_does_not_enable_promotion_cosmetics() {
     manager.load_whitelist().unwrap();
     let cosmetic = r"badges = type=http-response,pattern=^https:\/\/m5-zb\.amap\.com\/ws\/promotion-web\/resource(\/home)?\?,script-path=https://example.test/fixture.js,requires-body=true";
     manager.add_section_line("Script", cosmetic);
-    assert!(!manager.sections["Script"].contains(&cosmetic.to_string()));
+    assert!(
+        !manager.sections["Script"]
+            .iter()
+            .any(|entry| entry == cosmetic)
+    );
     for path in ["promotion", "promote", "commercial"] {
         let pattern = format!(r"^https://m5-zb\.amap\.com/ws/{path}/resource - reject");
         manager.add_section_line("URL Rewrite", &pattern);
@@ -597,14 +1527,20 @@ fn mainland_override_keeps_common_splash_prefix_and_dedicated_telemetry_host() {
     manager.load_whitelist().unwrap();
     let splash = r#"http-response-jq ^https:\/\/app\.bilibili\.com\/x\/v2\/splash\/(list|show|event\/list2)\? '.data |= with_entries(if .key | IN("show", "event_list") then .value = [] else . end)'"#;
     manager.add_section_line("Body Rewrite", splash);
-    assert!(manager.sections["Body Rewrite"].contains(&splash.to_string()));
+    assert!(
+        manager.sections["Body Rewrite"]
+            .iter()
+            .any(|entry| entry == splash)
+    );
     for pattern in [
         r"^https://api\.bilibili\.com/x/log/collect - reject",
         r"^https://logs\.amap\.com/v\d+/collect - reject",
     ] {
         manager.add_section_line("URL Rewrite", pattern);
         assert!(
-            manager.sections["URL Rewrite"].contains(&pattern.to_string()),
+            manager.sections["URL Rewrite"]
+                .iter()
+                .any(|entry| entry == pattern),
             "{pattern}"
         );
     }
@@ -650,7 +1586,10 @@ fn compiled_ip_networks_keep_reject_and_drop_actions_in_vif_and_proxy_paths() {
     assert!(converted.contains("IP-CIDR,198.51.100.0/24,REJECT,no-resolve"));
     assert!(converted.contains("IP-CIDR,203.0.113.64/26,REJECT,no-resolve"));
     assert!(crate::promax::validation::validate_shadowrocket_module(&converted).is_empty());
-    fs::remove_dir_all(root).unwrap();
+    assert!(
+        !root.try_exists().unwrap(),
+        "rendering must not publish files"
+    );
 }
 
 #[test]
@@ -726,10 +1665,13 @@ fn reviewed_exact_ip_drops_keep_priority_with_other_accepted_networks() {
             .content
             .contains("[IP Rewrite]")
     );
-    fs::remove_dir_all(root).unwrap();
+    assert!(
+        !root.try_exists().unwrap(),
+        "rendering must not publish files"
+    );
 }
 
-fn compiled_ip_rewrite_lines(module: &str) -> Vec<&str> {
+pub(super) fn compiled_ip_rewrite_lines(module: &str) -> Vec<&str> {
     module
         .split_once("[IP Rewrite]\n")
         .map(|(_, section)| section.split('[').next().unwrap())
@@ -737,6 +1679,72 @@ fn compiled_ip_rewrite_lines(module: &str) -> Vec<&str> {
         .lines()
         .filter(|line| !line.is_empty() && !line.starts_with('#'))
         .collect()
+}
+
+#[test]
+fn dictionary_rejection_uses_a_native_json_response() {
+    let root = std::env::temp_dir().join(format!("promax-dict-{}", std::process::id()));
+    let mut manager = AdBlockManager::new(root);
+    let pattern = r"^https?:\/\/api\.example\.org\/ad\?";
+    manager.add_section_line("URL Rewrite", &format!("{pattern} - reject-dict"));
+    assert!(manager.sections["URL Rewrite"].is_empty());
+    assert_eq!(
+        manager.sections["Map Local"],
+        [format!(
+            r#"{pattern} data="{}modules/source/mocks/reject-dict.json""#,
+            super::CDN_BASE_URL
+        )]
+    );
+}
+
+#[test]
+fn native_ip_rewrite_import_keeps_actions_and_protected_services() {
+    let root = std::env::temp_dir().join(format!("promax-native-ip-{}", std::process::id()));
+    let mut manager = AdBlockManager::new(root.clone());
+    manager.safety = crate::promax::safety::SafetyPolicy::from_lines(["IP-CIDR,93.184.216.30/32"]);
+    let entry = super::SourceEntry {
+        manifest_path: "rulesets/Sources/Links/AdBlock_sources.list".into(),
+        source: "https://example.test/native.sgmodule".into(),
+        policy: "REJECT".into(),
+        kind: "auto".into(),
+        category: Some("Security".into()),
+    };
+    let contents = HashMap::from([(
+        entry.source.clone(),
+        "[IP Rewrite]
+93.184.216.1 = drop
+93.184.216.2/32 = reject
+2606:2800:220::/64 = drop
+93.184.216.30 = drop
+127.0.0.1 = drop
+93.184.216.3 = reflect
+93.184.216.4 = drop,foo
+0.0.0.0/0 = drop"
+            .into(),
+    )]);
+    assert!(
+        manager
+            .process_source_entries(&[entry], &contents)
+            .is_empty()
+    );
+    let module = manager.generate_module(&[], "cdn").content;
+    assert_eq!(
+        compiled_ip_rewrite_lines(&module),
+        [
+            "93.184.216.2 = reject",
+            "2606:2800:220::/64 = drop",
+            "93.184.216.1 = drop"
+        ]
+    );
+    assert!(module.contains("IP-CIDR,93.184.216.1/32,REJECT-DROP,no-resolve"));
+    assert!(crate::promax::validation::validate_surge_module(&module).is_empty());
+    let converted = crate::promax::artifact::convert_surge_to_shadowrocket(&module);
+    assert!(!converted.contains("[IP Rewrite]"));
+    assert!(converted.contains("IP-CIDR,93.184.216.1/32,REJECT,no-resolve"));
+    assert!(
+        !root.try_exists().unwrap(),
+        "rendering must not publish files"
+    );
 }
 
 #[test]
@@ -768,7 +1776,10 @@ fn compiled_ip_rewrites_normalize_ipv6_and_host_bits_without_widening_prefixes()
     assert!(!converted.contains("[IP Rewrite]"));
     assert!(converted.contains("IP-CIDR6,2001:db8:1::a/48,REJECT,no-resolve"));
     assert!(crate::promax::validation::validate_shadowrocket_module(&converted).is_empty());
-    fs::remove_dir_all(root).unwrap();
+    assert!(
+        !root.try_exists().unwrap(),
+        "rendering must not publish files"
+    );
 }
 
 #[test]
@@ -825,7 +1836,10 @@ fn compiled_ip_rewrites_preserve_policy_priority_and_ignore_source_order() {
         outputs.push(module);
     }
     assert_eq!(outputs[0], outputs[1]);
-    fs::remove_dir_all(root).unwrap();
+    assert!(
+        !root.try_exists().unwrap(),
+        "rendering must not publish files"
+    );
 }
 
 #[test]
@@ -854,7 +1868,10 @@ fn compiled_ip_rewrites_use_only_unconditional_fallbacks_for_a_shared_network() 
         outputs.push(module);
     }
     assert_eq!(outputs[0], outputs[1]);
-    fs::remove_dir_all(root).unwrap();
+    assert!(
+        !root.try_exists().unwrap(),
+        "rendering must not publish files"
+    );
 }
 
 #[test]
@@ -877,7 +1894,10 @@ fn compiled_ip_rewrites_do_not_erase_source_network_requirements() {
     );
     let module = manager.generate_module(&[], "cdn").content;
     assert_eq!(compiled_ip_rewrite_lines(&module), ["2001:db8::1 = reject"]);
-    fs::remove_dir_all(root).unwrap();
+    assert!(
+        !root.try_exists().unwrap(),
+        "rendering must not publish files"
+    );
 }
 
 #[test]
@@ -900,7 +1920,10 @@ fn compiled_ip_rewrites_respect_protected_direct_and_no_drop_intersections() {
     assert!(module.contains("IP-CIDR,192.0.2.0/24,REJECT-DROP,no-resolve"));
     assert!(module.contains("IP-CIDR,192.0.2.7/32,REJECT-NO-DROP,no-resolve"));
     assert!(crate::promax::validation::validate_surge_module(&module).is_empty());
-    fs::remove_dir_all(root).unwrap();
+    assert!(
+        !root.try_exists().unwrap(),
+        "rendering must not publish files"
+    );
 }
 
 #[test]
@@ -924,10 +1947,18 @@ fn mainland_telemetry_and_ad_paths_are_not_operational_allow_exceptions() {
     }
     let ads = r"^https://www\.xiaohongshu\.com/api/sns/v1/ads/resource - reject";
     manager.add_section_line("URL Rewrite", ads);
-    assert!(manager.sections["URL Rewrite"].contains(&ads.to_string()));
+    assert!(
+        manager.sections["URL Rewrite"]
+            .iter()
+            .any(|entry| entry == ads)
+    );
     let telemetry = r"^https://api\.bilibili\.com/x/report/click - reject";
     manager.add_section_line("URL Rewrite", telemetry);
-    assert!(manager.sections["URL Rewrite"].contains(&telemetry.to_string()));
+    assert!(
+        manager.sections["URL Rewrite"]
+            .iter()
+            .any(|entry| entry == telemetry)
+    );
     for host in ["www.xiaohongshu.com", "api.bilibili.com"] {
         manager.add_mitm_host(host);
     }
@@ -963,10 +1994,40 @@ fn mainland_telemetry_and_ad_paths_are_not_operational_allow_exceptions() {
     ] {
         manager.add_section_line("URL Rewrite", line);
         assert!(
-            !manager.sections["URL Rewrite"].contains(&line.to_string()),
+            !manager.sections["URL Rewrite"]
+                .iter()
+                .any(|entry| entry == line),
             "{line}"
         );
     }
+}
+
+#[test]
+fn catalog_counts_first_matching_artifact_and_missing_shards() {
+    use crate::promax::artifact::{ArtifactKind, GeneratedArtifact};
+
+    let root = std::env::temp_dir().join("promax-catalog-index-fixture");
+    let manager = AdBlockManager::new(root.clone());
+    let paths = vec![
+        "rulesets/AdBlock/AdBlock_Advertising.list".to_string(),
+        "rulesets/AdBlock/AdBlock_Advertising_2.list".to_string(),
+    ];
+    let artifacts = vec![
+        GeneratedArtifact {
+            target: root.join(&paths[0]),
+            content: "# comment\n\nDOMAIN,one.fixture.test\n DOMAIN,two.fixture.test \n".into(),
+            kind: ArtifactKind::ExternalRuleset,
+        },
+        GeneratedArtifact {
+            target: root.join(&paths[0]),
+            content: "DOMAIN,ignored.fixture.test\n".into(),
+            kind: ArtifactKind::ExternalRuleset,
+        },
+    ];
+    let metadata = manager.generate_catalog_artifacts(&paths, &artifacts);
+    let catalog: serde_json::Value = serde_json::from_str(&metadata[0].content).unwrap();
+    assert_eq!(catalog["shards"][0]["rule_count"], 2);
+    assert_eq!(catalog["shards"][1]["rule_count"], 0);
 }
 
 #[test]
@@ -1003,6 +2064,23 @@ fn published_index_refresh_is_english_and_preserves_local_inputs() {
     assert!(readme.contains("[English](README.md) · [简体中文](README.zh-CN.md)"));
     assert!(readme.contains("| Category | File | Rules | CDN | GitHub |"));
     assert!(readme.contains("| Advertising | `rulesets/AdBlock/AdBlock_Advertising.list` | 1 |"));
+    let modules = &serde_json::from_slice::<serde_json::Value>(&catalog).unwrap()["modules"];
+    let raw = modules["surge_promax_github"]["install_url"]
+        .as_str()
+        .unwrap();
+    let cdn = modules["surge_promax_cdn"]["install_url"].as_str().unwrap();
+    assert!(raw.starts_with("https://raw.githubusercontent.com/"));
+    assert!(cdn.starts_with("https://cdn.jsdelivr.net/"));
+    assert!(readme.contains(&format!(
+        "## Modules\n\n- [surge_promax_github]({raw}) — Recommended"
+    )));
+    assert!(readme.contains(&format!("[surge_promax_cdn]({cdn})")));
+    assert!(
+        !modules["surge_promax_cdn"]["note"]
+            .as_str()
+            .unwrap()
+            .contains("推荐")
+    );
     assert_eq!(fs::read(&catalog_path).unwrap(), catalog);
     assert_eq!(fs::read(&artifacts[0].target).unwrap(), shard);
     super::refresh_published_index(&root).unwrap();
@@ -1054,7 +2132,7 @@ fn supplemental_hagezi_sources_keep_categories_and_diagnostic_exemptions() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut manager = AdBlockManager::new(root);
     manager.load_whitelist().unwrap();
-    let entries = manager.load_source_entries();
+    let entries = manager.load_source_entries().unwrap();
     assert!(
         !entries
             .iter()
@@ -1066,7 +2144,9 @@ fn supplemental_hagezi_sources_keep_categories_and_diagnostic_exemptions() {
     ] {
         let url =
             format!("https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/{name}");
-        let entry = entries.iter().find(|entry| entry.source == url).unwrap();
+        let mut matches = entries.iter().filter(|entry| entry.source == url);
+        let entry = matches.next().unwrap();
+        assert!(matches.next().is_none(), "duplicate source {url}");
         assert_eq!(entry.category.as_deref(), Some(category));
         let body = format!(
             "[Adblock Plus]\n||{host}^\n||weather-analytics-events.apple.com^\n||o4506746191020032.ingest.sentry.io^\n"
@@ -1103,6 +2183,41 @@ fn operational_services_are_not_rejected_rewritten_or_intercepted() {
         "bam.nr-data.net",
         "mobile-crash.newrelic.com",
         "api.rollbar.com",
+        "iproyal.com",
+        "dashboard.iproyal.com",
+        "docs.iproyal.com",
+        "help.iproyal.com",
+        "oxylabs.io",
+        "soax.com",
+        "smartproxy.com",
+        "brightdata.com",
+        "pixelscan.net",
+        "api.ipdata.co",
+        "api.ipgeolocation.io",
+        "cdn.ipregistry.co",
+        "static.ipgeolocation.io",
+        "api.iplocation.net",
+        "js.braintreegateway.com",
+        "squareup.com",
+        "static.afterpay.com",
+        "chat.z.ai",
+        "www.roblox.com",
+        "dlied6.qq.com",
+        "account.sogou.com",
+        "api.ipquery.io",
+        "api.ipstack.com",
+        "api.producthunt.com",
+        "js.pusher.com",
+        "www.fosshub.com",
+        "evoke-windowsservices-tas.msedge.net",
+        "ipinfo.io",
+        "api.ipinfo.io",
+        "website-cdn.assets.ipinfo.io",
+        "ipify.org",
+        "api64.ipify.org",
+        "ip-api.com",
+        "api-ipv6.ip.sb",
+        "icanhazip.com",
         "vortex.data.microsoft.com",
         "v10.vortex-win.data.microsoft.com",
         "ceuswatcab01.blob.core.windows.net",
@@ -1146,6 +2261,27 @@ fn operational_services_are_not_rejected_rewritten_or_intercepted() {
     for (rule, category) in [
         ("DOMAIN,ads-api.twitter.com", "Privacy"),
         ("DOMAIN-SUFFIX,doubleclick.net", "Advertising"),
+        ("DOMAIN-SUFFIX,a.ipinfo.io", "Advertising"),
+        ("DOMAIN-SUFFIX,pixel.ipinfo.io", "Advertising"),
+        ("DOMAIN-SUFFIX,v.ipinfo.io", "Advertising"),
+        ("DOMAIN-SUFFIX,email.mg.ipinfo.io", "Privacy_CNAME"),
+        ("DOMAIN-SUFFIX,stat.ip.sb", "Privacy"),
+        ("DOMAIN-SUFFIX,iproyal.cc", "ThreatIntel_TIF"),
+        ("DOMAIN-SUFFIX,iproyal.sjv.io", "ThreatIntel_Ultimate"),
+        ("DOMAIN-SUFFIX,tracker.iproyal.com", "Advertising"),
+        ("DOMAIN,iproyal.com.attacker.test", "ThreatIntel_Ultimate"),
+        ("DOMAIN-SUFFIX,t.soax.com", "Advertising"),
+        ("DOMAIN-SUFFIX,email.email.soax.com", "Privacy_CNAME"),
+        ("DOMAIN-SUFFIX,tracker.iplocation.net", "Advertising"),
+        ("DOMAIN-SUFFIX,ads.roblox.com", "Advertising"),
+        (
+            "DOMAIN-SUFFIX,client-analytics.braintreegateway.com",
+            "Advertising",
+        ),
+        ("DOMAIN-SUFFIX,analytics.ahrefs.com", "Advertising"),
+        ("DOMAIN-SUFFIX,t.producthunt.com", "Advertising"),
+        ("DOMAIN-SUFFIX,stats.pusher.com", "Privacy"),
+        ("DOMAIN-SUFFIX,chat.z.ai.attacker.test", "ThreatIntel"),
         ("DOMAIN,mobileads.msn.com", "Advertising"),
         ("DOMAIN,ad.xiaomi.com", "Advertising"),
         ("DOMAIN,telemetry.adsninja.ca", "Privacy"),
@@ -1171,6 +2307,10 @@ fn captcha_dependency_hosts_remain_available_without_allowing_geetest_siblings()
         "a.hcaptcha.com",
         "newassets.hcaptcha.com",
         "onepass.geetest.com",
+        "misskey.io",
+        "email.misskey.io",
+        "media.misskeyusercontent.jp",
+        "challenges.cloudflare.com",
     ] {
         for category in ["Advertising", "ThreatIntel_Ultimate"] {
             for kind in ["DOMAIN", "DOMAIN-SUFFIX"] {
@@ -1181,9 +2321,25 @@ fn captcha_dependency_hosts_remain_available_without_allowing_geetest_siblings()
         }
     }
     for rule in [
+        "DOMAIN-SUFFIX,cloudflare.com",
+        "DOMAIN-WILDCARD,ch?llenges.cloudflare.com",
+    ] {
+        manager.add_rule_line(rule, "REJECT", "Advertising");
+        assert!(
+            !manager.rules["REJECT"]["Advertising"].contains(rule),
+            "{rule}"
+        );
+    }
+    for rule in [
         "DOMAIN-SUFFIX,doubleclick.net",
         "DOMAIN-SUFFIX,log.geetest.com",
         "DOMAIN,onepass.geetest.com.attacker.test",
+        "DOMAIN,misskey.io.attacker.test",
+        "DOMAIN,ads.misskey.io",
+        "DOMAIN,challenges.cloudflare.com.attacker.test",
+        "DOMAIN,sub.challenges.cloudflare.com",
+        "DOMAIN,nel.cloudflare.com",
+        "DOMAIN,analytics.grok.com",
     ] {
         manager.add_rule_line(rule, "REJECT", "Advertising");
         assert!(
@@ -1407,6 +2563,48 @@ fn promax_inline_ip_rules_never_trigger_dns_resolution() {
 }
 
 #[test]
+fn licensed_drop_is_bound_once_as_a_quiet_external_ip_ruleset_in_both_dialects() {
+    use crate::promax::{artifact, threat_intel};
+    let manager = AdBlockManager::new(std::env::temp_dir());
+    let staged = [artifact::GeneratedArtifact {
+        target: manager.root_dir.join(threat_intel::DROP_PATH),
+        content: "IP-CIDR,192.0.2.0/24,no-resolve\n".into(),
+        kind: artifact::ArtifactKind::ExternalRuleset,
+    }];
+    for (i, surge) in manager
+        .generate_modules(&[], &staged)
+        .unwrap()
+        .into_iter()
+        .enumerate()
+    {
+        let sr = artifact::shadowrocket_variant(&manager.root_dir, &surge).unwrap();
+        for (content, expected) in [
+            (
+                &surge.content,
+                threat_intel::binding(threat_intel::BASES[i]),
+            ),
+            (
+                &sr.content,
+                format!(
+                    "RULE-SET,{}{},REJECT,no-resolve",
+                    threat_intel::BASES[i],
+                    threat_intel::DROP_PATH
+                ),
+            ),
+        ] {
+            assert_eq!(
+                content
+                    .lines()
+                    .filter(|l| l.contains(threat_intel::DROP_PATH))
+                    .collect::<Vec<_>>(),
+                [expected.as_str()]
+            );
+            assert!(!content.contains("192.0.2.0/24"));
+        }
+    }
+}
+
+#[test]
 fn generated_modules_cannot_bypass_whitelist_with_live_upstream_rulesets() {
     let mut manager = AdBlockManager::new(std::env::temp_dir());
     manager.safety = crate::promax::safety::SafetyPolicy::from_lines([
@@ -1441,15 +2639,16 @@ fn licensed_remote_app_modules_keep_templates_and_ruleset_boundaries() {
             .as_nanos()
     ));
     fs::create_dir_all(root.join("rulesets/Sources/Links")).unwrap();
+    fs::create_dir_all(root.join("modules/source/local")).unwrap();
     let url = "https://raw.githubusercontent.com/app2smile/rules/master/module/tieba.sgmodule";
     fs::write(
         root.join("rulesets/Sources/Links/AdBlock_functional_sources.list"),
-        format!("{url}\n../legacy-ad.sgmodule\n"),
+        format!("{url}\n../../../modules/source/local/All-in-One-2.x.sgmodule\n"),
     )
     .unwrap();
     fs::write(
-        root.join("rulesets/Sources/legacy-ad.sgmodule"),
-        "[Script]\nlegacy_ad = type=http-response,pattern=^https://tiebac\\.baidu\\.com/legacy/ads,requires-body=true,script-path=https://raw.githubusercontent.com/app2smile/rules/master/js/tieba-proto.js,argument=per_filter_video_thread=1\nunrelated_ad = type=http-response,pattern=^https://ads\\.example/ad,requires-body=true,script-path=https://scripts.example/remove-ads.js\n",
+        root.join("modules/source/local/All-in-One-2.x.sgmodule"),
+        "[Script]\nlegacy_ad = type=http-response,pattern=^https://tiebac\\.baidu\\.com/legacy/ads,requires-body=true,script-path=https://cdn.jsdelivr.net/gh/app2smile/rules@master/js/tieba-proto.js,argument=per_filter_video_thread=1\nlegacy_mirror_ad = type=http-response,pattern=^https://tiebac\\.baidu\\.com/legacy/mirror,requires-body=true,script-path=https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/modules/source/scripts/github_com_476501_tieba-proto.js\nunrelated_ad = type=http-response,pattern=^https://ads\\.example/ad,requires-body=true,script-path=https://scripts.example/remove-ads.js\n",
     ).unwrap();
     let fixture = r"#!name=贴吧去广告
 [Rule]
@@ -1461,15 +2660,26 @@ hostname = %APPEND% tiebac.baidu.com
 ";
     let mut manager = AdBlockManager::new(root.clone());
     manager.safety = crate::promax::safety::SafetyPolicy::from_lines(["DOMAIN,t10.baidu.com"]);
-    manager.integrate_functional_sections(&HashMap::from([(url.to_string(), fixture.to_string())]));
+    manager
+        .integrate_functional_sections(&HashMap::from([(url.to_string(), fixture.to_string())]))
+        .unwrap();
     let output = manager.generate_module(&[], "cdn").content;
     assert!(output.contains("argument=per_filter_video_thread=0"));
     assert!(output.contains("binary-body-mode=1"));
     assert!(!output.contains("{{{per_filter_video}}}"));
     assert!(!output.contains("RULE-SET,https://raw.githubusercontent.com/app2smile/"));
     assert!(output.contains("tiebac.baidu.com"));
-    assert_eq!(output.matches("script-path=https://raw.githubusercontent.com/app2smile/rules/master/js/tieba-proto.js").count(), 1);
+    assert_eq!(
+        output
+            .matches(
+                "script-path=https://cdn.jsdelivr.net/gh/app2smile/rules@master/js/tieba-proto.js"
+            )
+            .count(),
+        1
+    );
     assert!(!output.contains("per_filter_video_thread=1"));
+    assert!(!output.contains("legacy_ad"));
+    assert!(!output.contains("legacy_mirror_ad"));
     assert!(output.contains("script-path=https://scripts.example/remove-ads.js"));
     fs::remove_dir_all(root).unwrap();
 }
@@ -1477,18 +2687,19 @@ hostname = %APPEND% tiebac.baidu.com
 #[test]
 fn obsolete_embedded_scripts_follow_verified_maintained_resources() {
     let mut manager = AdBlockManager::new(std::env::temp_dir());
-    manager.add_section_line("Script", "mlxx = type=http-response,pattern=^https://api\\.bevol\\.com/ads,requires-body=true,script-path=https://cdn.jsdelivr.net/gh/Yu9191/Rewrite@main/mlxx.js");
+    manager.add_section_line("Script", r"mlxx = type=http-response,pattern=^https://api\.bevol\.com/(?:appmain/app/home/page|usercenter/account/info|personal/page|appmain/app/home/launch|trialbox/shop/app/homePage)$,requires-body=true,script-path=https://cdn.jsdelivr.net/gh/Yu9191/Rewrite@main/mlxx.js");
     manager.add_section_line("Script", "fish = type=http-response,pattern=^https://acs\\.m\\.goofish\\.com/ads,requires-body=true,script-path=https://klraw.pages.dev/kelv1n1n/script/refs/heads/main/js/goofish.js?token=fixture");
     let module = manager.generate_module(&[], "cdn").content;
     assert!(!module.contains("Yu9191/Rewrite"));
     assert!(!module.contains("klraw.pages.dev"));
-    assert!(module.contains(
-        "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/mlxx/mlxx.js"
-    ));
     assert!(
-        module.contains("https://raw.githubusercontent.com/ishowshu/qx/main/script/goofish.js")
+        module
+            .contains("https://cdn.jsdelivr.net/gh/fmz200/wool_scripts@main/Scripts/mlxx/mlxx.js")
     );
+    assert!(module.contains("https://cdn.jsdelivr.net/gh/ishowshu/qx@main/script/goofish.js"));
     assert!(module.contains("requires-body=true"));
+    assert!(module.contains("appmain/app/home/launch|trialbox/shop/app/homePage"));
+    assert!(!module.contains("usercenter/account/info"));
 }
 
 #[test]
@@ -1537,6 +2748,20 @@ fn mobile_runtime_keeps_features_but_avoids_unneeded_mitm_and_exclusion_reorderi
             .iter()
             .all(|host| !host.starts_with('-'))
     );
+}
+
+#[test]
+fn huifu_script_replaces_only_its_own_legacy_body_rewrite() {
+    let mut manager = AdBlockManager::new(std::env::temp_dir());
+    let jq = r#"http-response-jq ^https:\/\/mcsp\.cloudpnr\.com\/api\/miniapp\/popular\/T_MINIAPP$ 'delpaths([["data"]])'"#;
+    let unrelated = jq.replace("data", "other");
+    manager.add_section_line("Body Rewrite", jq);
+    manager.optimize_runtime_sections();
+    assert_eq!(manager.sections["Body Rewrite"], [jq]);
+    manager.add_section_line("Body Rewrite", &unrelated);
+    manager.add_section_line("Script", r"huifu = type=http-response,pattern=^https://mcsp\.cloudpnr\.com/api/miniapp/popular/T_MINIAPP$,requires-body=1,script-path=https://raw.githubusercontent.com/nowaytouse/script_hub/master/modules/source/scripts/huifu-ads.js");
+    manager.optimize_runtime_sections();
+    assert_eq!(manager.sections["Body Rewrite"], [unrelated]);
 }
 
 #[test]
@@ -1591,6 +2816,13 @@ fn published_current_shards_prune_only_catalogued_stale_and_legacy_rulesets() {
     fs::write(&stale_other, "old stale rules\n").unwrap();
     fs::write(&stale_ip, "old stale IP rules\n").unwrap();
     fs::write(&stale_extra, "old stale extra rules\n").unwrap();
+    let frozen = root.join(crate::promax::published_products()[2].path);
+    fs::create_dir_all(frozen.parent().unwrap()).unwrap();
+    fs::write(
+        &frozen,
+        "[Rule]\nRULE-SET,https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/rulesets/AdBlock/AdBlock_Other.list,REJECT\n",
+    )
+    .unwrap();
     let unknown = root.join("rulesets/AdBlock/AdBlock_Unknown.list");
     fs::write(&unknown, "keep unknown file\n").unwrap();
     let legacy = root.join("rulesets/RULE-SET/AdBlock.list");
@@ -1609,7 +2841,7 @@ fn published_current_shards_prune_only_catalogued_stale_and_legacy_rulesets() {
     manager.prune_legacy_and_stale_rulesets(&stale).unwrap();
     assert_eq!(fs::read_to_string(&live.target).unwrap(), live.content);
     assert!(!stale_tif.exists());
-    assert!(!stale_other.exists());
+    assert!(stale_other.exists());
     assert!(!stale_ip.exists());
     assert!(!stale_extra.exists());
     assert!(!legacy.exists());
@@ -1797,7 +3029,10 @@ fn offline_layout_migration_preserves_catalog_metadata_and_module_policy() {
     assert!(new_files.contains("rulesets/AdBlock/AdBlock_Advertising_other_extra.list"));
     for path in module_paths {
         let module = fs::read_to_string(root.join(path)).unwrap();
-        assert_eq!(module.matches("RULE-SET,").count(), 3);
+        for cdn in [true, false] {
+            let resolved = crate::url_rewriter::surge_options::project(&module, cdn, false);
+            assert_eq!(resolved.matches("RULE-SET,").count(), 3);
+        }
         assert!(
             module.contains(
                 ",REJECT,extended-matching,pre-matching,update-interval=86400,no-resolve"
@@ -1914,6 +3149,63 @@ fn rule_partition_preserves_exception_scope_order_and_invalid_fallbacks() {
 }
 
 #[test]
+fn published_domain_partition_compacts_only_equivalent_coverage_in_its_category() {
+    let inputs = [
+        ("Advertising", "DOMAIN,ads.root.example.test"),
+        ("Advertising", "DOMAIN-SUFFIX,child.root.example.test"),
+        ("Advertising", "DOMAIN-SUFFIX,Root.Example.test"),
+        ("Advertising", "DOMAIN-SUFFIX,root.example.test"),
+        ("Advertising", "DOMAIN,ads.notroot.example.test"),
+        (
+            "Advertising",
+            "DOMAIN,cdn.root.example.test,extended-matching",
+        ),
+        (
+            "Advertising",
+            "DOMAIN-SUFFIX,option.example.test,extended-matching",
+        ),
+        ("Advertising", "DOMAIN,img.option.example.test"),
+        ("ThreatIntel", "DOMAIN,api.root.example.test"),
+        ("ThreatIntel", "DOMAIN-SUFFIX,other.root.example.test"),
+        ("Advertising", "DOMAIN,ads.root.example.test,REJECT-DROP"),
+    ];
+    let mut reversed_inputs = inputs;
+    reversed_inputs.reverse();
+
+    for input in [inputs, reversed_inputs] {
+        let mut manager = AdBlockManager::new(std::env::temp_dir());
+        for (category, row) in input {
+            manager.add_rule_line(row, "REJECT", category);
+        }
+        let exceptions = manager.source_exception_matcher().unwrap();
+        let published = |policy, category| {
+            AdBlockManager::partition_rules(&manager.rules[policy][category], &exceptions)
+        };
+        assert_eq!(
+            published("REJECT", "Advertising")[0],
+            [
+                "DOMAIN,ads.notroot.example.test",
+                "DOMAIN,cdn.root.example.test,extended-matching",
+                "DOMAIN,img.option.example.test",
+                "DOMAIN-SUFFIX,Root.Example.test",
+                "DOMAIN-SUFFIX,option.example.test,extended-matching",
+            ]
+        );
+        assert_eq!(
+            published("REJECT", "ThreatIntel")[0],
+            [
+                "DOMAIN,api.root.example.test",
+                "DOMAIN-SUFFIX,other.root.example.test",
+            ]
+        );
+        assert_eq!(
+            published("REJECT-DROP", "Advertising")[0],
+            ["DOMAIN,ads.root.example.test"]
+        );
+    }
+}
+
+#[test]
 fn fully_excepted_categories_emit_no_empty_shards() {
     let unique = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -2009,16 +3301,20 @@ fn suffix_subsumption_is_case_insensitive_policy_scoped_and_label_bounded() {
         manager.add_rule_line(line, "REJECT", "Advertising");
     }
 
+    let exceptions = manager.source_exception_matcher().unwrap();
+    let published = |policy| {
+        AdBlockManager::partition_rules(&manager.rules[policy]["Advertising"], &exceptions)
+    };
     assert_eq!(
-        manager.rules["REJECT"]["Advertising"],
-        HashSet::from([
-            "DOMAIN-SUFFIX,Metrics.Example.test".to_string(),
-            "DOMAIN,ads.othermetrics.example.test".to_string(),
-        ])
+        published("REJECT")[0],
+        [
+            "DOMAIN,ads.othermetrics.example.test",
+            "DOMAIN-SUFFIX,Metrics.Example.test",
+        ]
     );
     assert_eq!(
-        manager.rules["REJECT-DROP"]["Advertising"],
-        HashSet::from(["DOMAIN,Ads.METRICS.EXAMPLE.test".to_string()])
+        published("REJECT-DROP")[0],
+        ["DOMAIN,Ads.METRICS.EXAMPLE.test"]
     );
 }
 
@@ -2042,7 +3338,7 @@ fn script_classifier_keeps_ascii_case_and_unicode_fallback_behavior() {
 }
 
 #[test]
-fn suffix_insertion_keeps_preexisting_domains_and_single_label_behavior() {
+fn suffix_partition_compacts_preexisting_domains_and_keeps_single_label_behavior() {
     let mut manager = AdBlockManager::new(std::env::temp_dir());
     for line in [
         "DOMAIN,ads.metrics.example.test",
@@ -2055,7 +3351,19 @@ fn suffix_insertion_keeps_preexisting_domains_and_single_label_behavior() {
         manager.add_rule_line(line, "reject", "Advertising");
     }
 
-    assert_eq!(manager.rules["REJECT"]["Advertising"].len(), 6);
+    assert_eq!(
+        AdBlockManager::partition_rules(
+            &manager.rules["REJECT"]["Advertising"],
+            &manager.source_exception_matcher().unwrap(),
+        )[0],
+        [
+            "DOMAIN,localhost",
+            "DOMAIN,metrics.test",
+            "DOMAIN-SUFFIX,localhost",
+            "DOMAIN-SUFFIX,metrics.example.test",
+            "DOMAIN-SUFFIX,test",
+        ]
+    );
 }
 
 #[test]
@@ -2106,22 +3414,19 @@ fn benchmark_published_shard_generation() {
     let root = std::env::temp_dir().join(format!("promax-shard-benchmark-{unique}"));
     let mut manager = AdBlockManager::new(root.clone());
     let mut expected = HashMap::new();
-    for entry in fs::read_dir(repo.join("rulesets/AdBlock")).unwrap() {
-        let path = entry.unwrap().path();
-        if path.extension().is_none_or(|ext| ext != "list")
-            || !path
-                .file_name()
-                .unwrap()
-                .to_string_lossy()
-                .starts_with("AdBlock_")
-        {
-            continue;
-        }
+    // Retired URLs remain on disk for frozen subscribers only. Use the
+    // same validated active inventory as a production export.
+    let repo = repo.canonicalize().unwrap();
+    let catalog: super::CatalogJson = serde_json::from_str(
+        &fs::read_to_string(repo.join("rulesets/AdBlock/catalog.json")).unwrap(),
+    )
+    .unwrap();
+    let inventory = super::inventory::classify(&repo, &catalog).unwrap();
+    for shard in &catalog.shards {
+        let path = repo.join(&shard.file);
         let content = fs::read_to_string(&path).unwrap();
-        let category = content
-            .lines()
-            .find_map(|line| line.strip_prefix("# Category-Key: "))
-            .unwrap();
+        inventory.check_header(shard, &content).unwrap();
+        let category = shard.category.as_str();
         manager
             .rules
             .get_mut("REJECT")
@@ -2160,10 +3465,12 @@ fn benchmark_published_shard_generation() {
                 );
             }
             let start = Instant::now();
-            let module = manager
-                .generate_module_with_artifacts(&paths, &artifacts, "github")
-                .unwrap();
+            let [cdn, module] = manager.generate_modules(&paths, &artifacts).unwrap();
             module_elapsed.push(start.elapsed());
+            assert_eq!(
+                crate::url_rewriter::module_variant(&cdn.content, false),
+                module.content
+            );
             let stable_content = module
                 .content
                 .lines()
@@ -2185,7 +3492,7 @@ fn benchmark_published_shard_generation() {
             elapsed[1]
         );
         eprintln!(
-            "published module generation: rules={count}, exceptions={exception_count}, rounds=3, median={:?}, digest={}",
+            "published module generation (both mirrors): rules={count}, exceptions={exception_count}, rounds=3, median={:?}, digest={}",
             module_elapsed[1],
             module_digest.unwrap()
         );
@@ -2268,6 +3575,60 @@ fn local_auto_discovery_does_not_force_unclassified_enhancement_modules() {
 }
 
 #[test]
+fn domain_action_order_ignores_ingestion_order_and_rejects_ambiguous_verdicts() {
+    let mut manager = AdBlockManager::new(std::env::temp_dir());
+    for row in [
+        "DOMAIN-SUFFIX,fixture.test,REJECT-DROP",
+        "DOMAIN-SUFFIX,sub.fixture.test,REJECT-NO-DROP",
+        "DOMAIN,ad.sub.fixture.test,REJECT-DROP",
+        "DOMAIN,AD.sub.fixture.test,REJECT-DROP,extended-matching",
+        "DOMAIN,safe.other.test,DIRECT",
+        "DOMAIN,ordinary.other.test,REJECT",
+        "URL-REGEX,^https://ad.fixture.test/,REJECT-DROP",
+    ] {
+        manager.add_rule_line(row, "REJECT-DROP", "Security");
+    }
+    let module = manager.generate_module(&[], "cdn").content;
+    let exact = module
+        .find("DOMAIN,ad.sub.fixture.test,REJECT-DROP,extended-matching,pre-matching")
+        .unwrap();
+    let sub = module
+        .find("DOMAIN-SUFFIX,sub.fixture.test,REJECT-NO-DROP")
+        .unwrap();
+    assert!(
+        exact < sub
+            && sub
+                < module
+                    .find("DOMAIN-SUFFIX,fixture.test,REJECT-DROP")
+                    .unwrap()
+    );
+    assert_eq!(
+        module
+            .to_ascii_lowercase()
+            .matches("domain,ad.sub.fixture.test,")
+            .count(),
+        1
+    );
+    assert!(!module.contains("safe.other.test,REJECT"));
+    assert!(manager.rules["REJECT"]["Security"].contains("DOMAIN,ordinary.other.test"));
+    assert!(
+        module
+            .lines()
+            .any(|line| line.starts_with("URL-REGEX,") && line.ends_with(",REJECT-DROP"))
+    );
+    manager.add_rule_line(
+        "DOMAIN,ad.sub.fixture.test,REJECT-NO-DROP",
+        "REJECT",
+        "Local",
+    );
+    assert!(
+        manager
+            .generate_modules(&[], &[])
+            .is_err_and(|e| e.contains("conflicting explicit reject actions"))
+    );
+}
+
+#[test]
 fn offline_fixture_publishes_complete_promax_product_set() {
     let unique = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -2314,15 +3675,20 @@ fn offline_fixture_publishes_complete_promax_product_set() {
         "DOMAIN,account.apple.com\nDOMAIN-SUFFIX,icloud.com\nPROCESS-NAME,apsd\n",
     )
     .unwrap();
+    fs::write(
+        root.join("rulesets/RULE-SET/Apple_ip.list"),
+        "IP-CIDR,17.0.0.0/8,no-resolve\n",
+    )
+    .unwrap();
 
     fs::write(
         links.join("AdBlock_sources.list"),
-        "../fixture.list | REJECT | auto\n../drop-fixture.list|REJECT-DROP|auto|Privacy\n../no-drop-fixture.list|REJECT-NO-DROP|auto|Security\n",
+        "../fixture.list\n../drop-fixture.list|REJECT-DROP|auto|Privacy\n../no-drop-fixture.list|REJECT-NO-DROP|auto|Security\n",
     )
     .unwrap();
     fs::write(
         root.join("rulesets/Sources/drop-fixture.list"),
-        "DOMAIN,telemetry.fixture.test\nDOMAIN,account.apple.com\nIP-CIDR,180.76.76.200/32\n",
+        "DOMAIN,telemetry.fixture.test\nDOMAIN,telemetry.fixture.test,REJECT-DROP,extended-matching\nDOMAIN,plain.fixture.test,REJECT\nDOMAIN,account.apple.com\nIP-CIDR,180.76.76.200/32\n",
     )
     .unwrap();
     fs::write(
@@ -2332,7 +3698,7 @@ fn offline_fixture_publishes_complete_promax_product_set() {
     .unwrap();
     fs::write(
         root.join("rulesets/Sources/fixture.list"),
-        "DOMAIN-SUFFIX,ads.fixture.test\nDOMAIN,tracker.fixture.test\nDOMAIN,extended.fixture.test,REJECT,extended-matching\nIP-CIDR,192.0.2.0/24\n",
+        "DOMAIN-SUFFIX,ads.fixture.test\nDOMAIN-SUFFIX,telemetry.fixture.test\nDOMAIN,telemetry.fixture.test\nDOMAIN,tracker.fixture.test\nDOMAIN,extended.fixture.test,REJECT,extended-matching\nIP-CIDR,192.0.2.0/24\n",
     )
     .unwrap();
     fs::create_dir_all(root.join("rulesets/Sources/conf")).unwrap();
@@ -2389,13 +3755,18 @@ hostname = split-ad.fixture.test, protected0.example
     let products = [
         "modules/surge/head_expanse/🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).sgmodule",
         "modules/surge/head_expanse/github/🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).sgmodule",
-        "modules/shadowrocket/head_expanse/🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).module",
-        "modules/shadowrocket/head_expanse/github/🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).module",
     ];
+    assert!(!root.join("modules/shadowrocket").exists());
     for product in &products {
         let content = fs::read_to_string(root.join(product)).unwrap();
         assert!(content.contains("scripts.fixture.test/remove.js"));
-        assert!(!content.contains("creditcardapp.bankcomm.com"));
+        let exclusion = "-creditcardapp.bankcomm.com:0";
+        assert!(content.contains(exclusion));
+        assert!(
+            !content
+                .replace(exclusion, "")
+                .contains("creditcardapp.bankcomm.com")
+        );
         if product.contains("surge/") || product.contains("shadowrocket/") {
             assert!(!content.contains("RULE-SET,https://ruleset.skk.moe/"));
             assert!(!content.contains("DOMAIN,account.apple.com,REJECT"));
@@ -2407,11 +3778,50 @@ hostname = split-ad.fixture.test, protected0.example
                 assert!(content.contains("DOMAIN,telemetry.fixture.test,REJECT"));
             } else {
                 assert!(content.contains("DOMAIN,pcdn.fixture.test,REJECT-NO-DROP"));
-                assert!(content.contains("DOMAIN,telemetry.fixture.test,REJECT-DROP"));
+                for cdn in [true, false] {
+                    for lite in [true, false] {
+                        let output =
+                            crate::url_rewriter::surge_options::project(&content, cdn, lite);
+                        let special = "DOMAIN,telemetry.fixture.test,REJECT-DROP,extended-matching,pre-matching";
+                        assert_eq!(output.matches("DOMAIN,telemetry.fixture.test,").count(), 1);
+                        let before = output
+                            .find(special)
+                            .expect("DROP also participates in DNS pre-matching");
+                        assert!(before < output.find("/AdBlock/AdBlock_").unwrap());
+                        assert!(output.contains(
+                            "DOMAIN,pcdn.fixture.test,REJECT-NO-DROP,extended-matching,pre-matching"
+                        ));
+                        assert!(!output.contains("plain.fixture.test,REJECT-DROP"));
+                        assert!(!output.contains("tracker.fixture.test,REJECT-DROP"));
+                    }
+                }
                 assert!(content.contains("IP-CIDR,180.76.76.200/32,REJECT-DROP,no-resolve"));
                 assert!(!content.contains(",NO-RESOLVE"));
             }
         }
+    }
+    crate::functional_update::flclash_variants(&root, true).unwrap();
+    let rs =
+        fs::read_to_string(root.join(products[1].replace("modules/surge/", "modules/flclash-rs/")))
+            .unwrap();
+    let drop = rs
+        .find("DOMAIN,telemetry.fixture.test,REJECT-DROP,")
+        .unwrap();
+    assert!(drop < rs.find("/AdBlock/AdBlock_").unwrap());
+    assert!(rs.contains("NO-DROP") && rs.contains("FlClash RS"));
+    let published = fs::read_dir(&adblock_dir)
+        .unwrap()
+        .flatten()
+        .filter(|e| e.path().extension().is_some_and(|ext| ext == "list"))
+        .map(|e| fs::read_to_string(e.path()).unwrap())
+        .collect::<Vec<_>>()
+        .join("\n");
+    for row in [
+        "DOMAIN-SUFFIX,telemetry.fixture.test",
+        "DOMAIN,tracker.fixture.test",
+        "DOMAIN,plain.fixture.test",
+    ] {
+        assert!(published.lines().any(|line| line == row), "{row}");
     }
     assert!(root.join("rulesets/AdBlock/catalog.json").is_file());
     assert!(root.join("rulesets/AdBlock/README.md").is_file());

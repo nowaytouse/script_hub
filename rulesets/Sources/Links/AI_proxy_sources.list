@@ -1,0 +1,32 @@
+# International AI services. Mainland editions use AI_direct.
+
+# OpenAI (ChatGPT, DALL-E, etc.)
+https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/OpenAI/OpenAI.list
+
+# Claude (Anthropic)
+https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Claude/Claude.list
+
+# Google Gemini/Bard
+https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Gemini/Gemini.list
+https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/BardAI/BardAI.list
+
+# GitHub Copilot
+https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Surge/Copilot/Copilot.list
+
+# MetaCubeX official geosite source
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/openai.list
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/anthropic.list
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cursor.list
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/perplexity.list
+# Broad AI service fallback; compiled classification and safety boundaries apply.
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ai-!cn.list
+https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical/category-ai-ru.list
+
+# Smart-Config-Kit Supplement
+../custom/SmartConfigKit/SCK_AI.list
+
+# Sukka AI
+https://ruleset.skk.moe/List/non_ip/ai.conf
+
+# V2Fly DLC: reviewed ElevenLabs service and generated content domains.
+https://raw.githubusercontent.com/v2fly/domain-list-community/master/data/elevenlabs

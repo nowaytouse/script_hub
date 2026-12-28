@@ -1,0 +1,14 @@
+minimum_smart_build = "0.12.1"
+packages = ["rust_processor"]
+bins = ["script-hub-gui"]
+features = ["gui"]
+jobs = 2
+target_dir = "target"
+inputs = [
+    "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo/config.toml",
+    "crates/grid", "crates/processor/Cargo.toml", "crates/processor/build.rs",
+    "crates/processor/src", "crates/processor/build", "crates/processor/assets",
+    "rulesets/RULE-SET", "rulesets/AdBlock", "rulesets/Mihomo", "rulesets/SingBox",
+    "rulesets/GeoData", "rulesets/Sources/Links", "modules/surge", "modules/shadowrocket",
+    "modules/source/placements.json", "tools/studio-review/adapter.js",
+]

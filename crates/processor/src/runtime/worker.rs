@@ -154,13 +154,9 @@ pub fn run(mut args: impl Iterator<Item = String>) -> ExitCode {
                 .into_iter(),
         ),
         "srs" => {
-            emit_stage(Stage::Srs);
             let singbox = srs_singbox.expect("SRS executable validated before dispatch");
-            if !crate::srs_generator::run_srs_generator(
-                &root.to_string_lossy(),
-                &singbox.to_string_lossy(),
-            ) {
-                return fail("SRS generation failed".to_string());
+            if let Err(error) = crate::update_cli::finish_rulesets(&root, Some(&singbox), false) {
+                return fail(error);
             }
             emit_stage(Stage::Validate);
             let validation = crate::validate_cli::run_cli(

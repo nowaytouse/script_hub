@@ -1,7 +1,7 @@
 # Ruleset: GlobalProxy_ip
 # Policy: USER-DEFINED
 # Description: Current consolidated subscription; policy selected by consumer
-# Rules: 974
+# Rules: 975
 IP-CIDR,1.201.0.0/24,no-resolve
 IP-CIDR,1.37.35.6/32,no-resolve
 IP-CIDR,101.100.179.242/32,no-resolve
@@ -968,6 +968,7 @@ IP-CIDR,96.23.20.74/32,no-resolve
 IP-CIDR,96.23.20.78/32,no-resolve
 IP-CIDR,96.4.63.99/32,no-resolve
 IP-CIDR,99.81.97.56/32,no-resolve
+IP-CIDR6,2001:b28:f23d::/48,no-resolve
 IP-CIDR6,2400:cb00::/32,no-resolve
 IP-CIDR6,2405:8100::/32,no-resolve
 IP-CIDR6,2405:b500::/32,no-resolve

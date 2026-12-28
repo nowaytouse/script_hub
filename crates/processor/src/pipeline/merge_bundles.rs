@@ -15,17 +15,11 @@ static META_LINE_RE: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"(?i)^#!\s*([A-Za-z0-9_-]+)\s*[=:]\s*(.*)$").unwrap());
 static SCRIPT_LABEL_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?i)^(.+?)\s*=\s*type=").unwrap());
 static HOSTNAME_PREFIX_RE: Lazy<Regex> = Lazy::new(|| Regex::new(r"(?i)^hostname\s*=\s*").unwrap());
-static HOSTNAME_APPEND_RE: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"(?i)^(%APPEND%|%INSERT%)\s*").unwrap());
 
-fn hostname_tokens(line: &str) -> Vec<String> {
+pub(crate) fn hostname_tokens(line: &str) -> Vec<String> {
     let value = HOSTNAME_PREFIX_RE.replace(line.trim(), "");
-    let value = HOSTNAME_APPEND_RE.replace(&value, "");
-    value
-        .split(',')
-        .map(str::trim)
-        .filter(|host| !host.is_empty())
-        .map(str::to_string)
+    crate::mitm_manager::mergeable_hosts(&value)
+        .map(str::to_owned)
         .collect()
 }
 
@@ -179,10 +173,50 @@ const VIDEO_DEFAULTS: &[(&str, &str)] = &[
     ("屏蔽Shorts按钮", "false"),
     ("屏蔽上传按钮", "false"),
     ("屏蔽选段按钮", "false"),
+    ("字幕翻译语言", "off"),
+    ("启用调试模式", "false"),
 ];
+// Retain HTTPS media URLs without adding CDN MITM hosts.
+pub(crate) const BILIBILI_GLOBAL_DEFAULTS: &[(&str, &str)] = &[
+    ("ForceHost", r#""2""#),
+    ("Storage", r#""Argument""#),
+    ("Locales", r#""CHN,HKG,MAC,TWN""#),
+    ("Proxies.CHN", r#""DIRECT""#),
+    ("Proxies.HKG", r#""⛵ HK-MO-TW""#),
+    ("Proxies.MAC", r#""⛵ HK-MO-TW""#),
+    ("Proxies.TWN", r#""⛵ HK-MO-TW""#),
+];
+
+pub(crate) const ENHANCED_DEFAULTS: &[(&str, &str)] = &[("Enhanced.Storage", r#""Argument""#)];
+
+pub(crate) fn subtitle_defaults(content: &str) -> Result<String, String> {
+    let defaults = &[("Storage", r#""Argument""#), ("LogLevel", r#""WARN""#)];
+    let output = apply_module_argument_defaults(content, defaults)?;
+    verify_script_bindings(&parse_module(&output).1, defaults)?;
+    Ok(crate::mitm_manager::cleaned_mitm_content(&output).unwrap_or(output))
+}
+
 const TOOL_DEFAULTS: &[(&str, &str)] = &[
+    (
+        "cors",
+        r#""https://sub-store.vercel.app,http://substore.stash,https://substore.stash,https://sub.xream.eu.org""#,
+    ),
     ("sync", "\"# Sub-Store Sync\""),
+    ("produce", "\"# Sub-Store Produce\""),
+    ("sync_success_notify", "false"),
     ("EVENT_SCRIPT_NAME", "\"# 网络信息变化\""),
+    ("UPDATE-INTERVAL", "-1"),
+    // net-lsp-x uses plaintext HTTP for "ali", HTTPS for the template's other resolver.
+    ("DNS", "cf"),
+    ("MASK", "1"),
+    ("IPv6", "1"),
+    ("SSID", "0"),
+    ("LAN", "0"),
+    ("DOMESTIC_IPv4_KEY", "\"\""),
+    ("LANDING_IPv4_KEY", "\"\""),
+    ("面板刷新时间", "-1"),
+    ("订阅链接", "\"\""),
+    ("套餐到期日子", "false"),
 ];
 
 fn set_argument_defaults(args: &str, defaults: &[(&str, &str)]) -> String {
@@ -200,13 +234,7 @@ fn set_argument_defaults(args: &str, defaults: &[(&str, &str)]) -> String {
         .join(",")
 }
 
-fn verify_argument_defaults(
-    meta: &HashMap<String, String>,
-    defaults: &[(&str, &str)],
-) -> Result<(), String> {
-    let args = meta
-        .get("arguments")
-        .ok_or_else(|| "upstream no longer declares module arguments".to_string())?;
+fn verify_argument_defaults(args: &str, defaults: &[(&str, &str)]) -> Result<(), String> {
     let args = crate::smart_cleanup::split_script_parameters(args);
     for &(name, expected) in defaults {
         let mut values = args.iter().filter_map(|arg| {
@@ -223,10 +251,64 @@ fn verify_argument_defaults(
     Ok(())
 }
 
+pub(crate) fn apply_module_argument_defaults(
+    content: &str,
+    defaults: &[(&str, &str)],
+) -> Result<String, String> {
+    let mut output = String::with_capacity(content.len());
+    let mut found = false;
+    for line in content.lines() {
+        if let Some((key, value)) = line.split_once('=')
+            && key.trim() == "#!arguments"
+        {
+            if found {
+                return Err("module declares multiple arguments directives".into());
+            }
+            let args = set_argument_defaults(value, defaults);
+            verify_argument_defaults(&args, defaults)?;
+            output.push_str("#!arguments=");
+            output.push_str(&args);
+            found = true;
+        } else if line
+            .split_once('=')
+            .is_some_and(|(key, _)| key.trim() == "#!arguments-desc")
+            && defaults
+                .iter()
+                .any(|(key, v)| key.ends_with("Storage") && *v == r#""Argument""#)
+        {
+            output.push_str(&line
+                    .replace("默认优先使用设置面板或 BoxJS 保存的配置，其次使用插件配置，最后使用脚本默认配置。", "默认优先使用模块参数。")
+                    .replace("默认使用 PersistentStore，配置优先级为 database -> $argument -> PersistentStore (BoxJs)；选择 Argument 时为 database -> PersistentStore (BoxJs) -> $argument。", "默认优先使用模块参数。"));
+        } else {
+            output.push_str(line);
+        }
+        output.push('\n');
+    }
+    if !found {
+        return Err("upstream no longer declares module arguments".into());
+    }
+    Ok(output)
+}
+
 pub(crate) fn verify_video_defaults(content: &str) -> Result<(), String> {
-    let (meta, sections) = parse_module(content);
-    verify_argument_defaults(&meta, VIDEO_DEFAULTS)?;
-    for &(name, _) in VIDEO_DEFAULTS {
+    let (meta, sections) = parse_module(&crate::url_rewriter::surge_options::project(
+        content, false, false,
+    ));
+    let args = meta
+        .get("arguments")
+        .ok_or("video bundle has no argument defaults")?;
+    for defaults in [VIDEO_DEFAULTS, BILIBILI_GLOBAL_DEFAULTS, ENHANCED_DEFAULTS] {
+        verify_argument_defaults(args, defaults)?;
+        verify_script_bindings(&sections, defaults)?;
+    }
+    Ok(())
+}
+
+fn verify_script_bindings(
+    sections: &[ModuleSectionPub],
+    defaults: &[(&str, &str)],
+) -> Result<(), String> {
+    for &(name, _) in defaults {
         let placeholder = format!("{{{{{{{name}}}}}}}");
         if !sections
             .iter()
@@ -239,17 +321,58 @@ pub(crate) fn verify_video_defaults(content: &str) -> Result<(), String> {
             })
         {
             return Err(format!(
-                "upstream no longer uses video argument {name} in a script"
+                "upstream no longer uses module argument {name} in a script"
             ));
         }
     }
     Ok(())
 }
 
+// Only the network event and generic panel consume these options. The HTTP
+// handler and unrelated scripts must not inherit a panel's query parameters.
+fn bind_panel_dns(line: &str) -> String {
+    if line.contains("/net-lsp-x.js")
+        && (line.contains("type=generic") || line.contains("type=event"))
+        && !line.contains("DNS=")
+    {
+        return line.replacen("IPv6={{{IPv6}}}", "IPv6={{{IPv6}}}&DNS={{{DNS}}}", 1);
+    }
+    line.to_owned()
+}
+
 pub(crate) fn verify_tool_defaults(content: &str) -> Result<(), String> {
-    let (meta, sections) = parse_module(content);
-    verify_argument_defaults(&meta, TOOL_DEFAULTS)?;
-    for (name, script_type) in [("sync", "cron"), ("EVENT_SCRIPT_NAME", "event")] {
+    let (meta, sections) = parse_module(&crate::url_rewriter::surge_options::project(
+        content, false, false,
+    ));
+    let args = meta
+        .get("arguments")
+        .ok_or("tools bundle has no argument defaults")?;
+    verify_argument_defaults(args, TOOL_DEFAULTS)?;
+    for kind in ["type=event", "type=generic"] {
+        let mut hooks = sections
+            .iter()
+            .filter(|section| section.name == "Script")
+            .flat_map(|section| &section.lines)
+            .filter(|line| {
+                !line.trim_start().starts_with('#')
+                    && line.contains("/net-lsp-x.js")
+                    && line.contains(kind)
+            });
+        let hook = hooks.next().ok_or("missing network panel script")?;
+        if hooks.next().is_some()
+            || ["DNS", "MASK", "IPv6", "LAN", "SSID"].iter().any(|key| {
+                let expected = format!("{key}={{{{{{{key}}}}}}}");
+                hook.matches(&expected).count() != 1
+            })
+        {
+            return Err("unexpected DNS or privacy bindings in the network panel".into());
+        }
+    }
+    for (name, script_type) in [
+        ("sync", "cron"),
+        ("produce", "cron"),
+        ("EVENT_SCRIPT_NAME", "event"),
+    ] {
         let placeholder = format!("{{{{{{{name}}}}}}}");
         let mut matches = sections
             .iter()
@@ -271,6 +394,35 @@ pub(crate) fn verify_tool_defaults(content: &str) -> Result<(), String> {
                 "upstream no longer uses {name} as a unique {script_type} script label"
             ));
         }
+    }
+    let sync = sections
+        .iter()
+        .filter(|section| section.name == "Script")
+        .flat_map(|section| &section.lines)
+        .find(|line| {
+            line.split_once('=')
+                .is_some_and(|(label, _)| label.trim() == "{{{sync}}}")
+        });
+    if !sync.is_some_and(|line| line.contains("sync_success_notify={{{sync_success_notify}}}")) {
+        return Err("upstream no longer uses sync_success_notify in the sync script".into());
+    }
+    let mut panels = sections
+        .iter()
+        .filter(|section| section.name == "Panel")
+        .flat_map(|section| &section.lines)
+        .filter_map(|line| line.split_once('='))
+        .filter(|(label, _)| label.trim() == "{{{PANEL_NAME}}}");
+    let binding = panels.next().is_some_and(|(_, params)| {
+        crate::smart_cleanup::split_script_parameters(params)
+            .iter()
+            .any(|param| {
+                param.split_once('=').is_some_and(|(key, value)| {
+                    key.trim() == "update-interval" && value.trim() == "{{{UPDATE-INTERVAL}}}"
+                })
+            })
+    });
+    if !binding || panels.next().is_some() {
+        return Err("network panel no longer uses UPDATE-INTERVAL for manual refresh".into());
     }
     Ok(())
 }
@@ -449,14 +601,17 @@ fn merge_upstream(req: &MergeBundleRequest) -> bool {
     out_meta.insert(
         "date".to_string(),
         crate::publication_now()
-            .format("%Y-%m-%d %H:%M:%S")
+            .strftime("%Y-%m-%d %H:%M:%S")
             .to_string(),
     );
     if !combined_args.is_empty() {
         out_meta.insert("arguments".to_string(), combined_args);
     }
     if !combined_args_desc.is_empty() {
-        out_meta.insert("arguments-desc".to_string(), combined_args_desc);
+        // Surge shows a single help block. Prefer the bundle's editing guide over upstream trees.
+        out_meta
+            .entry("arguments-desc".to_string())
+            .or_insert(combined_args_desc);
     }
     if !combined_desc.is_empty() {
         let existing = out_meta.get("desc").cloned().unwrap_or_default();
@@ -596,13 +751,9 @@ fn merge_youtube(req: &MergeBundleRequest) -> bool {
 
     let mut header = req.header_meta.clone();
     if let Some(args) = meta.get("arguments") {
-        let mut a = args.clone();
-        a = a.replace("字幕翻译语言:off", "字幕翻译语言:\"zh-Hans\"");
-        a = a.replace("歌词翻译语言:off", "歌词翻译语言:\"zh-Hans\"");
-        a = a.replace("增加画中画:false", "增加画中画:true");
         header.insert(
             "arguments".to_string(),
-            set_argument_defaults(&a, VIDEO_DEFAULTS),
+            set_argument_defaults(args, VIDEO_DEFAULTS),
         );
     }
     if let Some(v) = meta.get("arguments-desc") {
@@ -703,17 +854,17 @@ fn finalize_devtools(path: &Path) -> bool {
     let (mut meta, sections) = parse_module(&text);
     if let Some(args) = meta.get_mut("arguments") {
         *args = set_argument_defaults(args, TOOL_DEFAULTS);
-        let description = meta.entry("arguments-desc".to_string()).or_default();
-        description.insert_str(
-            0,
-            "定时同步和网络变化查询默认关闭。启用时移除对应脚本名称参数开头的 #。\\n\\n",
-        );
     }
     let mut merged: HashMap<String, Vec<String>> = HashMap::new();
     for sec in sections {
         merged.insert(sec.name, sec.lines);
     }
 
+    if let Some(scripts) = merged.get_mut("Script") {
+        for script in scripts {
+            *script = bind_panel_dns(script);
+        }
+    }
     let script_lines = merged.get("Script").cloned().unwrap_or_default();
     let mut script_labels = HashSet::new();
     for line in &script_lines {
@@ -740,14 +891,7 @@ fn finalize_devtools(path: &Path) -> bool {
         for line in mitm {
             let trimmed = line.trim();
             if trimmed.to_lowercase().starts_with("hostname") {
-                let stripped = HOSTNAME_PREFIX_RE.replace(trimmed, "");
-                let part = HOSTNAME_APPEND_RE.replace_all(&stripped, "");
-                for token in part.split(',') {
-                    let token = token.trim();
-                    if !token.is_empty() && token != "%INSERT%" && token != "%APPEND%" {
-                        hosts.insert(token.to_string());
-                    }
-                }
+                hosts.extend(hostname_tokens(trimmed));
             }
         }
     }
