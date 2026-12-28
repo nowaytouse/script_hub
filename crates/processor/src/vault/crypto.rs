@@ -41,7 +41,6 @@ impl UnlockedVault {
         &mut self.library
     }
 
-    #[cfg(all(feature = "gui", any(target_os = "windows", target_os = "macos")))]
     pub(crate) fn validate_for_storage(&self) -> Result<(), VaultError> {
         validate_library(&self.library)?;
         drop(encode_library(&self.library)?);

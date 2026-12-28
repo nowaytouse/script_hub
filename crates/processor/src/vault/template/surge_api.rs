@@ -1,5 +1,5 @@
-//! Build a device-only Surge file. Never inject a listener into a shared
-//! template, clipboard preview, subscription, or derived client profile.
+//! Build one private Surge result. Shared templates, public previews,
+//! subscriptions and companion profiles never receive a listener.
 use super::{MAX_TEMPLATE_BYTES, VaultError, inline_comment};
 use zeroize::Zeroizing;
 
@@ -13,33 +13,19 @@ const FIELDS: [&str; 4] = [
 pub(crate) fn generate() -> Result<Zeroizing<String>, VaultError> {
     use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 
-    // 24 random bytes encode to 32 ASCII characters without padding.
-    let mut random = Zeroizing::new([0_u8; 24]);
-    for _ in 0..8 {
-        getrandom::fill(&mut *random).map_err(|_| VaultError::Randomness)?;
-        let key = Zeroizing::new(URL_SAFE_NO_PAD.encode(random.as_slice()));
-        if valid(&key) {
-            return Ok(key);
-        }
-    }
-    Err(VaultError::Randomness)
+    // 48 bytes give exactly 64 URL-safe characters, with no padding.
+    let mut random = Zeroizing::new([0_u8; 48]);
+    getrandom::fill(&mut *random).map_err(|_| VaultError::Randomness)?;
+    Ok(Zeroizing::new(URL_SAFE_NO_PAD.encode(random.as_slice())))
 }
 
-// Surge specifies key@ip:port but no entropy requirement. Use a conservative
-// subset that cannot introduce a comment, second listener or section.
+// This is Hub's input limit, not a documented maximum in Surge. Keep the
+// listener a single unambiguous value in the profile and an ASCII header.
 pub(crate) fn valid(key: &str) -> bool {
-    let bytes = key.as_bytes();
-    (32..=64).contains(&bytes.len())
-        && bytes
-            .iter()
-            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
-        && bytes
-            .iter()
-            .copied()
-            .collect::<std::collections::BTreeSet<_>>()
-            .len()
-            >= 12
-        && !(1..=bytes.len() / 2).any(|n| bytes[n..] == bytes[..bytes.len() - n])
+    (1..=64).contains(&key.len())
+        && key
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"!$%&*+-.^_~?=".contains(&b))
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -181,7 +167,7 @@ mod tests {
     fn fresh_per_device_stable_for_reexport_and_scoped_to_one_listener() {
         let one = generate().unwrap();
         let two = generate().unwrap();
-        assert!(one.len() == 32 && two.len() == 32 && valid(&one) && valid(&two) && one != two);
+        assert!(one.len() == 64 && two.len() == 64 && valid(&one) && valid(&two) && one != two);
         let result = render(BASE, Some(&one), false).unwrap();
         assert!(result == render(BASE, Some(&one), false).unwrap());
         assert_eq!(result.matches("@127.0.0.1:6171\r\n").count(), 1);
@@ -199,12 +185,12 @@ mod tests {
     #[test]
     fn custom_boundaries_preserve_legacy_keys_without_shortening() {
         let alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-        for len in 32..=64 {
+        for len in 1..=64 {
             let key = &alphabet[64 - len..];
             let file = render(BASE, Some(key), false).unwrap();
             assert!(file.contains(&format!("http-api = {key}@127.0.0.1:6171")));
         }
-        assert!(render(BASE, Some(&alphabet[..31]), false).is_err());
+        assert!(render(BASE, Some("A!$%&*+-.^_~?="), false).is_ok());
         assert!(render(BASE, Some(&format!("{alphabet}9")), false).is_err());
 
         let legacy = concat!(
@@ -270,7 +256,7 @@ mod tests {
             "@",
             " ",
             "://",
-            "$",
+            ":",
             ",",
             "\r[General]",
             "•",
@@ -286,14 +272,13 @@ mod tests {
             };
             assert!(!err.to_string().contains(input.as_str()));
         }
-        for weak in [
-            "".to_owned(),
+        assert!(!valid("") && !valid(&"x".repeat(65)));
+        for custom in [
             "a".repeat(40),
             "0123456789abcdef".repeat(3),
             key[..31].to_owned(),
-            "x".repeat(65),
         ] {
-            assert!(!valid(&weak));
+            assert!(valid(&custom));
         }
         assert!(valid("Fixture-Z9_5B1xk4uW2aP7L0vQ8nC6g"));
     }

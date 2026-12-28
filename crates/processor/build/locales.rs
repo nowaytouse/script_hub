@@ -82,8 +82,8 @@ fn parse_catalog(locale: &str, source: &str) -> Result<BTreeMap<String, String>,
     Ok(entries)
 }
 
-pub fn compile_catalogs(sources: [&str; 3]) -> Result<String, String> {
-    let catalogs = LOCALES
+pub fn compile_catalogs(sources: [&str; 3], target_os: &str) -> Result<String, String> {
+    let mut catalogs = LOCALES
         .iter()
         .zip(sources)
         .map(|(locale, source)| parse_catalog(locale, source))
@@ -102,6 +102,12 @@ pub fn compile_catalogs(sources: [&str; 3]) -> Result<String, String> {
             }
         }
     }
+    // Validate every translation first. One key order drives enum indices,
+    // the translation array and the test inventory, including cross-builds.
+    if target_os != "macos" {
+        catalogs[0].retain(|key, _| !key.starts_with("MacOnly"));
+    }
+    let english = &catalogs[0];
     let mut output = "#[derive(Clone, Copy, Debug, PartialEq, Eq)]\npub enum Text {\n".to_owned();
     for key in english.keys() {
         output.push_str(&format!("    {key},\n"));

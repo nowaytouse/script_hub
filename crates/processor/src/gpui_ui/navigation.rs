@@ -181,7 +181,8 @@ impl Hub {
                 }
                 lines.join("\n")
             }
-            Page::Templates => self.templates.read(cx).accessible_summary(),
+            Page::Templates => self.delivery.read(cx).accessible_summary(cx),
+            Page::Vault => self.templates.read(cx).accessible_summary(),
             Page::Relay | Page::Subscriptions => self.subscriptions.read(cx).accessible_summary(cx),
             _ => self
                 .local(

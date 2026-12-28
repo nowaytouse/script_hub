@@ -2,6 +2,7 @@
 
 mod catalog;
 mod chrome;
+mod delivery;
 mod demo;
 mod history;
 mod input;
@@ -323,6 +324,7 @@ enum Page {
     Modules,
     Rules,
     Templates,
+    Vault,
     Subscriptions,
     Relay,
     Settings,
@@ -336,6 +338,12 @@ impl Page {
             Self::Modules => text(language, Text::Modules),
             Self::Rules => localized(language, "Rule sets", "规则集", "ルールセット"),
             Self::Templates => text(language, Text::Templates),
+            Self::Vault => localized(
+                language,
+                "Library management",
+                "模板库管理",
+                "ライブラリ管理",
+            ),
             Self::Subscriptions => text(language, Text::StoreLibrary),
             Self::Relay => text(language, Text::StoreEditor),
             Self::Settings => text(language, Text::Settings),
@@ -347,7 +355,7 @@ impl Page {
         match self {
             Self::Modules | Self::Rules | Self::Templates => Self::Overview,
             Self::Subscriptions => Self::Relay,
-            Self::About => Self::Settings,
+            Self::Vault | Self::About => Self::Settings,
             page => page,
         }
     }
@@ -386,6 +394,7 @@ struct Hub {
     checked_modules: BTreeSet<usize>,
     checked_rules: BTreeSet<usize>,
     templates: Entity<Templates>,
+    delivery: Entity<delivery::Delivery>,
     rule_sources: Entity<rule_sources::RuleSources>,
     subscriptions: Entity<Subscriptions>,
     history: Entity<TaskHistory>,
@@ -428,6 +437,8 @@ impl Hub {
             cx.observe(input, |_, _, cx| cx.notify()).detach();
         }
         let templates = cx.new(Templates::new);
+        let delivery =
+            cx.new(|cx| delivery::Delivery::new(language, preferences.template_lock, cx));
         let rule_sources =
             cx.new(|cx| rule_sources::RuleSources::new(language, singbox.clone(), cx));
         let subscriptions = cx.new(Subscriptions::new);
@@ -483,6 +494,7 @@ impl Hub {
             checked_modules: BTreeSet::new(),
             checked_rules: BTreeSet::new(),
             templates,
+            delivery,
             rule_sources,
             subscriptions,
             history,
@@ -529,6 +541,8 @@ impl Hub {
         }
         self.templates
             .update(cx, |state, cx| state.set_language(language, cx));
+        self.delivery
+            .update(cx, |view, cx| view.set_language(language, cx));
         self.rule_sources
             .update(cx, |state, cx| state.set_language(language, cx));
         self.subscriptions
@@ -560,7 +574,10 @@ impl Hub {
                 state.leave_relay_save(cx);
             }
         });
-        if page == Page::Templates {
+        if page != Page::Templates {
+            self.delivery.update(cx, |view, cx| view.conceal(cx));
+        }
+        if page == Page::Vault {
             let root = self.root.clone();
             self.templates
                 .update(cx, |state, cx| state.visit_project(root, cx));
@@ -601,6 +618,7 @@ impl Hub {
     fn close_blocked(&self, cx: &App) -> bool {
         self.project_writes_pending(cx)
             || !self.templates.read(cx).can_close()
+            || self.delivery.read(cx).saving()
             || !self.subscriptions.read(cx).can_close(cx)
     }
 
@@ -727,7 +745,8 @@ impl Render for Hub {
                 self.modules_page(window, palette, cx).into_any_element()
             }
             Page::Rules => self.rules_page(window, palette, cx).into_any_element(),
-            Page::Templates => self.templates.clone().into_any_element(),
+            Page::Templates => self.delivery.clone().into_any_element(),
+            Page::Vault => self.templates.clone().into_any_element(),
             Page::Subscriptions | Page::Relay => self.subscriptions.clone().into_any_element(),
             Page::Settings => self.settings_page(palette, cx).into_any_element(),
             Page::About => self.support.clone().into_any_element(),
@@ -743,7 +762,9 @@ impl Render for Hub {
         } else {
             content
         };
-        let content = if should_animate(self.preferences.enable_transitions, self.reduce_motion) {
+        let content = if self.page != Page::Templates
+            && should_animate(self.preferences.enable_transitions, self.reduce_motion)
+        {
             div()
                 .child(content)
                 .with_animation(
@@ -856,7 +877,16 @@ impl Render for Hub {
                                 ),
                         )
                     })
-                    .child(
+                    .child(if self.page == Page::Templates {
+                        div()
+                            .flex()
+                            .flex_col()
+                            .flex_1()
+                            .min_h_0()
+                            .min_w_0()
+                            .child(content)
+                            .into_any_element()
+                    } else {
                         div()
                             .id(("page-scroll", self.page as usize))
                             .overflow_y_scroll()
@@ -873,8 +903,9 @@ impl Render for Hub {
                                     .max_w(px(1450.))
                                     .mx_auto()
                                     .child(content),
-                            ),
-                    ),
+                            )
+                            .into_any_element()
+                    }),
             )
     }
 }
@@ -1047,7 +1078,7 @@ pub fn run(mut args: impl Iterator<Item = String>) -> ExitCode {
                     cx.observe_window_appearance(window, |_, _, cx| cx.notify())
                         .detach();
                     if let Some((sources, public, backup)) = prepare {
-                        hub.page = Page::Templates;
+                        hub.page = Page::Vault;
                         hub.templates.update(cx, |templates, cx| {
                             templates.prepare(sources, public, backup, cx)
                         });

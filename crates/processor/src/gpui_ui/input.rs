@@ -90,6 +90,9 @@ actions!(
     ]
 );
 
+pub(super) struct Edited;
+impl gpui::EventEmitter<Edited> for TextInput {}
+
 pub(super) struct TextInput {
     value: Zeroizing<String>,
     placeholder: SharedString,
@@ -236,6 +239,13 @@ impl TextInput {
         self.scroll_carry = 0.0;
         self.reindex_lines();
         self.move_to(self.value.len(), false, cx);
+    }
+
+    pub(super) fn set_masked(&mut self, masked: bool, cx: &mut Context<Self>) {
+        self.masked = masked;
+        self.layout = None;
+        self.reveal_cursor = true;
+        cx.notify();
     }
 
     pub(super) fn clear(&mut self, cx: &mut Context<Self>) {
@@ -495,6 +505,7 @@ impl EntityInputHandler for TextInput {
         if let Some(inserted) = self.changed(self.replacement(range), value) {
             self.marked = None;
             self.move_to(inserted.end, false, cx);
+            cx.emit(Edited);
         }
     }
 
@@ -513,6 +524,7 @@ impl EntityInputHandler for TextInput {
             self.marked = (!inserted.is_empty()).then_some(inserted.clone());
             self.anchor = inserted.start + selection.start;
             self.move_to(inserted.start + selection.end, true, cx);
+            cx.emit(Edited);
         }
     }
 
@@ -615,6 +627,12 @@ impl InputLayout {
             size((end - start).abs().max(px(2.)), self.row_height - px(4.)),
         )
     }
+}
+
+// After replacing a long value, neither text nor bullets may remain scrolled
+// past the left edge. Resizing a field can also make the entire line fit.
+fn clamped_scroll(offset: Pixels, width: Pixels, visible: Pixels) -> Pixels {
+    offset.min((width - visible).max(px(0.)))
 }
 
 struct InputSurface(Entity<TextInput>);
@@ -742,6 +760,15 @@ impl Element for InputSurface {
                 .min(cursor_x)
                 .max(cursor_x - visible_edge)
                 .max(px(0.));
+        }
+        if input.rows == 1
+            && let Some(line) = lines.first()
+        {
+            offset_x = clamped_scroll(
+                offset_x,
+                line.x(line.bytes.end),
+                (bounds.size.width - px(8.)).max(px(1.)),
+            );
         }
         Some(InputLayout {
             bounds,
@@ -906,6 +933,13 @@ impl Focusable for TextInput {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn replacing_a_long_masked_value_reveals_the_short_replacement() {
+        assert_eq!(clamped_scroll(px(82.), px(46.), px(300.)), px(0.));
+        assert_eq!(clamped_scroll(px(82.), px(352.), px(300.)), px(52.));
+        assert_eq!(clamped_scroll(px(20.), px(352.), px(300.)), px(20.));
+    }
 
     #[test]
     fn password_display_contains_only_mask_glyphs() {

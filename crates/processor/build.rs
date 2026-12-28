@@ -118,7 +118,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("cargo:rerun-if-changed={path}");
         sources.push(std::fs::read_to_string(path)?);
     }
-    let generated = locales::compile_catalogs([&sources[0], &sources[1], &sources[2]])
+    let target = std::env::var("CARGO_CFG_TARGET_OS")?;
+    let generated = locales::compile_catalogs([&sources[0], &sources[1], &sources[2]], &target)
         .map_err(std::io::Error::other)?;
     let output = std::env::var_os("OUT_DIR")
         .ok_or_else(|| std::io::Error::other("Cargo did not provide the build output directory"))?;

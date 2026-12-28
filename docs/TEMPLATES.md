@@ -4,7 +4,7 @@
 
 ## Unlock the sample
 
-Open the [desktop app](../crates/processor/README.md) and go to **Library → Templates → Open library**. **Current bundled templates** is selected by default. Paste the full line below into **Password**, then click **Unlock**. No account, token, or subscription is needed to view the sample.
+Open the [desktop app](../crates/processor/README.md) and choose **Library → Templates**. Paste the public passphrase below and press Return. No account or private library is required.
 
 ```text
 tTUa!Acdb7!vhUpSUD1Rl9g*^bm@S#Xahrj1TK72KrA!TMty$lhh6zl1aIbOvAODzM#N2SxzG53iEgVRu571DNGU9rLWijO!0jZCDGPDQmLu%cmnC&QT9vOfqZ75V7*m
@@ -12,21 +12,21 @@ tTUa!Acdb7!vhUpSUD1Rl9g*^bm@S#Xahrj1TK72KrA!TMty$lhh6zl1aIbOvAODzM#N2SxzG53iEgVR
 
 The bundled library stays encrypted on disk. Its public password is a manual gate, not confidentiality or bot protection. Do not reuse it for private libraries.
 
-## Updating an existing profile
+## Prepare a profile
 
-Unlock the current built-in library and export a new copy. Compare it with your saved profile before switching. Updating the app does not rewrite your files.
+Choose a client and fill in the subscriptions. **Add subscription** creates a named group with its own address and the routes of the group you select. In Surge, expand **Test URLs**, **MITM** or **MTProto** as needed. **Check details** summarizes the local checks without showing credentials. Hub never contacts the subscriptions or runs speed tests.
+
+In Surge, **Use existing profile** or drop one local .conf file. **Edit original** changes only the fields you edit. **Use current template** carries over compatible subscriptions, test settings, MITM, MTProto and the local HTTP API. It uses the new routing and omits separate controllers and custom rules. If migration is ambiguous, keep the original. Hub checks the structure of newly pasted P12 data. It does not check certificate passwords, install certificates or change trust settings.
+
+**Copy full configuration** and **Save new file** use the same result, including the API password and any private settings. Clipboard history and synced folders may expose them. On macOS, **Replace original** requires confirmation and checks the file for changes. **Restore original** is available in the same session. A private plaintext recovery file is kept in the app’s ProfileRecovery folder. Hub does not reload Surge.
 
 For Surge or Shadowrocket, refresh the BiliBili + YouTube bundle if installed. For the latest Surge module and its scripts, choose **Copy GitHub link**. Legacy CDN links can serve older revisions or return HTTP 403 at the package size limit. Its HKG, MAC and TWN policies must match `⛵ HK-MO-TW` exactly, including the emoji. If you renamed the group, set all three to your own group name.
 
 ## Surge HTTP API
 
-In **Templates → Configure**, the bundled Surge sample prepares a 32-character random password (192 random bits) for one device. Choose **Set password** to enter and confirm your own, or **Turn off** to omit the service. Hub accepts 32–64 ASCII letters, digits, hyphens and underscores with at least 12 different characters. This is a Hub safeguard. **Copy password** needs confirmation. Clipboard managers and device sync may retain copies.
+A new profile uses a random 64-character password by default. You may enter 1–64 ASCII letters, digits or characters from `!$%&*+-.^_~?=`. This is a Hub limit. Use a long unique password. A short password gets a warning. Repeated copies use the same password until you change it or clear the session.
 
-Only **Export with HTTP API** writes the password, in a private plaintext file. Neither template previews nor **Copy without HTTP API** contain it. Keep the file outside Git and sync folders. Exporting again in this session uses the same key. Generate a fresh one for each device. Switching templates or locking clears it.
-
-[Surge HTTP API](https://manual.nssurge.com/tools/http-api.html) grants full control. The file listens on IPv4 loopback at `127.0.0.1:6171` with a required key. HTTP is local and unencrypted. Enable TLS only after configuring and trusting Surge’s CA. MCP and the web dashboard stay off. No external controller is added. Use the `X-Key` header, never a URL. Studio does not need this password.
-
-For a previous listener, explicitly replace it or turn it off for the exported copy. Existing TLS stays on when replacing a password. Managed or ambiguous settings are not upgraded. Activate the new profile yourself. Verify an authenticated read with the new key succeeds and the old one fails. If either check fails, check the active profile, listener and TLS before relying on the change. Files exported earlier retain their keys.
+[Surge HTTP API](https://manual.nssurge.com/tools/http-api.html) grants full control. A new listener is limited to `127.0.0.1:6171` with authentication. Local HTTP is unencrypted. No dashboard, MCP or separate controller is enabled. Existing TLS is retained when editing a compatible original. A password change only takes effect when you load the new configuration in Surge. Update clients at that time.
 
 ## Manual routing
 
@@ -48,7 +48,7 @@ New public Surge and FlClash exports use standard DNS services. [Surge races enc
 
 Surge uses AliDNS for general local resolution and scoped [Host mappings](https://manual.nssurge.com/dns/local-dns-mapping.html) for the reviewed endpoints. FlClash uses an encrypted dual-stack AliDNS bootstrap, respects domain policies for direct lookups and uses standard Cloudflare for other local lookups. Windows exports preserve explicit policy order and no longer add `geosite:cn` ahead of [Helper](FLCLASH_RS.md). These DNS choices do not select a routing group.
 
-In the editor, use ⌘F or Ctrl+F to find text. Enter `:42` to jump to line 42. **Name & format** shows the template details.
+The full editor for private libraries is under **Settings → Manage encrypted libraries**. In the editor, use ⌘F or Ctrl+F to find text. Enter `:42` to jump to line 42. **Name & format** shows the template details.
 
 Re-export from the updated public sample to replace old defaults. An existing file, private library or independent DNS module keeps its own settings. Check for a previously generated `geosite:cn` override and remove it only if unintended. A resolver hostname in a bootstrap or TLS exclusion does not activate it. Frozen Shadowrocket and sing-box samples retain their previous resolver choices.
 
@@ -66,15 +66,15 @@ FlClash inherits the Surge source's declared routing rules. Select **FlClash RS*
 
 Regional groups match flags, Chinese and English names, region and airport codes, including HK01 and TPE-2. Surge Mac enables [VIF Lockdown](https://manual.nssurge.com/features/enhanced-mode.html). With Enhanced Mode active, loss of the virtual interface can block network access. Set `vif-lockdown = false` if this is not desired.
 
-1. Select a template for your client and enable **Show full template** to read its original text.
-2. Acknowledge the plaintext warning and use **Copy template text** to keep placeholders without filling any subscriptions. In the editor, **Copy current draft** includes unapplied changes. To keep edits in the app, choose **Apply changes**, then **Save encrypted library** with a project available. This writes a local copy, not the public sample.
-3. Fill any subscription fields needed by the client, acknowledge the plaintext warning, then choose **Copy configuration** or **Export configuration** to a path outside the repository. Import the result as a new profile and keep your existing profile until the new one works.
+## Updating official templates
+
+**Check updates** reads only the official GitHub manifest and encrypted bundle over HTTPS. Hub checks the revision, size, digest, decryption and allowed rule changes. The digest is not a publisher signature. Failed updates leave the prior validated copy in place. The app includes an offline fallback. Template updates never rewrite your saved profiles or private libraries.
 
 **Settings → Template auto-lock** defaults to 15 idle minutes or 5 consecutive minutes in the background, whichever comes first. Switching windows does not immediately lock the library. Locking discards unsaved changes. If you turn off auto-lock, lock manually before leaving.
 
-Subscription URLs are inserted only when copying or exporting, and Script Hub does not fetch them. Add a Shadowrocket subscription separately. For FlClash/Mihomo, fill the provider slots with Clash-compatible URLs and import the exported `.yaml` as a local profile. For sing-box 1.14 or later, export `.json`; run a local SOCKS proxy at `127.0.0.1:1080` or replace the `script-hub-proxy` outbound with your own while keeping its tag. The sing-box template does not accept a subscription URL.
+Add a Shadowrocket subscription separately. For FlClash/Mihomo, fill the provider slots with Clash-compatible URLs and import the exported `.yaml` as a local profile. For sing-box 1.14 or later, export `.json`; run a local SOCKS proxy at `127.0.0.1:1080` or replace the `script-hub-proxy` outbound with your own while keeping its tag. The sing-box template does not accept a subscription URL.
 
-The FlClash YAML produced by **Copy configuration** or **Export configuration** is unencrypted so the client can import it. It includes any subscription URLs you entered. The password field is masked in Script Hub, and the template library stays encrypted on disk. Use **Save encrypted library** to keep template edits in an encrypted local library.
+FlClash YAML contains plaintext subscription URLs. Keep it private. To store private templates, use a separate encrypted library under Settings.
 
 Install optional modules listed in the comments separately. Keep plaintext exports and subscription URLs out of Git.
 

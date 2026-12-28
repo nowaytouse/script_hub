@@ -1,10 +1,14 @@
 //! Subscription slots and conservative sanitization for encrypted public templates.
 
+#[cfg(any(test, target_os = "macos", target_os = "windows"))]
+pub(crate) mod delivery;
 mod derived;
 mod flclash;
 mod groups;
 pub(crate) use groups::{add_subscription_group, subscription_groups};
 mod links;
+#[cfg(any(test, target_os = "macos", target_os = "windows"))]
+pub(crate) mod release;
 mod source_refs;
 #[cfg(any(test, target_os = "macos", target_os = "windows"))]
 pub(crate) mod surge_api;
@@ -24,33 +28,37 @@ pub(crate) fn unlock_for_display(
     password: &str,
 ) -> Result<UnlockedVault, VaultError> {
     let mut vault = super::unlock(bytes, password)?;
-    // Derive companion profiles only from the current authenticated bundled source.
     if bytes == include_bytes!("../../assets/templates.vault") {
-        for template in &vault.library().templates {
-            links::validate_urls(&template.content)?;
-            if template.client == Client::Shadowrocket {
-                let (_, tail) = template
-                    .content
-                    .split_once("[Rule]\n")
-                    .ok_or(VaultError::Format)?;
-                let rules = tail.split("\n[").next().ok_or(VaultError::Format)?;
-                validate_shadowrocket_policies(&template.content, rules.trim())?;
-            }
-        }
-        let surge = vault
-            .library_mut()
-            .templates
-            .iter_mut()
-            .find(|template| template.client == Client::Surge)
-            .ok_or(VaultError::Format)?;
-        select_bundled_dns(&mut surge.content)?;
-        link_manual_routing(&mut surge.content)?;
-        // Shadowrocket and sing-box are authenticated release snapshots, not live projections.
-        let flclash = derived::bundled_flclash(&sanitized_surge(surge)?)?;
-        vault.library_mut().templates.push(flclash);
-        vault.validate_for_storage()?;
+        prepare_public(&mut vault)?;
     }
     Ok(vault)
+}
+
+fn prepare_public(vault: &mut UnlockedVault) -> Result<(), VaultError> {
+    for template in &vault.library().templates {
+        links::validate_urls(&template.content)?;
+        if template.client == Client::Shadowrocket {
+            let (_, tail) = template
+                .content
+                .split_once("[Rule]\n")
+                .ok_or(VaultError::Format)?;
+            let rules = tail.split("\n[").next().ok_or(VaultError::Format)?;
+            validate_shadowrocket_policies(&template.content, rules.trim())?;
+        }
+    }
+    let surge = vault
+        .library_mut()
+        .templates
+        .iter_mut()
+        .find(|template| template.client == Client::Surge)
+        .ok_or(VaultError::Format)?;
+    select_bundled_dns(&mut surge.content)?;
+    link_manual_routing(&mut surge.content)?;
+    // Shadowrocket and sing-box are authenticated release snapshots, not live projections.
+    let flclash = derived::bundled_flclash(&sanitized_surge(surge)?)?;
+    vault.library_mut().templates.push(flclash);
+    vault.validate_for_storage()?;
+    Ok(())
 }
 
 // Only the authenticated public sample is migrated. Validate every old setting

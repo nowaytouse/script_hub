@@ -72,7 +72,7 @@ impl Hub {
                         hub.root = Some(root.clone());
                         hub.rule_sources
                             .update(cx, |view, cx| view.set_root(Some(root.clone()), cx));
-                        if hub.page == Page::Templates {
+                        if hub.page == Page::Vault {
                             hub.templates.update(cx, |templates, cx| {
                                 templates.visit_project(Some(root.clone()), cx);
                             });
@@ -146,6 +146,9 @@ impl Hub {
             Ok(()) => {
                 self.preferences = preferences;
                 self.saved_preferences = self.preferences.clone();
+                self.delivery.update(cx, |view, cx| {
+                    view.set_policy(self.saved_preferences.template_lock, cx)
+                });
                 self.templates.update(cx, |view, cx| {
                     view.set_lock_policy(self.saved_preferences.template_lock, cx);
                 });
@@ -658,6 +661,21 @@ impl Hub {
                 self.tr(Text::VaultTimeoutHelp),
                 p,
             ))
+            .child(
+                div().flex().child(
+                    button(
+                        "manage-vault",
+                        self.local(
+                            "Manage encrypted libraries",
+                            "管理加密模板库",
+                            "暗号化ライブラリの管理",
+                        ),
+                        p,
+                        false,
+                    )
+                    .on_click(cx.listener(|hub, _, _, cx| hub.navigate(Page::Vault, cx))),
+                ),
+            )
             .child(
                 div()
                     .flex()

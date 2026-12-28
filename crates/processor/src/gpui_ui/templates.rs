@@ -32,7 +32,7 @@ use crate::vault::{
 mod surge_api;
 
 const BUNDLED: &[u8] = include_bytes!("../../assets/templates.vault");
-fn expired(policy: TemplateLock, idle: Duration, background: Option<Duration>) -> bool {
+pub(super) fn expired(policy: TemplateLock, idle: Duration, background: Option<Duration>) -> bool {
     let minutes = match policy {
         TemplateLock::Adaptive => {
             if background.is_some_and(|elapsed| elapsed >= Duration::from_secs(300)) {
@@ -178,7 +178,7 @@ fn surge_sections_preserve_existing_data_and_do_not_enable_listeners() {
     assert_eq!(surge_section(&draft, "[MTProto]"), (3, None));
 }
 
-fn clipboard_matches(expected: &str, actual: Option<&str>) -> bool {
+pub(super) fn clipboard_matches(expected: &str, actual: Option<&str>) -> bool {
     actual.is_some_and(|text| {
         text == expected
             || text.ends_with('\n') == expected.ends_with('\n') && text.lines().eq(expected.lines())
@@ -2342,7 +2342,12 @@ impl Render for Templates {
             }))
             .when(!self.editing, |node| {
                 node.child(heading(
-                    self.t(Text::Templates),
+                    localized(
+                        self.language,
+                        "Library management",
+                        "模板库管理",
+                        "ライブラリ管理",
+                    ),
                     self.t(Text::VaultIntro),
                     p,
                 ))

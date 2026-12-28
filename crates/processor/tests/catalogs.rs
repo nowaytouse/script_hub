@@ -1,7 +1,22 @@
 #[path = "../build/locales.rs"]
 mod catalogs;
 
-use catalogs::compile_catalogs;
+fn compile_catalogs(sources: [&str; 3]) -> Result<String, String> {
+    catalogs::compile_catalogs(sources, std::env::consts::OS)
+}
+
+#[test]
+fn mac_only_actions_share_one_order_and_are_still_checked_on_windows() {
+    let all = r#"{"After":"one","MacOnlyReplace":"overwrite {file}","Save":"three"}"#;
+    let mac = catalogs::compile_catalogs([all; 3], "macos").unwrap();
+    let win = catalogs::compile_catalogs([all; 3], "windows").unwrap();
+    assert_eq!(mac.matches("MacOnlyReplace").count(), 2);
+    assert!(mac.contains("overwrite {file}") && mac.contains("[[&str; 3]; 3]"));
+    assert!(!win.contains("MacOnlyReplace") && !win.contains("overwrite"));
+    assert!(win.contains("[[&str; 3]; 2]") && win.contains("Text::Save"));
+    let bad = all.replace("{file}", "{other}");
+    assert!(catalogs::compile_catalogs([all, &bad, all], "windows").is_err());
+}
 
 const EN: &str = r#"{"Overview":"Overview","Settings":"Settings"}"#;
 const ZH: &str = r#"{"Overview":"概览","Settings":"设置"}"#;

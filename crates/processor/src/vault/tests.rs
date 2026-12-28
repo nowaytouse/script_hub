@@ -1553,10 +1553,10 @@ fn created_library_is_hidden_until_correct_password_unlocks_it() {
     assert_eq!(reopened.library().templates[0].content, CONTENT);
 }
 
-struct TestDirectory(PathBuf);
+pub(super) struct TestDirectory(pub(super) PathBuf);
 
 impl TestDirectory {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let sequence = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()

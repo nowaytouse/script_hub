@@ -30,10 +30,12 @@ gui = [
     "dep:getrandom",
     "dep:zeroize",
     "dep:url",
+    "dep:der",
     "dep:serde-saphyr",
     "dep:age",
     "dep:rhai",
     "dep:objc2-app-kit",
+    "dep:rustix",
     "dep:windows",
 ]
 
@@ -67,6 +69,7 @@ chacha20poly1305 = { version = "0.11", optional = true, default-features = false
 getrandom = { version = "0.4", optional = true }
 zeroize = { version = "1.9", optional = true, features = ["derive"] }
 url = { version = "2.5", optional = true }
+der = { version = "0.8.3", optional = true, features = ["oid"] }
 base64 = "0.23.1"
 serde-saphyr = { version = "3.1", optional = true, default-features = false, features = ["serialize", "deserialize"] }
 hickory-proto = { version = "0.26.4", default-features = false, features = ["std"] }
@@ -88,6 +91,7 @@ gpui = { version = "=0.3.0", optional = true, default-features = false, features
 unicode-segmentation = { version = "1.14", optional = true }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+rustix = { version = "1.1.7", features = ["fs", "process"], optional = true }
 objc2-app-kit = { version = "0.3.2", optional = true, default-features = false, features = ["NSAccessibility", "NSWorkspace", "std"] }
 # The GPUI core's font-kit feature is empty; the platform owns the text backend.
 gpui_platform = { version = "=0.3.0", optional = true, features = ["font-kit"] }
