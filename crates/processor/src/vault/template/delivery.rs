@@ -61,7 +61,7 @@ impl Prepared {
         if self.local {
             return profile::local_api(&self.profile, key);
         }
-        surge_api::render(&self.profile, key, false).map_err(|_| Invalid::Password)
+        surge_api::render(&self.profile, key, surge_api::DEFAULT_TLS).map_err(|_| Invalid::Password)
     }
 }
 
@@ -233,6 +233,10 @@ mod tests {
         let copy = must(draft.output(Some(&key)));
         assert!(copy.len() == draft.bytes && copy == must(draft.output(Some(&key))));
         assert!(copy.contains(&format!("http-api = {}@127.0.0.1:6171", key.as_str())));
+        assert_eq!(key.len(), 64);
+        assert!(copy.contains("http-api-tls = true"));
+        assert!(copy.contains("http-api-web-dashboard = false"));
+        assert!(copy.contains("http-api-mcp = false"));
         assert!(surge_api::render(&copy, None, false).unwrap() == normal);
         assert!(
             !copy.contains("HubRules") && !copy.contains("PROMAX") && !copy.contains("SCRIPT,")

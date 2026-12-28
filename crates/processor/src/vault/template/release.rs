@@ -183,12 +183,17 @@ pub(crate) fn open(path: Option<&Path>, password: &str) -> Result<Release, Vault
         return Ok(release);
     };
     release.warning = (|| -> Result<(), Issue> {
-        if let Some((m, data)) = cached(path)?
-            && m.newer(&release.manifest)?
-        {
-            release.library = validate(&data, password, &release.library)?;
-            release.manifest = m;
-            release.installed = date(path);
+        if let Some((m, data)) = cached(path)? {
+            // A newer app can ship ahead of its own cache. Ignore the older
+            // copy without installing it or relaxing download rollback checks.
+            if m.revision < release.manifest.revision && m.published <= release.manifest.published {
+                return Ok(());
+            }
+            if m.newer(&release.manifest)? {
+                release.library = validate(&data, password, &release.library)?;
+                release.manifest = m;
+                release.installed = date(path);
+            }
         }
         Ok(())
     })()
@@ -312,6 +317,27 @@ mod tests {
             PAYLOAD => Ok(bytes.to_vec()),
             _ => unreachable!(),
         })
+    }
+
+    #[test]
+    fn newer_builtin_supersedes_an_older_cache_but_rejects_an_old_download() {
+        let d = TestDirectory::new();
+        let file = d.0.join("cached.hubt");
+        let m = Manifest::parse(INDEX).unwrap();
+        let mut old = m.clone();
+        old.revision -= 1;
+        let mut data = PREFIX.to_vec();
+        serde_json::to_writer(&mut data, &old).unwrap();
+        data.push(b'\n');
+        data.extend_from_slice(BUILTIN);
+        fs::write(&file, &data).unwrap();
+        let opened = open(Some(&file), password()).unwrap();
+        assert!(opened.manifest == m && opened.warning.is_none() && opened.installed.is_none());
+        assert!(matches!(
+            publish(&file, &m, old.revision, BUILTIN),
+            Err(Issue::Rollback)
+        ));
+        assert!(fs::read(file).unwrap() == data);
     }
 
     #[test]

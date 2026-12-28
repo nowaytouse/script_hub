@@ -186,7 +186,7 @@ test('the native Surge projection removes only the final gate, keeps action orde
   const native=state.native;
   assert.equal(native.rules.length,gated.length);
   assert.deepEqual(Object.fromEntries(native.groups.map(g=>[g.id,g.count])),{
-    apps:23,ads:12,privacy:22,tracking:9,anti:12,security:49,intel:9,ultimate:21,pcdn:33,ports:78,drop:1,
+    apps:23,ads:12,privacy:22,tracking:9,anti:12,security:49,intel:9,ultimate:21,pcdn:39,ports:78,drop:1,
   });
   // Reconstruct each original gated rule with an independent inverse.
   for(const [i,{owner,action,rule}] of native.rules.entries()){
@@ -200,6 +200,11 @@ test('the native Surge projection removes only the final gate, keeps action orde
     } else {
       const [type,value,policy,...options]=rule.split(',');
       assert.equal(policy,action);
+      if(options.at(-1)==='pre-matching') {
+        assert.ok((owner==='ports' && value==='7680' && policy==='REJECT') ||
+          (owner==='pcdn' && type==='DOMAIN-WILDCARD' && policy==='REJECT-NO-DROP'));
+        options.pop();
+      }
       conditions='('+[type,value,...options].join(',')+')';
     }
     assert.equal('AND,('+conditions+',(SCRIPT,PROMAX Studio '+owner+')),'+action,gated[i]);
@@ -207,7 +212,14 @@ test('the native Surge projection removes only the final gate, keeps action orde
   const all=render(state,native.groups.map(g=>g.id),'surge');
   assert(all.includes('AdBlock_Advertising_01_Exceptions.list'));
   assert.equal(all.slice(all.indexOf('[Ruleset ')).trim(),source.slice(source.indexOf('[Ruleset Script Hub Studio action ')).trim());
-  assert.doesNotMatch(all,/SCRIPT,|pre-matching|DIRECT|FINAL|HubMode|jsdelivr|\[MITM\]|\[Script\]/i);
+  const early=all.split('\n').filter(row=>row.includes('pre-matching'));
+  assert.deepEqual(early.sort(),[
+    'DEST-PORT,7680,REJECT,pre-matching',
+    ...['dyp2p-*.douyucdn.cn','p2p-*.douyucdn.cn','p2pchunk-*.douyucdn.cn','p2plive-*.douyucdn.cn',
+      '*-p2p.pull.yximgs.com','*-p2p-v2.pull.yximgs.com'].map(host=>
+        'DOMAIN-WILDCARD,'+host+',REJECT-NO-DROP,extended-matching,pre-matching'),
+  ].sort());
+  assert.doesNotMatch(all,/SCRIPT,|DIRECT|FINAL|HubMode|jsdelivr|\[MITM\]|\[Script\]/i);
   assert.match(all,/DOMAIN,api.cupid.dns.iqiyi.com,REJECT-DROP,extended-matching/);
   assert.equal(new Set([...all.matchAll(/RULE-SET,(https:[^,]+)/g)].map(m=>m[1])).size,29);
 });

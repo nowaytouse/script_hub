@@ -83,8 +83,8 @@ function checkStudio(studio) {
   const inline = studio.slice(start).trim();
   // Pin the entire gated program, including both source variants, exclusions
   // and action sets. A future matcher or priority change requires review.
-  requireReview(sha(rows.join('\n'))==='a36a5039bde0524ca0c97b28d638f2113538117696f2ec1574f3e46ef898d2dd' &&
-    sha(inline)==='9e852d2e58223328257889a6906c4ca0d693335c44f0fbe04f8d0ab4d54ee05c',
+  requireReview(sha(rows.join('\n'))==='934541a4fc8838bb24dbdb8eb75298d2cb3bee4718a7241bd87f2ea0e55da600' &&
+    sha(inline)==='04df752dca58a116fb0412ddd00ba672e2ea3e6c4c4ea7479e6ef26550dbbbe3',
     'Studio rule gates or action groups changed');
   const layers = {
     apps:'应用规则', ads:'广告', privacy:'隐私追踪', tracking:'CNAME 追踪', anti:'Anti-AD',
@@ -120,8 +120,12 @@ function checkStudio(studio) {
       if(term.startsWith('OR,')) rule=term+','+action;
       else {
         const [type,value,...options]=term.split(',');
-        requireReview(['DOMAIN','DOMAIN-SUFFIX','DEST-PORT','IN-PORT','RULE-SET','URL-REGEX'].includes(type) &&
+        requireReview(['DOMAIN','DOMAIN-SUFFIX','DOMAIN-WILDCARD','DEST-PORT','IN-PORT','RULE-SET','URL-REGEX'].includes(type) &&
           value && !/[()]/.test(value),'unsupported native matcher');
+        if ((owner==='ports' && type==='DEST-PORT' && action==='REJECT') ||
+            (owner==='pcdn' && type==='DOMAIN-WILDCARD' && action==='REJECT-NO-DROP')) {
+          options.push('pre-matching');
+        }
         rule=[type,value,action,...options].join(',');
       }
     }

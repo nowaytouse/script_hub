@@ -62,6 +62,38 @@ fn video_peer(host: &str) -> bool {
         })
 }
 
+// The Classic keywords are not DNS boundaries. Restrict them to the pull
+// host family: a name ending in ".com.example" must not inherit this policy.
+// A withdrawn source row withdraws its projection on the next compilation.
+fn peer_wildcards(classic: &str) -> Result<BTreeSet<String>, String> {
+    let mut patterns = BTreeSet::new();
+    for line in classic.lines() {
+        let mut parts = line.splitn(3, ',');
+        let (Some(kind), Some(host), Some(options)) = (parts.next(), parts.next(), parts.next())
+        else {
+            continue;
+        };
+        let pattern = match (kind, host) {
+            (
+                "DOMAIN-WILDCARD",
+                "p2p-*.douyucdn.cn"
+                | "p2pchunk-*.douyucdn.cn"
+                | "dyp2p-*.douyucdn.cn"
+                | "p2plive-*.douyucdn.cn",
+            ) => host.to_owned(),
+            ("DOMAIN-KEYWORD", "-p2p.pull.yximgs.com" | "-p2p-v2.pull.yximgs.com") => {
+                format!("*{host}")
+            }
+            _ => continue,
+        };
+        if options != "REJECT-NO-DROP,extended-matching,pre-matching" {
+            return Err("review changed Classic peer verdict or options".into());
+        }
+        patterns.insert(pattern);
+    }
+    Ok(patterns)
+}
+
 #[derive(Default)]
 struct Peers<'a> {
     sources: std::collections::HashSet<&'a str>,
@@ -529,6 +561,11 @@ pub(super) fn sync(
             }
         })
         .collect();
+    let wildcards = peer_wildcards(&classic)?;
+    let pull_tails: Vec<_> = wildcards
+        .iter()
+        .filter_map(|p| p.strip_prefix('*'))
+        .collect();
     let mut patterns = BTreeMap::new();
     let mut domains = BTreeMap::<_, Vec<_>>::new();
     let reference = read_public_bounded(
@@ -593,6 +630,15 @@ pub(super) fn sync(
                 let Some((kind @ ("DOMAIN" | "DOMAIN-SUFFIX"), host)) = base.split_once(',') else {
                     return true;
                 };
+                // '*' includes dots, so the reviewed wildcard covers both
+                // the apex and all descendants of a matching provider row.
+                // Split the data here. A NOT on extended-matching could let
+                // a second authority suppress an unrelated threat verdict.
+                if matches!(key, "apps" | "ads" | "anti" | "ultimate")
+                    && pull_tails.iter().any(|tail| host.ends_with(tail))
+                {
+                    return false;
+                }
                 let target = scoped_owner(key, host, &httpdns);
                 if target != key {
                     moved.entry(target).or_default().insert(base.to_owned());
@@ -678,6 +724,12 @@ pub(super) fn sync(
     // Peer membership chooses a switch, never an action.
     domains.insert("pcdn", groups["pcdn"].iter().map(String::as_str).collect());
     let mut actions = scoped_actions(&classic, &domains, &nested, &mut masks)?;
+    for host in &wildcards {
+        actions
+            .entry("pcdn")
+            .or_default()
+            .insert("DOMAIN-WILDCARD", host, "REJECT-NO-DROP")?;
+    }
     // Only mask overlapping hosts in the offending matcher. This never routes
     // traffic DIRECT and leaves the keyword intact for unclassified names.
     let mut guards = BTreeMap::new();
@@ -1069,6 +1121,27 @@ promax.studio.invalid = 192.0.2.1
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn peer_projection_requires_the_reviewed_kind_name_and_action() {
+        let line =
+            "DOMAIN-KEYWORD,-p2p.pull.yximgs.com,REJECT-NO-DROP,extended-matching,pre-matching";
+        assert_eq!(
+            peer_wildcards(line).unwrap(),
+            BTreeSet::from(["*-p2p.pull.yximgs.com".into()])
+        );
+        for other in [
+            "".into(),
+            line.replace("KEYWORD", "SUFFIX"),
+            line.replace(".com,", ".com.example,"),
+            line.replace("-p2p.", "-cdn."),
+            line.replace("yximgs.com", "example.com"),
+        ] {
+            assert!(peer_wildcards(&other).unwrap().is_empty());
+        }
+        assert!(peer_wildcards(&line.replace("-NO-DROP", "-DROP")).is_err());
+        assert!(peer_wildcards(&line.replace(",pre-matching", "")).is_err());
+    }
+
     #[test]
     fn metrics_projection_requires_one_live_unassigned_drop() {
         let host = "femetrics.qagr.io";

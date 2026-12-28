@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- New Surge API listeners use HTTPS on loopback. Trust the Surge CA on the client before connecting. Keeping an imported profile preserves its existing transport.
+- Encrypted template revision 3 removes redundant Surge DNS overrides and retires filtering DNS from the two legacy snapshots. Update Hub to 0.15.1 and export again. Older apps retain the previous bundle.
+
+- Studio assigns four Douyu peer patterns and two Kuaishou pull host families to PCDN. Update the module and its rule sets together. Older snapshots can miss peers moved from Anti-AD and Ultimate. Native snapshots also match the Classic early rejection for destination port 7680. Re-export a saved local module to pick up these changes.
 - **PROMAX Studio for Surge** offers All or Custom. Save one native local module from the dashboard without copying argument codes. Activate it in Surge and keep the subscription for rollback. Existing web switches and Full processing remain available.
 - **Templates** now prepares one validated result for copying or saving, including named subscriptions and a masked 64-character random loopback API password. Custom passwords may use 1–64 supported characters. Open a Surge profile to keep its test URLs, MITM and MTProto settings. On macOS, replacing a selected file requires confirmation and keeps a recovery copy. Encrypted public templates can update from GitHub independently. Private library tools moved to Settings. The archived Mononoke Surge example no longer enables a public listener or web dashboard.
 

@@ -745,6 +745,80 @@ fn retirement_keeps_legacy_cname_urls_current_and_disjoint() {
         }
     }
     assert_eq!(actual, names);
+
+    // An unrelated large category used to hide a dropped/empty shard, a
+    // duplicated row, or loss of an entire CNAME partition.
+    let old = paths
+        .iter()
+        .enumerate()
+        .map(|(i, path)| {
+            serde_json::json!({
+                "file": path, "category":"Privacy_CNAME", "shard_index": i+1,
+                "rule_count": if i == 3 { 5 } else { 6 }
+            })
+        })
+        .collect::<Vec<_>>();
+    let catalog = root.join("rulesets/AdBlock/catalog.json");
+    fs::write(&catalog, serde_json::json!({"shards":old}).to_string()).unwrap();
+    let check = |staged: &[_]| crate::promax::artifact::validate_coverage_floor(&root, staged);
+    let mut valid = artifacts.clone();
+    let mut other = artifacts[0].clone();
+    other.target = root.join("rulesets/AdBlock/AdBlock_Advertising.list");
+    other.content = (0..100)
+        .map(|i| format!("DOMAIN,other{i}.example.org\n"))
+        .collect();
+    valid.push(other);
+    check(&valid).unwrap();
+    for i in 0..4 {
+        let mut lost = valid.clone();
+        lost.remove(i);
+        assert!(check(&lost).is_err());
+        let mut empty = valid.clone();
+        empty[i].content.clear();
+        assert!(check(&empty).is_err());
+    }
+    assert!(check(&valid[4..]).is_err());
+    let mut duplicate = valid.clone();
+    let first = valid[0]
+        .content
+        .lines()
+        .find(|s| s.starts_with("DOMAIN,"))
+        .unwrap();
+    let second = valid[1]
+        .content
+        .lines()
+        .find(|s| s.starts_with("DOMAIN,"))
+        .unwrap();
+    duplicate[1].content = valid[1].content.replace(second, first);
+    assert!(check(&duplicate).is_err());
+    for bad in [
+        first.to_uppercase(),
+        "DOMAIN,".into(),
+        format!("{second},REJECT"),
+    ] {
+        duplicate[1].content = valid[1].content.replace(second, &bad);
+        assert!(check(&duplicate).is_err());
+    }
+    duplicate[1].content = valid[1].content.replace("Privacy_CNAME", "Advertising");
+    assert!(check(&duplicate).is_err());
+    duplicate[1].content = valid[1].content.replace("Shard: 2/4", "Shard: 1/4");
+    assert!(check(&duplicate).is_err());
+    duplicate[1].content = valid[1]
+        .content
+        .replace(&format!("{second}\n"), "")
+        .replace("Total Rules: 6", "Total Rules: 5");
+    assert!(check(&duplicate).is_err());
+    duplicate[1] = valid[1].clone();
+    duplicate.push(valid[2].clone());
+    assert!(check(&duplicate).is_err());
+    let mut misleading = old;
+    misleading[1]["file"] = misleading[0]["file"].clone();
+    fs::write(
+        &catalog,
+        serde_json::json!({"shards":misleading}).to_string(),
+    )
+    .unwrap();
+    assert!(check(&valid).is_err());
     fs::remove_dir_all(root).unwrap();
 }
 
@@ -3422,6 +3496,12 @@ fn benchmark_published_shard_generation() {
     )
     .unwrap();
     let inventory = super::inventory::classify(&repo, &catalog).unwrap();
+    fs::create_dir_all(root.join("rulesets/AdBlock")).unwrap();
+    fs::copy(
+        repo.join("rulesets/AdBlock/catalog.json"),
+        root.join("rulesets/AdBlock/catalog.json"),
+    )
+    .unwrap();
     for shard in &catalog.shards {
         let path = repo.join(&shard.file);
         let content = fs::read_to_string(&path).unwrap();
@@ -3456,6 +3536,7 @@ fn benchmark_published_shard_generation() {
             elapsed.push(start.elapsed());
             assert_eq!(paths.len(), expected.len());
             assert_eq!(artifacts.len(), expected.len());
+            crate::promax::artifact::validate_coverage_floor(&root, &artifacts).unwrap();
             for artifact in &artifacts {
                 assert_eq!(
                     artifact.content,

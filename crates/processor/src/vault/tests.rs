@@ -606,7 +606,7 @@ fn bundled_subscription_groups_extend_region_pools_without_storing_urls() {
 #[test]
 fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
     const GEOIP_URL: &str = crate::pipeline::geo_rulesets::MMDB_URL;
-    const DOH: &str = "https://dns.alidns.com/dns-query, https://doh.18bit.cn/dns-query, https://cloudflare-dns.com/dns-query, https://dns.adguard-dns.com/dns-query";
+    const DOH: &str = crate::firewall_sync::ALIDNS_DOH;
     const DIRECT_PROBE: &str = "http://www.msftconnecttest.com/connecttest.txt";
     const PROXY_PROBE: &str = "https://connectivitycheck.grapheneos.network/generate_204";
     let group_probe =
@@ -1296,17 +1296,17 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 );
                 assert_eq!(settings["encrypted-dns-follow-outbound-mode"], "false");
                 assert_ne!(settings.get("use-local-host-item-for-proxy"), Some(&"true"));
-                for (host, resolver) in crate::firewall_sync::exact_dns_bindings() {
-                    assert_eq!(
-                        rendered
-                            .matches(&format!("\n{host} = server:https://{resolver}/dns-query\n"))
-                            .count(),
-                        1
-                    );
-                }
-                for zone in crate::firewall_sync::regional_zones() {
-                    assert!(rendered.contains(&format!("\n{zone} = server:https://dns.alidns.com/dns-query\n*.{zone} = server:https://dns.alidns.com/dns-query\n")));
-                }
+                let overrides: Vec<_> = rendered
+                    .lines()
+                    .filter(|l| l.contains(" = server:"))
+                    .collect();
+                assert_eq!(
+                    overrides,
+                    [
+                        "api-m.paypal.com = server:https://cloudflare-dns.com/dns-query",
+                        "doh.18bit.cn = server:https://dns.alidns.com/dns-query",
+                    ]
+                );
                 assert_eq!(settings.get("all-hybrid"), Some(&"true"));
                 assert_eq!(settings.get("ipv6"), Some(&"true"));
                 assert_eq!(settings.get("ipv6-vif"), Some(&"always"));
@@ -1380,6 +1380,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                         .any(|line| line == template::ASN_MANUAL_NOTE)
                 );
                 assert_eq!(group_count, 12);
+                assert!(!settings.contains_key("fallback-dns-server"));
                 assert!(!rendered.contains("[Ruleset "));
                 for (key, value) in [
                     ("ipv6", "true"),
@@ -1387,7 +1388,6 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                     ("dns-direct-fallback-proxy", "false"),
                     ("direct-dns-server", DOH),
                     ("dns-server", DOH),
-                    ("fallback-dns-server", DOH),
                 ] {
                     assert!(
                         settings.get(key) == Some(&value),
@@ -1413,15 +1413,6 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             assert_eq!(endpoints.join(", "), DOH);
             for server in servers.iter().filter(|server| server["type"] == "https") {
                 let host = server["server"].as_str().unwrap();
-                if host == "doh.18bit.cn" {
-                    let resolver = servers
-                        .iter()
-                        .find(|s| s["tag"] == server["domain_resolver"])
-                        .unwrap();
-                    assert_eq!(resolver["server"], "dns.alidns.com");
-                    assert!(servers[0]["predefined"].get(host).is_none());
-                    continue;
-                }
                 assert_eq!(server["domain_resolver"], "dns-hosts");
                 let addresses =
                     servers.iter().find(|s| s["tag"] == "dns-hosts").unwrap()["predefined"][host]
@@ -1436,7 +1427,11 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                         && ips.iter().any(std::net::IpAddr::is_ipv6)
                 );
             }
-            assert_eq!(config["dns"]["final"], "doh-4");
+            assert_eq!(config["dns"]["final"], "doh-1");
+            assert_eq!(config["route"]["default_domain_resolver"], "doh-1");
+            assert_eq!(config["dns"]["rules"], serde_json::json!([]));
+            assert_eq!(servers.len(), 2);
+            assert_eq!(servers[1]["tag"], "doh-1");
             let rules = config["route"]["rules"].as_array().unwrap();
             for (tag, policy) in [
                 ("AI_direct", "direct"),

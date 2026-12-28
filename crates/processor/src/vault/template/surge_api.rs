@@ -3,12 +3,17 @@
 use super::{MAX_TEMPLATE_BYTES, VaultError, inline_comment};
 use zeroize::Zeroizing;
 
-const FIELDS: [&str; 4] = [
+pub(crate) const DEFAULT_TLS: bool = true;
+pub(super) const FIELDS: [&str; 4] = [
     "http-api",
     "http-api-tls",
     "http-api-web-dashboard",
     "http-api-mcp",
 ];
+
+pub(super) fn options(tls: bool) -> [(&'static str, bool); 3] {
+    [(FIELDS[1], tls), (FIELDS[2], false), (FIELDS[3], false)]
+}
 
 pub(crate) fn generate() -> Result<Zeroizing<String>, VaultError> {
     use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
@@ -148,8 +153,10 @@ pub(crate) fn render(
             if !raw.ends_with('\n') {
                 output.push_str(nl);
             }
-            write!(output, "http-api = {key}@127.0.0.1:6171{nl}http-api-tls = {tls}{nl}http-api-web-dashboard = false{nl}http-api-mcp = false{nl}")
-                .expect("writing to a String");
+            write!(output, "http-api = {key}@127.0.0.1:6171{nl}").expect("writing to a String");
+            for (field, value) in options(tls) {
+                write!(output, "{field} = {value}{nl}").expect("writing to a String");
+            }
         }
     }
     if output.len() > MAX_TEMPLATE_BYTES {

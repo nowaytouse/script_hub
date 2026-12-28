@@ -421,7 +421,7 @@
   "DeployPrimary": "主订阅",
   "DeploySecond": "备用订阅",
   "DeploySame": "两个组使用同一订阅",
-  "DeployOnlyLocal": "仅允许本机控制 Surge，请妥善保管密码。",
+  "DeployOnlyLocal": "仅限本机控制。新建时默认使用 HTTPS，控制端需信任 Surge CA。",
   "DeployPass": "密码",
   "DeployShow": "显示",
   "DeployHide": "隐藏",

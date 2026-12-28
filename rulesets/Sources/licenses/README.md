@@ -6,6 +6,7 @@ Links and relays do not grant rights to embedded works. Review original terms se
 
 | Source | License |
 | --- | --- |
+| [Sukka / Surge · Reject No Drop](https://github.com/SukkaW/Surge/blob/694b5277df975b15c502479241c5eaaf30f05860/Source/non_ip/reject-no-drop.conf#L6-L30) · Studio keeps NO-DROP for four Douyu peer patterns and limits two Kuaishou keywords to matching pull hostnames under yximgs.com. | [AGPL-3.0](https://github.com/SukkaW/Surge/blob/694b5277df975b15c502479241c5eaaf30f05860/LICENSE) |
 | [fmz200 / wool_scripts](https://github.com/fmz200/wool_scripts/tree/d9154b4564681bb5de175adf5b9b87dcb18362fe/Scripts) · Cainiao home, Pupu search and marketing (树先生), RR, SMZDM rankings and deals, and Bevol launch and shop ad response formats. [Per-endpoint evidence](../../../modules/source/placements.json). Script Hub wrote the handlers independently. | [GPL-3.0](https://github.com/fmz200/wool_scripts/blob/d9154b4564681bb5de175adf5b9b87dcb18362fe/LICENSE) |
 | [BigDargon / hostsVN](https://github.com/bigdargon/hostsVN/blob/3e053eecd575971498d8052301bf05a3cc7b5460/filters/adservers-all.txt) · Unconditional ad-server filters narrowed to selected exact hosts. Hub supplies REJECT. | [MIT](hostsVN-MIT.txt) |
 | [YousList by yous](https://github.com/yous/YousList/blob/1e2294ba2948d081b382e4a0a082bac24391ed0a/youslist.txt) · Selected unconditional ad filters narrowed to exact hosts with exceptions respected. Hub supplies REJECT. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |

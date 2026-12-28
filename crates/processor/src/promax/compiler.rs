@@ -1915,8 +1915,13 @@ impl AdBlockManager {
             for (suffix, part_rules) in [("", domains), ("_ip", ips), ("_other_extra", other)] {
                 // All four CNAME URLs are in deployed profiles. Repopulate each
                 // with current data even when an upstream retirement shrinks the set.
-                let size = if category == "Privacy_CNAME" && suffix.is_empty() {
-                    part_rules.len().div_ceil(4).clamp(1, RULES_PER_SHARD)
+                let cname = category == "Privacy_CNAME" && suffix.is_empty();
+                let start = artifacts.len();
+                let size = if cname {
+                    part_rules
+                        .len()
+                        .div_ceil(crate::promax::artifact::CNAME_SHARDS)
+                        .clamp(1, RULES_PER_SHARD)
                 } else {
                     RULES_PER_SHARD
                 };
@@ -1967,6 +1972,17 @@ impl AdBlockManager {
                         chunk.len(),
                         meta.label_zh
                     );
+                }
+                // Compare the emitted union with the selected, post-exception
+                // domain partition, including order and multiplicity.
+                if cname
+                    && !artifacts[start..]
+                        .iter()
+                        .flat_map(|item| item.content.lines())
+                        .filter(|line| !line.starts_with('#'))
+                        .eq(part_rules.iter().copied())
+                {
+                    return Err("CNAME output differs from the selected domains".into());
                 }
             }
         }
@@ -3488,11 +3504,10 @@ impl AdBlockManager {
                     return false;
                 }
             };
-            if let Err(error) = crate::promax::artifact::validate_compiled_coverage(
+            if let Err(error) = crate::promax::artifact::validate_coverage_floor_with_rolling(
                 &self.root_dir,
                 &artifacts,
                 &self.verified_rolling_feeds,
-                &remote_contents,
             ) {
                 println!("\x1b[0;31m[ERROR]\x1b[0m Refusing PROMAX coverage regression: {error}");
                 return false;

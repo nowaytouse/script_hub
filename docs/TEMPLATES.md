@@ -26,7 +26,7 @@ For Surge or Shadowrocket, refresh the BiliBili + YouTube bundle if installed. F
 
 A new profile uses a random 64-character password by default. You may enter 1–64 ASCII letters, digits or characters from `!$%&*+-.^_~?=`. This is a Hub limit. Use a long unique password. A short password gets a warning. Repeated copies use the same password until you change it or clear the session.
 
-[Surge HTTP API](https://manual.nssurge.com/tools/http-api.html) grants full control. A new listener is limited to `127.0.0.1:6171` with authentication. Local HTTP is unencrypted. No dashboard, MCP or separate controller is enabled. Existing TLS is retained when editing a compatible original. A password change only takes effect when you load the new configuration in Surge. Update clients at that time.
+[Surge HTTP API](https://manual.nssurge.com/tools/http-api.html) grants full control. A new listener is limited to `127.0.0.1:6171` with authentication. HTTPS is on by default. The client must trust the Surge MITM CA to verify the API certificate. No dashboard, MCP or separate controller is enabled. Existing TLS is retained when editing a compatible original. A password change only takes effect when you load the new configuration in Surge. Update clients at that time.
 
 ## Manual routing
 
@@ -36,17 +36,17 @@ Keep the original region group names. The three `#!include` lines load [one link
 
 **FlClash RS:** import the Hub YAML as a regular file profile. Add [Manual Routing.js](https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/FlClash/ManualRouting.js) by URL under override scripts, bind it to that profile and enable resource auto-update. Update the script once and look for **🧭 Steam Delivery** without **🧭 Riot**. Keep the region names and sign-in rules. The Custom profile type skips scripts. Each profile has one script slot; only bind a trusted URL, as the script receives the configuration. Unbind to return to the local groups.
 
-**Shadowrocket and sing-box:** export once for the final seven-selector snapshot. No B file is required. Templates and client-specific artifacts are frozen; shared lists still update.
+**Shadowrocket and sing-box:** export once for the final seven-selector snapshot. No B file is required. Routing and client-specific artifacts remain frozen. Revision 3 changes only DNS defaults in those snapshots. Shared lists still update.
 
 ## Make it yours
 
 The FlClash entry is `FlClash-Surge.yaml`, generated from the unlocked bundled Surge source. It keeps source group/rule order, compatible members, subscription slots, probe settings and encrypted DNS. The public template contains no real nodes or subscription URLs and adds no extra advertising rule providers. Surge `smart` is approximated by `url-test` with provider health checks; unsupported settings are noted in the projection. Custom/private libraries are not silently replaced.
 
-After unlocking, choose Surge, Shadowrocket, FlClash or sing-box. The companion rule orders are generated from the same bundled Surge baseline, using only the rule formats each client supports. Explicit Japan rules run before the broader US fallback. GitHub belongs to `Microsoft_proxy`; for exported profiles still using retired ruleset links, export a fresh copy. Existing files are not rewritten.
+After unlocking, choose Surge, Shadowrocket, FlClash or sing-box. FlClash is generated locally from the verified Surge template. Shadowrocket and sing-box are separate snapshots in the same encrypted package. Explicit Japan rules run before the broader US fallback. GitHub belongs to `Microsoft_proxy`; for exported profiles still using retired ruleset links, export a fresh copy. Existing files are not rewritten.
 
-New public Surge and FlClash exports use standard DNS services. [Surge races encrypted resolvers](https://manual.nssurge.com/dns/encrypted-dns.html), so there is a single service for each lookup. Mainland direct traffic and proxy nodes use AliDNS over a direct connection. A proxy receiving the destination hostname can resolve it at the exit. Native Hub blocking rules, including AdGuard-derived domain data, remain active when enabled.
+All four public templates use non-filtering DNS by default. [Surge races encrypted resolvers](https://manual.nssurge.com/dns/encrypted-dns.html), so there is a single service for each lookup. Mainland direct traffic and proxy nodes use AliDNS over a direct connection. A proxy receiving the destination hostname can resolve it at the exit. Native Hub blocking rules, including AdGuard-derived domain data, remain active when enabled.
 
-Surge uses AliDNS for general local resolution and scoped [Host mappings](https://manual.nssurge.com/dns/local-dns-mapping.html) for the reviewed endpoints. FlClash uses an encrypted dual-stack AliDNS bootstrap, respects domain policies for direct lookups and uses standard Cloudflare for other local lookups. Windows exports preserve explicit policy order and no longer add `geosite:cn` ahead of [Helper](FLCLASH_RS.md). These DNS choices do not select a routing group.
+Surge uses AliDNS for local resolution. Only the direct PayPal API keeps a Cloudflare [Host mapping](https://manual.nssurge.com/dns/local-dns-mapping.html). Local DoH connects directly. A local mapping cannot choose an exit node’s resolver. FlClash uses an encrypted dual-stack AliDNS bootstrap, respects domain policies for direct lookups and uses standard Cloudflare for other local lookups. Windows exports preserve explicit policy order and no longer add `geosite:cn` ahead of [Helper](FLCLASH_RS.md). These DNS choices do not select a routing group.
 
 The full editor for private libraries is under **Settings → Manage encrypted libraries**. In the editor, use ⌘F or Ctrl+F to find text. Enter `:42` to jump to line 42. **Name & format** shows the template details.
 
@@ -67,6 +67,8 @@ FlClash inherits the Surge source's declared routing rules. Select **FlClash RS*
 Regional groups match flags, Chinese and English names, region and airport codes, including HK01 and TPE-2. Surge Mac enables [VIF Lockdown](https://manual.nssurge.com/features/enhanced-mode.html). With Enhanced Mode active, loss of the virtual interface can block network access. Set `vif-lockdown = false` if this is not desired.
 
 ## Updating official templates
+
+Revision 3 requires Hub 0.15.1 or later. Older versions keep their previous copy because the DNS defaults are pinned. Upgrade Hub once, unlock the public sample and export again.
 
 **Check updates** reads only the official GitHub manifest and encrypted bundle over HTTPS. Hub checks the revision, size, digest, decryption and allowed rule changes. The digest is not a publisher signature. Failed updates leave the prior validated copy in place. The app includes an offline fallback. Template updates never rewrite your saved profiles or private libraries.
 

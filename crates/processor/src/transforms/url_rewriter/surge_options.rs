@@ -118,13 +118,28 @@ fn studio_rule(out: &mut String, line: &str, channel: &str) -> Result<(), String
         let (kind, fields) = term.split_once(',').ok_or("missing Studio value")?;
         if !matches!(
             kind,
-            "DOMAIN" | "DOMAIN-SUFFIX" | "RULE-SET" | "IN-PORT" | "DEST-PORT" | "URL-REGEX"
+            "DOMAIN"
+                | "DOMAIN-SUFFIX"
+                | "DOMAIN-WILDCARD"
+                | "RULE-SET"
+                | "IN-PORT"
+                | "DEST-PORT"
+                | "URL-REGEX"
         ) || fields.contains(['(', ')', '"'])
         {
             return Err("unsupported Studio leaf".into());
         }
         let value = fields.split(',').next().unwrap();
-        format!("{kind},{value},{action}{}", &fields[value.len()..])
+        // A SCRIPT gate is connection-only. Restore the early phase on
+        // native leaves with the same standalone policy, never on other
+        // port actions, URL conditions or mixed rule sets.
+        let phase = match (owner, kind, action) {
+            ("ports", "DEST-PORT", "REJECT") | ("pcdn", "DOMAIN-WILDCARD", "REJECT-NO-DROP") => {
+                ",pre-matching"
+            }
+            _ => "",
+        };
+        format!("{kind},{value},{action}{}{phase}", &fields[value.len()..])
     };
     let after = LAYERS.len() - index - 1;
     let selected = format!("{SNAPSHOT}[01]{{{index}}}1[01]{{{after}}}$'");

@@ -26,7 +26,7 @@ tTUa!Acdb7!vhUpSUD1Rl9g*^bm@S#Xahrj1TK72KrA!TMty$lhh6zl1aIbOvAODzM#N2SxzG53iEgVR
 
 新配置默认生成 64 个随机字符。自定义可用英文字母、数字及 `!$%&*+-.^_~?=`，长度为 1–64 个字符，这是 Hub 的输入范围。建议使用独立的长密码。过短会提示。更换密码或清空会话前，重复复制沿用同一个密码。
 
-[Surge HTTP API](https://manual.nssurge.com/tools/http-api.html) 拥有完整控制权。新配置仅监听 `127.0.0.1:6171`，必须鉴权。本机 HTTP 为明文，不开启网页仪表盘、MCP 或其他控制器。编辑兼容的原文件时保留原有 TLS。改密要等 Surge 载入新配置才生效，请届时更新控制端。
+[Surge HTTP API](https://manual.nssurge.com/tools/http-api.html) 拥有完整控制权。新配置仅监听 `127.0.0.1:6171`，必须鉴权。新建时默认使用 HTTPS，控制端需信任 Surge 的 MITM CA 才能验证证书。网页仪表盘、MCP 和其他控制器默认关闭。选择保留原配置时沿用原有 TLS 设置。改密要等 Surge 载入新配置才生效，请届时更新控制端。
 
 ## 手动分流
 
@@ -36,17 +36,17 @@ tTUa!Acdb7!vhUpSUD1Rl9g*^bm@S#Xahrj1TK72KrA!TMty$lhh6zl1aIbOvAODzM#N2SxzG53iEgVR
 
 **FlClash RS：**把 Hub YAML 作为普通文件配置导入。在「覆写脚本」里通过 URL 添加 [Manual Routing.js](https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/FlClash/ManualRouting.js)，绑定这份配置，开启「资源」自动更新。手动刷新一次，确认策略面板出现 **🧭 Steam Delivery**，不再有 **🧭 Riot**。保留原地区组名和登录例外。「自定义配置」不会运行脚本，每份普通配置只能绑定一个。脚本能读取配置，只绑定可信地址；解除绑定即可恢复本地组。
 
-**Shadowrocket 和 sing-box：**重新导出一次即可获得含七个手动组的最终模板，无需绑定 B。模板和专用产物已冻结，仍引用的共享清单会继续更新。
+**Shadowrocket 和 sing-box：**重新导出一次即可获得含七个手动组的最终模板，无需绑定 B。这两份快照的分流及专用产物仍冻结，第 3 版仅更新快照的 DNS 默认值。仍引用的共享清单会继续更新。
 
 ## 修改并使用
 
 FlClash 条目为 `FlClash-Surge.yaml`，解锁后从当前内置 Surge 源模板生成。继承分组与规则顺序、可表示的成员、订阅槽位、测速和加密 DNS。公开模板不含真实节点或订阅地址，也不额外添加广告规则提供方。Surge `smart` 以带 provider 健康检查的 `url-test` 近似，未能表示的设置在派生说明中标明。私用／自定义库不会被静默替换。
 
-解锁后可选择 Surge、小火箭、FlClash 或 sing-box。其他模板的规则顺序由同一份内置 Surge 基准生成，只使用各客户端支持的规则格式。明确的日本规则优先于美国通用兜底。GitHub 归入 `Microsoft_proxy`；已导出的配置如果还用退役链接，请重新导出。已有文件不会被改写。
+解锁后可选择 Surge、小火箭、FlClash 或 sing-box。FlClash 从通过验证的 Surge 模板在本机生成。小火箭和 sing-box 是同一加密包里的独立快照。明确的日本规则优先于美国通用兜底。GitHub 归入 `Microsoft_proxy`；已导出的配置如果还用退役链接，请重新导出。已有文件不会被改写。
 
-新的公开 Surge 和 FlClash 模板按查询范围选择一个常规 DNS 服务，避免[多个加密 DNS 抢答](https://manual.nssurge.com/dns/encrypted-dns.html)。境内直连和代理节点通过直连 AliDNS 解析。能接收目标主机名的代理可在出口解析。已启用的 Hub 原生拦截规则继续生效，包括来自 AdGuard 的域名数据。
+四份公开模板默认使用非过滤 DNS，每次查询只选一个服务，避免[多个加密 DNS 抢答](https://manual.nssurge.com/dns/encrypted-dns.html)。境内直连和代理节点通过直连 AliDNS 解析。能接收目标主机名的代理可在出口解析。已启用的 Hub 原生拦截规则继续生效，包括来自 AdGuard 的域名数据。
 
-Surge 的常规本地查询使用 AliDNS，指定端点沿用[按域名分配解析器](https://manual.nssurge.com/dns/local-dns-mapping.html)的方式。FlClash 用双栈加密 AliDNS 引导，直连查询遵循域名策略，其他确需本地解析的查询使用标准 Cloudflare。Windows 导出保留用户的策略顺序，不再自动把 `geosite:cn` 插到 [Helper](FLCLASH_RS.zh-CN.md) 前面。DNS 选择不改变分流组。
+Surge 的常规本地查询使用 AliDNS，仅给直连的 PayPal API 保留 Cloudflare [定向解析](https://manual.nssurge.com/dns/local-dns-mapping.html)。本机 DoH 直连，代理出口自行解析时不受本机定向影响。FlClash 用双栈加密 AliDNS 引导，直连查询遵循域名策略，其他确需本地解析的查询使用标准 Cloudflare。Windows 导出保留用户的策略顺序，不再自动把 `geosite:cn` 插到 [Helper](FLCLASH_RS.zh-CN.md) 前面。DNS 选择不改变分流组。
 
 私人库的完整文本编辑器在 **设置 → 管理加密模板库**。编辑时按 ⌘F 或 Ctrl+F 查找，输入 `:42` 可跳到第 42 行。选择「名称与格式」可修改模板信息。
 
@@ -67,6 +67,8 @@ Surge 模板在 iOS 上开启混合网络，可能使用蜂窝流量；虚拟接
 FlClash 继承 Surge 源模板声明的分流规则。请通过 **FlClash RS** 按钮复制专用链接。Windows DNS 选项会在 MATCH 或 FINAL 前为阿里、腾讯和 360 公共 DNS 的指定地址补充 443、853 端口的直连规则，保留前面的自定义策略。已有配置需重新导出。Surge 编辑器的「分段变化」只显示已知段名和增删改次数，未识别的段归到「其他」。编辑 Surge 私有草稿时，点击 MITM 或 MTProto 可定位相应段落，缺失时会插入注释示例。请勿公开证书或代理密钥。模块安装详见[模块指南](FLCLASH_RS.zh-CN.md)。模板不激活 MITM 或授予脚本权限。sing-box 保留现有原生 AdBlock 规则提供方，不执行这些模块。导出会按 App 内置目录校验本项目的规则集引用，不检查第三方地址的实时可用性。
 
 ## 更新公开模板
+
+第 3 版需使用 Hub 0.15.1 或更新版本。旧版锁定了 DNS 默认值，会保留原包。升级一次 App 后，请手动解锁公开示例，再重新导出。
 
 **检查模板更新** 仅通过 HTTPS 从项目 GitHub 读取版本清单及加密包。Hub 会检查版本、长度、摘要、解密结果和允许变更的规则范围。摘要不能证明发布者身份。更新失败时保留上次通过验证的版本，离线可用内置模板。不会改动已保存的配置或私人库。
 

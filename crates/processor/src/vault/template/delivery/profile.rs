@@ -13,13 +13,8 @@ const MITM: &str = "[MITM]";
 const MT: &str = "[MTProto]";
 const GROUPS: &str = "[Proxy Group]";
 const SECTIONS: [&str; 5] = [GENERAL, TEST, MITM, MT, GROUPS];
-const API: &str = "http-api";
-const CONTROL: [&str; 4] = [
-    API,
-    "http-api-tls",
-    "http-api-web-dashboard",
-    "http-api-mcp",
-];
+use surge_api::FIELDS as CONTROL;
+const API: &str = CONTROL[0];
 const TESTS: [(&str, &str); 6] = [
     (GENERAL, "internet-test-url"),
     (GENERAL, "proxy-test-url"),
@@ -643,8 +638,8 @@ pub(super) fn local_api(text: &str, key: Option<&str>) -> Result<Text, Invalid> 
         binding.push_str("@127.0.0.1:6171");
         change.set(GENERAL, API, Some(&binding))?;
         if old.is_none() {
-            for k in &CONTROL[1..] {
-                change.set(GENERAL, k, Some("false"))?;
+            for (field, value) in surge_api::options(surge_api::DEFAULT_TLS) {
+                change.flag(GENERAL, field, Some(value))?;
             }
         }
     } else {
@@ -673,7 +668,8 @@ pub(crate) fn migrate(public: &Template, local: &Local) -> Result<Template, Inva
             .iter()
             .zip(&current.groups)
             .any(|((a, _), (b, _))| a != b)
-        || old.flag(GENERAL, "http-api-tls") == Some(true)
+        || (old.row(GENERAL, "http-api-tls").is_some()
+            && old.flag(GENERAL, "http-api-tls").is_none())
         || old.get(MT, "interface").is_some_and(|v| v != "127.0.0.1")
     {
         return Err(Invalid::Migrate);
@@ -941,6 +937,28 @@ mod tests {
             assert!(before.get(s, k) == after.get(s, k));
         }
         let tls = input.replace("[General]", "[General]\nhttp-api-tls = true");
-        assert!(migrate(&public, &Local::new(template(&tls)).unwrap()).is_err());
+        assert!(out.contains("http-api-tls = true"));
+        assert!(migrate(&public, &Local::new(template(&tls)).unwrap()).is_ok());
+        let invalid = tls.replace("http-api-tls = true", "http-api-tls = unknown");
+        assert!(migrate(&public, &Local::new(template(&invalid)).unwrap()).is_err());
+    }
+
+    #[test]
+    fn new_local_listener_uses_tls_but_existing_transport_is_preserved() {
+        let empty = "[General]\n[Rule]\nFINAL,DIRECT\n";
+        let key = surge_api::generate().unwrap();
+        let secure = local_api(empty, Some(&key)).unwrap();
+        assert!(secure.contains("http-api-tls = true"));
+        assert!(secure.contains("http-api-mcp = false"));
+        assert!(secure.contains("http-api-web-dashboard = false"));
+        for flag in ["true", "false"] {
+            let old = secure.replace("http-api-tls = true", &format!("http-api-tls = {flag}"));
+            assert!(local_api(&old, Some(&key)).unwrap().as_str() == old);
+            let next = surge_api::generate().unwrap();
+            assert!(
+                local_api(&old, Some(&next)).unwrap().as_str() == old.replace(key.as_str(), &next)
+            );
+            assert!(!local_api(&old, None).unwrap().contains("http-api"));
+        }
     }
 }

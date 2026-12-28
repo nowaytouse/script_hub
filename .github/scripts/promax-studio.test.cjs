@@ -140,6 +140,68 @@ test('Studio carries every native ASN and country decision and preserves the sta
   }
 });
 
+test('native ports preserve the early decision without promoting unrelated gates', () => {
+  for (const source of ['Raw','CDN']) {
+    for (const mode of ['Rules','Lite','Full']) {
+      const select = bits => profile(studio,mode,source,'N'+bits).split('\n');
+      const ports = rows => rows.filter(row=>row.startsWith('DEST-PORT,') && row.endsWith(',pre-matching'));
+      const early = ['DEST-PORT,7680,REJECT,pre-matching'];
+      assert.deepEqual(ports(select('11111111111')),early);
+      assert.deepEqual(ports(select('00000000100')),early);
+      assert.deepEqual(ports(select('11111111011')),[]);
+      assert.deepEqual(ports(select('00000000000')),[]);
+      assert(ports(profile(studio,mode,source).split('\n')).length===0);
+    }
+  }
+});
+
+test('only reviewed peer families inherit Classic NO-DROP when PCDN is selected', () => {
+  const dir='modules/surge/head_expanse/github/';
+  const classic=fs.readFileSync(dir+fs.readdirSync(dir).find(s=>s.includes('PROMAX')),'utf8');
+  const names=['p2pchunk-','p2plive-','dyp2p-','p2p-'].map(prefix=>prefix+'*.douyucdn.cn');
+  const tails=['-p2p.pull.yximgs.com','-p2p-v2.pull.yximgs.com'];
+  names.push(...tails.map(tail=>'*'+tail));
+  const patterns=rows=>rows.filter(l=>l.startsWith('DOMAIN-WILDCARD,')).sort();
+  const expected=names.map(name=>'DOMAIN-WILDCARD,'+name+',REJECT-NO-DROP,extended-matching,pre-matching').sort();
+  for(const source of ['Raw','CDN']) {
+    const published=profile(classic,'Full',source).split('\n');
+    assert.ok(expected.every(s=>published.includes(s.replace('DOMAIN-WILDCARD,*-','DOMAIN-KEYWORD,-'))));
+    const standalone=fs.readFileSync('modules/surge/studio/github/PROMAX-pcdn.sgmodule','utf8');
+    assert.deepEqual(patterns(profile(standalone,'Rules',source).split('\n')),expected);
+    for(const mode of ['Rules','Lite','Full']) {
+      const from = bits=>patterns(profile(studio,mode,source,'N'+bits).split('\n[Rule]\n')[1].split('\n[')[0].split('\n'));
+      assert.deepEqual(from('00100000000'),expected);
+      assert.deepEqual(from('11111111111'),expected);
+      assert.deepEqual(from('11011111111'),[]);
+      const gates=profile(studio,mode,source).split('\n').filter(l=>l.startsWith('AND,((DOMAIN-WILDCARD,'));
+      assert.deepEqual(gates.sort(),names.map(name=>'AND,((DOMAIN-WILDCARD,'+name+',extended-matching),(SCRIPT,PROMAX Studio pcdn)),REJECT-NO-DROP').sort());
+    }
+  }
+});
+
+test('Kuaishou pull rules stop at the authority and shared providers cannot vote again', () => {
+  const rows=profile(studio,'Full','Raw','N11111111111').split('\n[Rule]\n')[1].split('\n[')[0].split('\n');
+  const globs=rows.filter(row=>row.startsWith('DOMAIN-WILDCARD,') && row.includes('.pull.yximgs.com,'))
+    .map(row=>new RegExp('^'+row.split(',')[1].replaceAll('.','\\.').replaceAll('*','.*')+'$'));
+  assert.equal(globs.length,2);
+  const match=host=>globs.some(re=>re.test(host));
+  for(const h of ['edge-p2p.pull.yximgs.com','a.edge-p2p-v2.pull.yximgs.com']) assert.ok(match(h));
+  for(const h of ['pull.yximgs.com','cdn.pull.yximgs.com','edge-p2p.download.yximgs.com',
+    'edge-p2p.pull.yximgs.com.example','p2pupdate.gamedl.qq.com','stun2.douyucdn.cn']) assert.ok(!match(h));
+  // A negated extended-matching peer name can also mask an unrelated
+  // blocked SNI. Split these providers during compilation, never at runtime.
+  for (const line of baseRules(profile(studio,'Rules','Raw'))) {
+    const path=line.match(/^AND,\(\(RULE-SET,https:.*?\/master\/(rulesets\/[^,]+)/)?.[1];
+    if (!path || !/Studio (ads|anti|ultimate)\)/.test(line)) continue;
+    assert.ok(!line.includes('pull.yximgs.com'),path);
+    for (const row of fs.readFileSync(path,'utf8').split('\n')) {
+      if (!row.includes('.pull.yximgs.com')) continue;
+      const [kind,host]=row.split(',');
+      if (kind==='DOMAIN' || kind==='DOMAIN-SUFFIX') assert.ok(!match(host),row);
+    }
+  }
+});
+
 test('Studio limits every explicit action to one enabled scope and never retries it as plain REJECT', () => {
   const dir = 'modules/surge/head_expanse/github/';
   const classic = fs.readFileSync(dir+fs.readdirSync(dir).find(name=>name.includes('PROMAX')),'utf8');
@@ -147,7 +209,7 @@ test('Studio limits every explicit action to one enabled scope and never retries
     const assigned = new Set();
     const rules = profile(studio,'Rules',source).split('\n');
     for (const row of rules) {
-      const m = row.match(/^AND,\(\((DOMAIN(?:-SUFFIX)?,[^,]+),extended-matching\).*?,\(SCRIPT,PROMAX Studio \w+\)\),REJECT-(?:NO-)?DROP$/);
+      const m = row.match(/^AND,\(\((DOMAIN(?:-SUFFIX|-WILDCARD)?,[^,]+),extended-matching\).*?,\(SCRIPT,PROMAX Studio \w+\)\),REJECT-(?:NO-)?DROP$/);
       if (m) assigned.add(m[1]);
     }
     const groups = [];
@@ -186,7 +248,7 @@ test('Studio limits every explicit action to one enabled scope and never retries
       assert.deepEqual(rows.slice(rows.indexOf(expectedSets[0])),expectedSets);
       const scopes=new Map(), expected=[], direct=new Map();
       for (const row of baseRules(view)) {
-        const literal=row.match(/^AND,\((\(DOMAIN(?:-SUFFIX)?,[^,]+,extended-matching\)).*?,\(SCRIPT,PROMAX Studio (\w+)\)\),REJECT-(?:NO-)?DROP$/);
+        const literal=row.match(/^AND,\((\(DOMAIN(?:-SUFFIX|-WILDCARD)?,[^,]+,extended-matching\)).*?,\(SCRIPT,PROMAX Studio (\w+)\)\),REJECT-(?:NO-)?DROP$/);
         if(literal) {
           if (!direct.has(literal[2])) direct.set(literal[2],[]);
           direct.get(literal[2]).push(literal[1]);
@@ -801,7 +863,7 @@ test('native snapshots select only the named gates at their original positions',
           return [source==='CDN'?rule.replaceAll('https://raw.githubusercontent.com/nowaytouse/script_hub/master/',
             'https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/'):rule];
         });
-        assert.equal(pos,269);
+        assert.equal(pos,275);
         const actual=profile(mod,mode,source,code);
         assert.doesNotMatch(actual,/PROMAX Studio \w+ = type=rule|SCRIPT,PROMAX Studio |promax-gate\.js/);
         assert.ok(actual===expected.join('\n'),[source,mode,code].join(' '));

@@ -65,8 +65,8 @@ fn prepare_public(vault: &mut UnlockedVault) -> Result<(), VaultError> {
 // before touching it. Duplicate or unrecognised input must not select a fallback.
 fn select_bundled_dns(profile: &mut String) -> Result<(), VaultError> {
     use crate::pipeline::firewall_sync::{
-        ALIDNS_DOH, ALIDNS_DOH_BOOTSTRAP, ALIDNS_DOH_HOST, BIT18_DOH_HOST, exact_dns_bindings,
-        regional_zones,
+        ALIDNS_DOH, ALIDNS_DOH_BOOTSTRAP, ALIDNS_DOH_HOST, BIT18_DOH_HOST, CLOUDFLARE_DOH,
+        exact_dns_bindings, regional_zones,
     };
     const MIXED: &str = concat!(
         "https://dns.alidns.com/dns-query, https://doh.18bit.cn/dns-query, ",
@@ -86,6 +86,11 @@ fn select_bundled_dns(profile: &mut String) -> Result<(), VaultError> {
         ("encrypted-dns-follow-outbound-mode", "false", &["true"][..]),
     ];
     let mut seen = [false; 3];
+    let mut guards = [
+        "use-local-host-item-for-proxy",
+        "encrypted-dns-skip-cert-verification",
+    ]
+    .map(|key| (key, false));
     let mut changes = Vec::new();
     let mut section = "";
     let mut has_general = false;
@@ -116,6 +121,13 @@ fn select_bundled_dns(profile: &mut String) -> Result<(), VaultError> {
             if key.trim().eq_ignore_ascii_case("fallback-dns-server") {
                 return Err(VaultError::Format);
             }
+            for (guard, found) in &mut guards {
+                if key.trim().eq_ignore_ascii_case(guard)
+                    && (std::mem::replace(found, true) || raw.trim() != "false")
+                {
+                    return Err(VaultError::Format);
+                }
+            }
             for (i, (name, target, legacy)) in settings.iter().enumerate() {
                 if key.trim().eq_ignore_ascii_case(name) {
                     let value = raw.trim();
@@ -134,6 +146,8 @@ fn select_bundled_dns(profile: &mut String) -> Result<(), VaultError> {
         return Err(VaultError::Format);
     }
     let start = host_start.ok_or(VaultError::Format)?;
+    // v2 repeated the global resolver and listed proxy destinations here.
+    // Only migrate the complete old block, never part of a user override.
     let mut bindings = String::new();
     for (host, resolver) in exact_dns_bindings() {
         bindings.push_str(&format!("{host} = server:https://{resolver}/dns-query\n"));
@@ -144,12 +158,17 @@ fn select_bundled_dns(profile: &mut String) -> Result<(), VaultError> {
         ));
     }
     let hosts = &profile[start..];
-    let remainder = if let Some(rest) = hosts.strip_prefix(&bindings) {
-        rest
-    } else {
-        changes.push((start..start, bindings.as_str()));
-        hosts
-    };
+    // PayPal is DIRECT before GlobalProxy and the first IP rules. The
+    // remaining international endpoints are forwarded as hostnames by default.
+    let direct = format!("api-m.paypal.com = server:{CLOUDFLARE_DOH}\n");
+    let remainder = hosts
+        .strip_prefix(&bindings)
+        .or_else(|| hosts.strip_prefix(&direct))
+        .unwrap_or(hosts);
+    changes.push((
+        start..start + hosts.len() - remainder.len(),
+        direct.as_str(),
+    ));
     // The sample also has a literal AliDNS bootstrap and a legacy DNS alias.
     // Reject additional or conflicting resolvers instead of relying on order.
     let mut accepted = BTreeMap::from([
@@ -620,6 +639,11 @@ mod tests {
             select_bundled_dns(&mut profile).unwrap();
             assert!(profile.starts_with(&format!("[General]\n# retained {mixed}\ndns-server = {ALIDNS_DOH_BOOTSTRAP}\n  encrypted-dns-server = {ALIDNS_DOH}   // preserve\nencrypted-dns-follow-outbound-mode = false\n[Host]\n")));
             assert!(profile.ends_with(&format!("dns.alidns.com = {ALIDNS_DOH_BOOTSTRAP}\ndoh.18bit.cn = server:https://dns.alidns.com/dns-query\n")));
+            assert_eq!(profile.matches(" = server:").count(), 2);
+            assert!(
+                profile
+                    .contains("\napi-m.paypal.com = server:https://cloudflare-dns.com/dns-query\n")
+            );
             let first = profile.clone();
             select_bundled_dns(&mut profile).unwrap();
             assert_eq!(profile, first);
@@ -634,6 +658,11 @@ mod tests {
             sample(mixed).replace("mode = true", "mode = typo"),
             sample(mixed).replace("dns.alidns.com = ", "other.example = "),
             sample(mixed).replace("[Host]", "fallback-dns-server = system\n[Host]"),
+            sample(mixed).replace("[Host]", "use-local-host-item-for-proxy = true\n[Host]"),
+            sample(mixed).replace("[Host]", "use-local-host-item-for-proxy = false\nUse-Local-Host-Item-For-Proxy = false\n[Host]"),
+            sample(mixed).replace("[Host]", "encrypted-dns-skip-cert-verification = true\n[Host]"),
+            sample(mixed).replace("[Host]", "[Host]\napi-m.paypal.com = server:system"),
+            sample(mixed).replace("[Host]", "[Host]\napi-m.paypal.com = server:https://cloudflare-dns.com/dns-query\napi-m.paypal.com = server:https://cloudflare-dns.com/dns-query"),
             sample(mixed).replace(
                 "[Host]",
                 "[SSID Setting]\nSSID:test encrypted-dns-server=off\n[Host]",

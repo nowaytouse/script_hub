@@ -6,6 +6,7 @@
 
 | 来源 | 许可 |
 | --- | --- |
+| [Sukka / Surge · Reject No Drop](https://github.com/SukkaW/Surge/blob/694b5277df975b15c502479241c5eaaf30f05860/Source/non_ip/reject-no-drop.conf#L6-L30) · Studio 保留四组斗鱼对等分发规则的 NO-DROP 动作。两条快手关键词仅匹配 yximgs.com 下对应的对等拉流主机，同样使用 NO-DROP。 | [AGPL-3.0](https://github.com/SukkaW/Surge/blob/694b5277df975b15c502479241c5eaaf30f05860/LICENSE) |
 | [fmz200 / wool_scripts](https://github.com/fmz200/wool_scripts/tree/d9154b4564681bb5de175adf5b9b87dcb18362fe/Scripts) 的菜鸟首页、朴朴搜索与营销（树先生）、人人视频、什么值得买排行与好价、美丽修行开屏与试用页的广告响应格式。[逐项依据](../../../modules/source/placements.json)。处理器由 Script Hub 独立编写。 | [GPL-3.0](https://github.com/fmz200/wool_scripts/blob/d9154b4564681bb5de175adf5b9b87dcb18362fe/LICENSE) |
 | [BigDargon / hostsVN](https://github.com/bigdargon/hostsVN/blob/3e053eecd575971498d8052301bf05a3cc7b5460/filters/adservers-all.txt) · 仅选择明确的广告主机，将无条件网络规则收窄为精确域名，由 Hub 指定 REJECT。 | [MIT](hostsVN-MIT.txt) |
 | [YousList by yous](https://github.com/yous/YousList/blob/1e2294ba2948d081b382e4a0a082bac24391ed0a/youslist.txt) · 将部分无条件广告规则改为精确域名，保留例外，由 Hub 指定 REJECT。 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |

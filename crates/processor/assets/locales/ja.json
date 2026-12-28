@@ -421,7 +421,7 @@
   "DeployPrimary": "メイン",
   "DeploySecond": "予備",
   "DeploySame": "両方に同じ URL を使用",
-  "DeployOnlyLocal": "この端末からのみ Surge を操作できます。パスワードは安全に保管してください。",
+  "DeployOnlyLocal": "この端末だけで制御します。新規の HTTPS 接続には Surge CA の信頼が必要です。",
   "DeployPass": "パスワード",
   "DeployShow": "表示",
   "DeployHide": "隠す",

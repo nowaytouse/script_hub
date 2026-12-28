@@ -32,7 +32,10 @@ impl Editor {
         Some(Self {
             source,
             key,
-            tls: source == Layout::Existing { tls: true },
+            tls: match source {
+                Layout::Existing { tls } => tls,
+                _ => api::DEFAULT_TLS,
+            },
             copying: None,
         })
     }

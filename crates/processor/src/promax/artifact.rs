@@ -75,20 +75,108 @@ pub fn shadowrocket_variant(
     })
 }
 
-mod mailgun;
+// Four long-lived URLs are referenced directly by installed profiles. A
+// healthy global total must never conceal one of those subscriptions going dark.
+pub(super) const CNAME_SHARDS: usize = 4;
 
-pub(crate) fn validate_compiled_coverage(
+fn check_cname_series(
     root: &Path,
+    shards: &[serde_json::Value],
     artifacts: &[GeneratedArtifact],
-    verified_rolling_feeds: &BTreeMap<String, super::feed::VerifiedFeed>,
-    remote_contents: &std::collections::HashMap<String, String>,
 ) -> Result<(), String> {
-    check_coverage(
-        root,
-        artifacts,
-        verified_rolling_feeds,
-        Some(remote_contents),
-    )
+    const PREFIX: &str = "rulesets/AdBlock/AdBlock_Privacy_CNAME";
+    let mut previous = BTreeMap::new();
+    for shard in shards {
+        let file = shard["file"].as_str().unwrap_or_default();
+        if shard["category"] != "Privacy_CNAME" && !file.starts_with(PREFIX) {
+            continue;
+        }
+        let index = shard["shard_index"]
+            .as_u64()
+            .ok_or("missing CNAME shard index")?;
+        let count = shard["rule_count"]
+            .as_u64()
+            .ok_or("missing CNAME rule count")?;
+        if shard["category"] != "Privacy_CNAME"
+            || count == 0
+            || !(1..=CNAME_SHARDS as u64).contains(&index)
+            || file != format!("{PREFIX}_{index:02}.list")
+            || previous.insert(root.join(file), (index, count)).is_some()
+        {
+            return Err("invalid previous CNAME shard inventory".into());
+        }
+    }
+    if previous.is_empty() {
+        return Ok(());
+    }
+    if previous.len() != CNAME_SHARDS {
+        return Err("missing previous CNAME subscription".into());
+    }
+
+    let mut seen = HashSet::new();
+    for item in artifacts
+        .iter()
+        .filter(|a| a.kind == ArtifactKind::ExternalRuleset)
+    {
+        let category = item
+            .content
+            .lines()
+            .take_while(|l| l.starts_with('#'))
+            .find_map(|line| line.strip_prefix("# Category-Key: "));
+        let cname = category == Some("Privacy_CNAME");
+        let filename = item
+            .target
+            .strip_prefix(root.join("rulesets/AdBlock"))
+            .ok()
+            .and_then(|p| p.to_str())
+            .is_some_and(|s| s.starts_with("AdBlock_Privacy_CNAME"));
+        if !filename && !cname {
+            continue;
+        }
+        let (index, old) = previous
+            .remove(&item.target)
+            .ok_or("unexpected or duplicate staged CNAME shard")?;
+        let mut count = 0_u64;
+        for row in item
+            .content
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        {
+            if !SurgeRule::parse(row).is_ok_and(|rule| {
+                rule.kind == RuleKind::Domain
+                    && rule.policy.is_none()
+                    && rule.options.is_empty()
+                    && seen.insert(rule.payload.to_ascii_lowercase())
+            }) {
+                return Err(format!(
+                    "unexpected or duplicate record in CNAME shard {index}"
+                ));
+            }
+            count += 1;
+        }
+        let label = format!("# Shard: {index}/{CNAME_SHARDS}");
+        let total = format!("# Total Rules: {count}");
+        let header = item.content.lines().take_while(|l| l.starts_with('#'));
+        if !cname
+            || !header
+                .filter(|l| {
+                    l.starts_with("# Category-Key: ")
+                        || l.starts_with("# Shard: ")
+                        || l.starts_with("# Total Rules: ")
+                })
+                .eq(["# Category-Key: Privacy_CNAME", &label, &total])
+            || u128::from(count) * 100 < u128::from(old) * 90
+        {
+            return Err(format!(
+                "CNAME shard {index} failed header or 90% coverage check ({old} -> {count})"
+            ));
+        }
+    }
+    if !previous.is_empty() {
+        return Err("missing staged CNAME subscription".into());
+    }
+    Ok(())
 }
 
 pub fn validate_coverage_floor(root: &Path, artifacts: &[GeneratedArtifact]) -> Result<(), String> {
@@ -99,15 +187,6 @@ pub(crate) fn validate_coverage_floor_with_rolling(
     root: &Path,
     artifacts: &[GeneratedArtifact],
     verified_rolling_feeds: &BTreeMap<String, super::feed::VerifiedFeed>,
-) -> Result<(), String> {
-    check_coverage(root, artifacts, verified_rolling_feeds, None)
-}
-
-fn check_coverage(
-    root: &Path,
-    artifacts: &[GeneratedArtifact],
-    verified_rolling_feeds: &BTreeMap<String, super::feed::VerifiedFeed>,
-    remote_contents: Option<&std::collections::HashMap<String, String>>,
 ) -> Result<(), String> {
     let catalog_path = root.join("rulesets/AdBlock/catalog.json");
     let catalog_content = match fs::read_to_string(&catalog_path) {
@@ -125,6 +204,7 @@ fn check_coverage(
     let shards = catalog["shards"]
         .as_array()
         .ok_or_else(|| "previous PROMAX coverage is missing a shards array".to_string())?;
+    check_cname_series(root, shards, artifacts)?;
     let mut previous_rolling = std::collections::BTreeMap::<String, u64>::new();
     let mut previous_total = 0_u64;
     let previous = shards.iter().enumerate().try_fold(
@@ -251,13 +331,6 @@ fn check_coverage(
             previous_rolling.get(category).copied().unwrap_or_default()
         );
     }
-    let previous = if let Some(inputs) = remote_contents
-        && verified_rolling_feeds.contains_key("ThreatIntel_TIF")
-    {
-        mailgun::reviewed_baseline(root, shards, previous, artifacts, inputs)?
-    } else {
-        previous
-    };
     let floor = (u128::from(previous) * 90 / 100) as u64;
     if current < floor {
         return Err(format!(
