@@ -127,13 +127,75 @@ impl Peers<'_> {
     }
 }
 
+const LAYERS: [&str; 11] = [
+    "apps", "ads", "pcdn", "privacy", "tracking", "security", "intel", "drop", "ports", "anti",
+    "ultimate",
+];
+
+// Build a native condition at the original policy position. No request-time script.
+fn studio_rule(owner: &str, terms: &str, action: &str) -> Result<String, String> {
+    use crate::promax::validation::take_logical_group;
+    let index = LAYERS
+        .iter()
+        .position(|id| *id == owner)
+        .ok_or("unknown Studio category")?;
+    if !matches!(action, "REJECT" | "REJECT-DROP" | "REJECT-NO-DROP")
+        || terms.contains("SCRIPT,")
+        || terms.contains("pre-matching")
+    {
+        return Err("unsupported Studio snapshot predicate".into());
+    }
+    let (term, rest) = take_logical_group(terms).ok_or("invalid Studio scope")?;
+    let rule = if rest.starts_with(",(") {
+        format!("AND,({terms}),{action}")
+    } else if !rest.is_empty() {
+        return Err("invalid Studio condition boundary".into());
+    } else if term.starts_with("OR,") {
+        format!("{term},{action}")
+    } else {
+        // A single matcher cannot be wrapped in a one-operand AND. Its
+        // policy precedes options such as extended-matching and no-resolve.
+        let (kind, fields) = term.split_once(',').ok_or("missing Studio value")?;
+        if !matches!(
+            kind,
+            "DOMAIN"
+                | "DOMAIN-SUFFIX"
+                | "DOMAIN-WILDCARD"
+                | "RULE-SET"
+                | "IN-PORT"
+                | "DEST-PORT"
+                | "URL-REGEX"
+        ) || fields.contains(['(', ')', '"'])
+        {
+            return Err("unsupported Studio leaf".into());
+        }
+        let value = fields.split(',').next().unwrap();
+        // Use the early phase only on
+        // native leaves with the same standalone policy, never on other
+        // port actions, URL conditions or mixed rule sets.
+        let phase = match (owner, kind, action) {
+            ("ports", "DEST-PORT", "REJECT") | ("pcdn", "DOMAIN-WILDCARD", "REJECT-NO-DROP") => {
+                ",pre-matching"
+            }
+            _ => "",
+        };
+        format!("{kind},{value},{action}{}{phase}", &fields[value.len()..])
+    };
+    let after = LAYERS.len() - index - 1;
+    let condition = format!("'{{{{{{HubRules}}}}}}' MATCHES '^N[01]{{{index}}}1[01]{{{after}}}$'");
+    Ok(format!(
+        r#"#!REQUIREMENT "{condition}" {rule}
+"#
+    ))
+}
+
 fn module(root: &Path, name: &str, body: &str, out: &mut Vec<GeneratedArtifact>) {
     let now = crate::publication_now();
     let date = now.strftime("%Y.%m.%d");
     let timestamp = now.strftime("%Y-%m-%d %H:%M:%S");
     let desc = match name {
         "Studio" => {
-            "🚫 PROMAX Studio · https://promax.studio.invalid/选择「全部」或「自定义」并生成本机模块。分类与处理模式独立。勿叠加旧版 PROMAX。"
+            "PROMAX Studio · 订阅即生效。默认全部基础分类；原生参数可自定义，精细分类可选本机模块。旧 Setup / Web 需手动改为 N 参数。"
         }
         "Studio-Lite" => {
             "PROMAX Studio · 旧版精简扩展，仅供已安装设备。请先关闭此扩展，再选择 Rules 或 Full。"
@@ -254,7 +316,9 @@ fn native_layer(
             let kept = hosts
                 .split(',')
                 .map(str::trim)
-                .filter(|host| !gated(host))
+                // The only remaining infoAdviseService mock already has an
+                // exact host. The wildcard would recapture the gated sibling.
+                .filter(|host| *host != "emdcad*.eastmoney.com" && !gated(host))
                 .collect::<Vec<_>>();
             native.push_str("hostname = %APPEND% ");
             native.push_str(&kept.join(", "));
@@ -268,6 +332,22 @@ fn native_layer(
         ) && request_host(line).is_some_and(|host| gated(&host))
         {
             continue;
+        }
+        // These two Classic mocks also match the gated requests above via
+        // alternatives or a host regex. Do not serve a blank response to
+        // arbitrary brokerage hosts or an image in place of account data.
+        if section == "[Map Local]" {
+            let pattern = crate::promax::safety::functional_request_pattern(line);
+            match pattern.trim_matches('"').replace(r"\/", "/").as_str() {
+                r"^https?://[a-z]+\.eastmoney\.com/infoService/" => continue,
+                r"^https?://m\.client\.10010\.com/mobileService/(activity|customer)/(accountListData|get_client_adv|get_startadv)" =>
+                {
+                    native.push_str(&line.replacen("(accountListData|", "(", 1));
+                    native.push('\n');
+                    continue;
+                }
+                _ => {}
+            }
         }
         // Keep MITM for gated HTTPS paths, but never reject them unconditionally.
         if section == "[URL Rewrite]"
@@ -484,6 +564,417 @@ fn scoped_actions<'a>(
     Ok(result)
 }
 
+// Studio projects only live rows already owned by Studio. A NOT on an entire
+// extended matcher could suppress a different authority (e.g. SNI).
+#[derive(Default)]
+struct Purposes {
+    live: BTreeMap<String, (String, bool)>,
+    typed: BTreeMap<String, BTreeMap<String, String>>,
+    counts: BTreeMap<String, BTreeMap<String, usize>>,
+    slices: BTreeMap<String, (String, String, String)>,
+    reviewed: BTreeMap<String, &'static str>,
+    manifest: BTreeSet<String>,
+}
+
+impl Purposes {
+    fn load(root: &Path) -> Result<Self, String> {
+        let mut data = Self::default();
+        for label in [
+            "Delivery",
+            "Measurement",
+            "HTTPDNS",
+            "Threat",
+            "Popup",
+            "Device",
+            "Analytics",
+            "GamePeer",
+            "Stun",
+        ] {
+            let path = root.join(format!("rulesets/Studio/Purpose/{label}.list"));
+            let body = read_public_bounded(root, &path, 12 * 1024 * 1024)?;
+            for row in body
+                .lines()
+                .filter(|s| !s.is_empty() && !s.starts_with('#'))
+            {
+                if data.reviewed.insert(row.to_owned(), label).is_some() {
+                    return Err(format!("duplicate Studio purpose: {row}"));
+                }
+            }
+        }
+        let path = root.join("rulesets/Studio/Purpose/review.tsv");
+        let raw = read_public_bounded(root, &path, 12 * 1024 * 1024)?;
+        for line in raw.lines().filter(|line| !line.starts_with('#')) {
+            let mut fields = line.split('\t');
+            let (Some(owner), Some(parent), Some(id), Some(row), Some(_), None) = (
+                fields.next(),
+                fields.next(),
+                fields.next(),
+                fields.next(),
+                fields.next(),
+                fields.next(),
+            ) else {
+                return Err("invalid Studio evidence".into());
+            };
+            if !matches!(parent, "Threat" | "Other")
+                || id.is_empty()
+                || id == "Pending"
+                || !id.bytes().all(|b| b.is_ascii_alphabetic())
+                || data
+                    .slices
+                    .insert(row.into(), (owner.into(), parent.into(), id.into()))
+                    .is_some()
+            {
+                return Err(format!("invalid Studio slice: {row}"));
+            }
+        }
+        let raw = read_public_bounded(
+            root,
+            &root.join(super::studio_live::INDEX),
+            24 * 1024 * 1024,
+        )?;
+        let review = read_public_bounded(
+            root,
+            &root.join("rulesets/Studio/Purpose/typed-review.tsv"),
+            256 * 1024,
+        )?;
+        data.load_typed(&review, &raw)?;
+        for line in raw.lines().filter(|s| !s.starts_with('#')) {
+            let mut f = line.split('\t');
+            let (Some(host), Some(id), Some(source), None) =
+                (f.next(), f.next(), f.next(), f.next())
+            else {
+                return Err("invalid Studio live row".into());
+            };
+            if (!super::studio_live::IDS.contains(&id) && id != "Conflict")
+                || !crate::dns_name::is_dotted_ascii_host(host)
+                || data
+                    .live
+                    .insert(
+                        host.into(),
+                        (
+                            id.into(),
+                            source.split(',').any(|s| s.starts_with("other_")),
+                        ),
+                    )
+                    .is_some()
+            {
+                return Err("invalid Studio live evidence".into());
+            }
+        }
+        Ok(data)
+    }
+
+    // P4 Pending is a compatibility provider. A local file uses either
+    // that provider or its selected P5 children, never both.
+    // Review records certify one exact typed matcher against an immutable
+    // upstream revision. A changed/missing feed withdraws the assignment.
+    fn load_typed(&mut self, review: &str, live: &str) -> Result<(), String> {
+        let hashes: HashSet<_> = live
+            .lines()
+            .filter_map(|line| line.strip_prefix("# ")?.split_once(' '))
+            .collect();
+        let mut seen = HashSet::new();
+        for line in review
+            .lines()
+            .filter(|s| !s.is_empty() && !s.starts_with('#'))
+        {
+            let fields: Vec<_> = line.split('\t').collect();
+            let [base, row, feed, original, dns, hash] = fields.as_slice() else {
+                return Err("invalid typed review".into());
+            };
+            if !base.starts_with("Other_AdBlock_Advertising_")
+                || !base.ends_with(".list")
+                || !row.strip_prefix("DOMAIN-WILDCARD,").is_some_and(|expr| {
+                    expr.contains('*')
+                        && expr.bytes().all(|b| {
+                            b.is_ascii_lowercase() || b.is_ascii_digit() || b".*-".contains(&b)
+                        })
+                })
+                || ![original, dns]
+                    .iter()
+                    .all(|n| n.parse::<usize>().is_ok_and(|i| i > 0))
+                || hash.len() != 64
+                || !hash.bytes().all(|b| b.is_ascii_hexdigit())
+                || !seen.insert((*base, *row))
+            {
+                return Err("invalid or duplicate typed evidence".into());
+            }
+            let id = match *feed {
+                "cad" => "CnameAd",
+                "agtrack" | "agtrack1" => "Analytics",
+                "mobile" | "cnfirst" => "Delivery",
+                _ => return Err("unsupported typed evidence feed".into()),
+            };
+            if hashes.contains(&(*feed, *hash)) {
+                self.typed
+                    .entry((*base).into())
+                    .or_default()
+                    .insert((*row).into(), id.into());
+            }
+        }
+        Ok(())
+    }
+
+    fn rolling(
+        &mut self,
+        root: &Path,
+        base: &str,
+        rows: &[&str],
+        out: &mut Vec<GeneratedArtifact>,
+    ) {
+        let mut parts = BTreeMap::<&str, Vec<&str>>::new();
+        let eligible = base.starts_with("Other_AdBlock_Advertising_")
+            || base.starts_with("Other_AdBlock_Privacy_");
+        let counts = self.counts.entry(base.into()).or_default();
+        for &row in rows {
+            let label = match row.split_once(',') {
+                Some(("DOMAIN" | "DOMAIN-SUFFIX", host)) => self
+                    .live
+                    .get(host)
+                    .filter(|(_, ordinary_only)| !*ordinary_only || eligible)
+                    .map_or("Pending", |(id, _)| id.as_str()),
+                Some(("DOMAIN-WILDCARD", _)) => self
+                    .typed
+                    .get(base)
+                    .and_then(|m| m.get(row))
+                    .map_or("Pending", String::as_str),
+                _ => "Pending",
+            };
+            *counts.entry(label.into()).or_default() += 1;
+            parts
+                .entry(if label == "Conflict" {
+                    "Pending"
+                } else {
+                    label
+                })
+                .or_default()
+                .push(row);
+        }
+        let split = parts.len() > 1;
+        if split || !parts.contains_key("Pending") {
+            let ids = parts
+                .keys()
+                .map(|id| id.to_string())
+                .collect::<Vec<_>>()
+                .join(",");
+            self.manifest.insert(format!("# StudioLive {base} {ids}"));
+        }
+        for (id, part) in parts {
+            let target = root.join(format!("rulesets/Studio/Purpose/P5{id}_{base}"));
+            // A saved partial export may still reference the sole surviving child.
+            if split || target.is_file() {
+                out.push(GeneratedArtifact {
+                    target,
+                    content: format!(
+                        "# Studio live: {id}\n# Total Rules: {}\n{}\n",
+                        part.len(),
+                        part.join("\n")
+                    ),
+                    kind: ArtifactKind::ExternalRuleset,
+                });
+            }
+        }
+    }
+
+    fn finish_live(&self, root: &Path, out: &mut Vec<GeneratedArtifact>) -> Result<(), String> {
+        let dir = root.join("rulesets/Studio/Purpose");
+        let current: HashSet<_> = out.iter().map(|a| a.target.clone()).collect();
+        // A retired URL may still be referenced by a saved local module.
+        // Leave a valid empty provider, never the last nonempty reject list.
+        for entry in std::fs::read_dir(&dir).map_err(|e| e.to_string())? {
+            let path = entry.map_err(|e| e.to_string())?.path();
+            if !current.contains(&path)
+                && path.file_name().and_then(|s| s.to_str()).is_some_and(|n| {
+                    n.ends_with(".list")
+                        && n.split_once("_AdBlock_").is_some_and(|(id, _)| {
+                            matches!(
+                                id,
+                                "Other"
+                                    | "Threat"
+                                    | "HTTPDNS"
+                                    | "Delivery"
+                                    | "Measurement"
+                                    | "Device"
+                                    | "Popup"
+                                    | "Analytics"
+                            ) || id.starts_with("P4")
+                                || id.starts_with("P5")
+                        })
+                })
+            {
+                out.push(GeneratedArtifact {
+                    target: path,
+                    content: "# Studio live retired\n# Total Rules: 0\n".into(),
+                    kind: ArtifactKind::ExternalRuleset,
+                });
+            }
+        }
+        out.push(GeneratedArtifact {
+            target: dir.join("live.json"),
+            content: format!(
+                "{}\n",
+                serde_json::to_string_pretty(&self.counts).map_err(|e| e.to_string())?
+            ),
+            kind: ArtifactKind::Metadata,
+        });
+        Ok(())
+    }
+
+    // Keep P3 providers intact for previously exported local modules. Only a
+    // partial selection uses the narrower files, never both copies at once.
+    fn slice(
+        &mut self,
+        root: &Path,
+        owner: &str,
+        parent: &str,
+        name: &str,
+        rows: &[&str],
+        out: &mut Vec<GeneratedArtifact>,
+    ) {
+        if !matches!(parent, "Other" | "Threat") {
+            return;
+        }
+        let mut parts = BTreeMap::<String, Vec<&str>>::new();
+        for &row in rows {
+            let id = self
+                .slices
+                .get(row)
+                .filter(|(o, p, _)| o == owner && p == parent)
+                .map_or("Pending", |(_, _, id)| id.as_str());
+            parts.entry(id.to_owned()).or_default().push(row);
+        }
+        if let Some(pending) = parts.get("Pending") {
+            self.rolling(root, &format!("{parent}_{name}"), pending, out);
+        }
+        let split = parts.len() > 1;
+        if split || !parts.contains_key("Pending") {
+            let ids = parts
+                .keys()
+                .map(|id| id.to_string())
+                .collect::<Vec<_>>()
+                .join(",");
+            self.manifest
+                .insert(format!("# StudioSlice {parent}_{name} {ids}"));
+        }
+        for (id, part) in parts {
+            let target = root.join(format!("rulesets/Studio/Purpose/P4{id}_{parent}_{name}"));
+            // A saved partial export may still reference the sole surviving child.
+            if split || target.is_file() {
+                out.push(GeneratedArtifact {
+                    target,
+                    content: format!(
+                        "# Studio slice: {id}\n# Total Rules: {}\n{}\n",
+                        part.len(),
+                        part.join("\n")
+                    ),
+                    kind: ArtifactKind::ExternalRuleset,
+                });
+            }
+        }
+    }
+
+    fn label(&self, owner: &str, row: &str) -> &'static str {
+        match (owner, self.reviewed.get(row).copied()) {
+            ("security" | "anti" | "ultimate" | "ads", Some("HTTPDNS")) => "HTTPDNS",
+            ("privacy" | "anti" | "ultimate", Some("Delivery")) => "Delivery",
+            ("ads" | "anti" | "ultimate", Some("Measurement")) => "Measurement",
+            ("ads" | "privacy" | "security" | "anti" | "ultimate", Some("Threat")) => "Threat",
+            ("ads" | "privacy" | "security" | "ultimate", Some("Popup")) => "Popup",
+            ("ads" | "privacy" | "anti" | "ultimate", Some("Device")) => "Device",
+            ("ads" | "privacy" | "ultimate", Some("Analytics")) => "Analytics",
+            ("pcdn", Some("GamePeer")) => "GamePeer",
+            ("pcdn", Some("Stun")) => "Stun",
+            _ => "Other",
+        }
+    }
+
+    fn project(
+        &mut self,
+        root: &Path,
+        owner: &str,
+        file: &str,
+        rows: &[&str],
+        out: &mut Vec<GeneratedArtifact>,
+    ) {
+        if !matches!(owner, "security" | "privacy" | "ads" | "anti" | "ultimate") {
+            return;
+        }
+        let mut split = BTreeMap::<_, Vec<_>>::new();
+        for &row in rows {
+            split.entry(self.label(owner, row)).or_default().push(row);
+        }
+        let name = file.rsplit('/').next().unwrap();
+        let labels = split.keys().copied().collect::<Vec<_>>().join(",");
+        self.manifest
+            .insert(format!("# StudioPart {name} {labels}"));
+        let divided = split.len() > 1;
+        for (label, part) in split {
+            let target = root.join(format!("rulesets/Studio/Purpose/{label}_{name}"));
+            // A never-split provider has no historic child URL to maintain.
+            if divided || target.is_file() {
+                self.slice(root, owner, label, name, &part, out);
+                out.push(GeneratedArtifact {
+                    target,
+                    content: format!(
+                        "# Studio partition: {label}\n# Total Rules: {}\n{}\n",
+                        part.len(),
+                        part.join("\n")
+                    ),
+                    kind: ArtifactKind::ExternalRuleset,
+                });
+            }
+        }
+    }
+
+    // An explicit DROP below a live suffix must move with that suffix.
+    // Only consider the owning provider; an identical name on a second
+    // authority must never change an unrelated policy.
+    fn refinements(&mut self, owner: &str, rows: &[&str], actions: &DomainActions) {
+        let children: Vec<_> = actions
+            .0
+            .values()
+            .filter_map(|s| {
+                let (term, _) = s.split_once(",REJECT-")?;
+                let (kind, host) = term.split_once(',')?;
+                matches!(kind, "DOMAIN" | "DOMAIN-SUFFIX").then_some((term, host))
+            })
+            .collect();
+        if children.is_empty() {
+            return;
+        }
+        let ancestors: HashSet<_> = children
+            .iter()
+            .flat_map(|(_, h)| crate::dns_name::ancestors(h))
+            .collect();
+        let live: HashSet<_> = rows
+            .iter()
+            .filter_map(|r| r.strip_prefix("DOMAIN-SUFFIX,"))
+            .filter(|h| ancestors.contains(h))
+            .collect();
+        for (term, host) in children {
+            if let Some(parent) = crate::dns_name::ancestors(host).find(|h| live.contains(h)) {
+                let label = self.label(owner, &format!("DOMAIN-SUFFIX,{parent}"));
+                if label != "Other" {
+                    self.manifest
+                        .insert(format!("# StudioLeaf {owner} {term} {label}"));
+                }
+            }
+        }
+    }
+
+    fn inline(&mut self, owner: &str, rows: &[String]) {
+        for row in rows {
+            if let Some((term, _)) = row.split_once(",REJECT") {
+                let label = self.label(owner, term);
+                if label != "Other" {
+                    self.manifest
+                        .insert(format!("# StudioLeaf {owner} {term} {label}"));
+                }
+            }
+        }
+    }
+}
+
 pub(super) fn sync(
     root: &Path,
     catalog: &CatalogJson,
@@ -494,6 +985,7 @@ pub(super) fn sync(
         return Ok(());
     }
     let mut out = Vec::new();
+    let mut purposes = Purposes::load(root)?;
     let mut groups: BTreeMap<&str, Vec<String>> = BTreeMap::new();
     let index = read_public_bounded(root, &root.join(PEER_INDEX), 1024 * 1024)?;
     if peer_index(root, &index)?.content != index {
@@ -614,8 +1106,7 @@ pub(super) fn sync(
                     base.split_once(','),
                     Some(("DEST-PORT" | "IN-PORT" | "SRC-PORT", _))
                 ) {
-                    // Keep SYN decisions on standalone subscriptions only.
-                    // A SCRIPT gate cannot participate in pre-matching.
+                    // Preserve the original standalone SYN phase.
                     let phase = if crate::promax::matching::eligible(base) {
                         ",pre-matching"
                     } else {
@@ -672,6 +1163,7 @@ pub(super) fn sync(
                 kind: ArtifactKind::ExternalRuleset,
             });
         }
+        purposes.project(root, key, &file, &kept, &mut out);
         let pre = kept.iter().copied().all(crate::promax::matching::eligible);
         let mut broad = Vec::new();
         let mut tails = BTreeSet::new();
@@ -724,6 +1216,11 @@ pub(super) fn sync(
     // Peer membership chooses a switch, never an action.
     domains.insert("pcdn", groups["pcdn"].iter().map(String::as_str).collect());
     let mut actions = scoped_actions(&classic, &domains, &nested, &mut masks)?;
+    for (&owner, entries) in &domains {
+        if let Some(rows) = actions.get(owner) {
+            purposes.refinements(owner, entries, rows);
+        }
+    }
     for host in &wildcards {
         actions
             .entry("pcdn")
@@ -826,13 +1323,30 @@ pub(super) fn sync(
     if groups.len() != 11 || groups.values().any(Vec::is_empty) {
         return Err("incomplete PROMAX Studio layers".into());
     }
-    // Surge caches script resources independently of the module subscription.
-    let versioned = |path: &str| -> Result<String, String> {
-        let code = read_public_bounded(root, &root.join(path), 256 * 1024)?;
-        Ok(crate::promax::script_resources::versioned(path, &code))
-    };
-    let script = versioned("modules/source/scripts/promax-studio.js")?;
-    let gate = versioned("modules/source/scripts/promax-gate.js")?;
+    purposes.finish_live(root, &mut out)?;
+    // CDN caches can ignore query parameters. Publish a new path for each
+    // controller, retaining older immutable paths for existing local exports.
+    use sha2::{Digest, Sha256};
+    let source = "modules/source/scripts/promax-studio.js";
+    let code = read_public_bounded(root, &root.join(source), 256 * 1024)?;
+    use std::fmt::Write;
+    let mut script = String::from("modules/source/scripts/promax-studio-");
+    for byte in Sha256::digest(code.as_bytes()) {
+        write!(script, "{byte:02x}").unwrap();
+    }
+    script.push_str(".js");
+    let target = root.join(&script);
+    if target.try_exists().map_err(|e| e.to_string())?
+        && read_public_bounded(root, &target, 256 * 1024)? != code
+    {
+        return Err("Studio controller digest mismatch".into());
+    }
+    out.push(GeneratedArtifact {
+        target,
+        content: code,
+        kind: ArtifactKind::Metadata,
+    });
+
     let assigned: BTreeSet<_> = actions
         .values()
         .flat_map(|rows| rows.0.values())
@@ -895,7 +1409,7 @@ pub(super) fn sync(
     let mut priority = String::new();
     let mut pattern_priority = vec![String::new(); patterns.len()];
     let mut rules = String::new();
-    let mut scripts = String::new();
+
     for (name, ordinary) in &groups {
         let mut lines = actions
             .remove(*name)
@@ -920,11 +1434,10 @@ pub(super) fn sync(
                 })
                 .cloned(),
         );
+        purposes.inline(name, &lines);
         let mut scopes = Vec::new();
         let mut legacy_scopes = Vec::new();
         let mut connection_scopes = Vec::new();
-        let hook = format!("PROMAX Studio {name}");
-        scripts.push_str(&format!("{hook} = type=rule,script-path={RAW}/{gate},argument={name},engine=jsc,script-update-interval=86400\n"));
         for row in &lines {
             let mut fields: Vec<_> = row.split(',').collect();
             let policy = fields.remove(2);
@@ -963,7 +1476,7 @@ pub(super) fn sync(
             } else {
                 &mut priority
             };
-            output.push_str(&format!("AND,({scope},(SCRIPT,{hook})),{policy}\n"));
+            output.push_str(&studio_rule(name, &scope, policy)?);
         }
         if !scopes.is_empty() {
             let owner = any_of(&scopes);
@@ -974,10 +1487,8 @@ pub(super) fn sync(
                 .collect::<Vec<_>>();
             let mut legacy = Vec::new();
             for ((checks, pattern, action), output) in tiers.iter().zip(&mut pattern_priority) {
-                output.push_str(&format!(
-                    "AND,({checks},{owner},(SCRIPT,{hook})),{action}\n"
-                ));
-                // Split the OR by phase. URL/UA/process matchers and SCRIPT
+                output.push_str(&studio_rule(name, &format!("{checks},{owner}"), action)?);
+                // Split the OR by phase. URL/UA/process matchers
                 // cannot participate in DNS or SYN decisions.
                 for (scope, flag) in &standalone {
                     legacy.push(format!("AND,({pattern},{scope}),{action}{flag}"));
@@ -994,16 +1505,18 @@ pub(super) fn sync(
                     .collect::<Vec<_>>();
                 local = format!(",(NOT,({}))", any_of(&terms));
             }
-            rules.push_str(&format!(
-                "AND,({owner}{local}{ordinary_guard},(SCRIPT,{hook})),REJECT\n"
-            ));
+            rules.push_str(&studio_rule(
+                name,
+                &format!("{owner}{local}{ordinary_guard}"),
+                "REJECT",
+            )?);
             lines.splice(first_ordinary..first_ordinary, legacy);
         }
         if *name == "privacy"
             && let Some(host) = privacy_endpoint(&classic, &gated)
         {
             lines.push(format!("DOMAIN,{host},REJECT-DROP,pre-matching"));
-            exact_tail = format!("AND,((DOMAIN,{host}),(SCRIPT,{hook})),REJECT-DROP\n");
+            exact_tail = studio_rule(name, &format!("(DOMAIN,{host})"), "REJECT-DROP")?;
         }
         // Keep these after the ordinary host decisions, as in Classic. Never
         // subscribe a previously gated pattern through a second switch.
@@ -1019,7 +1532,7 @@ pub(super) fn sync(
                 return Err("review Studio URL action or competing owner".into());
             }
             lines.push(row.to_owned());
-            url_tail.push_str(&format!("AND,(({predicate}),(SCRIPT,{hook})),{action}\n"));
+            url_tail.push_str(&studio_rule(name, &format!("({predicate})"), action)?);
         }
         module(
             root,
@@ -1063,10 +1576,9 @@ pub(super) fn sync(
     let native = format!("{before}[Rule]\n{rules}{ip_rules}\n{exact_tail}{url_tail}\n[{after}")
         .replacen(hosts, &format!("{hosts}, promax.studio.invalid"), 1)
         .replacen("[Script]\n", &format!(r"[Script]
-PROMAX Studio = type=http-request,pattern=^https?://promax\.studio\.invalid/(?:state|apply|mode|resources)?$,requires-body=true,max-size=4096,timeout=10,argument={{{{{{HubMode}}}}}}:{{{{{{HubRules}}}}}}:{{{{{{HubSource}}}}}},script-path={RAW}/{script},script-update-interval=86400
-{scripts}"), 1);
-    if !native.contains(&scripts)
-        || !native.contains(&rules)
+PROMAX Studio = type=http-request,pattern=^https?://promax\.studio\.invalid/(?:state|apply|mode|resources)?$,requires-body=true,max-size=4096,timeout=10,argument=Native1:{{{{{{HubMode}}}}}}:{{{{{{HubRules}}}}}}:{{{{{{HubSource}}}}}},script-path={RAW}/{script},script-update-interval=86400
+"), 1);
+    if !native.contains(&rules)
         || !native.contains(&url_tail)
         || !native.contains("[IP Rewrite]")
         || !native.contains("[MITM]")
@@ -1079,17 +1591,19 @@ PROMAX Studio = type=http-request,pattern=^https?://promax\.studio\.invalid/(?:s
         &format!(
             r"#!requirement=CORE_VERSION>=6011000
 #!homepage=https://promax.studio.invalid/
-#!arguments=HubMode:Rules,HubRules:Web
-#!arguments-desc=本机控制台：https://promax.studio.invalid/（需信任 Surge MITM）\n打开控制台选「全部」或「自定义」，按提示导出本机模块，无需填写参数。\n旧版 HubMode、HubRules 仅供兼容，更新订阅时保留原值。勿叠加运行。
+#!arguments=HubMode:Rules,HubRules:N11111111111
+#!arguments-desc=HubRules: N + 11 位（1 开/0 关），默认 N11111111111。\nHubMode: Rules 仅规则；Full 另启响应处理。\n依次：应用广告、通用广告、PCDN、隐私统计、隐蔽追踪。\n安全、威胁情报、DROP、端口、Anti-AD、Ultimate。\nPCDN/端口可能影响游戏、下载及局域网。\n旧 Setup/Web 改 N 参数；订阅无需导出，勿叠加模块。\n精细分类：https://promax.studio.invalid/（信任 MITM）
 # Notices: rulesets/Sources/licenses/README.md
 
 [General]
 force-http-engine-hosts = %APPEND% promax.studio.invalid:80
+{}
 
 [Host]
 promax.studio.invalid = 192.0.2.1
 
 {}",
+            purposes.manifest.into_iter().collect::<Vec<_>>().join("\n"),
             format_args!("{}\n{}", native.trim_end(), sets.trim_end())
         ),
         &mut out,
@@ -1121,6 +1635,161 @@ promax.studio.invalid = 192.0.2.1
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn typed_reviews_require_the_original_matcher_owner_and_feed_revision() {
+        let base = "Other_AdBlock_Advertising_04.list";
+        let row = "DOMAIN-WILDCARD,*.example.test";
+        let hash = "a".repeat(64);
+        let review = format!("{base}\t{row}\tcad\t6\t4502\t{hash}\n");
+        let live = format!("# cad {hash}\n");
+        for (index, label) in [
+            (&live[..], "CnameAd"),
+            ("", "Pending"),
+            ("# cad changed", "Pending"),
+        ] {
+            let mut p = Purposes::default();
+            p.load_typed(&review, index).unwrap();
+            let rows = [
+                row,
+                "DOMAIN,example.test",
+                "DOMAIN-SUFFIX,example.test",
+                "DOMAIN-WILDCARD,*.example.test,extended-matching",
+                "DOMAIN-KEYWORD,example.test",
+            ];
+            p.rolling(Path::new("."), base, &rows, &mut vec![]);
+            assert_eq!(
+                p.counts[base].get("CnameAd").copied().unwrap_or_default(),
+                usize::from(label == "CnameAd")
+            );
+            let other = "Threat_AdBlock_Advertising_04.list";
+            p.rolling(Path::new("."), other, &rows, &mut vec![]);
+            assert_eq!(p.counts[other]["Pending"], rows.len());
+        }
+        assert!(
+            Purposes::default()
+                .load_typed(&review.repeat(2), &live)
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn collapsed_providers_keep_only_surviving_rows_at_each_depth() {
+        let root = &std::env::temp_dir().join(format!("studio-collapse-{}", std::process::id()));
+        let dir = root.join("rulesets/Studio/Purpose");
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = "AdBlock_AntiAD.list";
+        let names = [
+            "Other",
+            "P4Pending_Other",
+            "P5Mining_Other",
+            "Threat",
+            "P4Scam_Threat",
+            "P5Push_Other",
+        ];
+        for name in names {
+            std::fs::write(dir.join(format!("{name}_{file}")), "DOMAIN,old.test\n").unwrap();
+        }
+        let mut p = Purposes::default();
+        p.live.insert("new.test".into(), ("Mining".into(), false));
+        let mut out = Vec::new();
+        p.project(root, "anti", file, &["DOMAIN,new.test"], &mut out);
+        p.finish_live(root, &mut out).unwrap();
+        for (i, name) in names.iter().enumerate() {
+            let a = out
+                .iter()
+                .find(|a| a.target == dir.join(format!("{name}_{file}")))
+                .unwrap();
+            assert!(!a.content.contains("old.test"));
+            assert_eq!(a.content.contains("DOMAIN,new.test"), i < 3);
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn supplemental_labels_only_split_ordinary_residuals() {
+        let mut p = Purposes::default();
+        p.live.insert("a.test".into(), ("CnameTrack".into(), true));
+        let mut out = Vec::new();
+        for (base, expected) in [
+            ("Other_AdBlock_Advertising_01.list", "CnameTrack"),
+            ("Other_AdBlock_Privacy_01.list", "CnameTrack"),
+            ("Threat_AdBlock_Advertising_01.list", "Pending"),
+            ("Other_AdBlock_ThreatIntel_Ultimate_01.list", "Pending"),
+            ("Other_AdBlock_AntiAD.list", "Pending"),
+            ("Other_AdBlock_Security.list", "Pending"),
+        ] {
+            p.rolling(Path::new("."), base, &["DOMAIN,a.test"], &mut out);
+            assert_eq!(p.counts[base][expected], 1);
+        }
+    }
+
+    #[test]
+    fn live_projection_reclassifies_only_surviving_residual_rows() {
+        let root = &std::env::temp_dir().join(format!("p5-studio-{}", std::process::id()));
+        std::fs::create_dir(root).unwrap();
+        let dir = root.join("rulesets/Studio/Purpose");
+        std::fs::create_dir_all(&dir).unwrap();
+        let retired = dir.join("P5Mining_Other_AdBlock_AntiAD.list");
+        std::fs::write(&retired, "DOMAIN,old.test\n").unwrap();
+        let mut p = Purposes::default();
+        p.live.insert("new.test".into(), ("Phish".into(), false));
+        p.live.insert("old.test".into(), ("Mining".into(), false));
+        p.live
+            .insert("shared.test".into(), ("Conflict".into(), false));
+        p.live.insert("legacy.test".into(), ("Phish".into(), false));
+        p.slices.insert(
+            "DOMAIN,legacy.test".into(),
+            ("anti".into(), "Other".into(), "Device".into()),
+        );
+        let mut out = Vec::new();
+        p.slice(
+            root,
+            "anti",
+            "Other",
+            "AdBlock_AntiAD.list",
+            &[
+                "DOMAIN,new.test",
+                "DOMAIN,shared.test",
+                "DOMAIN,legacy.test",
+            ],
+            &mut out,
+        );
+        p.finish_live(root, &mut out).unwrap();
+        let get = |name: &str| {
+            &out.iter()
+                .find(|a| a.target == dir.join(name))
+                .unwrap()
+                .content
+        };
+        assert!(get("P5Mining_Other_AdBlock_AntiAD.list").ends_with("Total Rules: 0\n"));
+        assert!(get("P5Phish_Other_AdBlock_AntiAD.list").ends_with("1\nDOMAIN,new.test\n"));
+        assert!(get("P5Pending_Other_AdBlock_AntiAD.list").ends_with("1\nDOMAIN,shared.test\n"));
+        assert!(get("P4Device_Other_AdBlock_AntiAD.list").ends_with("1\nDOMAIN,legacy.test\n"));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn refinements_follow_only_the_live_suffix_and_its_owner() {
+        let mut purposes = Purposes::default();
+        purposes
+            .reviewed
+            .insert("DOMAIN-SUFFIX,metrics.example".into(), "Measurement");
+        let mut actions = DomainActions::default();
+        for name in ["in.metrics.example", "notmetrics.example"] {
+            actions.insert("DOMAIN", name, "REJECT-DROP").unwrap();
+        }
+        purposes.refinements("ultimate", &["DOMAIN,metrics.example"], &actions);
+        purposes.refinements("security", &["DOMAIN-SUFFIX,metrics.example"], &actions);
+        assert!(purposes.manifest.is_empty());
+        purposes.refinements("ultimate", &["DOMAIN-SUFFIX,metrics.example"], &actions);
+        assert_eq!(purposes.manifest.len(), 1);
+        assert!(
+            purposes
+                .manifest
+                .contains("# StudioLeaf ultimate DOMAIN,in.metrics.example Measurement")
+        );
+    }
+
     #[test]
     fn peer_projection_requires_the_reviewed_kind_name_and_action() {
         let line =

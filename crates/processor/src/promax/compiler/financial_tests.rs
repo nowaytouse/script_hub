@@ -115,3 +115,55 @@ fn bank_app_tls_exclusions_do_not_add_dns_overrides_or_network_exemptions() {
         );
     }
 }
+
+#[test]
+fn eastmoney_launch_ad_only_matches_the_exact_host_and_endpoint() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let source = "rulesets/Sources/vendor/adultraplus.sgmodule";
+    let mut manager = AdBlockManager::new(root.clone());
+    manager.load_whitelist().unwrap();
+    let text = std::fs::read_to_string(root.join(source)).unwrap();
+    let split = manager
+        .stage_promax_split_artifact(&root.join(source), &text, source)
+        .unwrap();
+    let line = |s: &str| {
+        let mut rows = s.lines().filter(|s| s.contains("GetLaunchAd"));
+        let row = rows.next().unwrap().to_string();
+        assert!(rows.next().is_none());
+        row
+    };
+    let raw = line(&text);
+    manager.add_section_line("URL Rewrite", &raw);
+    manager.add_section_line("URL Rewrite", &line(&split));
+    let reviewed = line(&split);
+    assert_eq!(
+        manager.sections["URL Rewrite"].as_slice(),
+        std::slice::from_ref(&reviewed)
+    );
+    let pattern = reviewed
+        .strip_suffix(" _ reject")
+        .unwrap()
+        .replace(r"\/", "/");
+    let rule = regex::Regex::new(&pattern).unwrap();
+    let endpoint = "https://choicegw2.eastmoney.com/ads/userauth/api/Ad/GetLaunchAd";
+    for url in [
+        endpoint.to_owned(),
+        endpoint.replace("https:", "http:"),
+        format!("{endpoint}?scene=launch"),
+    ] {
+        assert!(rule.is_match(&url), "{url}");
+    }
+    for url in [
+        endpoint.replace(".eastmoney.", "xeastmoney."),
+        endpoint.replace(".eastmoney.", ".eastmoneyx"),
+        endpoint.replace(".eastmoney.", "-eastmoney-"),
+        endpoint.replace(".com/", ".com.invalid/"),
+        endpoint.replace("choicegw2", "choicegw1"),
+        endpoint.replace("/Ad/", "/Account/"),
+        format!("{endpoint}Extra"),
+        format!("{endpoint}/status"),
+        format!("{endpoint}/"),
+    ] {
+        assert!(!rule.is_match(&url), "{url}");
+    }
+}

@@ -41,6 +41,9 @@ pub(super) fn frozen_shards(root: &Path) -> Result<HashSet<PathBuf>, String> {
             if !rules {
                 continue;
             }
+            // A maintenance release can stop using a retired URL while older
+            // downloaded snapshots still need its immutable compatibility copy.
+            let line = line.strip_prefix("# HubLegacyRuleSet: ").unwrap_or(line);
             let mut fields = line.split(',').map(str::trim);
             if fields.next() != Some("RULE-SET") {
                 continue;

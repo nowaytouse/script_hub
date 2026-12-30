@@ -24,3 +24,13 @@ cargo run --locked --release --bin update -- --root . --execute --exports-only
 cargo run --locked --release --bin validate -- --root .
 node --test .github/scripts/placements.test.cjs .github/scripts/promax-studio.test.cjs tools/studio-review/test.cjs
 ```
+
+## Audit unclassified rules
+
+Run `node tools/studio-review/pending.cjs` against the published checkout. The report covers the rolling P4 residual population only. It groups rules by original provider and whether they belonged to the reviewed threat intersection. These are ownership boundaries, not inferred uses.
+
+- `unknown` has no usable literal evidence. `nonLiteral` needs a separate matcher review.
+- `held` is a previous review conflict. `conflict` has competing live evidence IDs.
+- `missingHashes` lists configured feeds absent from the last successful index. An empty list alone cannot prove freshness. Check the scheduled job and input hashes.
+
+Use `node tools/studio-review/pending.cjs --ledger` for TSV on stdout. The command checks provider counts before emitting rows, preserves matcher scope and order within each provider, and makes no network requests. Re-run after upstream refreshes. No duplicate ledger is shipped to clients.

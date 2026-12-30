@@ -52,7 +52,7 @@ fn prepare_public(vault: &mut UnlockedVault) -> Result<(), VaultError> {
         .iter_mut()
         .find(|template| template.client == Client::Surge)
         .ok_or(VaultError::Format)?;
-    select_bundled_dns(&mut surge.content)?;
+    apply_public_network_defaults(&mut surge.content)?;
     link_manual_routing(&mut surge.content)?;
     // Shadowrocket and sing-box are authenticated release snapshots, not live projections.
     let flclash = derived::bundled_flclash(&sanitized_surge(surge)?)?;
@@ -61,9 +61,11 @@ fn prepare_public(vault: &mut UnlockedVault) -> Result<(), VaultError> {
     Ok(())
 }
 
+const PROXY_PROBE: &str = "https://cp.cloudflare.com/generate_204";
+
 // Only the authenticated public sample is migrated. Validate every old setting
 // before touching it. Duplicate or unrecognised input must not select a fallback.
-fn select_bundled_dns(profile: &mut String) -> Result<(), VaultError> {
+fn apply_public_network_defaults(profile: &mut String) -> Result<(), VaultError> {
     use crate::pipeline::firewall_sync::{
         ALIDNS_DOH, ALIDNS_DOH_BOOTSTRAP, ALIDNS_DOH_HOST, BIT18_DOH_HOST, CLOUDFLARE_DOH,
         exact_dns_bindings, regional_zones,
@@ -84,8 +86,14 @@ fn select_bundled_dns(profile: &mut String) -> Result<(), VaultError> {
         // Resolve proxy nodes before any proxy exists. Do not change the
         // destination's route or ask Surge to resolve proxied hostnames locally.
         ("encrypted-dns-follow-outbound-mode", "false", &["true"][..]),
+        // The old HEAD endpoint closes each connection, invalidating reuse measurements.
+        (
+            "proxy-test-url",
+            PROXY_PROBE,
+            &["https://connectivitycheck.grapheneos.network/generate_204"][..],
+        ),
     ];
-    let mut seen = [false; 3];
+    let mut seen = settings.map(|_| false);
     let mut guards = [
         "use-local-host-item-for-proxy",
         "encrypted-dns-skip-cert-verification",
@@ -626,18 +634,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn bundled_dns_only_replaces_the_expected_setting_once() {
+    fn public_network_defaults_only_replace_expected_settings_once() {
         use crate::pipeline::firewall_sync::{ALIDNS_DOH, ALIDNS_DOH_BOOTSTRAP};
         let mixed = "https://dns.alidns.com/dns-query, https://doh.18bit.cn/dns-query, https://cloudflare-dns.com/dns-query, https://dns.adguard-dns.com/dns-query";
         let sample = |value: &str| {
             format!(
-                "[General]\n# retained {mixed}\ndns-server = {ALIDNS_DOH_BOOTSTRAP}\n  encrypted-dns-server = {value}   // preserve\nencrypted-dns-follow-outbound-mode = true\n[Host]\ndns.alidns.com = {ALIDNS_DOH_BOOTSTRAP}\ndoh.18bit.cn = server:https://dns.alidns.com/dns-query\n"
+                "[General]\n# retained {mixed}\ndns-server = {ALIDNS_DOH_BOOTSTRAP}\n  encrypted-dns-server = {value}   // preserve\nencrypted-dns-follow-outbound-mode = true\nproxy-test-url = https://connectivitycheck.grapheneos.network/generate_204\n[Host]\ndns.alidns.com = {ALIDNS_DOH_BOOTSTRAP}\ndoh.18bit.cn = server:https://dns.alidns.com/dns-query\n"
             )
         };
         for value in [mixed, "https://dns.adguard-dns.com/dns-query", ALIDNS_DOH] {
             let mut profile = sample(value);
-            select_bundled_dns(&mut profile).unwrap();
-            assert!(profile.starts_with(&format!("[General]\n# retained {mixed}\ndns-server = {ALIDNS_DOH_BOOTSTRAP}\n  encrypted-dns-server = {ALIDNS_DOH}   // preserve\nencrypted-dns-follow-outbound-mode = false\n[Host]\n")));
+            apply_public_network_defaults(&mut profile).unwrap();
+            assert!(profile.starts_with(&format!("[General]\n# retained {mixed}\ndns-server = {ALIDNS_DOH_BOOTSTRAP}\n  encrypted-dns-server = {ALIDNS_DOH}   // preserve\nencrypted-dns-follow-outbound-mode = false\nproxy-test-url = {PROXY_PROBE}\n[Host]\n")));
             assert!(profile.ends_with(&format!("dns.alidns.com = {ALIDNS_DOH_BOOTSTRAP}\ndoh.18bit.cn = server:https://dns.alidns.com/dns-query\n")));
             assert_eq!(profile.matches(" = server:").count(), 2);
             assert!(
@@ -645,7 +653,7 @@ mod tests {
                     .contains("\napi-m.paypal.com = server:https://cloudflare-dns.com/dns-query\n")
             );
             let first = profile.clone();
-            select_bundled_dns(&mut profile).unwrap();
+            apply_public_network_defaults(&mut profile).unwrap();
             assert_eq!(profile, first);
         }
         for original in [
@@ -656,6 +664,9 @@ mod tests {
             sample(mixed).replace("[Host]", "[GENERAL]\n[Host]"),
             sample(mixed).replace("[Host]", "[Host]\n[Host]"),
             sample(mixed).replace("mode = true", "mode = typo"),
+            sample(mixed).replace("proxy-test-url", "unrecognized-key"),
+            sample(mixed).replace("grapheneos.network", "other.invalid"),
+            sample(mixed).replace("[Host]", &format!("Proxy-Test-URL = {PROXY_PROBE}\n[Host]")),
             sample(mixed).replace("dns.alidns.com = ", "other.example = "),
             sample(mixed).replace("[Host]", "fallback-dns-server = system\n[Host]"),
             sample(mixed).replace("[Host]", "use-local-host-item-for-proxy = true\n[Host]"),
@@ -677,7 +688,7 @@ mod tests {
             ),
         ] {
             let mut profile = original.clone();
-            assert!(select_bundled_dns(&mut profile).is_err());
+            assert!(apply_public_network_defaults(&mut profile).is_err());
             assert_eq!(profile, original);
         }
     }

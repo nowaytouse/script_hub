@@ -304,12 +304,23 @@ fn collect_srs_outputs(directory: &Path, outputs: &mut Vec<PathBuf>) -> Result<(
     Ok(())
 }
 
-fn prune_stale_srs(list_files: &[PathBuf], root_dir: &Path) -> bool {
+fn prune_stale_srs(list_files: &[PathBuf], root_dir: &Path, frozen: &HashSet<PathBuf>) -> bool {
     let mut expected_srs: HashSet<PathBuf> = HashSet::with_capacity(list_files.len());
     for lf in list_files {
         if let Some(file_name) = lf.file_name().and_then(|f| f.to_str()) {
             let name = file_name.trim_end_matches(".list");
             expected_srs.insert(srs_output_dir(lf, root_dir).join(format!("{}_Singbox.srs", name)));
+        }
+    }
+
+    // Old encrypted sing-box snapshots can still reference a binary for a
+    // retired Shadowrocket shard. Keep the exact existing compatibility URLs;
+    // neither an unrelated stale output nor a new legacy binary is created.
+    for path in frozen {
+        if let Some(stem) = path.file_stem().and_then(|name| name.to_str()) {
+            let directory = srs_output_dir(path, root_dir);
+            expected_srs.insert(directory.join(format!("{stem}_Singbox.srs")));
+            expected_srs.insert(directory.join(format!("{stem}_supported_Singbox.srs")));
         }
     }
 
@@ -506,7 +517,7 @@ pub fn run_srs_generator(root_path: &str, singbox_path: &str) -> bool {
             }
         })
         .collect();
-    prune_stale_srs(&published, root_dir)
+    prune_stale_srs(&published, root_dir, &frozen)
 }
 
 fn supported_srs_lines(content: &str) -> Vec<&str> {
@@ -819,7 +830,7 @@ mod tests {
         fs::create_dir_all(dns_directory.parent().unwrap()).unwrap();
         fs::write(&dns_directory, "not a directory").unwrap();
 
-        assert!(!prune_stale_srs(&[], &root));
+        assert!(!prune_stale_srs(&[], &root, &Default::default()));
         assert!(stale_output.exists());
         fs::remove_dir_all(root).unwrap();
     }
@@ -840,7 +851,7 @@ mod tests {
         }
         let list_files = [root.join("rulesets/RULE-SET/Current.list")];
 
-        assert!(prune_stale_srs(&list_files, &root));
+        assert!(prune_stale_srs(&list_files, &root, &Default::default()));
         assert!(current.exists());
         assert!(geoip.exists());
         assert!(!stale.exists());
@@ -872,9 +883,23 @@ mod tests {
         ] {
             fs::write(path, b"fixture").unwrap();
         }
+        let frozen_source = adblock_dir.join("AdBlock_Privacy.list");
+        let frozen_binary = adblock_dir.join("AdBlock_Privacy_Singbox.srs");
+        let frozen_supported = adblock_dir.join("AdBlock_Privacy_supported_Singbox.srs");
+        let wrong_directory = singbox_dir.join("AdBlock_Privacy_Singbox.srs");
+        for path in [&frozen_binary, &frozen_supported, &wrong_directory] {
+            fs::write(path, b"compatibility fixture").unwrap();
+        }
+        let frozen = std::collections::HashSet::from([frozen_source]);
         let list_files = [root.join("rulesets/RULE-SET/Shared.list")];
 
-        assert!(prune_stale_srs(&list_files, &root));
+        assert!(prune_stale_srs(&list_files, &root, &frozen));
+        assert_eq!(fs::read(&frozen_binary).unwrap(), b"compatibility fixture");
+        assert_eq!(
+            fs::read(&frozen_supported).unwrap(),
+            b"compatibility fixture"
+        );
+        assert!(!wrong_directory.exists());
         assert!(current.exists());
         assert!(geoip.exists());
         assert!(!stale_dns.exists());

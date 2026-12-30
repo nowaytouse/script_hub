@@ -1,0 +1,55 @@
+# FakeClash public report, reviewed 2026-12-30 UTC
+# https://fakeclash.com/report/#ioc (roles and chronology in #evidence and report body)
+# High confidence, single incident report. Exact hosts only. Recheck before renewal.
+# Excludes association alone, unverified backends, exit addresses and shared infrastructure.
+
+# Impersonated official download sites (report label: 假官网)
+DOMAIN,clash-china.com
+DOMAIN,clash-core.com
+DOMAIN,clash-iphone.com
+DOMAIN,clash-manual.com
+DOMAIN,clash-network.com
+DOMAIN,clash-team.com
+DOMAIN,clash.fyi
+DOMAIN,clash57.com
+DOMAIN,clashbaike.com
+DOMAIN,clashcndoc.com
+DOMAIN,clashcnweb.com
+DOMAIN,clashfast.com
+DOMAIN,clashgit.com
+DOMAIN,clashhelp.com
+DOMAIN,clashkr.com
+DOMAIN,clashlite.com
+DOMAIN,clashofficial.com
+DOMAIN,clashplus.io
+DOMAIN,clashpub.com
+DOMAIN,clashsitecn.com
+DOMAIN,clashsource.com
+DOMAIN,clashwork.com
+DOMAIN,shadowrocketdoc.com
+DOMAIN,shadowrocketofficial.com
+DOMAIN,v2ray7.com
+DOMAIN,v2raychina.com
+DOMAIN,v2raydownload.com
+DOMAIN,v2rayg.com
+DOMAIN,v2rayh.com
+DOMAIN,v2rayi.com
+DOMAIN,v2rayn.us
+DOMAIN,v2rayr.com
+DOMAIN,v2rayv.com
+DOMAIN,v2rayy.com
+
+# Clash Plus 1.5.0 control rotation (2026-12-28)
+DOMAIN,birchlanterns.com
+DOMAIN,fernledger.net
+DOMAIN,harborfennel.com
+DOMAIN,slatemeadow.net
+DOMAIN,thistlebay.org
+DOMAIN,tidewillowlab.com
+DOMAIN,velvetacorns.com
+DOMAIN,willowcask.org
+
+# Subscription upload endpoint and confirmed update distributors
+DOMAIN,cdn.kruvgate.com
+DOMAIN,shop.druvlink.com
+DOMAIN,shop.kruvgate.com

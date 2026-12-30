@@ -687,6 +687,12 @@ fn helper_sections(
     (hosts, exclusions)
 }
 
+// User-supplied split DNS for Surge only; do not treat it as a general resolver.
+const TNTBOOMS_HOSTS: &[&str] = &[
+    "cdnhost.nexolinkapi.com = 36.248.14.174, 112.49.65.191",
+    "*.tntbooms.com = server:https://cdn1.nexolinkapi.com:25985/0x3f,https://cdn2.nexolinkapi.com/0x3f,https://cdnhost.nexolinkapi.com:25985/0x3f,https://118.128.63.250/0x3f",
+];
+
 // iOS has host-based raw TCP, not the Mac request-keyword exceptions.
 // Keep each General key unique: Surge merges module settings by key.
 const IOS_EXTRAS: &str = r#"SYSTEM=='iOS' AND '{{{iOSExtras}}}'=='true'"#;
@@ -775,6 +781,10 @@ fn render_helper(
         crush_cloud::SOURCE
     ));
     output.push("# AshNet split DNS: https://client.ash.do/downloads/ashnet-loon.lpx".into());
+    if target == HelperTarget::Surge {
+        output.push("# User-supplied split DNS; provider and certificates unverified.".into());
+        output.extend(TNTBOOMS_HOSTS.iter().map(|line| (*line).to_owned()));
+    }
     output.extend(hosts);
     if target == HelperTarget::Surge {
         output.push(format!("{DNS_CDN}AppleDNS.list = {ALIDNS_RESOLVER}"));
@@ -1139,6 +1149,61 @@ mod tests {
     }
 
     #[test]
+    fn user_split_dns_is_surge_only_and_exactly_scoped() {
+        let split = super::crush_cloud::parse(
+            "[Host]\n*.node.daacc.org = server:https://fixture.daacc.org/dns-query",
+        )
+        .unwrap();
+        for target in [
+            HelperTarget::Surge,
+            HelperTarget::Shadowrocket,
+            HelperTarget::FlClash,
+        ] {
+            let module = render_helper(
+                target,
+                "test",
+                &[],
+                &split,
+                &super::Zones::default(),
+                super::DnsMode::Unified,
+            );
+            if target != HelperTarget::Surge {
+                assert!(!module.contains("nexolinkapi.com"));
+                assert!(!module.contains("tntbooms.com"));
+                continue;
+            }
+            for cdn in [false, true] {
+                let body = crate::url_rewriter::surge_options::project(&module, cdn, false);
+                assert!(
+                    body.lines()
+                        .any(|line| line == "#!arguments=DNSMode:Unified,iOSExtras:true")
+                );
+                let section = body
+                    .split_once("[Host]\n")
+                    .unwrap()
+                    .1
+                    .split_once("\n\n[MITM]")
+                    .unwrap()
+                    .0;
+                let rows: Vec<_> = section
+                    .lines()
+                    .filter(|line| {
+                        line.contains("nexolinkapi.com") || line.contains("tntbooms.com")
+                    })
+                    .collect();
+                assert_eq!(rows.len(), 2);
+                for (row, expected) in rows.into_iter().zip(super::TNTBOOMS_HOSTS) {
+                    assert_eq!(row, *expected);
+                    assert!(crate::url_rewriter::surge_options::conditional(row).is_none());
+                }
+                assert!(crate::promax::validation::validate_surge_module(&body).is_empty());
+                assert!(!body.contains("\ndns-server ="));
+                assert!(!body.contains("\n[Rule]"));
+            }
+        }
+    }
+
+    #[test]
     fn ios_device_settings_are_scoped_and_do_not_redirect_lookalikes() {
         let split = super::crush_cloud::parse(
             "[Host]\n*.node.daacc.org = server:https://fixture.daacc.org/dns-query",
@@ -1320,6 +1385,15 @@ mod tests {
                     || super::APPLE_DNS_ZONES.contains(&host.trim_start_matches("*."))
                 {
                     assert_eq!(mapping, super::ALIDNS_RESOLVER);
+                    continue;
+                }
+                if let Some((_, expected)) = super::TNTBOOMS_HOSTS
+                    .iter()
+                    .filter_map(|line| line.split_once(" = "))
+                    .find(|&(name, _)| name == host)
+                {
+                    assert!(surge);
+                    assert_eq!(mapping, expected);
                     continue;
                 }
                 if host == "*.node.daacc.org" {

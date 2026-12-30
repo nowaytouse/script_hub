@@ -414,7 +414,7 @@
   "DeployOriginalKey": "保留原密码",
   "DeployDifferentKey": "密码已修改",
   "DeployReady": "结构检查通过",
-  "DeployScope": "带入订阅、测速、MITM、MTProto 和本机 API。采用新路由，不带入其他控制器或自定义规则。",
+  "DeployScope": "保留订阅、测速、MITM、MTProto 和本机 API 的 MCP 设置。使用新路由和 HTTPS，不带入其他控制器、仪表盘和自定义规则。",
   "DeployHostHint": "仅填写获授权的主机，以逗号分隔。",
   "DeployBadName": "组名重复或无法关联。请检查组名和参照组。",
   "DeploySubscriptions": "订阅地址",

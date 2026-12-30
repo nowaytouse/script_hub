@@ -90,6 +90,8 @@ https://raw.githubusercontent.com/kargig/greek-adblockplus-filter/master/void-gr
 https://ublockorigin.github.io/uAssetsCDN/filters/privacy.min.txt|REJECT|browser-domains|Privacy
 https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/SpywareFilter/sections/tracking_servers.txt|REJECT|browser-domains|Privacy
 https://ublockorigin.github.io/uAssetsCDN/filters/badware.min.txt|REJECT|browser-domains|ThreatIntel
+# Exact incident indicators from https://fakeclash.com/report/#ioc (2026-12-30)
+/rulesets/Sources/FakeClash_Reviewed.list|REJECT|auto|ThreatIntel
 # Only currently listed independent brand/lure domains; never a generic keyword or hosting suffix.
 https://raw.githubusercontent.com/easylist/easylist/master/easylist/easylist_adservers.txt|REJECT|browser-domains|Advertising
 https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/SpywareFilter/sections/tracking_servers_firstparty.txt|REJECT|browser-domains|Privacy

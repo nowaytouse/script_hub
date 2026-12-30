@@ -1,5 +1,5 @@
 #!name=🌟 AdBlock Helper
-#!version=2026.12.28.1
+#!version=2026.12.30.1
 #!desc=保留全局 DNS 与分流。局域网名称及本地反查区交给系统 DNS，为常用 DoH 提供双栈引导地址；*.node.daacc.org 使用 Crush Cloud DoH，*.silverleafglow.com 使用 AshNet DoH。国内清单用 AliDNS，Vendor 模式下腾讯清单改用 DNSPod。旧 18bit 归入 Unified，不再读取自定义解析地址。Apple、B 站媒体使用 AliDNS。敏感服务仅限核实主机，境内用 AliDNS，境外用 Cloudflare，排除 TLS 解密。
 #!author=ScriptHub
 #!category=『 🔝 Head Expanse › 首端扩域 』
@@ -23,6 +23,9 @@
 # Local names selected from V2Fly/domain-list-community (source data: MIT): https://api.github.com/repos/v2fly/domain-list-community/contents/data/private?ref=master
 # Reviewed Crush Cloud split DNS: https://raw.githubusercontent.com/crushcloud91/Crush-Cloud/main/crushcloud-dns.sgmodule
 # AshNet split DNS: https://client.ash.do/downloads/ashnet-loon.lpx
+# User-supplied split DNS; provider and certificates unverified.
+cdnhost.nexolinkapi.com = 36.248.14.174, 112.49.65.191
+*.tntbooms.com = server:https://cdn1.nexolinkapi.com:25985/0x3f,https://cdn2.nexolinkapi.com/0x3f,https://cdnhost.nexolinkapi.com:25985/0x3f,https://118.128.63.250/0x3f
 mybank.icbc.com.cn = server:https://dns.alidns.com/dns-query
 b2c.icbc.com.cn = server:https://dns.alidns.com/dns-query
 ebsnew.boc.cn = server:https://dns.alidns.com/dns-query

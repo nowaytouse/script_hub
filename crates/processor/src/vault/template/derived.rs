@@ -6,7 +6,7 @@ use crate::pipeline::firewall_sync::{
     ALIDNS_DOH, ALIDNS_DOH_HOST, BIT18_DOH_HOST, CLOUDFLARE_DOH, PUBLIC_DOH_BOOTSTRAPS,
     exact_dns_bindings, mihomo_doh, regional_zones,
 };
-use crate::pipeline::geo_rulesets::{ASN_URL, MMDB_URL};
+use crate::pipeline::geo_rulesets::{ASN_URL, GEOSITE_URL, MMDB_URL};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -360,9 +360,7 @@ fn derived_dns(
 
 fn inherit_geoip(general: &BTreeMap<&str, &str>, yaml: &mut Value) -> Result<(), VaultError> {
     // GeoSite is a domain database, independent of the source's country MMDB.
-    const GEOSITE: &str =
-        "https://github.com/nowaytouse/script_hub/releases/download/geosite/geosite.dat";
-    yaml["geox-url"] = json!({"geosite": GEOSITE});
+    yaml["geox-url"] = json!({"geosite": GEOSITE_URL});
     let disabled = general
         .get("disable-geoip-db-auto-update")
         .map(|value| boolean(value))
@@ -599,20 +597,45 @@ fn provider_url(stem: &str, sing: bool) -> Result<Option<String>, VaultError> {
 // Native advertising shards remain a sing-box companion behavior only. FlClash
 // routing is projected exclusively from the Surge source and uses native modules
 // for its separately selected preview advertising functionality.
+// The companion profile is a frozen public snapshot. Do not let new active
+// shard filenames expand its group or combine new data with retired providers.
+const FROZEN_SING_ADBLOCK: &[&str] = &[
+    "AdBlock/AdBlock_Advertising_01_supported_Singbox.srs",
+    "AdBlock/AdBlock_Advertising_02_supported_Singbox.srs",
+    "AdBlock/AdBlock_Advertising_03_supported_Singbox.srs",
+    "AdBlock/AdBlock_Advertising_04_supported_Singbox.srs",
+    "AdBlock/AdBlock_Advertising_05_supported_Singbox.srs",
+    "AdBlock/AdBlock_Advertising_06_supported_Singbox.srs",
+    "AdBlock/AdBlock_Advertising_07_supported_Singbox.srs",
+    "AdBlock/AdBlock_Advertising_ip_supported_Singbox.srs",
+    "AdBlock/AdBlock_Advertising_other_extra_supported_Singbox.srs",
+    "AdBlock/AdBlock_AntiAD_Singbox.srs",
+    "AdBlock/AdBlock_Local_Singbox.srs",
+    "AdBlock/AdBlock_Local_ip_supported_Singbox.srs",
+    "AdBlock/AdBlock_Privacy_CNAME_01_Singbox.srs",
+    "AdBlock/AdBlock_Privacy_CNAME_02_Singbox.srs",
+    "AdBlock/AdBlock_Privacy_CNAME_03_Singbox.srs",
+    "AdBlock/AdBlock_Privacy_CNAME_04_Singbox.srs",
+    "AdBlock/AdBlock_Privacy_Singbox.srs",
+    "AdBlock/AdBlock_Privacy_other_extra_supported_Singbox.srs",
+    "AdBlock/AdBlock_Security_Singbox.srs",
+    "AdBlock/AdBlock_Security_ip_supported_Singbox.srs",
+    "AdBlock/AdBlock_ThreatIntel_Singbox.srs",
+    "AdBlock/AdBlock_ThreatIntel_TIF_01_Singbox.srs",
+    "AdBlock/AdBlock_ThreatIntel_TIF_02_Singbox.srs",
+    "AdBlock/AdBlock_ThreatIntel_Ultimate_01_Singbox.srs",
+    "AdBlock/AdBlock_ThreatIntel_Ultimate_02_Singbox.srs",
+];
+
 fn native_sing_adblock_artifacts() -> impl Iterator<Item = (&'static str, &'static str)> {
-    links::artifact_paths().filter_map(|path| {
-        let relative = path.strip_prefix("rulesets/")?;
+    FROZEN_SING_ADBLOCK.iter().map(|&relative| {
         let artifact = relative
-            .strip_prefix("AdBlock/")?
-            .strip_suffix("_Singbox.srs")?;
+            .strip_prefix("AdBlock/")
+            .unwrap()
+            .strip_suffix("_Singbox.srs")
+            .unwrap();
         let stem = artifact.strip_suffix("_supported").unwrap_or(artifact);
-        let shard = stem.strip_prefix("AdBlock_")?;
-        // Only compiled ad-block shards: no raw Surge-only rules, HTTPDNS or firewall providers.
-        (!shard.is_empty()
-            && shard
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_'))
-        .then_some((stem, relative))
+        (stem, relative)
     })
 }
 
@@ -719,7 +742,7 @@ fn project(surge: &Template, bundled: bool) -> Result<(Vec<Template>, String), V
         general
             .get("proxy-test-url")
             .copied()
-            .unwrap_or("https://connectivitycheck.grapheneos.network/generate_204")
+            .unwrap_or(super::PROXY_PROBE)
             .trim_matches('"'),
         false,
     )?;
@@ -1474,18 +1497,23 @@ mod tests {
         assert_eq!(value["route"]["final"], "Regional");
         assert_eq!(value["outbounds"][3]["default"], LOCAL_PROXY);
 
-        // The sing-box snapshot no longer tracks the live Surge shard catalog.
-        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/../../rulesets/AdBlock");
-        let expected: BTreeSet<_> = std::fs::read_dir(dir)
-            .unwrap()
-            .filter_map(|entry| {
-                let name = entry.unwrap().file_name().into_string().unwrap();
-                let tag = name.strip_suffix("_Singbox.srs")?;
-                tag.starts_with("AdBlock_")
-                    .then(|| tag.trim_end_matches("_supported").to_owned())
-            })
+        // The sing-box snapshot remains pinned even if maintenance publishes
+        // new binary shards for standalone consumers.
+        let expected: BTreeSet<_> = super::native_sing_adblock_artifacts()
+            .map(|(tag, _)| tag.to_owned())
             .collect();
         assert_eq!(expected.len(), 25);
+        for (tag, path) in super::native_sing_adblock_artifacts() {
+            assert!(tag.starts_with("AdBlock_"));
+            assert!(
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../rulesets")
+                    .join(path)
+                    .is_file()
+            );
+        }
+        assert!(!expected.contains("AdBlock_Privacy_01"));
+        assert!(!expected.contains("AdBlock_ThreatIntel_TIF_03"));
         let sing_tags = sing_rules[pinned + 1]["rule_set"]
             .as_array()
             .unwrap()

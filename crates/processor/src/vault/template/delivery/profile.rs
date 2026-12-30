@@ -3,7 +3,7 @@
 use super::super::{
     self as template, Client, Template, VaultError, derived, inline_comment, surge_api,
 };
-use super::{Invalid, MAX, Text};
+use super::{Invalid, MAX, Origin, Text};
 use std::{collections::BTreeMap, ops::Range, path::Path};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
@@ -638,7 +638,7 @@ pub(super) fn local_api(text: &str, key: Option<&str>) -> Result<Text, Invalid> 
         binding.push_str("@127.0.0.1:6171");
         change.set(GENERAL, API, Some(&binding))?;
         if old.is_none() {
-            for (field, value) in surge_api::options(surge_api::DEFAULT_TLS) {
+            for (field, value) in surge_api::options(surge_api::DEFAULT_TLS, false) {
                 change.flag(GENERAL, field, Some(value))?;
             }
         }
@@ -654,14 +654,19 @@ pub(super) fn local_api(text: &str, key: Option<&str>) -> Result<Text, Invalid> 
     Ok(output)
 }
 
-// Opt-in migration. Retain test parameters and the identity of a user's CA,
-// not controllers, rules, includes, listeners or code from a different profile.
-pub(crate) fn migrate(public: &Template, local: &Local) -> Result<Template, Invalid> {
+// Transfer a validated local listener's MCP preference separately. Neither the
+// old listener nor an API directive from the shared template is copied.
+pub(crate) fn migrate(public: &Template, local: &Local) -> Result<(Template, Origin), Invalid> {
     if public.client != Client::Surge || local.locked || local.urls.len() < 2 {
         return Err(Invalid::Migrate);
     }
     let current = Layout::parse(&public.content)?;
     let old = Layout::parse(&local.slots.content)?;
+    let mcp = if old.row(GENERAL, "http-api-mcp").is_some() {
+        old.flag(GENERAL, "http-api-mcp").ok_or(Invalid::Migrate)?
+    } else {
+        false
+    };
     if current.groups.len() != 2
         || old
             .groups
@@ -724,7 +729,7 @@ pub(crate) fn migrate(public: &Template, local: &Local) -> Result<Template, Inva
     let mut updated = change.finish()?;
     out.content.zeroize();
     out.content = std::mem::take(&mut *updated);
-    Ok(out)
+    Ok((out, Origin::Migration { mcp }))
 }
 
 #[cfg(test)]
@@ -789,7 +794,7 @@ mod tests {
             additions: vec![],
             windows_dns: false,
             key_length: local.key.as_deref().map(String::len),
-            local: true,
+            origin: Origin::Local,
             edits: Some(fields),
         }
     }
@@ -902,21 +907,63 @@ mod tests {
         assert!(matches!(apply(raw, &f), Err(Invalid::Certificate)));
         assert!(mt_key().unwrap() != mt_key().unwrap());
     }
-    #[test]
-    fn migration_preserves_binding_and_selected_fields_without_unrelated_controls() {
-        let input = fixture();
-        let source = Local::new(template(&input)).unwrap();
-        let public = template(concat!(
+    fn latest() -> Template {
+        template(concat!(
             "[General]\n[Proxy Group]\n",
             "Primary = smart,policy-path={{SUBSCRIPTION_1}}\n",
             "Reserve = smart,policy-path={{SUBSCRIPTION_2}}\n",
             "Main = select, include-other-group=\"Primary\"\n",
             "Alt = select, include-other-group=\"Reserve\"\n",
             "[Rule]\nFINAL,DIRECT\n"
-        ));
+        ))
+    }
+    #[test]
+    fn migration_respects_explicit_local_mcp_and_never_imports_other_controllers() {
+        let public = latest();
+        for (setting, want) in [
+            ("HTTP-API-MCP = true # opt in", true),
+            ("http-api-mcp = false", false),
+            ("", false),
+        ] {
+            let input = fixture()
+                .replace("http-api-mcp = false", setting)
+                .replace("[General]", "[General]\r\nhttp-api-web-dashboard = true");
+            let source = Local::new(template(&input)).unwrap();
+            let original = source.key.as_deref().map(String::as_str);
+            let keep = draft(&source, settings(&input).unwrap().0)
+                .prepare()
+                .unwrap();
+            assert!(keep.output(original).unwrap().as_str() == input);
+            for enabled in [true, false] {
+                let mut task = draft(&source, settings(&input).unwrap().0);
+                (task.template, task.origin) = migrate(&public, &source).unwrap();
+                let rotated = surge_api::generate().unwrap();
+                task.key_length = enabled.then_some(rotated.len());
+                let output = task.prepare().unwrap();
+                let result = output.output(enabled.then_some(rotated.as_str())).unwrap();
+                assert_eq!(output.bytes, result.len());
+                assert!(!result.contains("external-controller-access"));
+                assert!(!result.contains(original.unwrap()));
+                if enabled {
+                    let layout = Layout::parse(&result).unwrap();
+                    assert_eq!(layout.flag(GENERAL, "http-api-mcp"), Some(want));
+                    assert_eq!(layout.flag(GENERAL, "http-api-web-dashboard"), Some(false));
+                    assert_eq!(layout.flag(GENERAL, "http-api-tls"), Some(true));
+                    assert!(layout.key().unwrap() == Some(rotated.as_str()));
+                } else {
+                    assert!(!surge_api::contains_api(&result));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn migration_preserves_binding_and_selected_fields_without_unrelated_controls() {
+        let input = fixture();
+        let source = Local::new(template(&input)).unwrap();
+        let public = latest();
         let mut task = draft(&source, settings(&input).unwrap().0);
-        task.local = false;
-        task.template = migrate(&public, &source).unwrap();
+        (task.template, task.origin) = migrate(&public, &source).unwrap();
         let out = task
             .prepare()
             .unwrap()
@@ -939,8 +986,17 @@ mod tests {
         let tls = input.replace("[General]", "[General]\nhttp-api-tls = true");
         assert!(out.contains("http-api-tls = true"));
         assert!(migrate(&public, &Local::new(template(&tls)).unwrap()).is_ok());
-        let invalid = tls.replace("http-api-tls = true", "http-api-tls = unknown");
-        assert!(migrate(&public, &Local::new(template(&invalid)).unwrap()).is_err());
+        for invalid in [
+            tls.replace("http-api-tls = true", "http-api-tls = unknown"),
+            tls.replace("http-api-mcp = false", "http-api-mcp = unknown"),
+            tls.replace("@127.0.0.1:6171", "@0.0.0.0:6171"),
+            tls.lines()
+                .filter(|line| !line.starts_with("http-api = "))
+                .collect::<Vec<_>>()
+                .join("\n"),
+        ] {
+            assert!(migrate(&public, &Local::new(template(&invalid)).unwrap()).is_err());
+        }
     }
 
     #[test]

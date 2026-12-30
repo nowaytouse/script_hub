@@ -1,5 +1,5 @@
 # Studio: explicit owners outside ads
-# Total Rules: 672
+# Total Rules: 639
 DOMAIN,ads-img-al.xhscdn.com
 DOMAIN,ads-img-bak.xhscdn.com
 DOMAIN,ads-img-qc.xhscdn.com
@@ -44,15 +44,11 @@ DOMAIN-SUFFIX,adcs-ap.myappsget.com
 DOMAIN-SUFFIX,adcs-ue.myappsget.com
 DOMAIN-SUFFIX,adimg.wisenut.co.kr
 DOMAIN-SUFFIX,adimg3.search.naver.net
-DOMAIN-SUFFIX,admob-app-id-5475884759.firebaseio.com
-DOMAIN-SUFFIX,admob-app-id-5791143087.firebaseio.com
-DOMAIN-SUFFIX,admob-app-id-6736308264.firebaseio.com
-DOMAIN-SUFFIX,admob-app-id-6921839345.firebaseio.com
-DOMAIN-SUFFIX,admob-app-id-8559775202.firebaseio.com
 DOMAIN-SUFFIX,adreg.wisenut.co.kr
 DOMAIN-SUFFIX,ads-dmp-collect.kr.karrotmarket.com
 DOMAIN-SUFFIX,ads-image.production-public.tubi.io
 DOMAIN-SUFFIX,ads.livetv-ru17.me
+DOMAIN-SUFFIX,ads.livetv-ru34.me
 DOMAIN-SUFFIX,ads.livetv643.me
 DOMAIN-SUFFIX,ads.livetv684.me
 DOMAIN-SUFFIX,ads.livetv689.me
@@ -66,7 +62,7 @@ DOMAIN-SUFFIX,ads.livetv905.me
 DOMAIN-SUFFIX,ads.livetv906.me
 DOMAIN-SUFFIX,ads.livetv907.me
 DOMAIN-SUFFIX,ads.livetv934.me
-DOMAIN-SUFFIX,ads.livetv952.me
+DOMAIN-SUFFIX,ads.livetv954.me
 DOMAIN-SUFFIX,ads.production-public.tubi.io
 DOMAIN-SUFFIX,ads.textra.me
 DOMAIN-SUFFIX,ads0.textra.me
@@ -276,33 +272,6 @@ DOMAIN-SUFFIX,eu-datareceiver.aki-game.net
 DOMAIN-SUFFIX,event.ca.karrotmarket.com
 DOMAIN-SUFFIX,event.kr.karrotmarket.com
 DOMAIN-SUFFIX,event.us1.shoplive.cloud
-DOMAIN-SUFFIX,f-log-ai-editor.grammarly.io
-DOMAIN-SUFFIX,f-log-assistant.grammarly.io
-DOMAIN-SUFFIX,f-log-at.grammarly.io
-DOMAIN-SUFFIX,f-log-balto.grammarly.io
-DOMAIN-SUFFIX,f-log-csp.grammarly.io
-DOMAIN-SUFFIX,f-log-editor-debug.grammarly.io
-DOMAIN-SUFFIX,f-log-editor.grammarly.io
-DOMAIN-SUFFIX,f-log-extension.grammarly.io
-DOMAIN-SUFFIX,f-log-githooks.grammarly.io
-DOMAIN-SUFFIX,f-log-go-ios.grammarly.io
-DOMAIN-SUFFIX,f-log-inkwell.grammarly.io
-DOMAIN-SUFFIX,f-log-js-plugin.grammarly.io
-DOMAIN-SUFFIX,f-log-mac-extension.grammarly.io
-DOMAIN-SUFFIX,f-log-mobile-ios-retail.grammarly.io
-DOMAIN-SUFFIX,f-log-mobile-ios.grammarly.io
-DOMAIN-SUFFIX,f-log-mobile.grammarly.io
-DOMAIN-SUFFIX,f-log-notetaker.grammarly.io
-DOMAIN-SUFFIX,f-log-officeaddin.grammarly.io
-DOMAIN-SUFFIX,f-log-officeaddinjs.grammarly.io
-DOMAIN-SUFFIX,f-log-pl.grammarly.io
-DOMAIN-SUFFIX,f-log-superhuman-docs.grammarly.io
-DOMAIN-SUFFIX,f-log-superhumanhub.grammarly.io
-DOMAIN-SUFFIX,f-log-support.grammarly.io
-DOMAIN-SUFFIX,f-log-test.grammarly.io
-DOMAIN-SUFFIX,f-log-win-extension.grammarly.io
-DOMAIN-SUFFIX,f-log-wrex.grammarly.io
-DOMAIN-SUFFIX,f-log.grammarly.io
 DOMAIN-SUFFIX,faro-collector-prod-ap-south-1.grafana.net
 DOMAIN-SUFFIX,faro-collector-prod-ap-southeast-1.grafana.net
 DOMAIN-SUFFIX,faro-collector-prod-au-southeast-0.grafana.net
@@ -356,6 +325,8 @@ DOMAIN-SUFFIX,info.avondixon.aleragroup.com
 DOMAIN-SUFFIX,info.beaconmedicare.aleragroup.com
 DOMAIN-SUFFIX,info.benico.aleragroup.com
 DOMAIN-SUFFIX,info.biafs.aleragroup.com
+DOMAIN-SUFFIX,info.champion.aleragroup.com
+DOMAIN-SUFFIX,info.chs.aleragroup.com
 DOMAIN-SUFFIX,info.cpihr.aleragroup.com
 DOMAIN-SUFFIX,info.crisp.aleragroup.com
 DOMAIN-SUFFIX,info.dickerson-group.aleragroup.com
@@ -397,11 +368,9 @@ DOMAIN-SUFFIX,log-global.aliyuncs.com
 DOMAIN-SUFFIX,log-kienthucnet.epicdn.me
 DOMAIN-SUFFIX,log-kienthucnet.zadn.vn
 DOMAIN-SUFFIX,log-klink.zijieapi.com
-DOMAIN-SUFFIX,log-mva.isnssdk.com
 DOMAIN-SUFFIX,log-nhandan.epicdn.me
 DOMAIN-SUFFIX,log-nhandan.zadn.vn
 DOMAIN-SUFFIX,log-plo.zadn.vn
-DOMAIN-SUFFIX,log-tb.isnssdk.com
 DOMAIN-SUFFIX,log-tinnhanhchungkhoan.epicdn.me
 DOMAIN-SUFFIX,log-tinnhanhchungkhoan.zadn.vn
 DOMAIN-SUFFIX,log-v2-boot.capcutapi.com
@@ -619,6 +588,7 @@ DOMAIN-SUFFIX,tnc16-sg.hypic.com
 DOMAIN-SUFFIX,tnc16-va.hypic.com
 DOMAIN-SUFFIX,tnc19-normal-useast5.tiktokv.us
 DOMAIN-SUFFIX,tnc19-normal-useast8.tiktokv.us
+DOMAIN-SUFFIX,tra-v10.free-reels.com
 DOMAIN-SUFFIX,trace-aus.hungrypanda.co
 DOMAIN-SUFFIX,trace-nzd.hungrypanda.co
 DOMAIN-SUFFIX,trace-uk.hungrypanda.co
@@ -652,9 +622,6 @@ DOMAIN-SUFFIX,ulogs1.gifshow.com
 DOMAIN-SUFFIX,ulogs2.gifshow.com
 DOMAIN-SUFFIX,ulogvg.gifshow.com
 DOMAIN-SUFFIX,us-datareceiver.aki-game.net
-DOMAIN-SUFFIX,v1-ad.video.yximgs.com
-DOMAIN-SUFFIX,v2-ad.video.yximgs.com
-DOMAIN-SUFFIX,v3-ad.video.yximgs.com
 DOMAIN-SUFFIX,v923.thenewstack.io
 DOMAIN-SUFFIX,valentine.xhamster.best
 DOMAIN-SUFFIX,valentine.xhamster.com

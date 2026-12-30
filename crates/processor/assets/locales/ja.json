@@ -414,7 +414,7 @@
   "DeployOriginalKey": "元のパスワードを維持",
   "DeployDifferentKey": "パスワード変更済み",
   "DeployReady": "構造を確認しました",
-  "DeployScope": "購読、測定、MITM、MTProto、ローカル API を移行。新しい経路を使い、他のコントローラと独自ルールは移行しません。",
+  "DeployScope": "購読、測定、MITM、MTProto、ローカル API の MCP 設定を保持します。新しい経路と HTTPS を使い、他のコントローラ、ダッシュボード、独自ルールは移行しません。",
   "DeployHostHint": "許可されたホストをカンマ区切りで入力してください。",
   "DeployBadName": "グループ名の重複または参照先を確認してください。",
   "DeploySubscriptions": "サブスクリプション",

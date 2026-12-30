@@ -4,9 +4,35 @@
 
 ## Unreleased
 
-- New Surge API listeners use HTTPS on loopback. Trust the Surge CA on the client before connecting. Keeping an imported profile preserves its existing transport.
+- **Resource library:** copy individual FlClash / Mihomo Country MMDB, ASN and GeoSite download URLs or the existing YAML fragment from the rule sets page. No profile or module is changed.
+
+- Correct the rolling `AI_direct` ModelScope snapshot to the two reviewed exact page hosts and reject widening suffixes on later imports. Refresh the offline Studio exception digests for the three compiler-verified masks changed by the scheduled data release; the ownership and special-action guards remain pinned.
+
+- **Frozen clients:** refresh existing sing-box binary providers and publish the current split privacy and threat providers. Keep the four retired provider URLs for old snapshots. Shadowrocket PROMAX follows the current non-IP catalog while retaining the old URLs as compatibility-only comments; functional modules, manual groups, IP policy and encrypted templates remain unchanged.
+
+- AdBlock Helper adds the two user-supplied, Surge-only split DNS mappings for `cdnhost.nexolinkapi.com` and `*.tntbooms.com`; the provider and certificates have not been verified. Other DNS and routing policies are unchanged.
+
+- Studio separates reviewed advertising wildcards into tracking analytics, ad delivery and CNAME ads while retaining their existing match expressions.
+
+- Studio removes per-request category scripts. The refreshed subscription applies all eleven native base categories by default; change the native mask for broad custom selection. The existing console export is optional for fine-grained settings. Existing Setup or Web arguments must be changed explicitly and are never silently enabled.
+
+- Studio keeps surviving partitions current when a source collapses to one category and clears retired providers. Refreshes now check AdGuard mobile and site analytics and disguised mail trackers.
+
+- Studio refreshes classification evidence during scheduled ruleset builds. Native exports can separate disguised ads and tracking, campaign sites, click redirects, active phishing reports, browser mining and Windows push notifications without enabling an entire legacy list.
+
+- Studio now separates one-tap phone login, link shorteners, dynamic DNS, encrypted resolvers, scams and gambling. Custom keeps mixed legacy coverage in an expandable section and preserves partial selections from previous local modules.
+
+- Studio local exports can separate ad delivery, popups, website analytics, vendor tracking, app HTTPDNS, threat matches, game updates and video STUN. Partially selected switches preserve previous source choices.
+
+- With HTTPS inspection in Full mode, PROMAX blocks Bilibili desktop promotion clicks at the exact PC sync endpoint. Studio uses the Apps switch. The card can still appear on the page.
+- Subscription group errors now point to the visible group number, including when two template slots share an address.
+- New Surge and FlClash templates use a proxy check that supports connection reuse. Imported profiles keep their own test addresses.
+- Narrowed the East Money launch ad rewrite to its exact host and endpoint, including query strings.
+
+- New Surge API listeners use HTTPS on loopback. Trust the Surge CA on the client before connecting. Keeping an imported profile preserves its existing transport. Migrating to the new template now retains the local API’s explicit MCP setting. New profiles still default to MCP off.
 - Encrypted template revision 3 removes redundant Surge DNS overrides and retires filtering DNS from the two legacy snapshots. Update Hub to 0.15.1 and export again. Older apps retain the previous bundle.
 
+- Studio Full no longer applies a brokerage-wide blank response or a wildcard for East Money ad hosts. China Unicom account lists no longer receive the static ad image. Existing category rules and dedicated ad endpoints are unchanged.
 - Studio assigns four Douyu peer patterns and two Kuaishou pull host families to PCDN. Update the module and its rule sets together. Older snapshots can miss peers moved from Anti-AD and Ultimate. Native snapshots also match the Classic early rejection for destination port 7680. Re-export a saved local module to pick up these changes.
 - **PROMAX Studio for Surge** offers All or Custom. Save one native local module from the dashboard without copying argument codes. Activate it in Surge and keep the subscription for rollback. Existing web switches and Full processing remain available.
 - **Templates** now prepares one validated result for copying or saving, including named subscriptions and a masked 64-character random loopback API password. Custom passwords may use 1–64 supported characters. Open a Surge profile to keep its test URLs, MITM and MTProto settings. On macOS, replacing a selected file requires confirmation and keeps a recovery copy. Encrypted public templates can update from GitHub independently. Private library tools moved to Settings. The archived Mononoke Surge example no longer enables a public listener or web dashboard.

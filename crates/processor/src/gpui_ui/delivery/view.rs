@@ -386,7 +386,9 @@ impl Delivery {
                 d.child(line(p, self.t(DeployGroupHint)))
             })
             .children(f.extra.iter().enumerate().map(|(i, extra)| {
-                let index = f.urls.len() + i + 1;
+                let slot = delivery::added_slot(f.urls.len(), i);
+                let index = slot + 1;
+                let invalid = matches!(&self.preview, Some(Err(Invalid::Name(j))) if *j == slot);
                 div()
                     .flex()
                     .flex_col()
@@ -396,7 +398,10 @@ impl Delivery {
                     .pt_2()
                     .child(
                         row()
-                            .child(line(p, format!("{} {index}", self.t(DeployName))))
+                            .child(
+                                line(p, format!("{} {index}", self.t(DeployName)))
+                                    .when(invalid, |l| l.text_color(problem(p))),
+                            )
                             .child(div().flex_1().min_w(px(118.)).child(extra.name.clone()))
                             .when(f.urls.len() > 1, |r| {
                                 r.children([false, true].map(|second| {

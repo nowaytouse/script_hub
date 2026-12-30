@@ -21,6 +21,8 @@ required-features = ["gui"]
 
 [features]
 gui = [
+    # Preserve ordered nameserver policies even without platform GPUI dependencies.
+    "serde_json/preserve_order",
     "dep:gpui",
     "dep:gpui_platform",
     "dep:pathfinder_simd",

@@ -1,5 +1,6 @@
 use super::{Hub, Palette, button, chrome::choice, heading, panel};
 use crate::desktop::i18n::Text;
+use crate::pipeline::geo_rulesets::{ASN_URL, GEOSITE_URL, MMDB_URL};
 use crate::runtime::catalog::{
     Catalog, ModuleItem, ModulePlatform, selected_flclash_urls, selected_module_urls,
     selected_rule_urls, selected_surge_rule_set_snippets,
@@ -8,6 +9,13 @@ use gpui::{
     Context, Div, FontWeight, Window, div, img, linear_color_stop, linear_gradient, prelude::*, px,
 };
 use std::collections::BTreeSet;
+
+const GEO_RESOURCES: [(&str, &str); 3] = [
+    ("MMDB · Country", MMDB_URL),
+    ("ASN", ASN_URL),
+    ("GEOSITE", GEOSITE_URL),
+];
+const GEO_FRAGMENT: &str = include_str!("../../../../rulesets/GeoData/flclash-geo.yaml");
 
 fn selection_box(checked: bool, p: Palette) -> Div {
     div()
@@ -627,6 +635,30 @@ impl Hub {
             window,
             palette,
         ));
+        let page = page.child(
+            panel(palette)
+                .p_3()
+                .gap_2()
+                .child(heading(
+                    self.local("FlClash / Mihomo Geo resources", "FlClash / Mihomo Geo 资源", "FlClash / Mihomo Geo リソース"),
+                    self.local("Copy the matching download URL into each resource field; these are not proxy subscriptions.", "按资源名称复制对应下载地址，不是代理订阅。", "各リソース欄に対応するダウンロード URL をコピーします。プロキシ購読ではありません。"),
+                    palette,
+                ))
+                .child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap_2()
+                        .children(GEO_RESOURCES.into_iter().enumerate().map(|(index, (label, url))| {
+                            button(("geo-resource-copy", index), label, palette, false)
+                                .on_click(cx.listener(move |hub, _, _, cx| hub.copy(url.to_owned(), cx)))
+                        }))
+                        .child(
+                            button("geo-fragment-copy", self.local("Copy YAML fragment", "复制 YAML 片段", "YAML 断片をコピー"), palette, false)
+                                .on_click(cx.listener(|hub, _, _, cx| hub.copy(GEO_FRAGMENT.to_owned(), cx))),
+                        ),
+                ),
+        );
         let query = self.rule_search.read(cx).value().trim().to_lowercase();
         let visible: Vec<_> = self
             .surge
@@ -845,7 +877,17 @@ impl Hub {
 
 #[cfg(test)]
 mod tests {
-    use super::detail_title;
+    use super::{GEO_FRAGMENT, GEO_RESOURCES, detail_title};
+
+    #[test]
+    fn geo_resource_buttons_match_public_profile_fragment() {
+        let value: serde_json::Value = serde_saphyr::from_str(GEO_FRAGMENT).unwrap();
+        for ((_, url), key) in GEO_RESOURCES.into_iter().zip(["mmdb", "asn", "geosite"]) {
+            assert_eq!(value["geox-url"][key], url);
+            assert!(url.starts_with("https://"));
+        }
+        assert_ne!(GEO_RESOURCES[0].1, GEO_RESOURCES[2].1);
+    }
 
     #[test]
     fn only_omit_a_date_already_shown_in_the_inspector() {

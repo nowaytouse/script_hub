@@ -414,7 +414,7 @@
   "DeployOriginalKey": "Original password retained",
   "DeployDifferentKey": "Password changed",
   "DeployReady": "Structure checked",
-  "DeployScope": "Transfers subscriptions, tests, MITM, MTProto and local API. Uses new routing. Excludes other controllers and custom rules.",
+  "DeployScope": "Keeps subscriptions, tests, MITM, MTProto and the local API’s MCP setting. Uses new routing and HTTPS. Drops other controllers, the dashboard and custom rules.",
   "DeployHostHint": "Enter authorized hosts separated by commas.",
   "DeployBadName": "Duplicate or unlinked group. Check the name and source group.",
   "DeploySubscriptions": "Subscriptions",

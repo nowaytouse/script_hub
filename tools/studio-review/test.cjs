@@ -118,10 +118,17 @@ test('ownership, policy, widened destinations, missing data and exceptions stop 
     } else {
       reject(f,s=>s.replaceAll('AdBlock_Advertising_01_Exceptions.list','AdBlock_Other_Exceptions.list'));
       reject(f,s=>s.replaceAll('DOMAIN-SUFFIX,httpdns.seabank.co.id,','DOMAIN-SUFFIX,seabank.co.id,'));
+      reject(f,s=>s.replaceAll('DOMAIN,httpdns.calorietech.com,','DOMAIN-SUFFIX,httpdns.calorietech.com,'));
+      reject(f,s=>s.replace('\nDOMAIN,httpdns.calorietech.com\n','\nDOMAIN-SUFFIX,httpdns.calorietech.com\n'));
       reject(f,s=>s.replace("^N[01]{1}1[01]{9}", "^N[01]{2}1[01]{8}"));
-      reject(f,s=>s.replaceAll('(SCRIPT,PROMAX Studio security)),REJECT-DROP','(SCRIPT,PROMAX Studio security)),REJECT'));
+      reject(f,s=>s.replace('HubRules:N11111111111','HubRules:Web'));
+      reject(f,s=>s.replace('[Script]\n','[Script]\nGate = type=rule,script-path=https://example.org/gate.js\n'));
+      reject(f,s=>s.replace('DOMAIN,httpdns.calorietech.com,REJECT-DROP','DOMAIN,httpdns.calorietech.com,REJECT'));
+      reject(f,s=>s.replace(/^.*HubRules.*MATCHES.*cdn[.]jsdelivr[.]net.*$/m,''));
     }
   }
+  for(const f of paths.filter(name=>name.endsWith('_Exceptions.list')))
+    reject(f,s=>s.replace(/^DOMAIN(?:-SUFFIX)?,[^\r\n]+/m,'DOMAIN,unreviewed.example'));
   const mask=paths.find(s=>s.endsWith('_Exceptions.list'));
   for(const newRule of ['DOMAIN,ads.tiktok.com','DOMAIN-SUFFIX,TIKTOK.COM.','DOMAIN-KEYWORD,tiktok',
     'DOMAIN-SUFFIX, tiktok.com','DOMAIN,TIKTOK..COM','DOMAIN-SUFFIX,tiktok.com,no-resolve']){
@@ -178,36 +185,36 @@ test('measure outcomes separately and reject sensitive or inconsistent inputs',(
 });
 
 
-test('the native Surge projection removes only the final gate, keeps action order and both kinds of mask',()=>{
+test('the native Surge projection preserves published switches, action order and both kinds of mask',()=>{
   const source=fs.readFileSync(path.join(project,'modules/surge/studio/github/PROMAX-Studio.sgmodule'),'utf8').replaceAll('\r\n','\n');
-  const gated=source.split('[Rule]\n')[1].split('\n[')[0].split('\n')
-    .filter(line=>line.includes('(SCRIPT,PROMAX Studio ') && !line.includes("=='CDN'"))
-    .map(line=>line.replace(/^#!REQUIREMENT "[^"]+" /,''));
+  assert.doesNotMatch(source,/promax-gate\.js|type=rule,|SCRIPT,PROMAX Studio/);
+  const keys='apps ads pcdn privacy tracking security intel drop ports anti ultimate'.split(' ');
+  const published=source.split('[Rule]\n')[1].split('\n[')[0].split('\n')
+    .filter(line=>line.includes('HubRules') && !line.includes("=='CDN'"));
   const native=state.native;
-  assert.equal(native.rules.length,gated.length);
+  assert.equal(native.rules.length,published.length);
   assert.deepEqual(Object.fromEntries(native.groups.map(g=>[g.id,g.count])),{
-    apps:23,ads:12,privacy:22,tracking:9,anti:12,security:49,intel:9,ultimate:21,pcdn:39,ports:78,drop:1,
+    apps:23,ads:12,privacy:21,tracking:9,anti:11,security:47,intel:9,ultimate:26,pcdn:39,ports:78,drop:1,
   });
-  // Reconstruct each original gated rule with an independent inverse.
+  // A mask is not a substitute for a blocking rule in the correct category.
+  for(const [matcher,owner] of [
+    ['DOMAIN,httpdns.calorietech.com','security'],
+    ['DOMAIN-SUFFIX,httpdns-api.aliyuncs.com','security'],
+    ['DOMAIN-SUFFIX,static.dns.qiyipic.iqiyi.com','ultimate'],
+    ['DOMAIN-SUFFIX,f-log-extension.grammarly.io','ultimate'],
+    ['DOMAIN-SUFFIX,femetrics.grammarly.io','ultimate'],
+  ]) {
+    const rule=matcher+',REJECT-DROP,extended-matching';
+    assert.deepEqual(native.rules.filter(r=>r.rule===rule).map(r=>r.owner),[owner]);
+    assert(render(state,[owner],'surge').split('\n').includes(rule));
+    assert(!render(state,native.groups.filter(g=>g.id!==owner).map(g=>g.id),'surge').split('\n').includes(rule));
+  }
   for(const [i,{owner,action,rule}] of native.rules.entries()){
-    let conditions;
-    if(rule.startsWith('AND,')){
-      assert(rule.endsWith('),'+action));
-      conditions=rule.slice(5,-action.length-2);
-    } else if(rule.startsWith('OR,')){
-      assert(rule.endsWith(','+action));
-      conditions='('+rule.slice(0,-action.length-1)+')';
-    } else {
-      const [type,value,policy,...options]=rule.split(',');
-      assert.equal(policy,action);
-      if(options.at(-1)==='pre-matching') {
-        assert.ok((owner==='ports' && value==='7680' && policy==='REJECT') ||
-          (owner==='pcdn' && type==='DOMAIN-WILDCARD' && policy==='REJECT-NO-DROP'));
-        options.pop();
-      }
-      conditions='('+[type,value,...options].join(',')+')';
-    }
-    assert.equal('AND,('+conditions+',(SCRIPT,PROMAX Studio '+owner+')),'+action,gated[i]);
+    const bit=keys.indexOf(owner);
+    const channel=rule.includes('https://') ? "'{{{HubSource}}}'!='CDN' AND " : '';
+    const mask="^N[01]{"+bit+"}1[01]{"+(10-bit)+"}$";
+    assert.equal(published[i], '#!REQUIREMENT "'+channel+"'{{{HubRules}}}' MATCHES '"+mask+"'"+'" '+rule);
+    assert.equal(rule.split(',').find(x=>x.startsWith('REJECT')),action);
   }
   const all=render(state,native.groups.map(g=>g.id),'surge');
   assert(all.includes('AdBlock_Advertising_01_Exceptions.list'));
@@ -320,4 +327,61 @@ test('the inventory separates effective Raw code, mirrors and unknown rights wit
     assert(product.external.bindings>0);
     assert.equal(product.items.find(x=>x.url.includes('/hub-placements.js?'))?.bindings,state.placements.length);
   }
+});
+
+test('pending audit separates held and live conflicts, ignores stale partitions and checks totals', t => {
+  const {audit} = require('./pending.cjs');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(),'studio-pending-'));
+  t.after(() => fs.rmSync(root,{recursive:true,force:true}));
+  function put(name,body) {
+    const dest = path.join(root,name);
+    fs.mkdirSync(path.dirname(dest),{recursive:true});
+    fs.writeFileSync(dest,body);
+  }
+  const name = 'Other_AdBlock_AntiAD.list';
+  const rules = (file,body) => put('rulesets/Studio/'+file,body);
+  put('modules/surge/studio/github/PROMAX-Studio.sgmodule','# StudioSlice '+name+' Device,Pending\n');
+  rules('live-sources.tsv','one\tDelivery\ntwo\tAnalytics\n');
+  rules('live.tsv','# one '+'a'.repeat(64)+'\na.test\tDelivery\tone\nb.test\tConflict\tone,two\n');
+  rules('review-conflicts.txt','c.test\n');
+  rules('Purpose/live.json',JSON.stringify({[name]:{Pending:3,Conflict:1,Delivery:1}}));
+  rules('Purpose/'+name,'DOMAIN,stale.test\n');
+  rules('Purpose/P4Pending_'+name,'DOMAIN,a.test\nDOMAIN-SUFFIX,b.test\nDOMAIN,c.test\nDOMAIN,d.test\nURL-REGEX,abc\n');
+  const rows=[];
+  assert.deepEqual(audit(root,row=>rows.push(row)),{
+    pending:4, classified:1, missingHashes:['two'],
+    groups:{'Other/AntiAD':{unknown:1,nonLiteral:1,held:1,conflict:1}}
+  });
+  assert.deepEqual(rows.map(r=>r[3]),['conflict','held','unknown','nonLiteral']);
+  assert.equal(rows[0][4],'one,two');
+  const {lineage} = require('./pending.cjs');
+  const file = 'AdBlock_AntiAD.list';
+  const body = '# source\nDOMAIN,a.test\nDOMAIN-SUFFIX,b.test\nDOMAIN,c.test\nDOMAIN,d.test\nURL-REGEX,abc\n';
+  const groups = [[['1'.repeat(64),'Advertising',false],['2'.repeat(64),'AntiAD',true]]];
+  const shard = {sha256:createHash('sha256').update(body.slice(body.indexOf('DOMAIN,'))).digest('hex'),rows:[0,0,0,0,0]};
+  put('target/studio-lineage-v1.json',JSON.stringify({groups,shards:{[file]:shard}}));
+  put('rulesets/AdBlock/'+file,body);
+  const joined=[];
+  assert.deepEqual(audit(root,r=>joined.push(r),lineage(root)),audit(root));
+  assert.deepEqual(joined.map(r=>r.slice(0,5)),rows);
+  assert.deepEqual(JSON.parse(joined[0][5]),groups[0]);
+  assert.throws(()=>lineage(root)(name)('DOMAIN,b.test'),/unmatched typed/);
+  put('rulesets/AdBlock/'+file,body+'DOMAIN,added.test\n');
+  assert.throws(()=>audit(root,undefined,lineage(root)),/stale lineage/);
+  const threat = 'Threat_AdBlock_AntiAD.list';
+  rules('live.tsv','a.test\tCnameTrack\tother_epcname\n');
+  rules('Purpose/'+threat,'DOMAIN,a.test\n');
+  rules('Purpose/live.json',JSON.stringify({[threat]:{Pending:1}}));
+  assert.equal(audit(root).pending,1);
+  rules('Purpose/live.json',JSON.stringify({[name]:{Pending:3,Conflict:1,Delivery:1}}));
+  rules('Purpose/P4Pending_'+name,'DOMAIN,a.test\n');
+  assert.throws(()=>audit(root),/AntiAD/);
+});
+
+test('rolling ledger accounts for every live residual exactly once',()=>{
+  const {audit}=require('./pending.cjs');
+  const result=audit(project);
+  const totals=Object.values(require('../../rulesets/Studio/Purpose/live.json'));
+  assert.equal(result.pending,totals.reduce((n,t)=>n+(t.Pending||0)+(t.Conflict||0),0));
+  assert.equal(result.pending,Object.values(result.groups).flatMap(Object.values).reduce((a,b)=>a+b,0));
 });

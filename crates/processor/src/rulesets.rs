@@ -231,6 +231,21 @@ pub(crate) fn normalize_rule(line: &str) -> Option<String> {
     Some(rule.render_external())
 }
 
+// The reviewed ModelScope routing policy covers exact pages, not the whole
+// service namespace. A later upstream suffix must not erase these exact rows
+// during redundancy cleanup.
+pub(crate) fn widened_modelscope_rule(rule: &str) -> bool {
+    let mut fields = rule.split(',');
+    let (Some(kind), Some(value)) = (fields.next(), fields.next()) else {
+        return false;
+    };
+    match kind {
+        "DOMAIN-SUFFIX" => value == "modelscope.cn" || value.ends_with(".modelscope.cn"),
+        "DOMAIN-WILDCARD" => value == "*modelscope.cn" || value.ends_with(".modelscope.cn"),
+        _ => false,
+    }
+}
+
 pub(crate) fn clean_rule(
     rule: &str,
     ruleset_name: &str,
@@ -296,6 +311,9 @@ pub(crate) fn clean_rule(
     }
 
     if !skip_conflict {
+        if ruleset_name == "AI_direct" && widened_modelscope_rule(&normalized) {
+            return None;
+        }
         if matches!(ruleset_name, "AI_direct" | "AI_proxy") {
             // Broad keywords and shared hosting networks do not identify an AI service.
             let mut fields = normalized.split(',');
@@ -913,6 +931,38 @@ mod tests {
         assert_eq!(
             normalize_rule("IP-CIDR,180.76.76.200/32"),
             Some("IP-CIDR,180.76.76.200/32".to_string())
+        );
+    }
+
+    #[test]
+    fn modelscope_exact_manual_routes_survive_rolling_ai_feed_widening() {
+        assert!(!super::widened_modelscope_rule(
+            "DOMAIN-WILDCARD,*.notmodelscope.cn"
+        ));
+        for broad in [
+            "DOMAIN-SUFFIX,modelscope.cn",
+            "+.modelscope.cn",
+            "DOMAIN-SUFFIX,www.modelscope.cn",
+            "DOMAIN-WILDCARD,*.modelscope.cn",
+        ] {
+            assert!(
+                super::clean_rule(broad, "AI_direct", &[], false).is_none(),
+                "{broad}"
+            );
+        }
+        for exact in [
+            "DOMAIN,modelscope.cn",
+            "DOMAIN,www.modelscope.cn",
+            "DOMAIN-SUFFIX,other.example",
+        ] {
+            assert_eq!(
+                super::clean_rule(exact, "AI_direct", &[], false).as_deref(),
+                Some(exact)
+            );
+        }
+        assert_eq!(
+            super::clean_rule("DOMAIN-SUFFIX,modelscope.cn", "GlobalProxy", &[], false).as_deref(),
+            Some("DOMAIN-SUFFIX,modelscope.cn")
         );
     }
 

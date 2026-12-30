@@ -608,7 +608,8 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
     const GEOIP_URL: &str = crate::pipeline::geo_rulesets::MMDB_URL;
     const DOH: &str = crate::firewall_sync::ALIDNS_DOH;
     const DIRECT_PROBE: &str = "http://www.msftconnecttest.com/connecttest.txt";
-    const PROXY_PROBE: &str = "https://connectivitycheck.grapheneos.network/generate_204";
+    const PROXY_PROBE: &str = "https://cp.cloudflare.com/generate_204";
+    const FROZEN_PROBE: &str = "https://connectivitycheck.grapheneos.network/generate_204";
     let group_probe =
         regex::Regex::new(r#"(?i)(?:^|,)[ \t]*url[ \t]*=[ \t]*"?(https?://[^ \t\r\n",]+)"#)
             .unwrap();
@@ -984,6 +985,13 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             let providers = config["proxy-providers"].as_object().unwrap();
             assert_eq!(providers.len(), 2);
             let groups = config["proxy-groups"].as_array().unwrap();
+            assert!(!rendered.contains(FROZEN_PROBE));
+            for provider in providers.values() {
+                assert_eq!(provider["health-check"]["url"], PROXY_PROBE);
+            }
+            for group in groups.iter().filter(|g| g["type"] == "url-test") {
+                assert_eq!(group["url"], PROXY_PROBE);
+            }
             for (_, name, default) in optional {
                 let selector = groups.iter().find(|g| g["name"] == name).unwrap();
                 assert_eq!(selector["type"], "select");
@@ -1247,7 +1255,7 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 {
                     for capture in group_probe.captures_iter(line) {
                         assert!(
-                            &capture[1] == PROXY_PROBE,
+                            &capture[1] == FROZEN_PROBE,
                             "A group uses an unexpected probe"
                         );
                         group_count += 1;
@@ -1272,7 +1280,14 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
             }
             for (key, expected) in [
                 ("internet-test-url", DIRECT_PROBE),
-                ("proxy-test-url", PROXY_PROBE),
+                (
+                    "proxy-test-url",
+                    if template.client == Client::Surge {
+                        PROXY_PROBE
+                    } else {
+                        FROZEN_PROBE
+                    },
+                ),
             ] {
                 assert!(
                     settings.get(key) == Some(&expected),

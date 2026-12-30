@@ -1,7 +1,7 @@
 # Ruleset: CDN
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 3670
+# Rules: 3666
 DOMAIN,3dna.nationbuilder.com
 DOMAIN,a-tiles.locationiq.com
 DOMAIN,a.deviantart.net
@@ -691,6 +691,7 @@ DOMAIN,cdn.myportfolio.com
 DOMAIN,cdn.nba.com
 DOMAIN,cdn.nerdschalk.com
 DOMAIN,cdn.networklessons.com
+DOMAIN,cdn.neverbounce.com
 DOMAIN,cdn.nfcube.com
 DOMAIN,cdn.nolt.io
 DOMAIN,cdn.northropgrumman.com
@@ -1042,6 +1043,7 @@ DOMAIN,creator-image.javhd.com
 DOMAIN,crl.usertrust.com
 DOMAIN,crl.verisign.com
 DOMAIN,crl3.digicert.com
+DOMAIN,crossborder-integration.global-e.com
 DOMAIN,crt.sectigo.com
 DOMAIN,crt.usertrust.com
 DOMAIN,css-1-cdn.airdroid.com
@@ -1060,7 +1062,6 @@ DOMAIN,d4.alternativeto.net
 DOMAIN,dam.freshworks.com
 DOMAIN,damassets.autodesk.net
 DOMAIN,dassets.shimano.com
-DOMAIN,data.cdn.siemens.com
 DOMAIN,data.jsdelivr.com
 DOMAIN,data.osmand.net
 DOMAIN,data.peer.as
@@ -1068,7 +1069,6 @@ DOMAIN,data.pendo.io
 DOMAIN,data.schemaapp.com
 DOMAIN,data3.answerbase.com
 DOMAIN,db.onlinewebfonts.com
-DOMAIN,dc-cdn.cdw.com
 DOMAIN,dd.dexscreener.com
 DOMAIN,delivery.twentythree.com
 DOMAIN,demo.unified-streaming.com
@@ -1311,7 +1311,6 @@ DOMAIN,i.xxxshake.com
 DOMAIN,i1.xiaoyakankan.com
 DOMAIN,i2.xiaoyakankan.com
 DOMAIN,i3.xiaoyakankan.com
-DOMAIN,ias.r10s.jp
 DOMAIN,icdn.javxx.com
 DOMAIN,icdn.missav123.to
 DOMAIN,icms-image.slatic.net
@@ -2126,7 +2125,6 @@ DOMAIN,screenshots.debian.net
 DOMAIN,screenshots.downloadtorrentfile.com
 DOMAIN,screenshots.webflow.com
 DOMAIN,scribe-web-sdk.grab.com
-DOMAIN,script.custobar.com
 DOMAIN,scripts.dailymail.co.uk
 DOMAIN,scripts.scriptwrapper.com
 DOMAIN,scripts.tabler.io
@@ -2555,7 +2553,6 @@ DOMAIN,tag.unifyintent.com
 DOMAIN,talk.hyvor.com
 DOMAIN,talk.washingtonpost.com
 DOMAIN,tanju.vip
-DOMAIN,telemetry.stepsecurity.io
 DOMAIN,telemetry.vercel.com
 DOMAIN,test.manyse.com
 DOMAIN,texture.laby.net
@@ -3381,7 +3378,6 @@ DOMAIN-SUFFIX,qy0.ru
 DOMAIN-SUFFIX,rackcdn.com
 DOMAIN-SUFFIX,radix-ui.com
 DOMAIN-SUFFIX,randomuser.me
-DOMAIN-SUFFIX,ravencoinipfs-gateway.com
 DOMAIN-SUFFIX,rawgit.com
 DOMAIN-SUFFIX,rawgit.org
 DOMAIN-SUFFIX,rawgithub.com

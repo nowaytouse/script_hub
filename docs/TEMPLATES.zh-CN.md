@@ -26,7 +26,7 @@ tTUa!Acdb7!vhUpSUD1Rl9g*^bm@S#Xahrj1TK72KrA!TMty$lhh6zl1aIbOvAODzM#N2SxzG53iEgVR
 
 新配置默认生成 64 个随机字符。自定义可用英文字母、数字及 `!$%&*+-.^_~?=`，长度为 1–64 个字符，这是 Hub 的输入范围。建议使用独立的长密码。过短会提示。更换密码或清空会话前，重复复制沿用同一个密码。
 
-[Surge HTTP API](https://manual.nssurge.com/tools/http-api.html) 拥有完整控制权。新配置仅监听 `127.0.0.1:6171`，必须鉴权。新建时默认使用 HTTPS，控制端需信任 Surge 的 MITM CA 才能验证证书。网页仪表盘、MCP 和其他控制器默认关闭。选择保留原配置时沿用原有 TLS 设置。改密要等 Surge 载入新配置才生效，请届时更新控制端。
+[Surge HTTP API](https://manual.nssurge.com/tools/http-api.html) 拥有完整控制权。新配置仅监听 `127.0.0.1:6171`，必须鉴权。新建时默认使用 HTTPS，控制端需信任 Surge 的 MITM CA 才能验证证书。网页仪表盘、MCP 和其他控制器默认关闭。使用新版模板迁移兼容的本机 API 时，若仍启用 API，会保留原来明确设置的 MCP 开关。选择保留原配置时沿用原有 TLS 设置。改密要等 Surge 载入新配置才生效，请届时更新控制端。
 
 ## 手动分流
 

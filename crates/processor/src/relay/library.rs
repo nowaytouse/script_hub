@@ -184,6 +184,64 @@ pub(super) fn collection_member_name(merged_name: &str) -> Option<&str> {
     .then_some(name)
 }
 
+/// A node in one immutable workspace snapshot. Only the entry ID survives
+/// a cache refresh. Never persist the source index as a node identifier.
+#[derive(Clone, Copy, PartialEq, Eq, Zeroize)]
+pub struct NodeOrigin {
+    pub entry_id: u64,
+    pub source_index: usize,
+}
+
+/// Positional side table for the merged content. It is never serialized.
+pub struct Merged<'a> {
+    snapshot: &'a Workspace,
+    pub content: Zeroizing<String>,
+    origins: Zeroizing<Vec<NodeOrigin>>,
+}
+
+fn checked_order(order: &[usize], size: usize) -> Result<(), Error> {
+    if order.len() > size {
+        return Err(Error::Invalid);
+    }
+    let mut seen = vec![false; size];
+    for &index in order {
+        if index >= size || std::mem::replace(&mut seen[index], true) {
+            return Err(Error::Invalid);
+        }
+    }
+    Ok(())
+}
+
+impl Merged<'_> {
+    /// Restoring a library can reuse every ID and byte. Only this exact
+    /// borrowed instance can supply a current projection.
+    pub fn origins_for(&self, workspace: &Workspace) -> Result<&[NodeOrigin], Error> {
+        if !std::ptr::eq(workspace, self.snapshot) {
+            return Err(Error::Invalid);
+        }
+        Ok(&self.origins)
+    }
+
+    /// Project through subsequent collection edits and cleanup, in order.
+    /// Each retained list indexes the previous stage, not the original input.
+    pub fn project(
+        &self,
+        workspace: &Workspace,
+        stages: &[&[usize]],
+    ) -> Result<Zeroizing<Vec<NodeOrigin>>, Error> {
+        let mut current = Zeroizing::new(self.origins_for(workspace)?.to_vec());
+        for stage in stages {
+            checked_order(stage, current.len())?;
+            let mut next = Zeroizing::new(Vec::with_capacity(stage.len()));
+            for &index in *stage {
+                next.push(current[index]);
+            }
+            current = next;
+        }
+        Ok(current)
+    }
+}
+
 impl Workspace {
     pub fn validate(&self) -> Result<(), Error> {
         if self.version != 1 || self.next_id == 0 {
@@ -386,7 +444,12 @@ impl Workspace {
     }
 
     pub fn merge(&self, id: u64) -> Result<Zeroizing<String>, Error> {
+        Ok(self.merge_with_origins(id)?.content)
+    }
+
+    pub fn merge_with_origins(&self, id: u64) -> Result<Merged<'_>, Error> {
         self.validate()?;
+        let mut origins = Zeroizing::new(Vec::new());
         let collection = self
             .collections
             .iter()
@@ -436,6 +499,11 @@ impl Workspace {
             }
             let processed =
                 model::Subscription::parse(&rendered.content).map_err(|_| Error::Unsupported)?;
+            let source_indices = rendered.retained;
+            checked_order(&source_indices, sub.nodes().len())?;
+            if source_indices.len() != processed.nodes().len() {
+                return Err(Error::Unsupported);
+            }
             let mut namespaced = Options::default();
             for (index, node) in processed.nodes().iter().enumerate() {
                 let name = format!("{}{MEMBER_NAME_SEPARATOR}{}", member_index + 1, node.name());
@@ -461,7 +529,16 @@ impl Workspace {
                 .map_err(|_| Error::Unsupported)?;
             let processed =
                 model::Subscription::parse(&rendered.content).map_err(|_| Error::Unsupported)?;
-            for node in processed.nodes() {
+            if rendered.retained.len() != processed.nodes().len() {
+                return Err(Error::Unsupported);
+            }
+            checked_order(&rendered.retained, source_indices.len())?;
+            for (node, index) in processed.nodes().iter().zip(rendered.retained) {
+                let source_index = source_indices[index];
+                origins.push(NodeOrigin {
+                    entry_id: entry.id,
+                    source_index,
+                });
                 let mut bytes = Zeroizing::new(Vec::new());
                 node.write_export_sing_box(&mut bytes)
                     .map_err(|_| Error::Unsupported)?;
@@ -485,7 +562,11 @@ impl Workspace {
         }
         output.push(b']');
         let text = String::from_utf8(std::mem::take(&mut *output)).map_err(|_| Error::Invalid)?;
-        Ok(Zeroizing::new(text))
+        Ok(Merged {
+            snapshot: self,
+            content: Zeroizing::new(text),
+            origins,
+        })
     }
 }
 
@@ -717,6 +798,90 @@ mod tests {
             .map(|_| collection(Vec::new()))
             .collect();
         assert_eq!(w.validate(), Err(Error::TooLarge));
+    }
+
+    #[test]
+    fn identical_bytes_do_not_identify_a_source_or_restored_snapshot() {
+        let mut w = Workspace::default();
+        let a = w.add_entry(entry("one", NODE)).unwrap();
+        let b = w.add_entry(entry("two", NODE)).unwrap();
+        let id = w.add_collection(collection(vec![a, b])).unwrap();
+        let first = w.merge_with_origins(id).unwrap();
+        assert_eq!(first.origins_for(&w).unwrap()[0].entry_id, a);
+        let restored = Workspace::decode(&w.encode().unwrap()).unwrap();
+        assert!(first.origins_for(&restored).is_err());
+        assert!(first.project(&restored, &[]).is_err());
+        let bytes = first.content;
+        w.collections[0].members.reverse();
+        let reverse = w.merge_with_origins(id).unwrap();
+        assert_eq!(*bytes, *reverse.content);
+        assert_eq!(reverse.origins_for(&w).unwrap()[0].entry_id, b);
+    }
+
+    #[test]
+    fn twin_origins() {
+        let mut w = Workspace::default();
+        let a = w
+            .add_entry(entry(
+                "A",
+                r#"Twin = socks5, a.invalid, 1080
+Solo = socks5, aux.invalid, 1081, udp-relay=true
+"#,
+            ))
+            .unwrap();
+        let b = w
+            .add_entry(entry(
+                "B",
+                r#"proxies:
+  - {name: Twin, type: socks5, server: b.invalid, port: 2080, udp: true}
+  - {name: Lane, type: socks5, server: lane.invalid, port: 2081, udp: false, dialer-proxy: Twin}
+"#,
+            ))
+            .unwrap();
+        let id = w.add_collection(collection(vec![a, b])).unwrap();
+        // Captured before adding provenance. Both original byte sequences
+        // and the position-dependent dialer names are part of the contract.
+        for (members, expected, pos) in [
+            (
+                vec![a, b],
+                r#"[{"network":"tcp","server":"a.invalid","server_port":1080,"tag":"1: Twin","type":"socks","version":"5"},{"server":"aux.invalid","server_port":1081,"tag":"1: Solo","type":"socks","version":"5"},{"server":"b.invalid","server_port":2080,"tag":"2: Twin","type":"socks","version":"5"},{"detour":"2: Twin","network":"tcp","server":"lane.invalid","server_port":2081,"tag":"2: Lane","type":"socks","version":"5"}]"#,
+                2usize,
+            ),
+            (
+                vec![b, a],
+                r#"[{"server":"b.invalid","server_port":2080,"tag":"1: Twin","type":"socks","version":"5"},{"detour":"1: Twin","network":"tcp","server":"lane.invalid","server_port":2081,"tag":"1: Lane","type":"socks","version":"5"},{"network":"tcp","server":"a.invalid","server_port":1080,"tag":"2: Twin","type":"socks","version":"5"},{"server":"aux.invalid","server_port":1081,"tag":"2: Solo","type":"socks","version":"5"}]"#,
+                0usize,
+            ),
+        ] {
+            w.collections[0].members = members;
+            let snapshot = w.encode().unwrap();
+            assert_eq!(w.merge(id).unwrap().as_str(), expected);
+            let result = w.merge_with_origins(id).unwrap();
+            assert_eq!(result.content.as_str(), expected);
+            assert_eq!(result.origins.len(), 4);
+            assert_eq!(result.origins[pos].entry_id, b);
+            assert_eq!(result.origins[pos].source_index, 0);
+            assert_eq!(result.origins[pos + 1].entry_id, b);
+            assert_eq!(result.origins[pos + 1].source_index, 1);
+            let projected = result.project(&w, &[&[pos + 1, pos], &[1]]).unwrap();
+            assert_eq!(projected.len(), 1);
+            assert!(projected[0] == result.origins[pos]);
+            assert!(result.project(&w, &[&[0, 0]]).is_err());
+            assert!(result.project(&w, &[&[1], &[1]]).is_err());
+            assert_eq!(*w.encode().unwrap(), *snapshot);
+        }
+        w.subscriptions[0]
+            .processing
+            .nodes
+            .push(model::editor::NodeEdit {
+                index: 0,
+                included: false,
+                name: None,
+            });
+        let result = w.merge_with_origins(id).unwrap();
+        assert_eq!(result.origins.len(), 3);
+        assert_eq!(result.origins[2].entry_id, a);
+        assert_eq!(result.origins[2].source_index, 1);
     }
 
     #[test]

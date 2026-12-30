@@ -1,5 +1,5 @@
 #!name=🌟 AdBlock Helper · Vendor
-#!version=2026.12.27.2
+#!version=2026.12.30.1
 #!desc=保留全局 DNS 与分流。局域网名称及本地反查区交给系统 DNS，为常用 DoH 提供双栈引导地址；*.node.daacc.org 使用 Crush Cloud DoH，*.silverleafglow.com 使用 AshNet DoH。Vendor：腾讯清单用 DNSPod，其余国内清单用 AliDNS。只启用一份 Helper。敏感服务仅限核实主机，境内用 AliDNS，境外用 Cloudflare。
 #!author=ScriptHub
 #!category=『 🔝 Head Expanse › 首端扩域 』
@@ -925,6 +925,7 @@ www.apple.com.edgekey.net.globalredir.akadns.net = server:https://dns.alidns.com
 +.tencentelasticsearch.com = server:https://doh.pub/dns-query#DIRECT
 +.tencentid.com = server:https://doh.pub/dns-query#DIRECT
 +.tencentidentity.com = server:https://doh.pub/dns-query#DIRECT
++.tencentmaas.com = server:https://doh.pub/dns-query#DIRECT
 +.tencentmusic.com = server:https://doh.pub/dns-query#DIRECT
 +.tencentproxy.com = server:https://doh.pub/dns-query#DIRECT
 +.tencentrio.com = server:https://doh.pub/dns-query#DIRECT

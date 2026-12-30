@@ -26,7 +26,7 @@ For Surge or Shadowrocket, refresh the BiliBili + YouTube bundle if installed. F
 
 A new profile uses a random 64-character password by default. You may enter 1–64 ASCII letters, digits or characters from `!$%&*+-.^_~?=`. This is a Hub limit. Use a long unique password. A short password gets a warning. Repeated copies use the same password until you change it or clear the session.
 
-[Surge HTTP API](https://manual.nssurge.com/tools/http-api.html) grants full control. A new listener is limited to `127.0.0.1:6171` with authentication. HTTPS is on by default. The client must trust the Surge MITM CA to verify the API certificate. No dashboard, MCP or separate controller is enabled. Existing TLS is retained when editing a compatible original. A password change only takes effect when you load the new configuration in Surge. Update clients at that time.
+[Surge HTTP API](https://manual.nssurge.com/tools/http-api.html) grants full control. A new listener is limited to `127.0.0.1:6171` with authentication. HTTPS is on by default. The client must trust the Surge MITM CA to verify the API certificate. New profiles leave the dashboard, MCP and other controllers off. Migrating a compatible local API to the new template keeps its explicit MCP setting while the API is enabled. Existing TLS is retained when editing a compatible original. A password change only takes effect when you load the new configuration in Surge. Update clients at that time.
 
 ## Manual routing
 

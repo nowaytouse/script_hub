@@ -94,6 +94,8 @@ static CATEGORIES: &[&str] = &[
 ];
 
 mod studio;
+mod studio_live;
+pub use studio_live::refresh_studio_evidence;
 
 // A plain REJECT provider also runs during DNS pre-matching. Keep the
 // independent, audited action ahead of it in both passes. Provider contents
@@ -356,10 +358,23 @@ impl SourceEntry {
 
 mod audit;
 mod inventory;
+mod lineage;
 pub(crate) use inventory::compatibility_shards;
 mod ip_consensus;
 mod supplements;
 pub(crate) use audit::reconcile_audit;
+
+// Keep the original vendor snapshot intact. Apply the same review before
+// deduplication to both direct imports and the separately published split.
+fn reviewed_section_line(section: &str, line: &str) -> Option<String> {
+    match (section, line.trim()) {
+        ("Script", _) => Some(super::script_resources::normalize_script_line(line)),
+        ("URL Rewrite", r"^https?:\/\/choicegw2.eastmoney.com\/ads\/userauth\/api\/Ad\/GetLaunchAd _ reject") => {
+            Some(r"^https?:\/\/choicegw2\.eastmoney\.com\/ads\/userauth\/api\/Ad\/GetLaunchAd(?:[?]|$) _ reject".to_owned())
+        }
+        _ => None,
+    }
+}
 
 pub struct AdBlockManager {
     evidence: audit::Evidence,
@@ -368,8 +383,9 @@ pub struct AdBlockManager {
     content_service_roots: HashSet<String>,
     quarantine: Vec<crate::promax::safety::QuarantineRecord>,
     rules: HashMap<String, HashMap<String, HashSet<String>>>, // policy -> category -> rules
-    seen_rules: HashMap<String, HashMap<String, usize>>,      // policy -> rule -> owner priority
-    source_exceptions: HashSet<String>,                       // AdGuard/ABP @@ domain exceptions
+    lineage: lineage::Ledger,
+    seen_rules: HashMap<String, HashMap<String, lineage::Seen>>,
+    source_exceptions: HashSet<String>, // AdGuard/ABP @@ domain exceptions
     reviewed_ip_drops: HashSet<String>,
     ip_rewrite_candidates: HashMap<String, HashSet<String>>,
     verified_rolling_feeds: BTreeMap<String, super::feed::VerifiedFeed>,
@@ -425,6 +441,7 @@ impl AdBlockManager {
             content_service_roots: HashSet::new(),
             quarantine: Vec::new(),
             rules,
+            lineage: lineage::Ledger::default(),
             seen_rules,
             source_exceptions: HashSet::new(),
             reviewed_ip_drops: HashSet::new(),
@@ -960,6 +977,8 @@ impl AdBlockManager {
             if let Some(rule) = crate::promax::functional::normalize_domain_source_line(exception)
                 && let Ok(parsed) = crate::promax::rule::SurgeRule::parse(&rule)
             {
+                self.lineage
+                    .exception(&self.current_source, &parsed.payload);
                 self.source_exceptions.insert(parsed.payload);
             }
             return;
@@ -1169,7 +1188,20 @@ impl AdBlockManager {
             .expect("known source category");
         let seen = self.seen_rules.get_mut(policy).unwrap();
         let buckets = self.rules.get_mut(policy).unwrap();
-        if let Some(&old) = seen.get(&rendered) {
+        let (entry, prior) = match seen.entry(rendered.clone()) {
+            std::collections::hash_map::Entry::Vacant(e) => {
+                (e.insert(lineage::Seen::default()), None)
+            }
+            std::collections::hash_map::Entry::Occupied(e) => {
+                let old = usize::from(e.get().rank);
+                (e.into_mut(), Some(old))
+            }
+        };
+        if policy == "REJECT" {
+            self.lineage
+                .observe(entry, &self.current_source, category, !unconditional);
+        }
+        if let Some(old) = prior {
             if policy != "REJECT"
                 || rank >= old
                 || !matches!(
@@ -1182,22 +1214,16 @@ impl AdBlockManager {
             }
             buckets.get_mut(OWNERS[old]).unwrap().remove(&rendered);
         }
-        buckets.get_mut(category).unwrap().insert(rendered.clone());
-        seen.insert(rendered, rank);
+        buckets.get_mut(category).unwrap().insert(rendered);
+        entry.rank = rank as u8;
     }
 
     fn add_section_line(&mut self, section_name: &str, line: &str) {
         if !self.sections.contains_key(section_name) {
             return;
         }
-        let normalized;
-        let line = if section_name == "Script" {
-            normalized = super::script_resources::normalize_script_line(line);
-            normalized.as_str()
-        } else {
-            line
-        };
-        let stripped = line.trim();
+        let reviewed = reviewed_section_line(section_name, line);
+        let stripped = reviewed.as_deref().unwrap_or(line).trim();
         if stripped.is_empty() || stripped.starts_with('#') {
             return;
         }
@@ -1301,11 +1327,18 @@ impl AdBlockManager {
     }
 
     fn retain_referenced_mitm_hosts(&mut self) {
-        let functional_lines: Vec<String> = self
+        use super::safety::BILI_PC_PROMOTION;
+
+        let mut functional_lines: Vec<String> = self
             .sections
             .values()
             .flat_map(|lines| lines.iter().cloned())
             .collect();
+        // This HTTPS predicate lives in the Apps shard. Only its admitted
+        // native rule needs a TLS reference, never a second, always-on rewrite.
+        if self.rules["REJECT"]["Local"].contains(&format!("URL-REGEX,{BILI_PC_PROMOTION}")) {
+            functional_lines.push(BILI_PC_PROMOTION.to_owned());
+        }
         let host_patterns =
             crate::promax::safety::SafetyPolicy::functional_host_patterns(&functional_lines);
         let removed: Vec<String> = self
@@ -2475,9 +2508,9 @@ impl AdBlockManager {
                 }
             }
             for (section, lines) in &mut ad_sections {
-                if section == "Script" {
-                    for line in lines.iter_mut() {
-                        *line = super::script_resources::normalize_script_line(line);
+                for line in lines.iter_mut() {
+                    if let Some(reviewed) = reviewed_section_line(section, line) {
+                        *line = reviewed;
                     }
                 }
                 lines.retain(|line| {
@@ -3495,7 +3528,6 @@ impl AdBlockManager {
                     return false;
                 }
             };
-            self.seen_rules.clear();
             let mut report = audit::Report::default();
             let (generated_rulesets, mut artifacts) = match self.render_rulesets(&mut report) {
                 Ok(generated) => generated,
@@ -3512,6 +3544,8 @@ impl AdBlockManager {
                 println!("\x1b[0;31m[ERROR]\x1b[0m Refusing PROMAX coverage regression: {error}");
                 return false;
             }
+            let lineage = self.lineage.report(&self.seen_rules["REJECT"], &artifacts);
+            self.seen_rules.clear();
             artifacts.extend(self.generate_catalog_artifacts(&generated_rulesets, &artifacts));
             match report.artifact(&self.root_dir) {
                 Ok(artifact) => artifacts.push(artifact),
@@ -3550,6 +3584,14 @@ impl AdBlockManager {
                     }
                 }
             }
+            if self.root_dir.join(studio_live::INDEX).exists() {
+                match studio_live::stage(&self.root_dir, &remote_contents, &artifacts) {
+                    Ok(index) => artifacts.push(index),
+                    Err(error) => crate::runtime::progress::report_incomplete_refresh(&format!(
+                        "{error}. Keeping the previous Studio evidence index."
+                    )),
+                }
+            }
             let stale_shards = match self.stale_ruleset_shard_paths(&generated_rulesets) {
                 Ok(paths) => paths,
                 Err(error) => {
@@ -3572,6 +3614,7 @@ impl AdBlockManager {
                 return false;
             }
             self.prune_stale_split_artifacts(&generated_splits);
+            lineage::save(&self.root_dir, lineage);
             println!(
                 "\x1b[0;32m[SUCCESS]\x1b[0m Published validated PROMAX artifacts as one transaction."
             );

@@ -356,7 +356,7 @@ mod tests {
             .iter_mut()
             .find(|t| t.client == Client::Surge)
             .unwrap();
-        super::super::select_bundled_dns(&mut surge.content).unwrap();
+        super::super::apply_public_network_defaults(&mut surge.content).unwrap();
         let next = sample.seal().unwrap();
         let v = m.revision + 1;
         let published = publish(&file, &m, v, &next).unwrap().unwrap();

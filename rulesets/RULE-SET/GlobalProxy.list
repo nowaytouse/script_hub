@@ -1,7 +1,7 @@
 # Ruleset: GlobalProxy
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 33685
+# Rules: 33681
 DOMAIN,083link.brsserver.com.br
 DOMAIN,10.speedtesttvzamora.com
 DOMAIN,1010.hkspeedtest.com
@@ -945,7 +945,6 @@ DOMAIN,cdn.yamibuy.net
 DOMAIN,cdn.yinghuazy.xyz
 DOMAIN,cdn.zapier.com
 DOMAIN,cdn.zeabur.com
-DOMAIN,cdn.zigpoll.com
 DOMAIN,cdn.zolplay.com
 DOMAIN,cdn0.dan.com
 DOMAIN,cdn01.jotfor.ms
@@ -1169,6 +1168,7 @@ DOMAIN,creo2-speedtest.creolink.cm
 DOMAIN,crl.versign.net
 DOMAIN,crls-speedtest-02.brightspeed.com
 DOMAIN,crlyla.speedtest.fastwyre.com
+DOMAIN,crossborder-integration.global-e.com
 DOMAIN,csinet.brsserver.com.br
 DOMAIN,csl.hkspeedtest.com
 DOMAIN,csl.hkspeedtest.com.prod.hosts.ooklaserver.net
@@ -1226,7 +1226,6 @@ DOMAIN,damadam.radiuspk.online
 DOMAIN,danetworks.naeemit.com
 DOMAIN,darkbuilders.de
 DOMAIN,dassets.shimano.com
-DOMAIN,data.cdn.siemens.com
 DOMAIN,data.peer.as
 DOMAIN,data.schemaapp.com
 DOMAIN,data3.answerbase.com
@@ -3948,7 +3947,6 @@ DOMAIN,registry.oomol.com
 DOMAIN,regmedia.co.uk
 DOMAIN,reisbhub.pimoony.com
 DOMAIN,reisnoida.pimoony.com
-DOMAIN,reload.getsentry.net
 DOMAIN,ren1.speedtest.mire.sfr.net
 DOMAIN,renderer-assets.typeform.com
 DOMAIN,reno-speedtest.commnetbroadband.com
@@ -4128,7 +4126,6 @@ DOMAIN,screenshot.domains
 DOMAIN,screenshots.debian.net
 DOMAIN,screenshots.downloadtorrentfile.com
 DOMAIN,scribe-web-sdk.grab.com
-DOMAIN,script.custobar.com
 DOMAIN,scripts.tabler.io
 DOMAIN,sd2caook.speedtest.sbcglobal.net
 DOMAIN,sdk-cdn.fun.xyz
@@ -4639,7 +4636,6 @@ DOMAIN,sp1.hcetelecom.com
 DOMAIN,sp1.hctelecom.net.br
 DOMAIN,sp1.hightectelecom.com.br
 DOMAIN,sp1.hireachbroadband.com
-DOMAIN,sp1.holistica.com.br
 DOMAIN,sp1.housenet.net.br
 DOMAIN,sp1.hti.com.mm
 DOMAIN,sp1.hustel.net
@@ -5341,7 +5337,6 @@ DOMAIN,speed.comunicate.ec
 DOMAIN,speed.conectaraxa.com.br
 DOMAIN,speed.conectarssolucoes.com.br
 DOMAIN,speed.conexaolink.net.br
-DOMAIN,speed.conexaolinkes.com.br
 DOMAIN,speed.connectarnet.com.br
 DOMAIN,speed.connectfibra.srv.br
 DOMAIN,speed.connectfibranet.com.br
@@ -16178,7 +16173,6 @@ DOMAIN,techcom.cz
 DOMAIN,tecnica.cootelser.coop.ar
 DOMAIN,tedinet.speedtest.tedinetlb.com
 DOMAIN,tekirdag.hizinitestet.com
-DOMAIN,telemetry.stepsecurity.io
 DOMAIN,telsur.grupogtd.com
 DOMAIN,tem11-speedtest01.as15108.com
 DOMAIN,tembladorst.adslsystem.net
@@ -19674,7 +19668,6 @@ DOMAIN-SUFFIX,azattyq.org
 DOMAIN-SUFFIX,azatutyun.am
 DOMAIN-SUFFIX,azbukainterneta.ru
 DOMAIN-SUFFIX,azirevpn.com
-DOMAIN-SUFFIX,azurecr.io
 DOMAIN-SUFFIX,b-cdn.net
 DOMAIN-SUFFIX,b-ok.africa
 DOMAIN-SUFFIX,b-ok.asia
@@ -23776,7 +23769,6 @@ DOMAIN-SUFFIX,g1.com.br
 DOMAIN-SUFFIX,g2.com
 DOMAIN-SUFFIX,g6hentai.com
 DOMAIN-SUFFIX,gab.com
-DOMAIN-SUFFIX,gabocorp.com
 DOMAIN-SUFFIX,gadgets360cdn.com
 DOMAIN-SUFFIX,gagaoolala.com
 DOMAIN-SUFFIX,gaikaex.com
@@ -24164,7 +24156,6 @@ DOMAIN-SUFFIX,goofind.com
 DOMAIN-SUFFIX,google-hub.com
 DOMAIN-SUFFIX,google.ac
 DOMAIN-SUFFIX,google.af
-DOMAIN-SUFFIX,google.ai
 DOMAIN-SUFFIX,google.com.nf
 DOMAIN-SUFFIX,google.eu
 DOMAIN-SUFFIX,google.gp
@@ -24228,7 +24219,6 @@ DOMAIN-SUFFIX,grafana.net
 DOMAIN-SUFFIX,grafolio.com
 DOMAIN-SUFFIX,grammaly.com
 DOMAIN-SUFFIX,grammarly.com
-DOMAIN-SUFFIX,grammarly.io
 DOMAIN-SUFFIX,graneodin.com.mx
 DOMAIN-SUFFIX,granulate.io
 DOMAIN-SUFFIX,grapheneos.app
@@ -27297,6 +27287,7 @@ DOMAIN-SUFFIX,mrbeastburger.com
 DOMAIN-SUFFIX,mrbeastjobs.com
 DOMAIN-SUFFIX,mresalat.ir
 DOMAIN-SUFFIX,mrgcdn.ru
+DOMAIN-SUFFIX,mrtweet.com
 DOMAIN-SUFFIX,msa-it.org
 DOMAIN-SUFFIX,msha.gov
 DOMAIN-SUFFIX,msi.com
@@ -27500,6 +27491,7 @@ DOMAIN-SUFFIX,nakido.com
 DOMAIN-SUFFIX,nalandabodhi.org
 DOMAIN-SUFFIX,nalandawest.org
 DOMAIN-SUFFIX,namu.wiki
+DOMAIN-SUFFIX,nano.org
 DOMAIN-SUFFIX,nantobank.co.jp
 DOMAIN-SUFFIX,nanyang.com
 DOMAIN-SUFFIX,nanyangpost.com
@@ -29152,7 +29144,6 @@ DOMAIN-SUFFIX,raspberrypi.org
 DOMAIN-SUFFIX,raspbian.org
 DOMAIN-SUFFIX,rateyourmusic.com
 DOMAIN-SUFFIX,rationalwiki.org
-DOMAIN-SUFFIX,ravencoinipfs-gateway.com
 DOMAIN-SUFFIX,rawgit.com
 DOMAIN-SUFFIX,rawgit.org
 DOMAIN-SUFFIX,rawgithub.com
@@ -29295,6 +29286,7 @@ DOMAIN-SUFFIX,reg.ru
 DOMAIN-SUFFIX,regex101.com
 DOMAIN-SUFFIX,regiongold.com
 DOMAIN-SUFFIX,registeridm.com
+DOMAIN-SUFFIX,regprivate.ru
 DOMAIN-SUFFIX,reimu.net
 DOMAIN-SUFFIX,relateiq.com
 DOMAIN-SUFFIX,religionnews.com
@@ -29772,6 +29764,7 @@ DOMAIN-SUFFIX,sendvid.com
 DOMAIN-SUFFIX,sensortower.com
 DOMAIN-SUFFIX,sensorynetworks.com
 DOMAIN-SUFFIX,sentry-cdn.com
+DOMAIN-SUFFIX,sentry.dev
 DOMAIN-SUFFIX,sentry.io
 DOMAIN-SUFFIX,seo-dash.net
 DOMAIN-SUFFIX,seodirector.ai
@@ -31684,6 +31677,7 @@ DOMAIN-SUFFIX,ustibetcommittee.org
 DOMAIN-SUFFIX,ustream.tv
 DOMAIN-SUFFIX,ut-assets.com
 DOMAIN-SUFFIX,utdstc.com
+DOMAIN-SUFFIX,utopia.cool
 DOMAIN-SUFFIX,utopianpal.com
 DOMAIN-SUFFIX,uujiasu.com
 DOMAIN-SUFFIX,uukanshu.com
@@ -31713,6 +31707,7 @@ DOMAIN-SUFFIX,v2.help
 DOMAIN-SUFFIX,v2.hysteria.network
 DOMAIN-SUFFIX,v2ex.co
 DOMAIN-SUFFIX,v2ex.com
+DOMAIN-SUFFIX,v2ex.pro
 DOMAIN-SUFFIX,v2fly.org
 DOMAIN-SUFFIX,v2ray.com
 DOMAIN-SUFFIX,v2ray.cool
@@ -32254,6 +32249,7 @@ DOMAIN-SUFFIX,vmworld2010.com
 DOMAIN-SUFFIX,vmworld2013.com
 DOMAIN-SUFFIX,vmwsalesrewards.com
 DOMAIN-SUFFIX,vmwservices.com
+DOMAIN-SUFFIX,vneshtbank.ru
 DOMAIN-SUFFIX,vnet.link
 DOMAIN-SUFFIX,vnware.net
 DOMAIN-SUFFIX,voa.gov

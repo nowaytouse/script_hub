@@ -1,8 +1,13 @@
 #!name=Mainland reviewed advertising endpoints
 
+# Bilibili desktop promoted-card click redirect. Keep the host and mobile APIs usable.
+# Studio gates the rule under Apps. FlClash RS imports URL-REGEX as a rewrite.
+[Rule]
+URL-REGEX,^https://cm\.bilibili\.com/cm/api/fees/pc/sync/v2(?:[?]|$),REJECT
+
 # Narrowed from the queryWechatAdvertisement rule in vendor/adultraplus.sgmodule.
 [Map Local]
 ^https?:\/\/rms\.meituan\.com\/api\/v\d\/rmsmina\/c\/queryWechatAdvertisement(?:\?|$) data-type=text data="{}" status-code=200 header="Content-Type:application/json"
 
 [MITM]
-hostname = %APPEND% rms.meituan.com
+hostname = %APPEND% cm.bilibili.com, rms.meituan.com

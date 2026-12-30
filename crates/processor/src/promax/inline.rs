@@ -325,11 +325,11 @@ mod tests {
             ],
         );
         let good = format!(
-            "#!name=PROMAX-Studio\n#!requirement=CORE_VERSION>=6011000\n[Rule]\nAND,({reference},(SCRIPT,gate)),REJECT-DROP\n{group}"
+            "#!name=PROMAX-Studio\n#!requirement=CORE_VERSION>=6011000\n[Rule]\nAND,({reference},(NOT,((DOMAIN,allowed.test)))),REJECT-DROP\n{group}"
         );
         assert!(validate_surge_module(&good).is_empty());
         let plain = expand(&good).unwrap().unwrap();
-        assert!(plain.contains("AND,((OR,((DOMAIN,sponsor.test,extended-matching),(DOMAIN-SUFFIX,peer.test,extended-matching))),(SCRIPT,gate)),REJECT-DROP"));
+        assert!(plain.contains("AND,((OR,((DOMAIN,sponsor.test,extended-matching),(DOMAIN-SUFFIX,peer.test,extended-matching))),(NOT,((DOMAIN,allowed.test)))),REJECT-DROP"));
         assert!(!plain.contains("RULE-SET,"));
         for bad in [
             good.replace("sponsor.test", "apple.com"),

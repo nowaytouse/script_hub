@@ -22,6 +22,30 @@ const MAC_HOST: &str = "aarch64-apple-darwin";
 const WINDOWS_HOST: &str = "x86_64-pc-windows-msvc";
 
 #[test]
+fn gui_workflow_skips_only_unbundled_root_readmes() {
+    // An allowlist of build inputs silently misses new package resources.
+    let docs = ["README.md", "README.zh-CN.md"];
+    let workflow = include_str!("../../../.github/workflows/gui.yml");
+    let filter = format!("paths-ignore: [{}]", docs.join(", "));
+    let paths: Vec<_> = workflow
+        .lines()
+        .map(str::trim)
+        .filter(|line| line.starts_with("paths"))
+        .collect();
+    assert_eq!(paths, [filter.as_str(); 2], "push and pull request");
+
+    for platform in [Platform::MacOs, Platform::Windows] {
+        for (source, _) in resource_files(Path::new(""), platform) {
+            assert!(
+                !docs.iter().any(|name| source == Path::new(name)),
+                "bundled input must trigger both builds: {}",
+                source.display()
+            );
+        }
+    }
+}
+
+#[test]
 fn macos_gui_keeps_native_font_rasterization_enabled() {
     let manifest = include_str!("../../processor/Cargo.toml");
     let macos = manifest

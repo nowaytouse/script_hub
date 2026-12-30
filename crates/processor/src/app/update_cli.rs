@@ -472,6 +472,8 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
     let mut quick = false;
     let mut gaming_only = false;
     let mut adblock_only = false;
+    let mut studio_only = false;
+    let mut studio_inputs = None;
     let mut exports_only = false;
     let mut classify_only = false;
     let mut rewrites_only = false;
@@ -489,6 +491,8 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
             "--quick" => quick = true,
             "--gaming-only" => gaming_only = true,
             "--adblock-only" => adblock_only = true,
+            "--studio-inputs" => studio_inputs = Some(arg_value(&mut args, "--studio-inputs")),
+            "--studio-only" => studio_only = true,
             "--exports-only" => exports_only = true,
             "--classify-only" => classify_only = true,
             "--rewrites-only" => rewrites_only = true,
@@ -500,7 +504,7 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
             "--strict-upstream" => strict_upstream = true,
             "--help" | "-h" => {
                 println!(
-                    "Usage: update --root <repository> [--execute|--unattended] [--strict-upstream] [--singbox <path>] [--quick|--gaming-only|--adblock-only|--exports-only|--classify-only|--rewrites-only|--geo-only|--dns-only|--ipgeo-only|--tools-only|--scripts-only]"
+                    "Usage: update --root <repository> [--execute|--unattended] [--strict-upstream] [--singbox <path>] [--quick|--gaming-only|--adblock-only|--studio-only [--studio-inputs <directory>]|--exports-only|--classify-only|--rewrites-only|--geo-only|--dns-only|--ipgeo-only|--tools-only|--scripts-only]"
                 );
                 return ExitCode::SUCCESS;
             }
@@ -516,6 +520,7 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
         gaming_only,
         adblock_only,
         exports_only,
+        studio_only,
         classify_only,
         rewrites_only,
         geo_only,
@@ -533,6 +538,14 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
         return ExitCode::from(2);
     }
 
+    let studio_inputs = match studio_inputs {
+        Some(Ok(dir)) if studio_only => Some(dir),
+        Some(_) => {
+            eprintln!("--studio-inputs requires --studio-only and a directory");
+            return ExitCode::from(2);
+        }
+        None => None,
+    };
     let root = match root {
         Some(Ok(path)) => path,
         Some(Err(error)) => {
@@ -566,6 +579,7 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
             || tools_only
             || ipgeo_only
             || rewrites_only
+            || studio_only
             || exports_only
             || gaming_only
             || classify_only)
@@ -581,6 +595,7 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
         (dns_only, "Helper DNS", Stage::General),
         (ipgeo_only, "country and ASN databases", Stage::Geo),
         (rewrites_only, "rewrites", Stage::Rewrites),
+        (studio_only, "Studio evidence", Stage::Providers),
         (exports_only, "client exports", Stage::Providers),
         (classify_only, "classification", Stage::Categories),
         (gaming_only, "gaming", Stage::Gaming),
@@ -640,7 +655,10 @@ pub fn run_cli(mut args: impl Iterator<Item = String>) -> ExitCode {
             println!("[INFO] normalized {count} native modules");
             Ok(())
         })
-    } else if (exports_only || classify_only) && !execute {
+    } else if studio_only && execute {
+        rust_processor::promax::refresh_studio_evidence(&root, studio_inputs.as_deref())
+            .and_then(|()| finish_rulesets(&root, singbox.as_deref(), false))
+    } else if (exports_only || classify_only || studio_only) && !execute {
         println!("[INFO] dry run: client exports skipped");
         Ok(())
     } else if exports_only || classify_only {

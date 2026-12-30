@@ -4,51 +4,11 @@ on:
   workflow_dispatch:
   push:
     branches: [master]
-    paths:
-      - 'crates/processor/**'
-      - 'crates/dev/**'
-      - 'crates/grid/**'
-      - 'modules/source/placements.json'
-      - 'tools/studio-review/adapter.js'
-      - 'Cargo.toml'
-      - 'Cargo.lock'
-      - 'SmartBuild.toml'
-      - '.github/smart-build-revision'
-      - 'rust-toolchain.toml'
-      - '.cargo/**'
-      - '.gitattributes'
-      - '.github/workflows/gui.yml'
-      - '.github/scripts/generation_feedback.py'
-      - 'LICENSE'
-      - 'README*.md'
-      - 'PRIVACY*.md'
-      - 'SECURITY*.md'
-      - 'THIRD_PARTY_NOTICES*.md'
-      - 'rulesets/Sources/licenses/**'
-      - 'rulesets/Sources/Links/*_sources.list'
+    # The generated-tree guard still runs on documentation-only changes.
+    # Skip only these two root files. Nested license READMEs ship with the app.
+    paths-ignore: [README.md, README.zh-CN.md]
   pull_request:
-    paths:
-      - 'crates/processor/**'
-      - 'crates/dev/**'
-      - 'crates/grid/**'
-      - 'modules/source/placements.json'
-      - 'tools/studio-review/adapter.js'
-      - 'Cargo.toml'
-      - 'Cargo.lock'
-      - 'SmartBuild.toml'
-      - '.github/smart-build-revision'
-      - 'rust-toolchain.toml'
-      - '.cargo/**'
-      - '.gitattributes'
-      - '.github/workflows/gui.yml'
-      - '.github/scripts/generation_feedback.py'
-      - 'LICENSE'
-      - 'README*.md'
-      - 'PRIVACY*.md'
-      - 'SECURITY*.md'
-      - 'THIRD_PARTY_NOTICES*.md'
-      - 'rulesets/Sources/licenses/**'
-      - 'rulesets/Sources/Links/*_sources.list'
+    paths-ignore: [README.md, README.zh-CN.md]
 
 permissions:
   contents: read

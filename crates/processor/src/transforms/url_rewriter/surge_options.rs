@@ -71,86 +71,8 @@ fn guard(out: &mut String, line: &str, channel: &str, mode: &str) {
     }
 }
 
-// HubRules is a snapshot of the controller's v1 order. Keep Web as the
-// fallback for existing installations and malformed or truncated codes.
-const WEB: &str = "NOT ('{{{HubRules}}}' MATCHES '^N[01]{11}$')";
 const BINDING: &str = "#!hub-payload=";
 const SNAPSHOT: &str = "'{{{HubRules}}}' MATCHES '^N";
-const LAYERS: [&str; 11] = [
-    "apps", "ads", "pcdn", "privacy", "tracking", "security", "intel", "drop", "ports", "anti",
-    "ultimate",
-];
-
-// Derive the alternative from the *final* predicate. In particular, don't
-// recombine owners or move a URL decision across Full's IP rules.
-fn studio_rule(out: &mut String, line: &str, channel: &str) -> Result<(), String> {
-    use crate::promax::validation::take_logical_group;
-    let Some((terms, tail)) = line
-        .strip_prefix("AND,(")
-        .and_then(|s| s.rsplit_once(",(SCRIPT,PROMAX Studio "))
-    else {
-        return Err("unexpected Studio gate".into());
-    };
-    let (owner, action) = tail
-        .trim_end()
-        .split_once(")),")
-        .ok_or("missing Studio action")?;
-    let index = LAYERS
-        .iter()
-        .position(|id| *id == owner)
-        .ok_or("unknown Studio gate")?;
-    if !matches!(action, "REJECT" | "REJECT-DROP" | "REJECT-NO-DROP")
-        || terms.contains("SCRIPT,")
-        || terms.contains("pre-matching")
-    {
-        return Err("unsupported Studio snapshot predicate".into());
-    }
-    let (term, rest) = take_logical_group(terms).ok_or("invalid Studio scope")?;
-    let rule = if rest.starts_with(",(") {
-        format!("AND,({terms}),{action}")
-    } else if !rest.is_empty() {
-        return Err("invalid Studio condition boundary".into());
-    } else if term.starts_with("OR,") {
-        format!("{term},{action}")
-    } else {
-        // A single matcher cannot be wrapped in a one-operand AND. Its
-        // policy precedes options such as extended-matching and no-resolve.
-        let (kind, fields) = term.split_once(',').ok_or("missing Studio value")?;
-        if !matches!(
-            kind,
-            "DOMAIN"
-                | "DOMAIN-SUFFIX"
-                | "DOMAIN-WILDCARD"
-                | "RULE-SET"
-                | "IN-PORT"
-                | "DEST-PORT"
-                | "URL-REGEX"
-        ) || fields.contains(['(', ')', '"'])
-        {
-            return Err("unsupported Studio leaf".into());
-        }
-        let value = fields.split(',').next().unwrap();
-        // A SCRIPT gate is connection-only. Restore the early phase on
-        // native leaves with the same standalone policy, never on other
-        // port actions, URL conditions or mixed rule sets.
-        let phase = match (owner, kind, action) {
-            ("ports", "DEST-PORT", "REJECT") | ("pcdn", "DOMAIN-WILDCARD", "REJECT-NO-DROP") => {
-                ",pre-matching"
-            }
-            _ => "",
-        };
-        format!("{kind},{value},{action}{}{phase}", &fields[value.len()..])
-    };
-    let after = LAYERS.len() - index - 1;
-    let selected = format!("{SNAPSHOT}[01]{{{index}}}1[01]{{{after}}}$'");
-    guard(out, line.trim_end(), channel, WEB);
-    out.push('\n');
-    guard(out, &rule, channel, &selected);
-    if line.ends_with('\n') {
-        out.push('\n');
-    }
-    Ok(())
-}
 
 // The two merges differ only by removed rows and the resulting host unions.
 pub(crate) fn video_modes(classic: &str, eco: &str) -> Result<String, String> {
@@ -260,21 +182,37 @@ pub(super) fn render(path: &Path, base: &str) -> Result<String, String> {
             }
             continue;
         }
-        if studio && text.contains("(SCRIPT,PROMAX Studio ") {
+        if studio
+            && (text.contains("SCRIPT,PROMAX Studio ")
+                || text.contains("promax-gate.js")
+                || (text.starts_with("PROMAX Studio ") && text.contains("type=rule")))
+        {
+            return Err("obsolete Studio rule script".into());
+        }
+        if studio
+            && let Some((test, rule)) = conditional(line)
+            && test.starts_with(SNAPSHOT)
+        {
             if line == alt {
-                studio_rule(&mut body, line, "")?;
+                body.push_str(line);
             } else {
-                let (raw, cdn) = if github { (line, alt) } else { (alt, line) };
-                studio_rule(&mut body, raw, RAW)?;
-                studio_rule(&mut body, cdn, CDN)?;
+                let (other_test, other_rule) =
+                    conditional(alt).ok_or("missing Studio condition")?;
+                if test != other_test {
+                    return Err("Studio category changed across mirrors".into());
+                }
+                let (raw, cdn) = if github {
+                    (rule, other_rule)
+                } else {
+                    (other_rule, rule)
+                };
+                guard(&mut body, raw, RAW, test);
+                guard(&mut body, cdn, CDN, test);
                 switched = true;
             }
             continue;
         }
-        let mode = if studio && text.starts_with("PROMAX Studio ") && text.contains(" = type=rule,")
-        {
-            WEB
-        } else if studio && crate::promax::rule::RuleKind::ip_matcher(text).is_some() {
+        let mode = if studio && crate::promax::rule::RuleKind::ip_matcher(text).is_some() {
             STUDIO_IP
         } else if studio && full && !text.starts_with("PROMAX Studio ") {
             STUDIO_FULL
@@ -411,10 +349,13 @@ fn decode(text: &str, cdn: bool, projection: Option<bool>) -> Cow<'_, str> {
             cond = rest.strip_prefix(" AND ").unwrap_or(rest);
         }
         if cond.starts_with(SNAPSHOT) {
+            if projection.is_none() {
+                output.push_str(REQUIRE);
+                output.push_str(cond);
+                output.push_str("\" ");
+            }
+            output.push_str(rule);
             continue;
-        }
-        if cond == WEB {
-            cond = "";
         }
         if projection.is_none() && (cond.starts_with(CLASSIC) || cond == ECO) {
             output.push_str(REQUIRE);
@@ -518,6 +459,16 @@ mod tests {
                     && guide.split(r"\n").all(|line| line.chars().count() <= 52),
                 "{path:?}"
             );
+            if path
+                .file_name()
+                .is_some_and(|name| name == "PROMAX-Studio.sgmodule")
+            {
+                let plain = canonical(&body, !is_github_source(path));
+                assert!(
+                    publication_variant(path, &plain).unwrap() == body,
+                    "{path:?}: Studio guide must round-trip"
+                );
+            }
             let mut names = std::collections::HashSet::new();
             for item in crate::smart_cleanup::split_script_parameters(table) {
                 let name = item.split_once(':').unwrap().0.trim();
@@ -557,28 +508,23 @@ mod tests {
     fn snapshots_are_reversible_and_keep_the_policy_before_options() {
         let path = Path::new("modules/surge/studio/github/PROMAX-Studio.sgmodule");
         let source = concat!(
-            "#!name=PROMAX-Studio\n#!arguments=HubMode:Rules,HubRules:Web\n",
+            "#!name=PROMAX-Studio\n#!arguments=HubMode:Rules,HubRules:Setup\n",
             "#!arguments-desc=Controller\n\n[Rule]\n",
-            "AND,((DOMAIN,ad.example,extended-matching),(SCRIPT,PROMAX Studio ads)),REJECT-DROP\n",
-            "AND,((DOMAIN,ad.example),(NOT,((DOMAIN,keep.example))),(SCRIPT,PROMAX Studio apps)),REJECT-NO-DROP\n",
-            "[Script]\nPROMAX Studio ads = type=rule,script-path=https://raw.githubusercontent.com/org/repo/main/gate.js,argument=ads,engine=jsc\n",
+            "#!REQUIREMENT \"'{{{HubRules}}}' MATCHES '^N[01]{1}1[01]{9}$'\" DOMAIN,ad.example,REJECT-DROP,extended-matching\n",
+            "#!REQUIREMENT \"'{{{HubRules}}}' MATCHES '^N[01]{0}1[01]{10}$'\" RULE-SET,https://raw.githubusercontent.com/org/repo/main/ad.list,REJECT\n",
         );
         let text = publication_variant(path, source).unwrap();
-        let projected = "DOMAIN,ad.example,REJECT-DROP,extended-matching";
-        assert!(text.contains(projected));
-        assert!(
-            text.contains("AND,((DOMAIN,ad.example),(NOT,((DOMAIN,keep.example)))),REJECT-NO-DROP")
-        );
         assert_eq!(canonical(&text, false), source);
         assert_eq!(publication_variant(path, &text).unwrap(), text);
+        assert!(text.contains("DOMAIN,ad.example,REJECT-DROP,extended-matching"));
+        assert!(!text.contains("SCRIPT,"));
         assert!(
-            validate_channel(path, &text.replace(projected, "DOMAIN,ad.example,DIRECT")).is_err()
+            publication_variant(
+                path,
+                &format!("{source}PROMAX Studio ads = type=rule,script-path=obsolete\n")
+            )
+            .is_err()
         );
-        for bad in ["unknown", "ads),(SCRIPT,other"] {
-            assert!(
-                publication_variant(path, &source.replace("ads)),", &format!("{bad})),"))).is_err()
-            );
-        }
     }
 
     #[test]

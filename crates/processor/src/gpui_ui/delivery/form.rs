@@ -217,24 +217,22 @@ impl Delivery {
         if key.is_some_and(|s| !surge_api::valid(s)) {
             return Err(Invalid::Password);
         }
-        let mut local = false;
         let clone = |t: &Template| Template {
             client: t.client,
             name: String::new(),
             content: t.content.clone(),
         };
-        let template = if let Some(opened) = &self.file {
+        let (template, origin) = if let Some(opened) = &self.file {
             if self.client != Client::Surge {
                 return Err(Invalid::Template);
             }
             if opened.migrate {
                 profile::migrate(public, &opened.source)?
             } else {
-                local = true;
-                clone(&opened.source.slots)
+                (clone(&opened.source.slots), delivery::Origin::Local)
             }
         } else {
-            clone(public)
+            (clone(public), delivery::Origin::Template)
         };
         let mut urls = Vec::new();
         let mut additions = Vec::new();
@@ -255,7 +253,7 @@ impl Delivery {
             template,
             urls,
             additions,
-            local,
+            origin,
             edits: (self.client == Client::Surge).then(|| f.settings(cx)),
             windows_dns: self.client == Client::FlClash && self.windows_dns,
             key_length: key.map(str::len),

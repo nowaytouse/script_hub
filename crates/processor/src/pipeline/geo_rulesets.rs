@@ -18,6 +18,9 @@ pub(crate) fn validate_databases(root: &Path) -> Result<(), String> {
 pub(crate) const MMDB_URL: &str =
     "https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/GeoData/Country.mmdb";
 #[cfg(feature = "gui")]
+pub(crate) const GEOSITE_URL: &str =
+    "https://github.com/nowaytouse/script_hub/releases/download/geosite/geosite.dat";
+#[cfg(feature = "gui")]
 pub(crate) const ASN_URL: &str =
     "https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/GeoData/ASN.mmdb";
 

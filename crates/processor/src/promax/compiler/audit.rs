@@ -637,7 +637,10 @@ mod tests {
                 "https://raw.githubusercontent.com/nowaytouse/script_hub/master/",
                 "https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/",
             ][i % 2];
-            frozen[i % 2].push_str(&format!("RULE-SET,{prefix}{file},REJECT,no-resolve\n"));
+            let marker = if i == 5 { "# HubLegacyRuleSet: " } else { "" };
+            frozen[i % 2].push_str(&format!(
+                "{marker}RULE-SET,{prefix}{file},REJECT,no-resolve\n"
+            ));
         }
         let orphan = dir.join("AdBlock_Advertising_08.list");
         old.push(serde_json::json!({"file":"rulesets/AdBlock/AdBlock_Advertising_08.list"}));

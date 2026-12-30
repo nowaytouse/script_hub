@@ -60,32 +60,29 @@ function checkClassic(module, client, files) {
   requireReview(sha(special) === '19f391fca5c446e3a2e78d00538f4c66641a2f50a043383a552712060a3617a3',
     'DROP / NO-DROP policy changed');
 }
-const webGuard = "NOT ('{{{HubRules}}}' MATCHES '^N[01]{11}$')";
+const maskPins = new Map([
+  ['AdBlock_Advertising_01_Exceptions.list','5311b84a22d7f086f067e54536ec775c5a4e7089c3c87933ed4bb1c6ddac7c6a'],
+  ['AdBlock_Advertising_04_Exceptions.list','f9b8e81e902142cf04df6168ab34919364f4a40bef6b4988de524338a53247df'],
+  ['AdBlock_Local_Exceptions.list','433220ae935094d60aa854b6ded633d3065082aef3fd67f278688e9699149e47'],
+  ['AdBlock_ThreatIntel_Ultimate_01_Exceptions.list','b0f9afd43b5f1f6153b793b8c15f77ed8eaffab19ca456e0dbba26a422856e71'],
+  ['AdBlock_ThreatIntel_Ultimate_02_Exceptions.list','39452bee80a2198bf46a85d168bde0f0962f02960e08a162985887a3bf37f23c'],
+]);
 const snapshotKeys = 'apps ads pcdn privacy tracking security intel drop ports anti ultimate'.split(' ');
 // The page never evaluates module JavaScript. Compile only the reviewed Rules
 // branch and require the Raw and CDN rows to describe the very same actions.
 function checkStudio(studio) {
   const full = '#!REQUIREMENT "\'{{{HubMode}}}\'==\'Full\' OR \'{{{HubMode}}}\'==\'Lite\'" ';
-  const raw = '#!REQUIREMENT "\'{{{HubSource}}}\'!=\'CDN\'" ';
-  const cdn = '#!REQUIREMENT "\'{{{HubSource}}}\'==\'CDN\'" ';
-  const paired = ruleSection(studio).filter(row=>row && !row.startsWith(full));
-  const rows = [], snapshots = [];
-  for (let i=0; i<paired.length; i+=2) {
-    const [web,native]=[paired[i],paired[i+1]];
-    const channel=[raw,cdn].find(c=>web.startsWith(c.slice(0,-2)+' AND '));
-    const start=channel ? channel.slice(0,-2)+' AND ' : '#!REQUIREMENT "';
-    const head=start+webGuard+'" ';
-    requireReview(web.startsWith(head) && native?.startsWith(start), 'unpaired Studio snapshot');
-    rows.push((channel||'')+web.slice(head.length));
-    snapshots.push(native.slice(start.length));
-  }
+  const args=studio.match(/^#!arguments=.*$/gm);
+  requireReview(args?.length===1 && args[0]==='#!arguments=HubSource:Raw,HubMode:Rules,HubRules:N11111111111' &&
+    !/promax-gate[.]js|type\s*=\s*rule\b|SCRIPT,PROMAX Studio/i.test(studio),'expected native Studio default');
+  const rows = ruleSection(studio).filter(row=>row && !row.startsWith(full));
   const start = studio.indexOf('\n[Ruleset Script Hub Studio action ');
   const inline = studio.slice(start).trim();
-  // Pin the entire gated program, including both source variants, exclusions
+  // Pin the entire native program, including both source variants, exclusions
   // and action sets. A future matcher or priority change requires review.
-  requireReview(sha(rows.join('\n'))==='934541a4fc8838bb24dbdb8eb75298d2cb3bee4718a7241bd87f2ea0e55da600' &&
-    sha(inline)==='04df752dca58a116fb0412ddd00ba672e2ea3e6c4c4ea7479e6ef26550dbbbe3',
-    'Studio rule gates or action groups changed');
+  requireReview(sha(rows.join('\n'))==='e86c896e52c174ba3d3caefa5b33b4661fbc42b28a33666c14542d9676a1ed88' &&
+    sha(inline)==='470574b1d1eefa3b190ad0e2c78e92d4ee35a63d58250d5501b6e195dbcb0043',
+    'Studio native program or action groups changed');
   const layers = {
     apps:'应用规则', ads:'广告', privacy:'隐私追踪', tracking:'CNAME 追踪', anti:'Anti-AD',
     security:'安全与 HTTPDNS', intel:'威胁情报', ultimate:'综合防护', pcdn:'PCDN',
@@ -93,49 +90,21 @@ function checkStudio(studio) {
   };
   const rules = [];
   for (let i=0;i<rows.length;i++) {
-    let row = rows[i];
-    if(row.startsWith(raw)){
-      row = row.slice(raw.length);
-      requireReview(rows[++i]===cdn+row.replaceAll('https://raw.githubusercontent.com/nowaytouse/script_hub/master/',
-        'https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/'),'source pair mismatch');
+    const row=rows[i];
+    const predicate=/^#!REQUIREMENT "(?:'\{\{\{HubSource\}\}\}'(!=|==)'CDN' AND )?'\{\{\{HubRules\}\}\}' MATCHES '\^N\[01\]\{(\d+)\}1\[01\]\{(\d+)\}\$'" (.+)$/.exec(row);
+    requireReview(predicate && Number(predicate[2])+Number(predicate[3])===snapshotKeys.length-1,
+      'unknown native Studio switch');
+    const [,channel,bit,,rule]=predicate;
+    if(channel) {
+      const raw='https://raw.githubusercontent.com/nowaytouse/script_hub/master/';
+      const cdn='https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/';
+      requireReview(channel==='!=' && rule.includes(raw) &&
+        rows[++i]===row.replace("!='CDN'","=='CDN'").replaceAll(raw,cdn),'source pair mismatch');
     }
-    const match = /^AND,\((.+),\(SCRIPT,PROMAX Studio ([a-z]+)\)\),(REJECT(?:-(?:NO-)?DROP)?)$/.exec(row);
-    requireReview(match && Object.hasOwn(layers,match[2]),'unknown Studio gate');
-    const [,terms,owner,action] = match;
-    // Only remove the last gate. Parentheses inside OR and NOT must remain
-    // grouped. A top-level matcher takes the policy before its options.
-    let depth=0, multiple=false;
-    for (const ch of terms) {
-      if(ch==='(') depth++;
-      if(ch===')') depth--;
-      if(ch===',' && !depth) multiple=true;
-      requireReview(depth>=0,'unbalanced matcher');
-    }
-    requireReview(!depth && terms.startsWith('(') && terms.endsWith(')') &&
-        !/SCRIPT,|pre-matching/i.test(terms),'unsupported conditional');
-    let rule;
-    if(multiple) rule='AND,('+terms+'),'+action;
-    else {
-      const term=terms.slice(1,-1);
-      if(term.startsWith('OR,')) rule=term+','+action;
-      else {
-        const [type,value,...options]=term.split(',');
-        requireReview(['DOMAIN','DOMAIN-SUFFIX','DOMAIN-WILDCARD','DEST-PORT','IN-PORT','RULE-SET','URL-REGEX'].includes(type) &&
-          value && !/[()]/.test(value),'unsupported native matcher');
-        if ((owner==='ports' && type==='DEST-PORT' && action==='REJECT') ||
-            (owner==='pcdn' && type==='DOMAIN-WILDCARD' && action==='REJECT-NO-DROP')) {
-          options.push('pre-matching');
-        }
-        rule=[type,value,action,...options].join(',');
-      }
-    }
-    // Compare both published alternatives to this independent projection.
-    const bit=snapshotKeys.indexOf(owner);
-    const predicate="'{{{HubRules}}}' MATCHES '^N[01]{"+bit+"}1[01]{"+(10-bit)+"}$'"+'" ';
-    const pairedSource=rows[i].startsWith(cdn);
-    requireReview(bit>=0 && snapshots[i-Number(pairedSource)]===predicate+rule &&
-      (!pairedSource || snapshots[i]===predicate+rule.replaceAll('https://raw.githubusercontent.com/nowaytouse/script_hub/master/',
-        'https://cdn.jsdelivr.net/gh/nowaytouse/script_hub@master/')), 'Studio snapshot action or switch changed');
+    const owner=snapshotKeys[Number(bit)];
+    const actions=[...rule.matchAll(/,(REJECT(?:-(?:NO-)?DROP)?)(?=,|$)/g)];
+    requireReview(Object.hasOwn(layers,owner) && actions.length===1,'unknown native Studio action');
+    const action=actions[0][1];
     rules.push({owner,action,rule});
   }
   const sets=inline.split(/\n(?=\[Ruleset )/).map(body=>({
@@ -270,10 +239,11 @@ function snapshot(root) {
     products.push(['classic',classic],['studio',studio]);
   }
   const apps=placements(read,products,choices,native.groups);
-  requireReview(masks.size===5,'exception inventory');
+  requireReview(masks.size===maskPins.size,'exception inventory');
   const hosts=choices.flatMap(g=>g.rows.map(r=>r.host));
   for(const mask of masks){
     const body=read('rulesets/Studio/'+mask);
+    requireReview(sha(body)===maskPins.get(mask),'Studio exception mask changed');
     for(const row of listed(body)){
       const [kind,name,...other]=row.split(',');
       requireReview(['DOMAIN','DOMAIN-SUFFIX'].includes(kind) && !other.length &&
@@ -305,7 +275,6 @@ function inventory(root) {
       if(!url || line.startsWith('#') && !line.startsWith('#!REQUIREMENT '))continue;
       if(line.startsWith('#!REQUIREMENT ')) {
         const tests=line.split('"')[1].split(' AND ').map(check=>{
-          if(check===webGuard && line.includes(' = type=rule,')) return true;
           const m=/^'\{\{\{(HubSource|HubMode)\}\}\}'(==|!=)'(CDN|Full|Lite|Rules)'$/.exec(check);
           requireReview(m,'unknown script guard');
           return ((m[1]==='HubSource'?'Raw':mode)===m[3])===(m[2]==='==');
@@ -327,6 +296,7 @@ function inventory(root) {
       mirrors:counts(items.filter(i=>i.kind==='mirror')),items};
   }
   const studio=file(root,'modules/surge/studio/github/PROMAX-Studio.sgmodule');
+  checkStudio(studio);
   const classic=file(root,'modules/surge/head_expanse/github/'+product);
   return {scope:'Published Raw bindings. Repository claims do not grant redistribution rights.',
     studio:Object.fromEntries(['Rules','Lite','Full'].map(m=>[m,scripts(studio,m)])),

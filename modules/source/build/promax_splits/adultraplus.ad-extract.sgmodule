@@ -228,7 +228,7 @@ http:\/\/ad\.myfriday\.cn\/d\/json\/1\.1 _ reject
 ^https?:\/\/client\.qunar\.com\/pitcher-proxy\?qrt=p_splashAd _ reject
 ^https?:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/DN\/init\/startInit _ reject
 ^https?:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/DN\/explorePage\/getAdverList _ reject
-^https?:\/\/choicegw2.eastmoney.com\/ads\/userauth\/api\/Ad\/GetLaunchAd _ reject
+^https?:\/\/choicegw2\.eastmoney\.com\/ads\/userauth\/api\/Ad\/GetLaunchAd(?:[?]|$) _ reject
 ^https?:\/\/channel\.beitaichufang\.com\/channel\/api\/v\d\/promote\/ios\/start\/page _ reject
 ^https?:\/\/cdn\.wup\.huya\.com\/launch\/queryHttpDns$ _ reject
 ^https?:\/\/cdn\.dianshihome\.com\/static\/ad\/ _ reject

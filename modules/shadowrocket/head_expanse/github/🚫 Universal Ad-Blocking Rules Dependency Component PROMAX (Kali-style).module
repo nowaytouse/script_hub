@@ -1,10 +1,10 @@
-#!name=🚫 Universal Ad-Blocking Rules (PROMAX) - [2026-12-20]
-#!desc=[🚀SR] 按用途分片(24片) + 应用内去广告(Port Reject=77, URL Rewrite=543, Map Local=1245, Script=268, Body Rewrite=88, MITM=780); 索引 rulesets/AdBlock/catalog.json
+#!name=🚫 Universal Ad-Blocking Rules (PROMAX) - [2026-12-30]
+#!desc=[🚀SR] 按用途分片(23片) + 应用内去广告(Port Reject=77, URL Rewrite=543, Map Local=1245, Script=268, Body Rewrite=88, MITM=780); 索引 rulesets/AdBlock/catalog.json
 #!author=ScriptHub-Automated
 #!icon=https://raw.githubusercontent.com/luestr/IconResource/main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Firewall, Dependency, HTTPDNS, Script
-#!date=2026-12-20 21:37:52
+#!date=2026-12-30 22:30:00
 # app2smile/rules + AdGuard CNAME + Steven Black original hosts: MIT; notices: rulesets/Sources/licenses/README.md
 
 [Rule]
@@ -1289,11 +1289,13 @@ RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets
 RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Advertising_02.list,REJECT,no-resolve
 RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Advertising_03.list,REJECT,no-resolve
 RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Advertising_04.list,REJECT,no-resolve
-RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Advertising_05.list,REJECT,no-resolve
-RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Advertising_06.list,REJECT,no-resolve
-RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Advertising_07.list,REJECT,no-resolve
+# HubLegacyRuleSet: RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Advertising_05.list,REJECT,no-resolve
+# HubLegacyRuleSet: RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Advertising_06.list,REJECT,no-resolve
+# HubLegacyRuleSet: RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Advertising_07.list,REJECT,no-resolve
 # ── 隐私追踪 · Privacy / tracking-protection / 防追踪列表 ──
-RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Privacy.list,REJECT,no-resolve
+# HubLegacyRuleSet: RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Privacy.list,REJECT,no-resolve
+RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Privacy_01.list,REJECT,no-resolve
+RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Privacy_02.list,REJECT,no-resolve
 RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Privacy_other_extra.list,REJECT,no-resolve
 # ── CNAME 伪装追踪 · AdGuard CNAME 与邮件追踪域名 ──
 RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_Privacy_CNAME_01.list,REJECT,no-resolve
@@ -1619,6 +1621,7 @@ RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets
 # ── 威胁情报·TIF · HaGeZi TIF medium 威胁情报 ──
 RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_ThreatIntel_TIF_01.list,REJECT,no-resolve
 RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_ThreatIntel_TIF_02.list,REJECT,no-resolve
+RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_ThreatIntel_TIF_03.list,REJECT,no-resolve
 # ── 威胁情报·补充 · 恶意软件、诈骗网站与仿冒登录域名 ──
 RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/AdBlock/AdBlock_ThreatIntel.list,REJECT,no-resolve
 RULE-SET,https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/ThreatIntel/Spamhaus_DROP_ip.list,REJECT,no-resolve
@@ -2157,7 +2160,7 @@ DOMAIN-WILDCARD,stun*.douyucdn.cn,REJECT
 ^https?:\/\/cms\.daydaycook\.com\.cn\/api\/cms\/advertisement\/ _ reject
 ^https?:\/\/cloud\.189\.cn\/include\/splash\/ _ reject
 ^https?:\/\/client\.tujia\.com\/bnbapp-node\/app\/(promotion\/popup\/getpopupups\/bnb|portal\/getStartPictureAdvertising) _ reject
-^https?:\/\/choicegw2.eastmoney.com\/ads\/userauth\/api\/Ad\/GetLaunchAd _ reject
+^https?:\/\/choicegw2\.eastmoney\.com\/ads\/userauth\/api\/Ad\/GetLaunchAd(?:[?]|$) _ reject
 ^https?:\/\/channel\.beitaichufang\.com\/channel\/api\/v\d\/promote\/ios\/start\/page _ reject
 ^https?:\/\/cdn\.wup\.huya\.com\/launch\/queryHttpDns$ _ reject
 ^https?:\/\/capi\.mwee\.cn\/app-api\/V\d{2}\/app\/(ad|getstartad) _ reject

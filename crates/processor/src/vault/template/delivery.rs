@@ -34,19 +34,26 @@ pub(crate) enum Invalid {
     Migrate,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Origin {
+    Template,
+    Local,
+    Migration { mcp: bool },
+}
+
 pub(crate) struct Prepared {
     client: Client,
     profile: Text,
     pub subscriptions: usize,
     pub bytes: usize,
     pub details: profile::Summary,
-    local: bool,
+    origin: Origin,
     key_length: Option<usize>,
 }
 
 impl Prepared {
     pub fn unchanged(&self, original: &profile::Local, key: Option<&str>) -> bool {
-        self.local
+        self.origin == Origin::Local
             && self.profile.as_str() == original.original.content
             && key == original.key.as_deref().map(String::as_str)
     }
@@ -58,11 +65,18 @@ impl Prepared {
         if self.client != Client::Surge {
             return Ok(self.profile.clone());
         }
-        if self.local {
+        if self.origin == Origin::Local {
             return profile::local_api(&self.profile, key);
         }
-        surge_api::render(&self.profile, key, surge_api::DEFAULT_TLS).map_err(|_| Invalid::Password)
+        let mcp = matches!(self.origin, Origin::Migration { mcp: true });
+        surge_api::render_with_mcp(&self.profile, key, surge_api::DEFAULT_TLS, mcp)
+            .map_err(|_| Invalid::Password)
     }
+}
+
+// A shared address still occupies both template slots.
+pub(crate) fn added_slot(base_count: usize, extra_index: usize) -> usize {
+    base_count + extra_index
 }
 
 pub(crate) struct Draft {
@@ -72,7 +86,7 @@ pub(crate) struct Draft {
     pub windows_dns: bool,
     pub key_length: Option<usize>,
     pub edits: Option<profile::Fields>,
-    pub local: bool,
+    pub origin: Origin,
 }
 
 impl Draft {
@@ -84,11 +98,12 @@ impl Draft {
             windows_dns,
             key_length,
             edits,
-            local,
+            origin,
         } = self;
         let client = template.client;
         let dynamic = matches!(client, Client::Surge | Client::FlClash);
-        if (client != Client::Surge && (local || key_length.is_some() || edits.is_some()))
+        if (client != Client::Surge
+            && (origin != Origin::Template || key_length.is_some() || edits.is_some()))
             || (client != Client::FlClash && windows_dns)
             || (!dynamic && (!urls.is_empty() || !additions.is_empty()))
             || additions.len() + urls.len() > crate::vault::MAX_TEMPLATES
@@ -115,7 +130,7 @@ impl Draft {
                     "SUBSCRIPTION_1"
                 };
                 template = super::add_subscription_group(&template, source, &group.name)
-                    .map_err(|_| Invalid::Name(i))?;
+                    .map_err(|_| Invalid::Name(added_slot(urls.len(), i)))?;
             }
             // Bind by actual slot even where YAML sorts subscription_10 before subscription_2.
             for (i, value) in addresses().enumerate() {
@@ -131,7 +146,7 @@ impl Draft {
         let mut profile = result.map_err(|_| Invalid::Template)?;
         let mut details = profile::Summary::default();
         if client == Client::Surge {
-            if !local && surge_api::inspect(&profile) != surge_api::Source::Clean {
+            if origin != Origin::Local && surge_api::inspect(&profile) != surge_api::Source::Clean {
                 return Err(Invalid::Template);
             }
             if key_length.is_some_and(|n| !(1..=64).contains(&n)) {
@@ -148,7 +163,7 @@ impl Draft {
             bytes: 0,
             key_length,
             details,
-            local,
+            origin,
         };
         let mask = key_length.map(|n| "x".repeat(n));
         result.bytes = result.output(mask.as_deref())?.len();
@@ -181,7 +196,7 @@ mod tests {
             windows_dns,
             key_length,
             edits,
-            local: false,
+            origin: Origin::Template,
         }
         .prepare()
     }
@@ -308,6 +323,55 @@ mod tests {
     }
 
     #[test]
+    fn group_errors_follow_visible_slots_with_shared_addresses_and_undo() {
+        for count in [1, 2, 4] {
+            let prepare_groups = |additions| {
+                let mut content = String::from("[General]\n[Proxy Group]\n");
+                for i in 1..=count {
+                    content.push_str(&format!(
+                        "Base{i} = smart, policy-path={{{{SUBSCRIPTION_{i}}}}}\n"
+                    ));
+                }
+                content.push_str(
+                    "Main = select, include-other-group=\"Base1\"\n[Rule]\nFINAL,DIRECT\n",
+                );
+                Draft {
+                    template: Template {
+                        client: Client::Surge,
+                        name: "Synthetic".into(),
+                        content,
+                    },
+                    urls: vec![url(0); count],
+                    additions,
+                    windows_dns: false,
+                    key_length: None,
+                    edits: None,
+                    origin: Origin::Local,
+                }
+                .prepare()
+            };
+            let mut rows = vec![group(2), group(2)];
+            assert!(
+                matches!(prepare_groups(vec![group(2), group(2)]), Err(Invalid::Name(i)) if i == count + 1)
+            );
+            let removed = rows.remove(0);
+            assert_eq!(must(prepare_groups(rows)).subscriptions, count + 1);
+            let mut restored = vec![group(2)];
+            restored.insert(0, removed);
+            assert!(matches!(prepare_groups(restored), Err(Invalid::Name(i)) if i == count + 1));
+            let mut renamed = group(2);
+            renamed.name = "Renamed".into();
+            let output = must(must(prepare_groups(vec![group(2), renamed])).output(None));
+            assert!(
+                output
+                    .lines()
+                    .any(|s| s.starts_with("Renamed = ") && s.contains(url(2).as_str()))
+            );
+            assert_eq!(output.matches(url(0).as_str()).count(), count);
+        }
+    }
+
+    #[test]
     fn reject_missing_duplicate_and_malformed_input_without_leaking_any_draft() {
         assert!(matches!(
             prepare(
@@ -318,7 +382,7 @@ mod tests {
                 false,
                 None
             ),
-            Err(Invalid::Name(1))
+            Err(Invalid::Name(3))
         ));
         let mut bad = group(3);
         bad.address.push_str("\n[MITM]");

@@ -1,7 +1,7 @@
 # Ruleset: SocialMedia
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 840
+# Rules: 845
 DOMAIN,api.imem.app
 DOMAIN,api.swiftgram.app
 DOMAIN,lf16-effectcdn.byteeffecttos-g.com
@@ -37,10 +37,14 @@ DOMAIN-SUFFIX,achat-followers-instagram.com
 DOMAIN-SUFFIX,acheter-followers-instagram.com
 DOMAIN-SUFFIX,acheterdesfollowersinstagram.com
 DOMAIN-SUFFIX,acheterfollowersinstagram.com
+DOMAIN-SUFFIX,ads-api.tiktok.com
+DOMAIN-SUFFIX,ads-sg.tiktok.com
 DOMAIN-SUFFIX,ads-twitter.com
+DOMAIN-SUFFIX,ads.tiktok.com
 DOMAIN-SUFFIX,advancediddetection.com
 DOMAIN-SUFFIX,airhorn.solutions
 DOMAIN-SUFFIX,airhornbot.com
+DOMAIN-SUFFIX,analytics-sg.tiktok.com
 DOMAIN-SUFFIX,analytics.tiktok.com
 DOMAIN-SUFFIX,arewereadyyet.com
 DOMAIN-SUFFIX,askfacebook.net
@@ -480,6 +484,7 @@ DOMAIN-SUFFIX,ibytedtos.com
 DOMAIN-SUFFIX,ibyteimg.com
 DOMAIN-SUFFIX,ig.me
 DOMAIN-SUFFIX,igcdn.com
+DOMAIN-SUFFIX,igsonar.com
 DOMAIN-SUFFIX,igtv.com
 DOMAIN-SUFFIX,imstagram.com
 DOMAIN-SUFFIX,imtagram.com

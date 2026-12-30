@@ -96,6 +96,11 @@ pub(crate) fn is_mainland_ad_or_telemetry_domain(rule: &SurgeRule) -> bool {
         && (MAINLAND_AD_INTENT.is_match(&rule.payload) || TELEMETRY_INTENT.is_match(&rule.payload))
 }
 
+// Desktop promoted-card billing redirect. Only an exact native rule may
+// retain the HTTPS host. Scripts and functional rewrites get no exemption.
+pub(super) const BILI_PC_PROMOTION: &str =
+    r"^https://cm\.bilibili\.com/cm/api/fees/pc/sync/v2(?:[?]|$)";
+
 fn mainland_functional_hostname(request: &str) -> Option<String> {
     let request_tree = Expr::parse_tree(request).ok()?;
     if matches!(request_tree.expr, Expr::Alt(_)) {
@@ -742,7 +747,12 @@ impl SafetyPolicy {
         {
             return SafetyDecision::Keep;
         }
-        if rule.kind == RuleKind::UrlRegex && self.mainland_functional_override(&rule.payload) {
+        if rule.kind == RuleKind::UrlRegex
+            && (self.mainland_functional_override(&rule.payload)
+                || (rule.payload == BILI_PC_PROMOTION
+                    && matches!(rule.policy.as_deref(), None | Some("REJECT"))
+                    && self.hostname_can_have_mainland_handler("cm.bilibili.com")))
+        {
             return classify_functional_url(&rule.payload);
         }
         let intersects = match rule.kind {
@@ -897,7 +907,8 @@ impl SafetyPolicy {
                         format!("observed:{}", hostname_reference_token(&hostname)),
                         format!("host:{hostname}"),
                     ];
-                    if mainland_functional_hostname(request).is_some() {
+                    if line == BILI_PC_PROMOTION || mainland_functional_hostname(request).is_some()
+                    {
                         references.push(format!("mainland-handler:{hostname}"));
                     }
                     if super::functional::is_reviewed_x_web_script(line) {

@@ -11,8 +11,8 @@ pub(super) const FIELDS: [&str; 4] = [
     "http-api-mcp",
 ];
 
-pub(super) fn options(tls: bool) -> [(&'static str, bool); 3] {
-    [(FIELDS[1], tls), (FIELDS[2], false), (FIELDS[3], false)]
+pub(super) fn options(tls: bool, mcp: bool) -> [(&'static str, bool); 3] {
+    [(FIELDS[1], tls), (FIELDS[2], false), (FIELDS[3], mcp)]
 }
 
 pub(crate) fn generate() -> Result<Zeroizing<String>, VaultError> {
@@ -129,8 +129,18 @@ pub(crate) fn render(
     key: Option<&str>,
     tls: bool,
 ) -> Result<Zeroizing<String>, VaultError> {
+    render_with_mcp(text, key, tls, false)
+}
+
+pub(super) fn render_with_mcp(
+    text: &str,
+    key: Option<&str>,
+    tls: bool,
+    mcp: bool,
+) -> Result<Zeroizing<String>, VaultError> {
     let source = inspect(text);
     if source == Source::Unsupported
+        || (mcp && source != Source::Clean)
         || key.is_some_and(|k| !valid(k))
         || (source == Source::Existing { tls: true } && key.is_some() && !tls)
     {
@@ -154,7 +164,7 @@ pub(crate) fn render(
                 output.push_str(nl);
             }
             write!(output, "http-api = {key}@127.0.0.1:6171{nl}").expect("writing to a String");
-            for (field, value) in options(tls) {
+            for (field, value) in options(tls, mcp) {
                 write!(output, "{field} = {value}{nl}").expect("writing to a String");
             }
         }

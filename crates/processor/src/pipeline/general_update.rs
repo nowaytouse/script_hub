@@ -2535,6 +2535,19 @@ pub fn validate_category_boundaries(root: &Path) -> Result<Vec<String>, String> 
     };
     let (adblock, apple_adblock) = read_adblock_boundary(root, apple.as_ref())?;
     let mut errors = validate_consolidated_rulesets(root, &adblock)?;
+    let reviewed_ai =
+        read_optional_rules(&root.join("rulesets/Sources/custom/AI_direct_manual.list"))?;
+    let modelscope = ["DOMAIN,modelscope.cn", "DOMAIN,www.modelscope.cn"];
+    if modelscope.iter().all(|rule| reviewed_ai.contains(*rule)) {
+        let published_ai = read_rules(&directory.join("AI_direct.list"))?;
+        if !modelscope.iter().all(|rule| published_ai.contains(*rule))
+            || published_ai
+                .iter()
+                .any(|rule| crate::rulesets::widened_modelscope_rule(rule))
+        {
+            errors.push("AI_direct widened or lost reviewed exact ModelScope routes".into());
+        }
+    }
     errors.extend(blocked_whitelist_hosts(root, &adblock)?);
     let direct_domains = RuleBoundary::from_rules(&direct);
     errors.extend(regional_conflicts(&directory, &direct_domains, &adblock)?);

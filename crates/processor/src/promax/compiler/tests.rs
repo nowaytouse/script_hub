@@ -1105,9 +1105,31 @@ fn published_promax_keeps_one_ip_fallback_and_only_externalizes_attributed_drop(
             "the attributed IP ruleset must be published together with its single binding"
         );
         let shadowrocket = root.join(format!("modules/shadowrocket/head_expanse/{mirror}🚫 Universal Ad-Blocking Rules Dependency Component PROMAX (Kali-style).module"));
-        // The frozen release and today's conversion must both be valid, not identical.
+        // This maintained snapshot is frozen between manual maintenance releases.
+        // Future catalog changes can retire a URL but cannot break the snapshot.
+        let legacy = fs::read_to_string(shadowrocket).unwrap();
+        let live: Vec<_> = legacy
+            .lines()
+            .filter(|line| line.starts_with("RULE-SET,"))
+            .filter_map(|line| line.split(',').nth(1))
+            .filter_map(|url| url.split_once("/rulesets/AdBlock/").map(|(_, name)| name))
+            .collect();
+        let retired: Vec<_> = legacy
+            .lines()
+            .filter_map(|line| line.strip_prefix("# HubLegacyRuleSet: RULE-SET,"))
+            .filter_map(|line| line.split(',').next())
+            .filter_map(|url| url.split_once("/rulesets/AdBlock/").map(|(_, name)| name))
+            .collect();
+        assert_eq!(live.len(), live.iter().collect::<HashSet<_>>().len());
+        assert_eq!(retired.len(), 4);
+        for name in &retired {
+            assert!(!live.contains(name));
+        }
+        for name in live.iter().chain(&retired) {
+            assert!(root.join("rulesets/AdBlock").join(name).is_file());
+        }
         for (module, expected) in [
-            (fs::read_to_string(shadowrocket).unwrap(), 25),
+            (legacy, 24),
             (
                 crate::promax::artifact::convert_surge_to_shadowrocket(&content),
                 subscriptions + threat_bindings,
@@ -1115,7 +1137,13 @@ fn published_promax_keeps_one_ip_fallback_and_only_externalizes_attributed_drop(
         ] {
             let errors = crate::promax::validation::validate_shadowrocket_module(&module);
             assert!(errors.is_empty(), "{errors:?}");
-            assert_eq!(module.matches("RULE-SET,").count(), expected);
+            assert_eq!(
+                module
+                    .lines()
+                    .filter(|line| line.starts_with("RULE-SET,"))
+                    .count(),
+                expected
+            );
         }
         eprintln!(
             "published PROMAX {mirror}: IP rewrites={rewrites}, unique inline IP rules={}, external non-IP shards={subscriptions}",
@@ -1150,9 +1178,50 @@ fn reviewed_mainland_module_is_discovered_and_keeps_only_precise_ad_handlers() {
             .filter(|host| !host.starts_with('-'))
             .cloned()
             .collect::<HashSet<_>>(),
-        HashSet::from(["rms.meituan.com".to_string()])
+        HashSet::from(["rms.meituan.com".to_string(), "cm.bilibili.com".to_string()])
     );
     assert!(manager.mitm_hosts.contains("-account.apple.com"));
+
+    let pattern = r"^https://cm\.bilibili\.com/cm/api/fees/pc/sync/v2(?:[?]|$)";
+    assert!(manager.rules["REJECT"]["Local"].contains(&format!("URL-REGEX,{pattern}")));
+    assert!(
+        manager.sections["URL Rewrite"]
+            .iter()
+            .all(|row| !row.contains(pattern))
+    );
+    for candidate in [
+        "DOMAIN,cm.bilibili.com",
+        "DOMAIN-SUFFIX,cm.bilibili.com",
+        r"URL-REGEX,^https://cm\.bilibili\.com/cm/api/fees/",
+        r"URL-REGEX,^https://cm.bilibili.com/cm/api/fees/pc/sync/v2(?:[?]|$)",
+        r"URL-REGEX,^https://cm\.bilibili\.com/cm/api/fees/pc/sync/v2(?:[?]|$),DIRECT",
+        r"URL-REGEX,^https://cm\.bilibili\.com/cm/api/fees/pc/sync/v2",
+    ] {
+        manager.add_rule_line(candidate, "REJECT", "Local");
+        assert_eq!(manager.quarantine.last().unwrap().candidate, candidate);
+    }
+    for line in [
+        format!("{pattern} _ reject"),
+        format!("{pattern} https://redirect.example.test/ 302"),
+        format!(
+            "test = type=http-request,pattern={pattern},script-path=https://example.test/test.js"
+        ),
+    ] {
+        assert_eq!(
+            manager.safety.functional_decision(&line),
+            crate::promax::safety::SafetyDecision::Quarantine("protected-functional-intersection")
+        );
+    }
+    // A withdrawn URL predicate must also retire the hostname.
+    manager
+        .rules
+        .get_mut("REJECT")
+        .unwrap()
+        .get_mut("Local")
+        .unwrap()
+        .remove(&format!("URL-REGEX,{pattern}"));
+    manager.retain_referenced_mitm_hosts();
+    assert!(!manager.mitm_hosts.contains("cm.bilibili.com"));
 }
 
 #[test]
