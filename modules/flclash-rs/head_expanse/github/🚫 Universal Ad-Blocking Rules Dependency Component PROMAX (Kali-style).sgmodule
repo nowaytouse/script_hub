@@ -1,11 +1,11 @@
 #!name=🚫 Universal Ad-Blocking Rules (PROMAX) - [2027-01-01]
-#!version=2027.01.01.2
-#!desc=按用途分片(23片) + 应用内去广告(Port Reject=77, IP Rewrite=1606, URL Rewrite=541, Map Local=1220, Script=257, Body Rewrite=84, MITM=678); 索引 rulesets/AdBlock/catalog.json · FlClash RS 保留域名 REJECT-DROP，忽略 Surge 预匹配和扩展匹配。NO-DROP 和 HTTP 拒绝按普通 REJECT 处理。
+#!version=2027.01.01.3
+#!desc=按用途分片(23片) + 应用内去广告(Port Reject=77, IP Rewrite=1607, URL Rewrite=541, Map Local=1220, Script=257, Body Rewrite=84, MITM=678); 索引 rulesets/AdBlock/catalog.json · FlClash RS 保留域名 REJECT-DROP，忽略 Surge 预匹配和扩展匹配。NO-DROP 和 HTTP 拒绝按普通 REJECT 处理。
 #!author=ScriptHub-Automated
 #!icon=https://raw.githubusercontent.com/luestr/IconResource/main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Firewall, Dependency, HTTPDNS, Script
-#!date=2027-01-01 12:34:53
+#!date=2027-01-01 20:54:24
 #!requirement=CORE_VERSION>=6010000
 # app2smile/rules + AdGuard CNAME + Steven Black original hosts: MIT; notices: rulesets/Sources/licenses/README.md
 
@@ -1452,6 +1452,7 @@
 69.16.230.226 = reject
 69.162.70.109 = reject
 69.162.80.56 = reject
+69.164.217.74 = reject
 69.172.200.185 = reject
 69.28.57.245 = reject
 69.49.231.244 = reject
@@ -5770,6 +5771,7 @@ IP-CIDR,66.132.195.96/32,no-resolve
 IP-CIDR,66.132.224.228/32,no-resolve
 IP-CIDR,66.132.224.235/32,no-resolve
 IP-CIDR,66.240.236.119/32,no-resolve
+IP-CIDR,69.164.217.74/32,no-resolve
 IP-CIDR,71.6.135.131/32,no-resolve
 IP-CIDR,71.6.146.186/32,no-resolve
 IP-CIDR,71.6.158.166/32,no-resolve

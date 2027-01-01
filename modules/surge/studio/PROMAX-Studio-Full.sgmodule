@@ -1,11 +1,11 @@
 #!name=PROMAX-Studio-Full
-#!version=2027.01.01.3
+#!version=2027.01.01.4
 #!desc=PROMAX Studio · Full 扩展：主模块选 Rules，网页切换 Full。脚本、复写、MITM 与 IP Rewrite 独立运行。切换分类不卸载扩展。
 #!author=ScriptHub-Automated
 #!icon=https://cdn.jsdelivr.net/gh/luestr/IconResource@main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Privacy, Firewall, Studio
-#!date=2027-01-01 14:32:54
+#!date=2027-01-01 20:54:37
 #!requirement=CORE_VERSION>=6011000
 #!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。\n只与 Rules 主模块配合，不叠加其他扩展。\n网页切换 Rules 可停用扩展，分类选项不改变模式。
 #!arguments=HubSource:Raw
@@ -1441,6 +1441,7 @@
 69.16.230.226 = reject
 69.162.70.109 = reject
 69.162.80.56 = reject
+69.164.217.74 = reject
 69.172.200.185 = reject
 69.28.57.245 = reject
 69.49.231.244 = reject
@@ -3142,6 +3143,7 @@ IP-CIDR,66.132.195.96/32,REJECT,no-resolve,pre-matching
 IP-CIDR,66.132.224.228/32,REJECT,no-resolve,pre-matching
 IP-CIDR,66.132.224.235/32,REJECT,no-resolve,pre-matching
 IP-CIDR,66.240.236.119/32,REJECT,no-resolve,pre-matching
+IP-CIDR,69.164.217.74/32,REJECT,no-resolve,pre-matching
 IP-CIDR,71.6.135.131/32,REJECT,no-resolve,pre-matching
 IP-CIDR,71.6.146.186/32,REJECT,no-resolve,pre-matching
 IP-CIDR,71.6.158.166/32,REJECT,no-resolve,pre-matching

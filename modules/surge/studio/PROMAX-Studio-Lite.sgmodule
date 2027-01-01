@@ -1,11 +1,11 @@
 #!name=PROMAX-Studio-Lite
-#!version=2027.01.01.2
+#!version=2027.01.01.3
 #!desc=PROMAX Studio · 旧版精简扩展，仅供已安装设备。请先关闭此扩展，再选择 Rules 或 Full。
 #!author=ScriptHub-Automated
 #!icon=https://cdn.jsdelivr.net/gh/luestr/IconResource@main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Privacy, Firewall, Studio
-#!date=2027-01-01 12:35:10
+#!date=2027-01-01 20:54:37
 #!requirement=CORE_VERSION>=6011000
 #!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。\n只与 Rules 主模块配合，不叠加其他扩展。\n网页切换 Rules 可停用扩展，分类选项不改变模式。
 #!arguments=HubSource:Raw
@@ -1551,6 +1551,7 @@ IP-CIDR,66.132.195.96/32,REJECT,no-resolve,pre-matching
 IP-CIDR,66.132.224.228/32,REJECT,no-resolve,pre-matching
 IP-CIDR,66.132.224.235/32,REJECT,no-resolve,pre-matching
 IP-CIDR,66.240.236.119/32,REJECT,no-resolve,pre-matching
+IP-CIDR,69.164.217.74/32,REJECT,no-resolve,pre-matching
 IP-CIDR,71.6.135.131/32,REJECT,no-resolve,pre-matching
 IP-CIDR,71.6.146.186/32,REJECT,no-resolve,pre-matching
 IP-CIDR,71.6.158.166/32,REJECT,no-resolve,pre-matching

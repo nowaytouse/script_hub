@@ -2,7 +2,7 @@
 # Purpose: 劫持 / 钓鱼 / BanProgram / HTTPDNS / skk reject
 # Category-Key: Security
 # Shard: 1/1
-# Total Rules: 448
+# Total Rules: 449
 IP-CIDR,102.210.148.41/32,no-resolve
 IP-CIDR,102.220.45.186/32,no-resolve
 IP-CIDR,103.147.248.44/32,no-resolve
@@ -368,6 +368,7 @@ IP-CIDR,66.132.195.96/32,no-resolve
 IP-CIDR,66.132.224.228/32,no-resolve
 IP-CIDR,66.132.224.235/32,no-resolve
 IP-CIDR,66.240.236.119/32,no-resolve
+IP-CIDR,69.164.217.74/32,no-resolve
 IP-CIDR,71.6.135.131/32,no-resolve
 IP-CIDR,71.6.146.186/32,no-resolve
 IP-CIDR,71.6.158.166/32,no-resolve

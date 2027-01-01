@@ -1,16 +1,16 @@
 #!name=PROMAX-Studio
-#!version=2027.01.01.3
+#!version=2027.01.01.4
 #!desc=PROMAX Studio · 订阅即生效。默认全部基础分类；原生参数可自定义，精细分类可选本机模块。旧 Setup / Web 需手动改为 N 参数。
 #!author=ScriptHub-Automated
 #!icon=https://cdn.jsdelivr.net/gh/luestr/IconResource@main/Other_icon/120px/KeLee.png
 #!category=『 🔝 Head Expanse › 首端扩域 』
 #!tag=AdBlock, Privacy, Firewall, Studio
-#!date=2027-01-01 14:32:54
+#!date=2027-01-01 20:54:37
 #!requirement=CORE_VERSION>=6011000
 #!homepage=https://promax.studio.invalid/
 #!arguments=HubSource:Raw,HubMode:Rules,HubRules:N11111111111
 #!arguments-desc=HubSource: Raw（默认）或 CDN（有延迟与大小限制）。\nHubRules: N + 11 位（1 开/0 关），默认 N11111111111。\nHubMode: Rules 仅规则；Full 另启响应处理。\n依次：应用广告、通用广告、PCDN、隐私统计、隐蔽追踪。\n安全、威胁情报、DROP、端口、Anti-AD、Ultimate。\nPCDN/端口可能影响游戏、下载及局域网。\n旧 Setup/Web 改 N 参数；订阅无需导出，勿叠加模块。\n精细分类：https://promax.studio.invalid/（信任 MITM）
-#!hub-payload=f9935853930eebf4811bfad527ad9939d7565fb1102a2267aa748f59cca71f5b
+#!hub-payload=e0964499a0d0a9b51880abb8d3f3d16a76bdab3f31e5ce4b6a8f0ead31db4875
 # Notices: rulesets/Sources/licenses/README.md
 
 [General]
@@ -1562,6 +1562,7 @@ promax.studio.invalid = 192.0.2.1
 #!REQUIREMENT "'{{{HubMode}}}'=='Full'" 69.16.230.226 = reject
 #!REQUIREMENT "'{{{HubMode}}}'=='Full'" 69.162.70.109 = reject
 #!REQUIREMENT "'{{{HubMode}}}'=='Full'" 69.162.80.56 = reject
+#!REQUIREMENT "'{{{HubMode}}}'=='Full'" 69.164.217.74 = reject
 #!REQUIREMENT "'{{{HubMode}}}'=='Full'" 69.172.200.185 = reject
 #!REQUIREMENT "'{{{HubMode}}}'=='Full'" 69.28.57.245 = reject
 #!REQUIREMENT "'{{{HubMode}}}'=='Full'" 69.49.231.244 = reject
@@ -3607,6 +3608,7 @@ promax.studio.invalid = 192.0.2.1
 #!REQUIREMENT "'{{{HubMode}}}'=='Full' OR '{{{HubMode}}}'=='Lite'" IP-CIDR,66.132.224.228/32,REJECT,no-resolve,pre-matching
 #!REQUIREMENT "'{{{HubMode}}}'=='Full' OR '{{{HubMode}}}'=='Lite'" IP-CIDR,66.132.224.235/32,REJECT,no-resolve,pre-matching
 #!REQUIREMENT "'{{{HubMode}}}'=='Full' OR '{{{HubMode}}}'=='Lite'" IP-CIDR,66.240.236.119/32,REJECT,no-resolve,pre-matching
+#!REQUIREMENT "'{{{HubMode}}}'=='Full' OR '{{{HubMode}}}'=='Lite'" IP-CIDR,69.164.217.74/32,REJECT,no-resolve,pre-matching
 #!REQUIREMENT "'{{{HubMode}}}'=='Full' OR '{{{HubMode}}}'=='Lite'" IP-CIDR,71.6.135.131/32,REJECT,no-resolve,pre-matching
 #!REQUIREMENT "'{{{HubMode}}}'=='Full' OR '{{{HubMode}}}'=='Lite'" IP-CIDR,71.6.146.186/32,REJECT,no-resolve,pre-matching
 #!REQUIREMENT "'{{{HubMode}}}'=='Full' OR '{{{HubMode}}}'=='Lite'" IP-CIDR,71.6.158.166/32,REJECT,no-resolve,pre-matching
