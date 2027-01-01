@@ -5,6 +5,136 @@ const EASYLIST_SERVERS: &str =
 const FIRST_PARTY_TRACKERS: &str = "https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/SpywareFilter/sections/tracking_servers_firstparty.txt";
 const TIF_FULL: &str =
     "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.txt";
+const SAMSUNG_TRACKERS: &str =
+    "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.samsung.txt";
+const SAMSUNG_REVIEWED: &[&str] = &["samsungus.tt.omtrdc.net"];
+// Reviewed exact hosts only. Service protection and compiler deduplication still apply.
+const ADDITIONAL_BROWSER_SOURCES: &[(&str, &str, &[&str])] = &[
+    (
+        "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.tiktok.extended.txt",
+        "Advertising",
+        &[
+            "ad-format-i18n.tiktokv.com",
+            "ad-format-ru.tiktokv.com",
+            "ad-format-sg.tiktokv.com",
+            "ad-format-ttp2.us.tiktokv.com",
+            "ad-format.us.tiktokv.com",
+            "ad-instantpage-i18n.tiktokv.com",
+            "ad-instantpage-ru.tiktokv.com",
+            "ad-instantpage-sg.tiktokv.com",
+            "ad-instantpage-ttp2.us.tiktokv.com",
+            "ad-instantpage-va.tiktokv.com",
+            "ad-instantpage.us.tiktokv.com",
+            "ad.tiktokv.com",
+            "ads-api.tiktok.com",
+            "ads-frontier.tiktok.com",
+            "ads-ru.tiktok.com",
+            "ads-service.tiktok.com",
+            "ads-sg.tiktok.com",
+            "ads-ttp2.us.tiktok.com",
+            "ads-useast2a.tiktok.com",
+            "ads-va.tiktok.com",
+            "ads.in.tiktok.com",
+            "ads.us.tiktok.com",
+        ],
+    ),
+    (
+        "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.winoffice.txt",
+        "Privacy",
+        &[
+            "auc-visio-telemetry.officeapps.live.com",
+            "brc-visio-telemetry.officeapps.live.com",
+            "cac-visio-telemetry.officeapps.live.com",
+            "dec-visio-telemetry.officeapps.live.com",
+            "esc-visio-telemetry.officeapps.live.com",
+            "euc-excel-telemetry.officeapps.live.com",
+            "euc-onenote-telemetry.officeapps.live.com",
+            "euc-powerpoint-telemetry.officeapps.live.com",
+            "euc-visio-telemetry.officeapps.live.com",
+            "euc-word-telemetry.officeapps.live.com",
+            "eurffc-word-telemetry.officeapps.live.com",
+            "eurppc-excel-telemetry.officeapps.live.com",
+            "eurppc-powerpoint-telemetry.officeapps.live.com",
+            "eurppc-word-telemetry.officeapps.live.com",
+            "excel-telemetry.officeapps.live.com",
+            "ffc-excel-telemetry.officeapps.live.com",
+            "ffc-word-telemetry.officeapps.live.com",
+            "frc-visio-telemetry.officeapps.live.com",
+            "inc-visio-telemetry.officeapps.live.com",
+            "noc-visio-telemetry.officeapps.live.com",
+            "powerpoint-telemetry.officeapps.live.com",
+            "ppc-excel-telemetry.officeapps.live.com",
+            "ppc-onenote-telemetry.officeapps.live.com",
+            "ppc-powerpoint-telemetry.officeapps.live.com",
+            "ppc-word-telemetry.officeapps.live.com",
+            "ukc-onenote-telemetry.officeapps.live.com",
+            "ukc-visio-telemetry.officeapps.live.com",
+            "us1-excel-telemetry.officeapps.live.com",
+            "us1-powerpoint-telemetry.officeapps.live.com",
+            "us1-word-telemetry.officeapps.live.com",
+            "us4-excel-telemetry.officeapps.live.com",
+            "us5-word-telemetry.officeapps.live.com",
+            "us6-excel-telemetry.officeapps.live.com",
+            "usc-onenote-telemetry.officeapps.live.com",
+            "usc-visio-telemetry.officeapps.live.com",
+            "visio-telemetry.officeapps.live.com",
+            "word-telemetry.officeapps.live.com",
+        ],
+    ),
+    (
+        "https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/SpywareFilter/sections/mobile.txt",
+        "Privacy",
+        &[
+            "log.mmstat.com",
+            "ntracker-collector.naver.com",
+            "telemetry.api.swiftkey.com",
+            "telemetry.sdk.inmobi.com",
+        ],
+    ),
+    (
+        "https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/FrenchFilter/sections/adservers.txt",
+        "Advertising",
+        &[
+            "adstanding.com",
+            "heliumads.com",
+            "ads.dugwood.com",
+            "proxy.ads.canalplus-bo.net",
+        ],
+    ),
+    (
+        "https://raw.githubusercontent.com/AdguardTeam/AdguardFilters/master/GermanFilter/sections/adservers.txt",
+        "Advertising",
+        &[
+            "ads.goldbach-germany.de",
+            "remp-beam.golem.de",
+            "remp-campaign.golem.de",
+            "ad.dl.volksstimme.de",
+            "addefend-platform.com",
+            "web-ads.10sq.net",
+        ],
+    ),
+    (
+        "https://raw.githubusercontent.com/easylist/easylist/master/easyprivacy/easyprivacy_trackingservers_international.txt",
+        "Privacy",
+        &[
+            "analytics.rechtslupe.org",
+            "tracking.wlscripts.net",
+            "leadsandmore.go2cloud.org",
+        ],
+    ),
+    (
+        "https://raw.githubusercontent.com/easylist/easylist/master/easyprivacy/easyprivacy_trackingservers_thirdparty.txt",
+        "Privacy",
+        &["dn-analytics.alketech.eu", "tracker-shr.ortb.net"],
+    ),
+];
+
+fn additional_source(source: &str) -> Option<(&'static str, &'static [&'static str])> {
+    ADDITIONAL_BROWSER_SOURCES
+        .iter()
+        .find_map(|(url, category, hosts)| (*url == source).then_some((*category, *hosts)))
+}
+
 const AMAZON: &str =
     "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.amazon.txt";
 const HEYTAP: &str =
@@ -683,8 +813,15 @@ fn phone_telemetry(text: &str) -> Result<Vec<(usize, String)>, String> {
 pub(super) fn skip_covered_hosts(source: &str) -> bool {
     matches!(
         source,
-        PHONE_A | AMAZON | HEYTAP | BASE_FIRST | JAPAN | SHADOW_ADS | SHADOW_TRACKING
-    )
+        PHONE_A
+            | AMAZON
+            | HEYTAP
+            | BASE_FIRST
+            | JAPAN
+            | SHADOW_ADS
+            | SHADOW_TRACKING
+            | SAMSUNG_TRACKERS
+    ) || additional_source(source).is_some()
 }
 
 pub(super) fn category(source: &str) -> Option<&'static str> {
@@ -709,9 +846,10 @@ pub(super) fn category(source: &str) -> Option<&'static str> {
         | PHONE_A
         | UBO_PRIVACY
         | ADGUARD_TRACKING_SERVERS
+        | SAMSUNG_TRACKERS
         | FIRST_PARTY_TRACKERS => Some("Privacy"),
         UBO_BADWARE | PHISHING_DATABASE | TIF_FULL => Some("ThreatIntel"),
-        _ => None,
+        _ => additional_source(source).map(|(category, _)| category),
     }
 }
 
@@ -783,6 +921,7 @@ pub(super) fn project(
         }
         BASE_FIRST => Some(BASE_BUCKETS),
         JAPAN => Some(JAPAN_BUCKETS),
+        SAMSUNG_TRACKERS => Some(SAMSUNG_REVIEWED),
         AMAZON | HEYTAP => {
             let (title, hosts) = if source == AMAZON {
                 ("Amazon Tracker", AMAZON_ADS)
@@ -817,7 +956,11 @@ pub(super) fn project(
         ONE_HOSTS_LITE => Some(ONE_HOSTS_REVIEWED_AD_HOSTS),
         ADGUARD_TRACKING_SERVERS => Some(REVIEWED_ADGUARD_TRACKERS),
         UBO_BADWARE | AWAVENUE_ADS_ONLY | PHISHING_DATABASE => None,
-        _ => return Err("browser filter source is not reviewed".into()),
+        _ => Some(
+            additional_source(source)
+                .ok_or("browser filter source is not reviewed")?
+                .1,
+        ),
     };
     if source == PHISHING_DATABASE
         && !text.lines().take(12).any(|line| line == "! License: MIT (https://github.com/Phishing-Database/Phishing.Database/raw/master/LICENSE)")
@@ -919,6 +1062,38 @@ mod tests {
     fn project(source: &str, body: &str) -> Result<Vec<(usize, String)>, String> {
         let keywords = ["discord", "steam", "whatsapp", "spotify", "github"].map(str::to_owned);
         super::project(source, body, &keywords.into())
+    }
+
+    #[test]
+    fn additional_sources_preserve_exact_scope_and_exceptions() {
+        let mut sources = HashSet::new();
+        let mut hosts = HashSet::new();
+        for &(source, expected_category, reviewed) in ADDITIONAL_BROWSER_SOURCES {
+            assert!(sources.insert(source));
+            assert_eq!(category(source), Some(expected_category));
+            assert!(skip_covered_hosts(source));
+            for &host in reviewed {
+                assert!(hosts.insert(host), "duplicate {host}");
+            }
+            let host = reviewed[0];
+            let body = format!("||{host}^\n||unreviewed.example.com^\n");
+            assert_eq!(project(source, &body).unwrap().len(), 1);
+            assert!(
+                project(source, &format!("{body}@@||{host}^\n"))
+                    .unwrap()
+                    .is_empty()
+            );
+        }
+    }
+
+    #[test]
+    fn native_telemetry_source_only_projects_reviewed_hosts() {
+        assert_eq!(super::category(SAMSUNG_TRACKERS), Some("Privacy"));
+        let host = SAMSUNG_REVIEWED[0];
+        let body = format!("||{}^\n||unreviewed.example.com^\n", host);
+        assert_eq!(project(SAMSUNG_TRACKERS, &body).unwrap().len(), 1);
+        let excepted = format!("{body}@@||{}^\n", host);
+        assert!(project(SAMSUNG_TRACKERS, &excepted).unwrap().is_empty());
     }
 
     #[test]

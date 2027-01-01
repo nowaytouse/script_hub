@@ -1477,6 +1477,9 @@ fn render_flclash(root: &Path, write: bool, helpers_only: bool) -> Result<(), St
     let mut expected = std::collections::BTreeSet::new();
     for (target, content) in modules {
         let rendered = flclash_module(&content, &excluded);
+        if target.file_name() == Path::new(VIDEO_OUTPUT).file_name() {
+            crate::merge_bundles::verify_video_defaults(&rendered)?;
+        }
         if !write {
             use crate::url_rewriter::semantic_content_for_path_pub as semantic;
             let published = crate::filesystem::read_public_bounded(root, &target, 8 * 1024 * 1024)?;
@@ -1926,20 +1929,37 @@ mod tests {
     fn published_video_and_tools_still_use_the_configured_defaults() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let video = std::fs::read_to_string(root.join(super::VIDEO_OUTPUT)).unwrap();
-        let shadowrocket_video =
-            std::fs::read_to_string(root.join(super::VIDEO_SHADOWROCKET_OUTPUT)).unwrap();
+        for name in [super::VIDEO_OUTPUT, super::VIDEO_SHADOWROCKET_OUTPUT] {
+            let path = root.join(name);
+            let mirror = path
+                .parent()
+                .unwrap()
+                .join("github")
+                .join(path.file_name().unwrap());
+            for artifact in [path, mirror] {
+                crate::merge_bundles::verify_video_defaults(
+                    &std::fs::read_to_string(artifact).unwrap(),
+                )
+                .unwrap();
+            }
+        }
+        let flclash = root
+            .join("modules/flclash-rs/amplify_nexus/github")
+            .join(Path::new(super::VIDEO_OUTPUT).file_name().unwrap());
+        crate::merge_bundles::verify_video_defaults(&std::fs::read_to_string(flclash).unwrap())
+            .unwrap();
         let tools = std::fs::read_to_string(root.join(super::DEVTOOLS_OUTPUT)).unwrap();
-        crate::merge_bundles::verify_video_defaults(&video).unwrap();
-        crate::merge_bundles::verify_video_defaults(&shadowrocket_video).unwrap();
         crate::merge_bundles::verify_tool_defaults(&tools).unwrap();
         assert!(
             crate::merge_bundles::verify_tool_defaults(&tools.replacen("&DNS={{{DNS}}}", "", 1))
                 .is_err()
         );
-        assert!(
-            crate::merge_bundles::verify_video_defaults(&video.replace("⛵ HK-MO-TW", "香港"))
-                .is_err()
-        );
+        for alias in ["香港", "⛵️ HK-MO-TW", "⛵ HK-MO-TW · Auto", "⛵  HK-MO-TW"] {
+            assert!(
+                crate::merge_bundles::verify_video_defaults(&video.replace("⛵ HK-MO-TW", alias))
+                    .is_err()
+            );
+        }
         let duplicated = tools.replace(
             "sync:\"# Sub-Store Sync\"",
             "sync:\"# Sub-Store Sync\",sync:\"# Sub-Store Sync\"",

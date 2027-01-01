@@ -4,6 +4,24 @@
 
 ## Unreleased
 
+- **Module defaults:** share the exact Bilibili exit labels with manual routing and verify published Surge, Shadowrocket and FlClash module defaults against their corresponding encrypted public templates. Reject drift in the FlClash module projection before publication.
+
+- **PROMAX Studio:** consolidate repeated deferred-action masks into bounded native rule sets while preserving original matcher types, category switches, precedence, and exception coverage.
+
+- **Manual routing:** add a Bilibili selector with DIRECT (default) and the existing HK-MO-TW group in the shared Surge and FlClash generator; leave the enhancement module and frozen snapshots unchanged.
+
+- **Resource library:** copy the first-party ManualRouting.js extension URL for FlClash and FlClash RS separately from rule sets and open the setup guide.
+
+- Retain the exact first-party ManualRouting includes during imported provider removal, using the shared selector dependency contract to prevent dangling linked groups. Report the specific remaining reference constraint instead of an ambiguous red error.
+
+- Imported subscription removal now cleans direct rule callers and cascades through policy groups made empty by the removal. Preview shows removed groups, updated groups, and removed rules; FINAL and unverifiable external references are never redirected.
+
+- **Imported Surge subscription editing:** remove and undo individual imported subscriptions in the draft. Preserve remaining slot identities and routing references; refuse empty groups, ambiguous includes or direct unresolved references without modifying the original file.
+
+- **Public template CODE:** reveal a local revision-specific code file from the locked template page. Matching files are available offline without filling or bypassing manual entry; monthly rotation publishes the public file with the encrypted sample.
+
+- **Public template gate:** download encrypted public samples from the fixed GitHub release paths before manual unlock. A rotated public code may open only the exact source library pinned in the app; normal compatible updates keep the existing guard. Offline bundled and verified copies remain usable. Rotation never touches private vaults.
+
 - **Resource library:** copy individual FlClash / Mihomo Country MMDB, ASN and GeoSite download URLs or the existing YAML fragment from the rule sets page. No profile or module is changed.
 
 - Correct the rolling `AI_direct` ModelScope snapshot to the two reviewed exact page hosts and reject widening suffixes on later imports. Refresh the offline Studio exception digests for the three compiler-verified masks changed by the scheduled data release; the ownership and special-action guards remain pinned.

@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 
 const PREFIX: &str = "Script Hub PROMAX ";
 const REQUIREMENT: &str = "#!requirement=CORE_VERSION>=6010000";
-const MAX_GROUP_ROWS: usize = 4096;
+pub(super) const MAX_GROUP_ROWS: usize = 4096;
 
 fn is_port(kind: RuleKind) -> bool {
     matches!(

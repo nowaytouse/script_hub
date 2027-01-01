@@ -411,22 +411,25 @@ mod tests {
     use super::{CustomSource, SourceCategory, add, load, remove, validate_url};
     use std::fs;
     use std::path::PathBuf;
-    use std::time::{SystemTime, UNIX_EPOCH};
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     struct TestRoot(PathBuf);
 
     impl TestRoot {
         fn new() -> Self {
-            let timestamp = SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap()
-                .as_nanos();
-            let path = std::env::temp_dir().join(format!(
-                "script-hub-custom-sources-{}-{timestamp}",
-                std::process::id()
-            ));
-            fs::create_dir_all(&path).unwrap();
-            Self(path)
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            loop {
+                let id = NEXT.fetch_add(1, Ordering::Relaxed);
+                let path = std::env::temp_dir().join(format!(
+                    "script-hub-custom-sources-{}-{id}",
+                    std::process::id()
+                ));
+                match fs::create_dir(&path) {
+                    Ok(()) => return Self(path.canonicalize().unwrap()),
+                    Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                    Err(e) => panic!("cannot create test directory: {e}"),
+                }
+            }
         }
 
         fn source(name: &str) -> CustomSource {

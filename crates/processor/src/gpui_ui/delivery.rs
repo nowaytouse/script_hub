@@ -16,7 +16,7 @@ use crate::vault::{
             self, Invalid, Prepared,
             profile::{self, Fields, Local},
         },
-        release::{self, Issue, Release},
+        release::{self, Candidate, Issue, Release},
         surge_api,
     },
 };
@@ -25,6 +25,7 @@ use gpui::{
     ScrollHandle, Stateful, Subscription, Task, Window, div, prelude::*, px, rgb,
 };
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 use zeroize::Zeroizing;
 
@@ -100,6 +101,9 @@ pub(super) struct Delivery {
     passphrase: Entity<TextInput>,
     gate: Gate,
     release: Option<Release>,
+    candidate: Option<Arc<Candidate>>,
+    code_status: Update,
+    code_manifest: Option<release::Manifest>,
     status: Update,
     checked: Option<Instant>,
     client: Client,
@@ -156,6 +160,9 @@ impl Delivery {
             passphrase,
             gate: Gate::Ready,
             release: None,
+            candidate: None,
+            code_status: Update::Idle,
+            code_manifest: None,
             status: Update::Idle,
             checked: None,
             client: Client::Surge,
@@ -273,6 +280,9 @@ impl Delivery {
         }
         self.checked = None;
         self.release = None;
+        self.candidate = None;
+        self.code_status = Update::Idle;
+        self.code_manifest = None;
         self.gate = gate;
         self.status = Update::Idle;
         self.preview = None;
@@ -285,8 +295,98 @@ impl Delivery {
         cx.notify();
     }
 
+    pub(super) fn prefetch(&mut self, cx: &mut Context<Self>) {
+        if self.release.is_some()
+            || self.gate == Gate::Opening
+            || self.status == Update::Checking
+            || self.code_status == Update::Checking
+            || self
+                .checked
+                .is_some_and(|at| at.elapsed() < Duration::from_secs(30))
+        {
+            return;
+        }
+        self.status = Update::Checking;
+        self.code_status = Update::Idle;
+        self.code_manifest = None;
+        let session = self.session;
+        let work = cx
+            .background_executor()
+            .spawn(async move { release::fetch_locked(cache_path().as_deref()) });
+        cx.spawn(async move |view, cx| {
+            let result = work.await;
+            let _ = view.update(cx, |this, cx| {
+                if this.session != session || this.release.is_some() {
+                    return;
+                }
+                this.checked = Some(Instant::now());
+                this.status = match result {
+                    Ok(candidate) => {
+                        this.candidate = candidate.map(Arc::new);
+                        Update::Current
+                    }
+                    Err(issue) => Update::Error(issue),
+                };
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn reveal_public_code(&mut self, cx: &mut Context<Self>) {
+        if self.release.is_some()
+            || self.gate == Gate::Opening
+            || self.status == Update::Checking
+            || self.code_status == Update::Checking
+        {
+            return;
+        }
+        self.code_status = Update::Checking;
+        self.code_manifest = None;
+        let session = self.session;
+        let candidate = self.candidate.clone();
+        let work = cx.background_executor().spawn(async move {
+            release::local_code(cache_path().as_deref(), candidate.as_deref())
+        });
+        cx.spawn(async move |view, cx| {
+            let result = work.await;
+            let _ = view.update(cx, |this, cx| {
+                if this.session != session || this.release.is_some() {
+                    return;
+                }
+                this.code_status = match result {
+                    Ok((path, manifest)) => {
+                        this.code_manifest = Some(manifest);
+                        cx.reveal_path(&path);
+                        Update::Current
+                    }
+                    Err(issue) => Update::Error(issue),
+                };
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    fn use_offline(&mut self, cx: &mut Context<Self>) {
+        self.session += 1;
+        self.candidate = None;
+        self.code_status = Update::Idle;
+        self.code_manifest = None;
+        self.checked = Some(Instant::now());
+        self.status = Update::Idle;
+        self.gate = Gate::Ready;
+        cx.notify();
+    }
+
     fn open(&mut self, cx: &mut Context<Self>) {
-        if self.gate == Gate::Opening || self.release.is_some() {
+        if self.gate == Gate::Opening
+            || self.release.is_some()
+            || self.status == Update::Checking
+            || self.code_status == Update::Checking
+        {
             return;
         }
         let key = Zeroizing::new(self.passphrase.read(cx).value().to_owned());
@@ -297,9 +397,14 @@ impl Delivery {
         }
         self.gate = Gate::Opening;
         let session = self.session;
-        let work = cx
-            .background_executor()
-            .spawn(async move { release::open(cache_path().as_deref(), &key) });
+        let candidate = self.candidate.clone();
+        let work = cx.background_executor().spawn(async move {
+            let path = cache_path();
+            match candidate {
+                Some(candidate) => release::open_downloaded(path.as_deref(), &candidate, &key),
+                None => release::open(path.as_deref(), &key),
+            }
+        });
         cx.spawn(async move |view, cx| {
             let result = work.await;
             let _ = view.update(cx, |this, cx| {

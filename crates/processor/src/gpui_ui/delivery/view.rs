@@ -55,7 +55,11 @@ impl Delivery {
     }
 
     fn update_label(&self) -> Option<&'static str> {
-        Some(self.t(match self.status {
+        self.update_message(self.status)
+    }
+
+    fn update_message(&self, status: Update) -> Option<&'static str> {
+        Some(self.t(match status {
             Update::Idle => return None,
             Update::Checking => DeployFetching,
             Update::Current => DeployCurrent,
@@ -95,6 +99,7 @@ impl Delivery {
             Notice::NotEditable => DeployManaged,
             Notice::Restored => DeployRestored,
             Notice::Added => DeployAdded,
+            Notice::Removed if matches!(self.preview, Some(Err(_))) => return None,
             Notice::Removed => DeployRemoved,
             Notice::UndoRemove => DeployUndone,
             #[cfg(target_os = "macos")]
@@ -114,6 +119,11 @@ impl Delivery {
             Invalid::Open => DeployPickFailed,
             Invalid::Managed => DeployManaged,
             Invalid::Migrate => DeployUnsupported,
+            Invalid::RemoveReference => DeployRemoveReference,
+            Invalid::RemoveExternal => DeployRemoveExternal,
+            Invalid::RemoveLinked => DeployRemoveLinked,
+            Invalid::RemoveFinal => DeployRemoveFinal,
+            Invalid::RemoveMixed => DeployRemoveMixed,
             Invalid::Hosts => DeployBadHosts,
             Invalid::Certificate => DeployBadCert,
             Invalid::Mt => DeployBadMt,
@@ -164,6 +174,17 @@ impl Delivery {
                 if data.subscriptions > 0 {
                     parts.push(format!("{} {}", data.subscriptions, self.t(DeployTotal)));
                 }
+                if data.removal.groups > 0 {
+                    parts.push(format!(
+                        "{} {} · {} {} · {} {}",
+                        data.removal.groups,
+                        self.t(DeployRemovedGroups),
+                        data.removal.updated_groups,
+                        self.t(DeployUpdatedGroups),
+                        data.removal.rules,
+                        self.t(DeployRemovedRules)
+                    ));
+                }
                 if self.client == Client::Surge
                     && !self.file.as_ref().is_some_and(|f| f.source.locked)
                 {
@@ -209,11 +230,26 @@ impl Delivery {
     }
 
     fn entry(&self, p: Palette, cx: &Context<Self>) -> Div {
-        let busy = self.gate == Gate::Opening;
+        let busy = self.gate == Gate::Opening
+            || self.status == Update::Checking
+            || self.code_status == Update::Checking;
         div().px_5().py_5().mx_auto().w_full().max_w(px(570.)).child(
             panel(p).p_6().gap_4()
                 .child(div().text_xl().font_weight(FontWeight::SEMIBOLD).child(self.t(DeployOpen)))
                 .child(line(p,self.t(DeployGate)))
+                .when_some(self.candidate.as_ref(), |body, candidate| body.child(line(p, format!("{} v{} · {}", self.t(DeployFeed), candidate.manifest.revision, candidate.manifest.published))))
+                .when_some(self.update_label().filter(|_| self.candidate.is_none() || self.status != Update::Current), |body, msg| body.child(line(p, msg)))
+                .child(row()
+                    .child(enabled(button("prefetch-public", self.t(DeployCheck),p,false), !busy).on_click(cx.listener(|this,_,_,cx|this.prefetch(cx))))
+                    .when(self.candidate.is_some() || self.status == Update::Checking, |r| r.child(button("open-offline-public", self.t(DeployOfflineCopy),p,false).on_click(cx.listener(|this,_,_,cx|this.use_offline(cx))))))
+                .child(row().child(enabled(button("public-local-code", self.t(DeployLocalCode),p,false), !busy).on_click(cx.listener(|this,_,_,cx|this.reveal_public_code(cx)))))
+                .when_some(match self.code_status {
+                    Update::Current => Some(self.t(DeployLocalCodeReady)),
+                    Update::Checking => Some(self.t(DeployCodeFetching)),
+                    Update::Error(_) => Some(self.t(DeployCodeUnavailable)),
+                    _ => None,
+                }, |body, msg| body.child(line(p,msg)))
+                .when_some(self.code_manifest.as_ref(), |body, manifest| body.child(line(p,format!("CODE v{} · {}", manifest.revision, manifest.published))))
                 .child(div().flex().flex_col().gap_2()
                     .child(div().text_sm().font_weight(FontWeight::MEDIUM).child(self.t(DeployCode)))
                     .child(self.passphrase.clone().into_any_element())
@@ -224,7 +260,7 @@ impl Delivery {
                             "https://github.com/nowaytouse/script_hub/blob/master/docs/TEMPLATES.zh-CN.md"
                         }else{"https://github.com/nowaytouse/script_hub/blob/master/docs/TEMPLATES.md"};
                         cx.open_url(url);
-                    }))).child(enabled(button("open-public",self.t(if busy {DeployChecking}else{DeployEnter}),p,true),!busy)
+                    }))).child(enabled(button("open-public",self.t(if self.gate == Gate::Opening {DeployChecking}else{DeployEnter}),p,true),!busy)
                         .on_click(cx.listener(|view,_,_,cx|view.open(cx)))))
         )
     }
@@ -313,9 +349,30 @@ impl Delivery {
                 .min_w(px(180.))
                 .gap_1()
                 .child(
-                    line(p, label)
-                        .truncate()
-                        .when(invalid, |l| l.text_color(problem(p))),
+                    row()
+                        .justify_between()
+                        .child(
+                            line(p, label)
+                                .flex_1()
+                                .truncate()
+                                .when(invalid, |l| l.text_color(problem(p))),
+                        )
+                        .when(
+                            self.file.is_some() && f.urls.len() > f.removed_imports.len() + 1,
+                            |r| {
+                                r.child(
+                                    button(
+                                        ("remove-imported-source", i),
+                                        self.t(DeployRemove),
+                                        p,
+                                        false,
+                                    )
+                                    .on_click(
+                                        cx.listener(move |v, _, _, cx| v.remove_imported(i, cx)),
+                                    ),
+                                )
+                            },
+                        ),
                 )
                 .child(f.urls[i].clone())
         };
@@ -376,12 +433,19 @@ impl Delivery {
             .when(!existing && self.client == Client::Surge, |d| {
                 d.child(line(p, self.t(DeployImportHint)))
             })
-            .children((0..f.urls.len()).step_by(2).map(|i| {
-                row()
-                    .gap_4()
-                    .child(field(i))
-                    .when(!f.same && i + 1 < f.urls.len(), |d| d.child(field(i + 1)))
-            }))
+            .children(
+                (0..f.urls.len())
+                    .filter(|i| !f.removed_imports.contains(i))
+                    .collect::<Vec<_>>()
+                    .chunks(2)
+                    .map(|pair| {
+                        row()
+                            .gap_4()
+                            .child(field(pair[0]))
+                            .when(!f.same && pair.len() == 2, |d| d.child(field(pair[1])))
+                    })
+                    .collect::<Vec<_>>(),
+            )
             .when(!f.extra.is_empty(), |d| {
                 d.child(line(p, self.t(DeployGroupHint)))
             })
@@ -444,7 +508,7 @@ impl Delivery {
                                 .on_click(cx.listener(|v, _, w, cx| v.add(w, cx))),
                         )
                     })
-                    .when(f.removed.is_some(), |r| {
+                    .when(f.removed.is_some() || !f.removed_imports.is_empty(), |r| {
                         r.child(
                             button("undo-remove", self.t(DeployUndo), p, false)
                                 .on_click(cx.listener(|v, _, _, cx| v.undo_remove(cx))),

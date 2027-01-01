@@ -53,3 +53,7 @@ DOMAIN,analytics.pgncs.notion.so
 # Exact blocks can suppress Apple ad delivery/attribution; never widen these to apple.com.
 DOMAIN,api-adservices.apple.com
 DOMAIN,iadsdk.apple.com
+
+# Sift fraud tracking on Claude's dedicated subdomain. Block only this host.
+# https://tin.computer/blog/claude-s-cdn-anthropic-sift-tracker
+DOMAIN,s-cdn.anthropic.com

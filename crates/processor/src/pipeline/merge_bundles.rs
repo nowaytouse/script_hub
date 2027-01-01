@@ -7,6 +7,7 @@ use once_cell::sync::Lazy;
 use regex::Regex;
 use serde::Deserialize;
 
+use super::general_update::manual_routing::{DIRECT_ARGUMENT, HMT_ARGUMENT};
 use crate::smart_cleanup::{
     ModuleSectionPub, format_header_pub, format_module_pub, merge_mitm_hosts_pub,
 };
@@ -181,10 +182,10 @@ pub(crate) const BILIBILI_GLOBAL_DEFAULTS: &[(&str, &str)] = &[
     ("ForceHost", r#""2""#),
     ("Storage", r#""Argument""#),
     ("Locales", r#""CHN,HKG,MAC,TWN""#),
-    ("Proxies.CHN", r#""DIRECT""#),
-    ("Proxies.HKG", r#""⛵ HK-MO-TW""#),
-    ("Proxies.MAC", r#""⛵ HK-MO-TW""#),
-    ("Proxies.TWN", r#""⛵ HK-MO-TW""#),
+    ("Proxies.CHN", DIRECT_ARGUMENT),
+    ("Proxies.HKG", HMT_ARGUMENT),
+    ("Proxies.MAC", HMT_ARGUMENT),
+    ("Proxies.TWN", HMT_ARGUMENT),
 ];
 
 pub(crate) const ENHANCED_DEFAULTS: &[(&str, &str)] = &[("Enhanced.Storage", r#""Argument""#)];

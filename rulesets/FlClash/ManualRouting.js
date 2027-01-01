@@ -7,7 +7,8 @@ function main(config) {
     ["🧭 Steam","HubManualSteam",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
     ["🧭 Apple","HubManualApple",["DIRECT","🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
     ["🧭 Microsoft","HubManualMicrosoft",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
-    ["🧭 GitHub","HubManualGitHub",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]]
+    ["🧭 GitHub","HubManualGitHub",["🇺🇸 United States","🇯🇵 Japan","⛵ HK-MO-TW","DIRECT","🇰🇷 South Korea","🇸🇬 Singapore","🇲🇾 Malaysia","🇮🇳 India","🇩🇪 Germany","🇫🇷 France","🇬🇧 United Kingdom","🇳🇱 Netherlands","🇱🇹 Lithuania"]],
+    ["🧭 Bilibili","HubManualBilibili",["DIRECT","⛵ HK-MO-TW"]]
   ];
   const base = "https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/Manual/";
   const groups = config["proxy-groups"];
@@ -47,6 +48,8 @@ function main(config) {
     if (existing.has(name) && (!source || !bound.has(binding) || existing.get(name).type !== "select"))
       throw Error("Conflicting policy group: " + name);
     if (!exits.has(choices[0])) throw Error("Missing default exit: " + choices[0]);
+    if (name === "🧭 Bilibili" && !exits.has(choices[1]))
+      throw Error("Missing Bilibili exit: " + choices[1]);
     generated.push({ ...existing.get(name), name, type: "select", proxies: choices.filter(exit => exits.has(exit)) });
     providers[tag] = source || { type: "http", behavior: "classical", format: "text", url, interval: 86400 };
     bindings.set(tag, binding);

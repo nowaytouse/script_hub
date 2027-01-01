@@ -9,6 +9,7 @@
 🧭 Apple = select, DIRECT, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Services
 🧭 Microsoft = select, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Services
 🧭 GitHub = select, 🇺🇸 United States, 🇯🇵 Japan, ⛵ HK-MO-TW, DIRECT, 🇰🇷 South Korea, 🇸🇬 Singapore, 🇲🇾 Malaysia, 🇮🇳 India, 🇩🇪 Germany, 🇫🇷 France, 🇬🇧 United Kingdom, 🇳🇱 Netherlands, 🇱🇹 Lithuania, category=🧭 Services
+🧭 Bilibili = select, DIRECT, ⛵ HK-MO-TW, category=🧭 Services
 
 [Rule]
 AND,((RULE-SET,Hub Route Epic),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Epic
@@ -18,6 +19,7 @@ AND,((RULE-SET,Hub Route Steam),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 St
 AND,((RULE-SET,Hub Route Apple),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Apple
 AND,((RULE-SET,Hub Route Microsoft),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Microsoft
 AND,((RULE-SET,Hub Route GitHub),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 GitHub
+AND,((RULE-SET,Hub Route Bilibili),(NOT,((RULE-SET,Hub Route Exclusions)))),🧭 Bilibili
 
 [Ruleset Hub Route Epic]
 DOMAIN,cdn1-epicgames-1251447533.file.myqcloud.com
@@ -212,6 +214,17 @@ DOMAIN-SUFFIX,githubsupport.com
 DOMAIN-SUFFIX,githubuniverse.com
 DOMAIN-SUFFIX,githubusercontent.com
 
+[Ruleset Hub Route Bilibili]
+DOMAIN-SUFFIX,b23.tv
+DOMAIN-SUFFIX,biliapi.com
+DOMAIN-SUFFIX,biliapi.net
+DOMAIN-SUFFIX,bilibili.cn
+DOMAIN-SUFFIX,bilibili.com
+DOMAIN-SUFFIX,bilibili.tv
+DOMAIN-SUFFIX,bilivideo.cn
+DOMAIN-SUFFIX,bilivideo.com
+DOMAIN-SUFFIX,hdslb.com
+
 [Ruleset Hub Route Exclusions]
 DEST-PORT,1025
 DEST-PORT,1026
@@ -295,6 +308,7 @@ DOMAIN,click.email.windows.com
 DOMAIN,click.email2.microsoft.com
 DOMAIN,click.mail.onedrive.com
 DOMAIN,feedback.windows.com
+DOMAIN,httpdns.bilivideo.com
 DOMAIN,iadsdk.apple.com
 DOMAIN,login.live.com
 DOMAIN,login.microsoft.com
@@ -706,6 +720,8 @@ DOMAIN-SUFFIX,c.microsoft.com
 DOMAIN-SUFFIX,c1.microsoft.com
 DOMAIN-SUFFIX,choice.microsoft.com
 DOMAIN-SUFFIX,clarity.microsoft.com
+DOMAIN-SUFFIX,cm.ad.bilibili.com
+DOMAIN-SUFFIX,cm.track.biligame.bilibili.com
 DOMAIN-SUFFIX,collections.md.mp.microsoft.com
 DOMAIN-SUFFIX,copilot-telemetry-service.as-vinmonopolet.ghe.com
 DOMAIN-SUFFIX,copilot-telemetry-service.bmw.ghe.com

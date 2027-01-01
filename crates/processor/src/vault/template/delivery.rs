@@ -32,6 +32,11 @@ pub(crate) enum Invalid {
     Open,
     Managed,
     Migrate,
+    RemoveReference,
+    RemoveExternal,
+    RemoveLinked,
+    RemoveFinal,
+    RemoveMixed,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -47,6 +52,7 @@ pub(crate) struct Prepared {
     pub subscriptions: usize,
     pub bytes: usize,
     pub details: profile::Summary,
+    pub removal: profile::RemovalSummary,
     origin: Origin,
     key_length: Option<usize>,
 }
@@ -83,6 +89,7 @@ pub(crate) struct Draft {
     pub template: Template,
     pub urls: Vec<Text>,
     pub additions: Vec<Group>,
+    pub removed_imports: Vec<usize>,
     pub windows_dns: bool,
     pub key_length: Option<usize>,
     pub edits: Option<profile::Fields>,
@@ -95,6 +102,7 @@ impl Draft {
             mut template,
             urls,
             additions,
+            removed_imports,
             windows_dns,
             key_length,
             edits,
@@ -106,11 +114,22 @@ impl Draft {
             && (origin != Origin::Template || key_length.is_some() || edits.is_some()))
             || (client != Client::FlClash && windows_dns)
             || (!dynamic && (!urls.is_empty() || !additions.is_empty()))
+            || (!removed_imports.is_empty()
+                && (client != Client::Surge
+                    || origin == Origin::Template
+                    || removed_imports.len() >= urls.len()
+                    || removed_imports.iter().any(|&i| i >= urls.len())
+                    || removed_imports
+                        .iter()
+                        .collect::<std::collections::BTreeSet<_>>()
+                        .len()
+                        != removed_imports.len()))
             || additions.len() + urls.len() > crate::vault::MAX_TEMPLATES
         {
             return Err(Invalid::Template);
         }
         let mut slots = BTreeMap::new();
+        let mut removal = profile::RemovalSummary::default();
         if dynamic {
             let addresses = || {
                 urls.iter()
@@ -118,6 +137,9 @@ impl Draft {
                     .chain(additions.iter().map(|a| a.address.as_str()))
             };
             for (i, value) in addresses().enumerate() {
+                if removed_imports.contains(&i) {
+                    continue;
+                }
                 if value.is_empty() {
                     return Err(Invalid::Missing(i));
                 }
@@ -132,9 +154,16 @@ impl Draft {
                 template = super::add_subscription_group(&template, source, &group.name)
                     .map_err(|_| Invalid::Name(added_slot(urls.len(), i)))?;
             }
+            // Keep original slot identities when removal leaves gaps. Additions are cloned
+            // before removal so a replacement can inherit the original routing family.
+            if !removed_imports.is_empty() {
+                (template, removal) = profile::remove_imported(&template, &removed_imports)?;
+            }
             // Bind by actual slot even where YAML sorts subscription_10 before subscription_2.
             for (i, value) in addresses().enumerate() {
-                slots.insert(format!("SUBSCRIPTION_{}", i + 1), value.to_owned());
+                if !removed_imports.contains(&i) {
+                    slots.insert(format!("SUBSCRIPTION_{}", i + 1), value.to_owned());
+                }
             }
         }
         let result = if windows_dns {
@@ -163,6 +192,7 @@ impl Draft {
             bytes: 0,
             key_length,
             details,
+            removal,
             origin,
         };
         let mask = key_length.map(|n| "x".repeat(n));
@@ -193,6 +223,7 @@ mod tests {
             template,
             urls,
             additions,
+            removed_imports: vec![],
             windows_dns,
             key_length,
             edits,
@@ -343,6 +374,7 @@ mod tests {
                     },
                     urls: vec![url(0); count],
                     additions,
+                    removed_imports: vec![],
                     windows_dns: false,
                     key_length: None,
                     edits: None,

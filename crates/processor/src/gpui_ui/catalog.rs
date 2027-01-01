@@ -1,5 +1,6 @@
 use super::{Hub, Palette, button, chrome::choice, heading, panel};
 use crate::desktop::i18n::Text;
+use crate::general_update::manual_routing::FLCLASH;
 use crate::pipeline::geo_rulesets::{ASN_URL, GEOSITE_URL, MMDB_URL};
 use crate::runtime::catalog::{
     Catalog, ModuleItem, ModulePlatform, selected_flclash_urls, selected_module_urls,
@@ -16,6 +17,10 @@ const GEO_RESOURCES: [(&str, &str); 3] = [
     ("GEOSITE", GEOSITE_URL),
 ];
 const GEO_FRAGMENT: &str = include_str!("../../../../rulesets/GeoData/flclash-geo.yaml");
+
+fn manual_routing_url() -> String {
+    format!("https://raw.githubusercontent.com/nowaytouse/script_hub/master/{FLCLASH}")
+}
 
 fn selection_box(checked: bool, p: Palette) -> Div {
     div()
@@ -659,6 +664,28 @@ impl Hub {
                         ),
                 ),
         );
+        let guide_url = self.local(
+            "https://github.com/nowaytouse/script_hub/blob/master/docs/TEMPLATES.md#manual-routing",
+            "https://github.com/nowaytouse/script_hub/blob/master/docs/TEMPLATES.zh-CN.md",
+            "https://github.com/nowaytouse/script_hub/blob/master/docs/TEMPLATES.md#manual-routing",
+        );
+        let page = page.child(
+            panel(palette).p_3().gap_2()
+                .child(heading(
+                    self.local("FlClash / FlClash RS · Manual Routing", "FlClash / FlClash RS · 手动路由", "FlClash / FlClash RS · 手動ルーティング"),
+                    self.local(
+                        "Import the URL as an extension script and bind it to a regular file profile. This is not a RULE-SET entry or a proxy subscription.",
+                        "将 URL 导入为扩展脚本并绑定到普通文件配置。这不是 RULE-SET 条目或代理订阅。",
+                        "URL を拡張スクリプトとして取り込み、通常のファイルプロファイルに紐付けます。RULE-SET やプロキシ購読ではありません。",
+                    ),
+                    palette,
+                ))
+                .child(div().flex().flex_wrap().gap_2()
+                    .child(button("manual-routing-copy", self.local("Copy ManualRouting.js URL", "复制 ManualRouting.js URL", "ManualRouting.js の URL をコピー"), palette, false)
+                        .on_click(cx.listener(|hub, _, _, cx| hub.copy(manual_routing_url(), cx))))
+                    .child(button("manual-routing-guide", self.local("Setup guide", "配置教程", "設定ガイド"), palette, false)
+                        .on_click(move |_, _, cx| cx.open_url(guide_url)))),
+        );
         let query = self.rule_search.read(cx).value().trim().to_lowercase();
         let visible: Vec<_> = self
             .surge
@@ -877,7 +904,23 @@ impl Hub {
 
 #[cfg(test)]
 mod tests {
-    use super::{GEO_FRAGMENT, GEO_RESOURCES, detail_title};
+    use super::{GEO_FRAGMENT, GEO_RESOURCES, detail_title, manual_routing_url};
+
+    #[test]
+    fn manual_routing_button_uses_the_published_script_and_documented_url() {
+        let url = manual_routing_url();
+        assert_eq!(
+            url,
+            "https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/FlClash/ManualRouting.js"
+        );
+        for doc in [
+            include_str!("../../../../docs/TEMPLATES.md"),
+            include_str!("../../../../docs/TEMPLATES.zh-CN.md"),
+        ] {
+            assert!(doc.contains(&url));
+        }
+        assert!(!GEO_RESOURCES.iter().any(|(_, geo)| *geo == url));
+    }
 
     #[test]
     fn geo_resource_buttons_match_public_profile_fragment() {

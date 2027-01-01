@@ -6,9 +6,15 @@
 
 打开[桌面应用](../crates/processor/README.zh-CN.md)，进入 **资源库 → 配置模板**。粘贴下面整行公开口令，按回车打开。无需账号，也无需建立私人库。
 
+<!-- public-template-rotation: 2026-12-31 -->
+
 ```text
-tTUa!Acdb7!vhUpSUD1Rl9g*^bm@S#Xahrj1TK72KrA!TMty$lhh6zl1aIbOvAODzM#N2SxzG53iEgVRu571DNGU9rLWijO!0jZCDGPDQmLu%cmnC&QT9vOfqZ75V7*m
+f3f2aba8343093ba7e3daf07fb9925bdd678a9c009d53e936225ae1f9cfce0ac
 ```
+
+点击「查看本地 CODE 文件」，可以定位与当前加密模板包版本一致的公开口令文件。打开文件后手动输入口令；内置 CODE 和此前取回的匹配 CODE 均可离线使用。当前公开版本记录于[发布清单](../crates/processor/assets/templates.release.json)。 若轮换后 GitHub 网页仍显示旧口令，请以匹配版本的本地文件为准；App 不会自动填入口令。
+
+从 Hub 0.15.3 起，打开配置模板页面会先从 GitHub 获取最新加密公开样板，再手动输入当期口令。离线时可以使用内置或此前验证通过的版本及对应口令。Hub 0.15.2 或更早版本可先使用[旧公开样板 revision 3 指南](https://github.com/nowaytouse/script_hub/blob/7423e541123ae62c09abc7637a79afe9d96a5d7a/docs/TEMPLATES.zh-CN.md)，直到升级 App。公开口令按月轮换，不会追溯撤销旧版。若样板内容同时变化，需要经过审查的新版 App，不会放宽已有内容校验。
 
 内置模板库以密文保存。公开密码只作为手动门槛，不提供保密或可靠的人机验证。不要用于私用库。
 
@@ -32,9 +38,13 @@ tTUa!Acdb7!vhUpSUD1Rl9g*^bm@S#Xahrj1TK72KrA!TMty$lhh6zl1aIbOvAODzM#N2SxzG53iEgVR
 
 首次导入新版模板。在 **🧭 Games / Services** 选择出口，首项是默认值。Epic、Steam 可分别调整商店和下载；Apple、Microsoft、GitHub 各有独立选择。地区和流媒体继续自动分流。
 
+Surge 嵌套配置及 FlClash 远程覆写还提供 **🧭 Bilibili**，仅有 DIRECT（默认）和原有港澳台组两个选项，与 BiliBili + YouTube 增强模块独立。
+
 保留原有地区组名。三处 `#!include` 引用[同一份文件](../rulesets/Surge/ManualRouting.dconf)，不要把它当完整配置导入。首次使用请允许下载。Surge 主程序运行时才会自动更新，最短间隔 24 小时。要取消关联，删除这三行和空的 `[Ruleset *]` 段头。
 
-**FlClash RS：**把 Hub YAML 作为普通文件配置导入。在「覆写脚本」里通过 URL 添加 [Manual Routing.js](https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/FlClash/ManualRouting.js)，绑定这份配置，开启「资源」自动更新。手动刷新一次，确认策略面板出现 **🧭 Steam Delivery**，不再有 **🧭 Riot**。保留原地区组名和登录例外。「自定义配置」不会运行脚本，每份普通配置只能绑定一个。脚本能读取配置，只绑定可信地址；解除绑定即可恢复本地组。
+**普通 FlClash（Windows 0.9.7）：**把 Hub YAML 作为普通文件配置导入。在 Hub 的「资源库 → 规则集 → FlClash / FlClash RS · 手动路由」复制 [ManualRouting.js URL](https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/FlClash/ManualRouting.js)。进入 FlClash 的「配置菜单 → 扩展 → 前往配置脚本 → 通过 URL 导入」，将导入的扩展脚本绑定到该份普通配置，打开资源自动更新并手动刷新一次。已使用原生 Concord Core 在隔离的合成配置中执行绑定脚本。[v0.9.7 上游 CI](https://github.com/concord-net/FlClash/actions/runs/50665864389) 的模拟定时资源刷新测试也已通过；尚未实际操作 GUI 导入与绑定，未实测真实长时间刷新。
+
+**FlClash RS：**把 Hub YAML 作为普通文件配置导入。在「覆写脚本」里通过 URL 添加 [Manual Routing.js](https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/FlClash/ManualRouting.js)，绑定这份配置，开启「资源」自动更新。手动刷新一次，确认策略面板出现 **🧭 Steam Delivery**，不再有 **🧭 Riot**。「自定义配置」不会运行脚本。两端均须保留原地区组名与登录例外。每份普通配置仅有一个脚本入口，脚本能读取配置，请使用 Hub 第一方地址或其他你信任的来源；解除绑定即可恢复本地组。
 
 **Shadowrocket 和 sing-box：**重新导出一次即可获得含七个手动组的最终模板，无需绑定 B。这两份快照的分流及专用产物仍冻结，第 3 版仅更新快照的 DNS 默认值。仍引用的共享清单会继续更新。
 

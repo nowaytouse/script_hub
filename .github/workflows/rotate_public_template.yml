@@ -1,0 +1,87 @@
+name: Rotate public template code
+on:
+  schedule:
+    # Only one successful rotation per calendar month. Later days retry a failed publish.
+    - cron: '30 2 28-31 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: public-template-rotation
+  cancel-in-progress: false
+jobs:
+  rotate:
+    if: github.ref == 'refs/heads/master'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check whether this month already rotated
+        id: due
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $date = [DateTime]::UtcNow.AddHours(8).ToString('yyyy-MM-dd')
+          $pattern = '<!-- public-template-rotation: (\d{4}-\d{2}-\d{2}) -->'
+          $en = [regex]::Matches((Get-Content docs/TEMPLATES.md -Raw), $pattern)
+          $zh = [regex]::Matches((Get-Content docs/TEMPLATES.zh-CN.md -Raw), $pattern)
+          if ($en.Count -ne 1 -or $zh.Count -ne 1 -or $en[0].Value -ne $zh[0].Value) { throw 'Invalid shared rotation marker' }
+          $prior = $en[0].Groups[1].Value
+          if ($prior -gt $date) { throw 'Rotation date rollback' }
+          $due = $prior.Substring(0,7) -ne $date.Substring(0,7)
+          "due=$($due.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          "date=$date" >> $env:GITHUB_OUTPUT
+      - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+        if: steps.due.outputs.due == 'true'
+        with:
+          rust-src-dir: .
+          cache-workspaces: . -> target
+          cache-shared-key: public-template-rotation
+          cache-save-if: false
+      - name: Rekey public sample, verify exact content and allowed changes
+        if: steps.due.outputs.due == 'true'
+        shell: pwsh
+        env:
+          ROTATION_DATE: ${{ steps.due.outputs.date }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (git status --porcelain) { throw 'Checkout must be clean' }
+          cargo run --locked -p rust_processor --features gui --bin public_template_rotate -- $env:ROTATION_DATE
+          if ($LASTEXITCODE) { throw 'Rotation failed' }
+          $allowed = @('crates/processor/assets/templates.release.json','crates/processor/assets/templates.code.json','crates/processor/assets/templates.vault','docs/TEMPLATES.md','docs/TEMPLATES.zh-CN.md')
+          $actual = @(git diff --name-only)
+          if ($actual.Count -ne $allowed.Count -or (Compare-Object ($allowed | Sort-Object) ($actual | Sort-Object)) -or (git ls-files --others --exclude-standard)) { throw 'Unexpected changed paths' }
+      - name: Native public template and rotation regressions
+        if: steps.due.outputs.due == 'true'
+        shell: pwsh
+        run: |
+          cargo test --locked -p rust_processor --features gui --lib vault::template::release::tests -- --test-threads=1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --locked -p rust_processor --features gui --lib documented_public_password_authenticates_the_sanitized_encrypted_sample -- --test-threads=1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo run --locked --manifest-path crates/processor/Cargo.toml --bin validate -- --root .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Publish only validated public data revision
+        if: steps.due.outputs.due == 'true'
+        shell: pwsh
+        env:
+          ROTATION_DATE: ${{ steps.due.outputs.date }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $base = (git rev-parse HEAD).Trim()
+          $remote = ((git ls-remote origin refs/heads/master) -split '\s+')[0]
+          if ($base -ne $remote) { throw 'Master advanced during verification; do not force or overwrite' }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- crates/processor/assets/templates.release.json crates/processor/assets/templates.code.json crates/processor/assets/templates.vault docs/TEMPLATES.md docs/TEMPLATES.zh-CN.md
+          git commit -m "Rotate public template code $env:ROTATION_DATE"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:DIFF_BASE = $base
+          $env:DIFF_HEAD = (git rev-parse HEAD).Trim()
+          $env:TRUSTED_UPDATER = 'false'
+          cargo run --locked --manifest-path crates/processor/Cargo.toml --bin guard
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git push origin HEAD:refs/heads/master
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

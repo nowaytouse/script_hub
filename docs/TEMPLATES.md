@@ -6,9 +6,15 @@
 
 Open the [desktop app](../crates/processor/README.md) and choose **Library → Templates**. Paste the public passphrase below and press Return. No account or private library is required.
 
+<!-- public-template-rotation: 2026-12-31 -->
+
 ```text
-tTUa!Acdb7!vhUpSUD1Rl9g*^bm@S#Xahrj1TK72KrA!TMty$lhh6zl1aIbOvAODzM#N2SxzG53iEgVRu571DNGU9rLWijO!0jZCDGPDQmLu%cmnC&QT9vOfqZ75V7*m
+f3f2aba8343093ba7e3daf07fb9925bdd678a9c009d53e936225ae1f9cfce0ac
 ```
+
+Use **Show local CODE file** to reveal a revision-specific public code file matching the selected encrypted package. Open that file and enter its code manually. The bundled CODE and any previously retrieved matching CODE remain available offline. The current public revision is listed in the [release manifest](../crates/processor/assets/templates.release.json). If the GitHub guide still shows an earlier code after rotation, prefer the revision-matched local file; the app will not fill it automatically.
+
+Starting with Hub 0.15.3, open the template page to fetch the latest encrypted public sample before manually entering its current code. If offline, use the bundled or previously verified copy and its corresponding code. Hub 0.15.2 and older can use the [previous public revision 3 guide](https://github.com/nowaytouse/script_hub/blob/7423e541123ae62c09abc7637a79afe9d96a5d7a/docs/TEMPLATES.md) until the new app is installed. The public code rotates monthly; prior public versions remain readable. A rotation with changed source contents requires a reviewed newer app rather than bypassing the existing content guard.
 
 The bundled library stays encrypted on disk. Its public password is a manual gate, not confidentiality or bot protection. Do not reuse it for private libraries.
 
@@ -32,9 +38,13 @@ A new profile uses a random 64-character password by default. You may enter 1–
 
 Choose an exit under **🧭 Games / Services**. The first option is the default. Epic and Steam separate delivery from web traffic. Apple, Microsoft and GitHub have independent selectors. Regions and streaming services follow the automatic rules.
 
+The linked Surge and FlClash routes also include **🧭 Bilibili**, with just DIRECT (default) and the existing HK-MO-TW group. The BiliBili + YouTube enhancement module remains separate.
+
 Keep the original region group names. The three `#!include` lines load [one linked file](../rulesets/Surge/ManualRouting.dconf), not a standalone profile. Allow the first download. Surge checks for updates while open, at most once per day automatically. Remove all three lines and the empty `[Ruleset *]` header to detach.
 
-**FlClash RS:** import the Hub YAML as a regular file profile. Add [Manual Routing.js](https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/FlClash/ManualRouting.js) by URL under override scripts, bind it to that profile and enable resource auto-update. Update the script once and look for **🧭 Steam Delivery** without **🧭 Riot**. Keep the region names and sign-in rules. The Custom profile type skips scripts. Each profile has one script slot; only bind a trusted URL, as the script receives the configuration. Unbind to return to the local groups.
+**FlClash (regular edition, Windows 0.9.7):** import the Hub YAML as a regular file profile. In Hub, open **Library → Rule sets → FlClash / FlClash RS · Manual Routing** and copy the [ManualRouting.js URL](https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/FlClash/ManualRouting.js). In FlClash, open the profile menu → Extension → Go to profile scripts → Import by URL. Bind the imported extension script to the profile, enable automatic resource updates and manually refresh it once. The native Concord core executed the bound script against an isolated synthetic profile. The [v0.9.7 upstream CI](https://github.com/concord-net/FlClash/actions/runs/50665864389) also passed the mocked timed-resource-refresh test; live UI import/binding and real long-duration refresh were not tested.
+
+**FlClash RS:** import the Hub YAML as a regular file profile. Add [Manual Routing.js](https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/FlClash/ManualRouting.js) by URL under override scripts, bind it to that profile and enable resource auto-update. Update the script once and look for **🧭 Steam Delivery** without **🧭 Riot**. The Custom profile type skips scripts. Both editions require the original region group names and sign-in rules. Each regular profile has one script slot; use only the first-party Hub URL or another source you trust, as the script receives the configuration. Unbind to return to the local groups.
 
 **Shadowrocket and sing-box:** export once for the final seven-selector snapshot. No B file is required. Routing and client-specific artifacts remain frozen. Revision 3 changes only DNS defaults in those snapshots. Shared lists still update.
 

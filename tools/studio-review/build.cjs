@@ -61,9 +61,9 @@ function checkClassic(module, client, files) {
     'DROP / NO-DROP policy changed');
 }
 const maskPins = new Map([
-  ['AdBlock_Advertising_01_Exceptions.list','5311b84a22d7f086f067e54536ec775c5a4e7089c3c87933ed4bb1c6ddac7c6a'],
-  ['AdBlock_Advertising_04_Exceptions.list','f9b8e81e902142cf04df6168ab34919364f4a40bef6b4988de524338a53247df'],
-  ['AdBlock_Local_Exceptions.list','433220ae935094d60aa854b6ded633d3065082aef3fd67f278688e9699149e47'],
+  ['AdBlock_Advertising_01_Exceptions.list','7c8c319c7f4c1dc3f40a090fbd3e4bd95d10fd2c557f7f72560007119c0bf384'],
+  ['AdBlock_Advertising_04_Exceptions.list','41165dd54f4a47338bec2e585ce59c2ef007d62d63299e8b381b393ec9cbf3bc'],
+  ['AdBlock_Local_Exceptions.list','46a44170872ea9fba6b73574ab451202d69dd6f5d6d2534d116dc9c62a978d46'],
   ['AdBlock_ThreatIntel_Ultimate_01_Exceptions.list','b0f9afd43b5f1f6153b793b8c15f77ed8eaffab19ca456e0dbba26a422856e71'],
   ['AdBlock_ThreatIntel_Ultimate_02_Exceptions.list','39452bee80a2198bf46a85d168bde0f0962f02960e08a162985887a3bf37f23c'],
 ]);
@@ -80,8 +80,8 @@ function checkStudio(studio) {
   const inline = studio.slice(start).trim();
   // Pin the entire native program, including both source variants, exclusions
   // and action sets. A future matcher or priority change requires review.
-  requireReview(sha(rows.join('\n'))==='e86c896e52c174ba3d3caefa5b33b4661fbc42b28a33666c14542d9676a1ed88' &&
-    sha(inline)==='470574b1d1eefa3b190ad0e2c78e92d4ee35a63d58250d5501b6e195dbcb0043',
+  requireReview(sha(rows.join('\n'))==='1c7cec0eb3446f5a4636d88dcd9207319cd5bc44f7dcdd2b83b5bbc898402cae' &&
+    sha(inline)==='1db9fa98c29a52e08e7d430967452364bbf784eb21eb1f6e4044df9d627baf41',
     'Studio native program or action groups changed');
   const layers = {
     apps:'应用规则', ads:'广告', privacy:'隐私追踪', tracking:'CNAME 追踪', anti:'Anti-AD',
@@ -172,7 +172,7 @@ function snapshot(root) {
     return body;
   }
   const manual = read(reviewed).split('\n');
-  requireReview(inputs[reviewed]==='107561279f438539c30d9f06729214857a87f42cb2ea2829bab1e5258e1b9136', 'manual destinations or attribution changed');
+  requireReview(inputs[reviewed]==='00ab784ed52683a2511bd87320359dcedf619bfa912bde34e189aa47273ef459', 'manual destinations or attribution changed');
   requireReview(sha(read('rulesets/Sources/adblock_whitelist.list'))==='72e79b20e0d8871ebdd6d9e6a753645746e5fd9fb6116bdbd0aac350c30ab533','protection policy changed');
   const bundle = read('rulesets/Sources/Links/AdBlock_sources.list').split('\n');
   const active = bundle.filter(s => !s.startsWith('#') && s.includes('Privacy_Reviewed.list'));

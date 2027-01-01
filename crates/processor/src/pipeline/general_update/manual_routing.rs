@@ -6,12 +6,19 @@ pub(crate) const FILE: &str = "rulesets/Surge/ManualRouting.dconf";
 pub(crate) const URL: &str = "https://raw.githubusercontent.com/nowaytouse/script_hub/master/rulesets/Surge/ManualRouting.dconf";
 const JP: &str = "🇯🇵 Japan";
 const US: &str = "🇺🇸 United States";
-const HMT: &str = "⛵ HK-MO-TW";
-const DIRECT: &str = "DIRECT";
+// The video module's quoted argument defaults and manual selectors share the
+// same exact policy labels (including emoji and spacing).
+pub(crate) const HMT_ARGUMENT: &str = r#""⛵ HK-MO-TW""#;
+pub(crate) const DIRECT_ARGUMENT: &str = r#""DIRECT""#;
+const fn policy_label(argument: &str) -> &str {
+    argument.split_at(1).1.split_at(argument.len() - 2).0
+}
+const HMT: &str = policy_label(HMT_ARGUMENT);
+const DIRECT: &str = policy_label(DIRECT_ARGUMENT);
 type Rules = BTreeSet<String>;
 
-// Only services with conflicting exits belong here. Regional lists and ordinary
-// games/media keep the automatic profile's own selectors.
+// Only reviewed services with selectable exits belong here. Keep the automatic
+// profile defaults and never widen the existing service boundary.
 const SERVICES: &[(&str, &str)] = &[
     (
         "Epic",
@@ -35,6 +42,10 @@ const SERVICES: &[(&str, &str)] = &[
         "microsoft.com windows.com live.com office.com office365.com outlook.com microsoft365.com onedrive.com",
     ),
     ("GitHub", ""),
+    (
+        "Bilibili",
+        "b23.tv biliapi.com biliapi.net bilibili.cn bilibili.com bilibili.tv bilivideo.cn bilivideo.com hdslb.com",
+    ),
 ];
 pub(crate) const FLCLASH: &str = "rulesets/FlClash/ManualRouting.js";
 
@@ -280,7 +291,24 @@ pub(crate) fn client_groups() -> String {
         .collect()
 }
 
+// The public linked document owns these names and references the regional
+// selectors produced by this exact generator. Local-only provider names are
+// not part of this contract. Do not fetch remote includes while editing.
+#[cfg(all(feature = "gui", any(test, target_os = "macos", target_os = "windows")))]
+pub(crate) fn references_group(name: &str) -> bool {
+    SERVICES.iter().any(|(service, _)| {
+        format!("🧭 {service}").eq_ignore_ascii_case(name)
+            || selector(service)
+                .1
+                .iter()
+                .any(|choice| choice.eq_ignore_ascii_case(name))
+    })
+}
+
 fn selector(name: &str) -> (&'static str, Vec<&'static str>) {
+    if name == "Bilibili" {
+        return ("Services", vec![DIRECT, HMT]);
+    }
     let (category, default) = match name {
         "Epic" | "Steam Delivery" => ("Games", DIRECT),
         "Epic Web" | "Steam" => ("Games", US),
@@ -448,6 +476,10 @@ mod tests {
             "#!MANAGED-CONFIG {URL} interval=86400 strict=false\n"
         )));
         let (selectors, routes) = module.split_once("[Rule]\n").unwrap();
+        assert_eq!(selector("Bilibili").1, vec![DIRECT, HMT]);
+        assert!(
+            selectors.contains("🧭 Bilibili = select, DIRECT, ⛵ HK-MO-TW, category=🧭 Services")
+        );
         assert!(!module.contains("FINAL,"));
         for (name, default) in [
             ("Apple", DIRECT),
@@ -457,6 +489,7 @@ mod tests {
             ("Steam Delivery", DIRECT),
             ("Microsoft", US),
             ("GitHub", US),
+            ("Bilibili", DIRECT),
         ] {
             assert!(selectors.contains(&format!("🧭 {name} = select, {default}, ")));
         }
@@ -487,6 +520,9 @@ mod tests {
             ("Microsoft", "microsoft.jp"),
             ("Exclusions", "account.live.com"),
             ("GitHub", "github.com"),
+            ("Bilibili", "www.bilibili.com"),
+            ("Bilibili", "api.bilibili.com"),
+            ("Bilibili", "i0.hdslb.com"),
             ("Steam Delivery", "steampipe-kr.akamaized.net"),
             ("Steam Delivery", "content-origin.steampowered.com"),
             ("Exclusions", "login.microsoftonline.com"),
@@ -495,6 +531,8 @@ mod tests {
             assert!(contains(name, host), "{name} should include {host}");
         }
         for (name, host) in [
+            ("Bilibili", "unrelated.akamaized.net"),
+            ("Bilibili", "youtube.com"),
             ("Epic", "unrelated.akamaized.net"),
             ("Epic", "easyanticheat.net"),
             ("GitHub", "personal.github.io"),

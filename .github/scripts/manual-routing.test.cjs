@@ -104,8 +104,21 @@ test("accept padded anchors without rewriting local rules or policy names", () =
   const b = apply(a);
   assert.deepEqual(b.rules.slice(0, 3), a.rules.slice(0, 3));
   assert.deepEqual(b.rules.slice(-2), a.rules.slice(-2));
-  assert.equal(b.rules.filter(r => r.startsWith("RULE-SET,HubManual")).length, 7);
+  assert.equal(b.rules.filter(r => r.startsWith("RULE-SET,HubManual")).length, 8);
   assert.deepEqual(apply(b), b);
   a.rules[3] = "RULE-SET,apple,DIRECT";
   assert.throws(() => apply(a), /Hub/);
+});
+
+test("Bilibili has only DIRECT and the existing HK-MO-TW selector", () => {
+  const a = profile();
+  a.rules.unshift("DOMAIN,cm.ad.bilibili.com,REJECT");
+  const b = apply(a);
+  assert.equal(b.rules[0], a.rules[0]);
+  assert.deepEqual(b["proxy-groups"].find(g => g.name === "🧭 Bilibili"),
+    { name: "🧭 Bilibili", type: "select", proxies: ["DIRECT", "⛵ HK-MO-TW"] });
+  assert.equal(b.rules.filter(r => r === "RULE-SET,HubManualBilibili,🧭 Bilibili").length, 1);
+  a["proxy-groups"] = a["proxy-groups"].filter(g => g.name !== "⛵ HK-MO-TW");
+  assert.throws(() => apply(a), /Missing Bilibili exit/);
+  assert.deepEqual(apply(b), b);
 });

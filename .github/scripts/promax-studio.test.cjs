@@ -265,6 +265,16 @@ test('Studio limits every explicit action to one enabled scope and never retries
       const expectedSets=[];
       if (assigned.size) expectedSets.push('[Ruleset Script Hub Studio action 00]',...Array.from(assigned).sort());
       groups.forEach((g,i)=>expectedSets.push('[Ruleset Script Hub Studio action '+String(i+1).padStart(2,'0')+']',...g.terms));
+      // Derive union contents from the original Classic tiers, not from the
+      // generated masks. Mixed exact/suffix/wildcard/keyword rows stay typed.
+      const flattened = end => Array.from(new Set(groups.slice(0,end).flatMap(g=>g.terms))).sort();
+      const compact = (end,id) => id<=99 && flattened(end).length<=4096;
+      const merged = groups.length>1 && compact(groups.length,groups.length+1);
+      if(merged) expectedSets.push('[Ruleset Script Hub Studio action '+String(groups.length+1).padStart(2,'0')+']',...flattened(groups.length));
+      groups.forEach((_,i)=>{
+        const id=groups.length+i+1;
+        if(i>=2 && compact(i,id)) expectedSets.push('[Ruleset Script Hub Studio action '+String(id).padStart(2,'0')+']',...flattened(i));
+      });
       assert.deepEqual(rows.slice(rows.indexOf(expectedSets[0])),expectedSets);
       const scopes=new Map(), expected=[], direct=new Map();
       for (const row of baseRules(view)) {
@@ -281,14 +291,16 @@ test('Studio limits every explicit action to one enabled scope and never retries
       assert.ok(scopes.has('pcdn') && scopes.has('ads') && !scopes.has('ports'));
       let earlier=assigned.size ? skip(0) : '';
       groups.forEach((g,i)=>{
+        const id=groups.length+i+1;
+        const prior=i>=2 && compact(i,id)?(assigned.size?skip(0):'')+skip(id):earlier;
         for(const [owner,scope] of scopes) {
-          expected.push('AND,('+stage(i+1)+earlier+','+union(scope)+',(OWNER,'+owner+')),'+g.action);
+          expected.push('AND,('+stage(i+1)+prior+','+union(scope)+',(OWNER,'+owner+')),'+g.action);
         }
         earlier+=skip(i+1);
       });
       for(const [owner,scope] of scopes) {
         const local=direct.has(owner)?',(NOT,('+union(direct.get(owner))+'))':'';
-        const none='(NOT,('+union(groups.map((_,i)=>stage(i+1)))+'))';
+        const none='(NOT,('+(merged?stage(groups.length+1):union(groups.map((_,i)=>stage(i+1))))+'))';
         const fallback=assigned.size?'(OR,('+stage(0)+','+none+'))':none;
         expected.push('AND,('+union(scope)+local+(groups.length?','+fallback:'')+',(OWNER,'+owner+')),REJECT');
       }

@@ -1,7 +1,7 @@
 # Ruleset: Google
 # Policy: USER-DEFINED
 # Description: Rust-merged canonical ruleset
-# Rules: 915
+# Rules: 917
 
 DOMAIN-SUFFIX,gle
 DOMAIN-SUFFIX,goog
@@ -511,6 +511,7 @@ DOMAIN-SUFFIX,redhotlabs.com
 DOMAIN-SUFFIX,tensorflow.org
 DOMAIN-SUFFIX,velostrata.com
 DOMAIN-SUFFIX,withgoogle.com
+DOMAIN-SUFFIX,adsbygoogle.com
 DOMAIN-SUFFIX,angulardart.org
 DOMAIN-SUFFIX,chromercise.com
 DOMAIN-SUFFIX,cobrasearch.com
@@ -552,6 +553,7 @@ DOMAIN-SUFFIX,debugproject.com
 DOMAIN-SUFFIX,gonglchuangl.net
 DOMAIN-SUFFIX,googleadapis.com
 DOMAIN-SUFFIX,googleads-cn.com
+DOMAIN-SUFFIX,googlegroups.com
 DOMAIN-SUFFIX,googlephotos.com
 DOMAIN-SUFFIX,googlesource.com
 DOMAIN-SUFFIX,gstaticcnapps.cn

@@ -217,6 +217,11 @@ pub const APPLE_CRITICAL_EXACT: &[&str] = &[
     "aod.itunes.apple.com",
 ];
 
+pub const APPLE_CRITICAL_EXACT_ONLY: &[&str] = &[
+    "cu-cn-north00001.gala.convection.cn",
+    "cu-cn-north00002.gala.convection.cn",
+];
+
 /// Apple documents these domains as required for iCloud and related services.
 pub const APPLE_CRITICAL_SUFFIXES: &[&str] = &[
     // IANA delegates .apple to Apple; it includes Safe Browsing proxy/token services.
@@ -247,6 +252,10 @@ pub const APPLE_CRITICAL_SUFFIXES: &[&str] = &[
 /// Reviewed exact host → maintained upstream source evidence. The rule inputs
 /// are kept in rulesets/Sources/Privacy_Reviewed.list with matching citations.
 const REVIEWED_EXACT_PRIVACY_HOSTS: &[(&str, &str)] = &[
+    (
+        "s-cdn.anthropic.com",
+        "https://tin.computer/blog/claude-s-cdn-anthropic-sift-tracker",
+    ),
     (
         "static.ads-twitter.com",
         "https://adguardteam.github.io/HostlistsRegistry/assets/filter_2.txt",
@@ -521,6 +530,7 @@ pub(crate) fn game_mitm_exclusions() -> impl Iterator<Item = String> {
 pub fn apple_mitm_exclusions() -> Vec<String> {
     let mut exclusions: Vec<String> = APPLE_CRITICAL_EXACT
         .iter()
+        .chain(APPLE_CRITICAL_EXACT_ONLY)
         .map(|host| format!("-{host}"))
         .collect();
     for suffix in APPLE_CRITICAL_SUFFIXES {
@@ -604,6 +614,13 @@ pub fn apple_host_pattern_is_critical(pattern: &str) -> bool {
     } else {
         pattern
     };
+    if pattern.contains('*') || pattern.contains('?') {
+        let glob = wildcard_regex(pattern);
+        return HOSTS
+            .iter()
+            .chain(PARENTS.iter())
+            .any(|host| glob.is_match(host));
+    }
     (pattern.len() <= *LONGEST && PARENTS.contains(pattern))
         || crate::dns_name::ancestors(pattern)
             .any(|name| name.len() <= *LONGEST && HOSTS.contains(name))
@@ -713,9 +730,12 @@ impl SafetyPolicy {
             ip_networks: policy.protected_ips.len(),
             invalid_entries,
         };
-        policy
-            .protected_domains
-            .extend(APPLE_CRITICAL_EXACT.iter().map(|host| (*host).to_owned()));
+        policy.protected_domains.extend(
+            APPLE_CRITICAL_EXACT
+                .iter()
+                .chain(APPLE_CRITICAL_EXACT_ONLY)
+                .map(|host| (*host).to_owned()),
+        );
         policy.protected_suffixes.extend(
             APPLE_CRITICAL_SUFFIXES
                 .iter()
@@ -1344,7 +1364,7 @@ pub fn classify_domain_payload(payload: &str) -> SafetyDecision {
     }
 }
 
-fn wildcard_regex(value: &str) -> Regex {
+pub(crate) fn wildcard_regex(value: &str) -> Regex {
     let escaped = regex::escape(value)
         .replace(r"\*", ".*")
         .replace(r"\?", ".");
@@ -1552,9 +1572,11 @@ mod tests {
             "DOMAIN-SUFFIX,apple.com",
             "DOMAIN-SUFFIX,icloud.com",
             "DOMAIN-SUFFIX,weibo.com",
+            "DOMAIN-SUFFIX,anthropic.com",
         ]);
 
         for host in [
+            "s-cdn.anthropic.com",
             "static.ads-twitter.com",
             "ads-api.twitter.com",
             "events.redditmedia.com",

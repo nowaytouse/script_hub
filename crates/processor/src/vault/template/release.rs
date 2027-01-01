@@ -6,15 +6,19 @@ use crate::vault::{self, Client, Template, UnlockedVault, VaultError};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 const ORIGIN: &str =
     "https://raw.githubusercontent.com/nowaytouse/script_hub/master/crates/processor/assets/";
 const MANIFEST: &str = "templates.release.json";
 const PAYLOAD: &str = "templates.vault";
+const CODE: &str = "templates.code.json";
+const BUILTIN_CODE: &[u8] = include_bytes!("../../../assets/templates.code.json");
 const BUILTIN: &[u8] = include_bytes!("../../../assets/templates.vault");
 const INDEX: &[u8] = include_bytes!("../../../assets/templates.release.json");
+// A rotated public code can unlock only content pinned by this app build.
+const CONTENT_PIN: &str = include_str!("../../../assets/templates.public-content.sha256");
 const MAX_INDEX: usize = 1024;
 const MAX_BUNDLE: usize = 2 * 1024 * 1024;
 const PREFIX: &[u8] = b"HubPublicTemplates/1\n";
@@ -144,6 +148,218 @@ fn validate(data: &[u8], password: &str, base: &UnlockedVault) -> Result<Unlocke
     Ok(incoming)
 }
 
+fn validate_rotated(data: &[u8], password: &str) -> Result<UnlockedVault, VaultError> {
+    let mut incoming = vault::unlock(data, password)?;
+    let encoded = zeroize::Zeroizing::new(
+        serde_json::to_vec(incoming.library()).map_err(|_| VaultError::Format)?,
+    );
+    if sha(&encoded) != CONTENT_PIN.trim() {
+        return Err(VaultError::Format);
+    }
+    super::prepare_public(&mut incoming)?;
+    Ok(incoming)
+}
+
+fn validate_download(data: &[u8], password: &str) -> Result<UnlockedVault, VaultError> {
+    match super::unlock_for_display(BUILTIN, password) {
+        Ok(base) => validate(data, password, &base).map_err(|issue| match issue {
+            Issue::Integrity => VaultError::Authentication,
+            _ => VaultError::Format,
+        }),
+        Err(VaultError::Authentication | VaultError::Password) => validate_rotated(data, password),
+        Err(e) => Err(e),
+    }
+}
+
+pub(crate) struct Candidate {
+    pub manifest: Manifest,
+    bytes: Vec<u8>,
+}
+
+fn get_public(file: &'static str, limit: usize) -> Result<Vec<u8>, Issue> {
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .https_only(true)
+        .proxy(None)
+        .max_redirects(0)
+        .timeout_connect(Some(Duration::from_secs(5)))
+        .timeout_global(Some(Duration::from_secs(15)))
+        .build()
+        .into();
+    let mut response = agent
+        .get(format!("{ORIGIN}{file}"))
+        .call()
+        .map_err(|_| Issue::Network)?;
+    if response.status() != 200 {
+        return Err(Issue::Network);
+    }
+    response
+        .body_mut()
+        .with_config()
+        .limit(limit as u64)
+        .read_to_vec()
+        .map_err(|_| Issue::Network)
+}
+
+// Fetch only fixed public HTTPS artifacts, never a supplied password or user profile.
+// Nothing is installed until manual decryption and the existing or pinned-content guard.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PublicCode {
+    schema: u8,
+    revision: u32,
+    published: String,
+    sha256: String,
+    code: String,
+}
+
+impl PublicCode {
+    fn parse(bytes: &[u8], manifest: &Manifest) -> Result<Self, Issue> {
+        if bytes.len() > MAX_INDEX {
+            return Err(Issue::Format);
+        }
+        let code: Self = serde_json::from_slice(bytes).map_err(|_| Issue::Format)?;
+        if code.schema != 1
+            || code.code.len() != 64
+            || !code
+                .code
+                .bytes()
+                .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+        {
+            return Err(Issue::Format);
+        }
+        if code.revision != manifest.revision
+            || code.published != manifest.published
+            || code.sha256 != manifest.sha256
+        {
+            return Err(Issue::Integrity);
+        }
+        Ok(code)
+    }
+}
+
+pub(crate) fn local_code(
+    path: Option<&Path>,
+    candidate: Option<&Candidate>,
+) -> Result<(PathBuf, Manifest), Issue> {
+    save_code(path, candidate, get_public)
+}
+
+fn save_code(
+    path: Option<&Path>,
+    candidate: Option<&Candidate>,
+    mut get: impl FnMut(&'static str, usize) -> Result<Vec<u8>, Issue>,
+) -> Result<(PathBuf, Manifest), Issue> {
+    let path = path.ok_or(Issue::Storage)?;
+    let builtin = Manifest::parse(INDEX)?;
+    builtin.verify(BUILTIN)?;
+    let manifest = if let Some(candidate) = candidate {
+        candidate.manifest.verify(&candidate.bytes)?;
+        candidate.manifest.clone()
+    } else if let Some((disk, _)) = cached(path)?
+        && disk.newer(&builtin).unwrap_or(false)
+    {
+        disk
+    } else {
+        builtin.clone()
+    };
+    // Each file identifies exactly one release. Never overwrite any existing local
+    // file, or substitute the bundled code for a newer encrypted package.
+    let destination = path.with_file_name(format!(
+        "CODE-v{}-{}.json",
+        manifest.revision, manifest.sha256
+    ));
+    match fs::symlink_metadata(&destination) {
+        Ok(_) => {
+            let bytes =
+                vault::io::read_limited(&destination, MAX_INDEX).map_err(|_| Issue::Storage)?;
+            PublicCode::parse(&bytes, &manifest)?;
+            return Ok((destination, manifest));
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(_) => return Err(Issue::Storage),
+    }
+    let data = if manifest == builtin {
+        BUILTIN_CODE.to_vec()
+    } else {
+        get(CODE, MAX_INDEX)?
+    };
+    PublicCode::parse(&data, &manifest)?;
+    vault::create_private_parent(&destination).map_err(|_| Issue::Storage)?;
+    match vault::write_private(&destination, &data, false) {
+        Ok(()) => {}
+        Err(VaultError::AlreadyExists) => {
+            let prior =
+                vault::io::read_limited(&destination, MAX_INDEX).map_err(|_| Issue::Storage)?;
+            if prior != data {
+                return Err(Issue::Integrity);
+            }
+        }
+        Err(_) => return Err(Issue::Storage),
+    }
+    Ok((destination, manifest))
+}
+
+pub(crate) fn fetch_locked(path: Option<&Path>) -> Result<Option<Candidate>, Issue> {
+    fetch_candidate(path, get_public)
+}
+
+fn fetch_candidate(
+    path: Option<&Path>,
+    mut get: impl FnMut(&'static str, usize) -> Result<Vec<u8>, Issue>,
+) -> Result<Option<Candidate>, Issue> {
+    let builtin = Manifest::parse(INDEX)?;
+    let manifest = Manifest::parse(&get(MANIFEST, MAX_INDEX)?)?;
+    if !manifest.newer(&builtin)? {
+        return Ok(None);
+    }
+    if let Some(path) = path
+        && let Ok(Some((disk, _))) = cache_envelope(path)
+    {
+        manifest.newer(&disk)?;
+    }
+    let bytes = get(PAYLOAD, manifest.bytes)?;
+    manifest.verify(&bytes)?;
+    Ok(Some(Candidate { manifest, bytes }))
+}
+
+pub(crate) fn open_downloaded(
+    path: Option<&Path>,
+    candidate: &Candidate,
+    password: &str,
+) -> Result<Release, VaultError> {
+    let builtin = Manifest::parse(INDEX).map_err(|_| VaultError::Format)?;
+    if !candidate
+        .manifest
+        .newer(&builtin)
+        .map_err(|_| VaultError::Format)?
+    {
+        return Err(VaultError::Format);
+    }
+    candidate
+        .manifest
+        .verify(&candidate.bytes)
+        .map_err(|_| VaultError::Format)?;
+    let library = validate_download(&candidate.bytes, password)?;
+    let manifest = candidate.manifest.clone();
+    // A new download can be used in memory even when its cache is unavailable.
+    // Rollback conflicts, malformed/foreign cache files remain fail closed.
+    let (installed, warning) = if let Some(path) = path {
+        match save_verified(path, &manifest, &candidate.bytes) {
+            Ok(at) => (at, None),
+            Err(Issue::Storage | Issue::Busy) => (None, Some(Issue::Storage)),
+            Err(_) => return Err(VaultError::Format),
+        }
+    } else {
+        (None, Some(Issue::Storage))
+    };
+    Ok(Release {
+        manifest,
+        library,
+        installed,
+        warning,
+    })
+}
+
 fn cache_envelope(path: &Path) -> Result<Option<(Manifest, Vec<u8>)>, Issue> {
     match fs::symlink_metadata(path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -166,12 +382,30 @@ fn cached(path: &Path) -> Result<Option<(Manifest, Vec<u8>)>, Issue> {
     Ok(entry)
 }
 
-// Authenticate the bundled sample before considering *any* cache. A file in
-// the cache cannot substitute a different password or relax the manual gate.
+// A cached rekey may use a new public code only when its decrypted source
+// equals the content pinned in this app. Neither path skips manual unlock.
 pub(crate) fn open(path: Option<&Path>, password: &str) -> Result<Release, VaultError> {
     let manifest = Manifest::parse(INDEX).map_err(|_| VaultError::Format)?;
     manifest.verify(BUILTIN).map_err(|_| VaultError::Format)?;
-    let library = super::unlock_for_display(BUILTIN, password)?;
+    let library = match super::unlock_for_display(BUILTIN, password) {
+        Ok(library) => library,
+        Err(error @ (VaultError::Authentication | VaultError::Password)) => {
+            if let Some(path) = path
+                && let Ok(Some((m, bytes))) = cached(path)
+                && m.newer(&manifest).unwrap_or(false)
+                && let Ok(library) = validate_rotated(&bytes, password)
+            {
+                return Ok(Release {
+                    manifest: m,
+                    library,
+                    installed: date(path),
+                    warning: None,
+                });
+            }
+            return Err(error);
+        }
+        Err(error) => return Err(error),
+    };
     let mut release = Release {
         manifest,
         library,
@@ -206,29 +440,7 @@ pub(crate) fn refresh(
     current: &Manifest,
     password: &str,
 ) -> Result<Option<Release>, Issue> {
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .https_only(true)
-        .proxy(None)
-        .max_redirects(0)
-        .timeout_connect(Some(Duration::from_secs(5)))
-        .timeout_global(Some(Duration::from_secs(15)))
-        .build()
-        .into();
-    update(path, current, password, |file, limit| {
-        let mut response = agent
-            .get(format!("{ORIGIN}{file}"))
-            .call()
-            .map_err(|_| Issue::Network)?;
-        if response.status() != 200 {
-            return Err(Issue::Network);
-        }
-        response
-            .body_mut()
-            .with_config()
-            .limit(limit as u64)
-            .read_to_vec()
-            .map_err(|_| Issue::Network)
-    })
+    update(path, current, password, get_public)
 }
 
 fn update(
@@ -252,12 +464,24 @@ fn update(
     }
     let bytes = get(PAYLOAD, next.bytes)?;
     next.verify(&bytes)?;
-    let base = super::unlock_for_display(BUILTIN, password).map_err(|_| Issue::Integrity)?;
-    let library = validate(&bytes, password, &base)?;
+    let library = validate_download(&bytes, password).map_err(|e| match e {
+        VaultError::Authentication | VaultError::Password => Issue::Integrity,
+        _ => Issue::Incompatible,
+    })?;
+    let installed = save_verified(path, &next, &bytes)?;
+    Ok(Some(Release {
+        manifest: next,
+        library,
+        installed,
+        warning: None,
+    }))
+}
+
+fn save_verified(path: &Path, next: &Manifest, bytes: &[u8]) -> Result<Option<String>, Issue> {
     let mut bundle = PREFIX.to_vec();
-    serde_json::to_writer(&mut bundle, &next).map_err(|_| Issue::Format)?;
+    serde_json::to_writer(&mut bundle, next).map_err(|_| Issue::Format)?;
     bundle.push(b'\n');
-    bundle.extend_from_slice(&bytes);
+    bundle.extend_from_slice(bytes);
     // Serialize only the commit. Never hold the lock during network or KDF work.
     vault::create_private_parent(path).map_err(|_| Issue::Storage)?;
     let lock = path.with_extension("lock");
@@ -279,18 +503,13 @@ fn update(
     // Reject foreign files and compare against the on-disk revision even
     // when its payload was damaged. Only the fully verified download may heal it.
     let write = match cache_envelope(path)? {
-        Some((disk, prior)) => next.newer(&disk)? || prior != bytes,
+        Some((disk, prior)) => next.newer(&disk)? || prior.as_slice() != bytes,
         None => true,
     };
     if write {
         vault::write_private(path, &bundle, true).map_err(|_| Issue::Storage)?;
     }
-    Ok(Some(Release {
-        manifest: next,
-        library,
-        installed: date(path),
-        warning: None,
-    }))
+    Ok(date(path))
 }
 
 #[cfg(test)]
@@ -459,6 +678,120 @@ mod tests {
             Err(Issue::Format)
         ));
         assert!(fs::read(&private).unwrap() == b"unrelated private fixture");
+    }
+
+    #[test]
+    fn public_rekey_fetches_ciphertext_before_manual_unlock_and_preserves_pin() {
+        let directory = TestDirectory::new();
+        let path = directory.0.join("rotation.hubt");
+        let original = vault::unlock(BUILTIN, password()).unwrap();
+        let raw = serde_json::to_vec(original.library()).unwrap();
+        assert_eq!(sha(&raw), CONTENT_PIN.trim());
+        let new_code = "synthetic monthly public code";
+        let library: vault::Library = serde_json::from_slice(&raw).unwrap();
+        let next = vault::create(library, new_code).unwrap().seal().unwrap();
+        let mut manifest = Manifest::parse(INDEX).unwrap();
+        manifest.revision += 1;
+        manifest.bytes = next.len();
+        manifest.sha256 = sha(&next);
+        let candidate = fetch_candidate(Some(&path), |file, _| match file {
+            MANIFEST => Ok(serde_json::to_vec(&manifest).unwrap()),
+            PAYLOAD => Ok(next.clone()),
+            _ => unreachable!(),
+        })
+        .unwrap()
+        .unwrap();
+        assert!(!path.exists());
+        assert!(open_downloaded(Some(&path), &candidate, password()).is_err());
+        assert!(!path.exists());
+        assert!(open_downloaded(Some(&path), &candidate, new_code).is_ok());
+        assert_eq!(
+            open(Some(&path), new_code).unwrap().manifest.revision,
+            manifest.revision
+        );
+        let mut malicious: vault::Library = serde_json::from_slice(&raw).unwrap();
+        malicious.templates[0]
+            .content
+            .push_str("\n# changed payload\n");
+        let wrong = vault::create(malicious, new_code).unwrap().seal().unwrap();
+        assert!(matches!(
+            validate_rotated(&wrong, new_code),
+            Err(VaultError::Format)
+        ));
+        // Old embedded password remains usable offline, never updates a new cache.
+        assert!(open(None, password()).is_ok());
+    }
+
+    #[test]
+    fn local_public_code_matches_selected_release_and_never_unlocks() {
+        let d = TestDirectory::new();
+        let path = d.0.join("public/verified.hubt");
+        let builtin = Manifest::parse(INDEX).unwrap();
+        let sidecar = PublicCode::parse(BUILTIN_CODE, &builtin).unwrap();
+        assert_eq!(sidecar.code, password());
+        assert_eq!(
+            sidecar.code,
+            documented_sample_password(include_str!("../../../../../docs/TEMPLATES.zh-CN.md"))
+        );
+        assert!(vault::unlock(BUILTIN, &sidecar.code).is_ok());
+        let (local, selected) =
+            save_code(Some(&path), None, |_, _| panic!("builtin is offline")).unwrap();
+        assert!(selected == builtin);
+        assert_eq!(fs::read(&local).unwrap(), BUILTIN_CODE);
+        assert!(open(None, "wrong manually entered code").is_err());
+        let mut next = builtin.clone();
+        next.revision += 1;
+        let candidate = Candidate {
+            manifest: next.clone(),
+            bytes: BUILTIN.to_vec(),
+        };
+        assert!(matches!(
+            save_code(Some(&path), Some(&candidate), |_, _| Ok(
+                BUILTIN_CODE.to_vec()
+            )),
+            Err(Issue::Integrity)
+        ));
+        let mut code: serde_json::Value = serde_json::from_slice(BUILTIN_CODE).unwrap();
+        code["revision"] = next.revision.into();
+        for (field, value) in [
+            ("sha256", serde_json::json!("0".repeat(64))),
+            ("published", serde_json::json!("2020-01-01")),
+            ("code", serde_json::json!("short")),
+            ("url", serde_json::json!("https://elsewhere.invalid")),
+        ] {
+            let mut wrong = code.clone();
+            wrong[field] = value;
+            assert!(
+                save_code(Some(&path), Some(&candidate), |_, _| Ok(
+                    serde_json::to_vec(&wrong).unwrap()
+                ))
+                .is_err()
+            );
+        }
+        let remote = serde_json::to_vec(&code).unwrap();
+        let (downloaded, selected) = save_code(Some(&path), Some(&candidate), |file, _| {
+            assert_eq!(file, CODE);
+            Ok(remote.clone())
+        })
+        .unwrap();
+        assert!(selected == next);
+        assert_ne!(downloaded, local);
+        assert_eq!(fs::read(&downloaded).unwrap(), remote);
+        assert_eq!(
+            save_code(Some(&path), Some(&candidate), |_, _| Err(Issue::Network))
+                .unwrap()
+                .0,
+            downloaded
+        );
+        // Simulate the verified encrypted cache from a prior manual unlock.
+        save_verified(&path, &next, BUILTIN).unwrap();
+        let (offline, selected) = save_code(Some(&path), None, |_, _| Err(Issue::Network)).unwrap();
+        assert_eq!(offline, downloaded);
+        assert!(selected == next);
+        fs::write(&downloaded, b"corrupt").unwrap();
+        assert!(save_code(Some(&path), Some(&candidate), |_, _| Err(Issue::Network)).is_err());
+        assert_eq!(fs::read(&downloaded).unwrap(), b"corrupt");
+        assert_eq!(fs::read(&local).unwrap(), BUILTIN_CODE);
     }
 
     #[test]

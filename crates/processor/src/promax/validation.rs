@@ -474,7 +474,9 @@ pub fn validate_apple_compatibility(content: &str, implicit_reject: bool) -> Vec
                         .unwrap_or(candidate)
                         .trim();
                     if !candidate.starts_with('-')
-                        && crate::promax::safety::apple_host_pattern_is_critical(candidate)
+                        && (crate::promax::safety::apple_host_pattern_is_critical(candidate)
+                            || crate::promax::safety::APPLE_CRITICAL_EXACT_ONLY
+                                .contains(&candidate))
                     {
                         errors.push(error(
                             line_number,
@@ -489,7 +491,8 @@ pub fn validate_apple_compatibility(content: &str, implicit_reject: bool) -> Vec
 
         if section == Some("Host") {
             if let Some((host, resolver)) = line.split_once('=')
-                && crate::promax::safety::apple_host_pattern_is_critical(host)
+                && (crate::promax::safety::apple_host_pattern_is_critical(host)
+                    || crate::promax::safety::APPLE_CRITICAL_EXACT_ONLY.contains(&host.trim()))
                 && !resolver.trim().eq_ignore_ascii_case("server:system")
                 && !crate::firewall_sync::is_apple_alidns_binding(host.trim(), resolver.trim())
             {
@@ -536,17 +539,40 @@ pub fn validate_apple_compatibility(content: &str, implicit_reject: bool) -> Vec
 
 fn targets_apple_critical_domain(rule: &SurgeRule) -> bool {
     use crate::promax::safety::{
-        APPLE_CRITICAL_EXACT, APPLE_CRITICAL_SUFFIXES, apple_host_pattern_is_critical,
+        APPLE_CRITICAL_EXACT, APPLE_CRITICAL_EXACT_ONLY, APPLE_CRITICAL_SUFFIXES,
+        apple_host_pattern_is_critical,
     };
+    let payload = rule.payload.to_ascii_lowercase();
     match rule.kind {
-        RuleKind::Domain
-        | RuleKind::DomainSuffix
-        | RuleKind::DomainWildcard
-        | RuleKind::DomainRegex => apple_host_pattern_is_critical(&rule.payload),
+        RuleKind::Domain => {
+            apple_host_pattern_is_critical(&payload)
+                || APPLE_CRITICAL_EXACT_ONLY.contains(&payload.as_str())
+        }
+        RuleKind::DomainSuffix => {
+            apple_host_pattern_is_critical(&payload)
+                || APPLE_CRITICAL_EXACT_ONLY
+                    .iter()
+                    .any(|host| crate::dns_name::ancestors(host).any(|name| name == payload))
+        }
+        RuleKind::DomainWildcard => {
+            apple_host_pattern_is_critical(&payload)
+                || APPLE_CRITICAL_EXACT_ONLY
+                    .iter()
+                    .any(|host| super::safety::wildcard_regex(&payload).is_match(host))
+        }
+        RuleKind::DomainRegex => {
+            apple_host_pattern_is_critical(&payload)
+                || fancy_regex::Regex::new(&payload).ok().is_some_and(|regex| {
+                    APPLE_CRITICAL_EXACT_ONLY
+                        .iter()
+                        .any(|host| regex.is_match(host).unwrap_or(true))
+                })
+        }
         RuleKind::DomainKeyword => {
             let keyword = rule.payload.to_ascii_lowercase();
             APPLE_CRITICAL_EXACT
                 .iter()
+                .chain(APPLE_CRITICAL_EXACT_ONLY)
                 .chain(APPLE_CRITICAL_SUFFIXES.iter())
                 .any(|host| host.contains(&keyword))
         }

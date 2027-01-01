@@ -462,6 +462,74 @@ fn pattern_actions<'a>(
         .collect())
 }
 
+// A RULE-SET is an OR of its typed matchers. Combine only unions of the
+// existing deferred tiers, never the explicit owner scope (action 00).
+// Keep the original first-match order, phase, options, and per-owner switches.
+// If future inputs exceed the inline format's bounds, retain the old checks.
+fn action_layout(
+    assigned: &BTreeSet<String>,
+    patterns: &[(Vec<String>, &str)],
+) -> (String, Vec<String>, String) {
+    use crate::promax::inline::{MAX_GROUP_ROWS, studio_group, studio_reference};
+    use std::fmt::Write as _;
+
+    let mut sets = String::new();
+    let mut explicit = String::new();
+    if !assigned.is_empty() {
+        sets.push_str(&studio_group(
+            0,
+            &assigned.iter().cloned().collect::<Vec<_>>(),
+        ));
+        explicit = format!(",(NOT,({}))", studio_reference(0));
+    }
+    let mut earlier = explicit.clone();
+    let mut prefix = BTreeSet::new();
+    let mut extras = BTreeMap::new();
+    let mut checks = Vec::with_capacity(patterns.len());
+    for (index, (terms, _)) in patterns.iter().enumerate() {
+        let tier = index + 1;
+        sets.push_str(&studio_group(tier, terms));
+        let predicate = studio_reference(tier);
+        let union_id = patterns.len() + tier;
+        if index >= 2 && union_id <= 99 && prefix.len() <= MAX_GROUP_ROWS {
+            extras.insert(union_id, prefix.iter().cloned().collect::<Vec<_>>());
+            checks.push(format!(
+                "{predicate}{explicit},(NOT,({}))",
+                studio_reference(union_id)
+            ));
+        } else {
+            checks.push(format!("{predicate}{earlier}"));
+        }
+        let _ = write!(earlier, ",(NOT,({predicate}))");
+        prefix.extend(terms.iter().cloned());
+    }
+    let mut ordinary = String::new();
+    if !patterns.is_empty() {
+        let union_id = patterns.len() + 1;
+        let deferred = if patterns.len() > 1 && union_id <= 99 && prefix.len() <= MAX_GROUP_ROWS {
+            extras.insert(union_id, prefix.into_iter().collect::<Vec<_>>());
+            studio_reference(union_id)
+        } else {
+            any_of(
+                &(1..=patterns.len())
+                    .map(studio_reference)
+                    .collect::<Vec<_>>(),
+            )
+        };
+        ordinary = if assigned.is_empty() {
+            format!(",(NOT,({deferred}))")
+        } else {
+            // A second hostname (SNI or HTTP Host) may have an unrelated
+            // explicit verdict. Never use it to disable this entire owner.
+            format!(",(OR,({},(NOT,({deferred}))))", studio_reference(0))
+        };
+    }
+    for (id, rows) in extras {
+        sets.push_str(&studio_group(id, &rows));
+    }
+    (sets, checks, ordinary)
+}
+
 // A disabled or failing switch must not get a second vote on a parent
 // suffix, or retry as plain REJECT. Subtract only the more specific rows.
 fn exclude_children(assigned: &BTreeSet<String>, masks: &mut BTreeMap<String, String>) {
@@ -1357,46 +1425,20 @@ pub(super) fn sync(
         .collect();
     exclude_children(&assigned, &mut masks);
     let patterns = pattern_actions(&classic, &assigned)?;
-    use crate::promax::inline::{studio_group, studio_reference};
-    let mut sets = String::new();
-    let mut earlier = String::new();
-    if !assigned.is_empty() {
-        sets.push_str(&studio_group(
-            0,
-            &assigned.iter().cloned().collect::<Vec<_>>(),
-        ));
-        earlier.push_str(&format!(",(NOT,({}))", studio_reference(0)));
-    }
-    // Keep the domain predicates local and share them across switches.
-    // A failed gate must not be retried by a less specific fallback.
-    let mut tiers = Vec::new();
-    for (index, (terms, action)) in patterns.iter().enumerate() {
-        sets.push_str(&studio_group(index + 1, terms));
-        let predicate = studio_reference(index + 1);
-        let standalone = any_of(
-            &terms
-                .iter()
-                .map(|term| format!("({term},extended-matching)"))
-                .collect::<Vec<_>>(),
-        );
-        tiers.push((format!("{predicate}{earlier}"), standalone, action));
-        earlier.push_str(&format!(",(NOT,({predicate}))"));
-    }
-    let mut ordinary_guard = String::new();
-    if !patterns.is_empty() {
-        let deferred = any_of(
-            &(1..=patterns.len())
-                .map(studio_reference)
-                .collect::<Vec<_>>(),
-        );
-        ordinary_guard = if assigned.is_empty() {
-            format!(",(NOT,({deferred}))")
-        } else {
-            // A second hostname (SNI or HTTP Host) may have an unrelated
-            // explicit verdict. Never use it to disable this entire owner.
-            format!(",(OR,({},(NOT,({deferred}))))", studio_reference(0))
-        };
-    }
+    let (sets, checks, ordinary_guard) = action_layout(&assigned, &patterns);
+    let tiers: Vec<_> = patterns
+        .iter()
+        .zip(checks)
+        .map(|((terms, action), checks)| {
+            let standalone = any_of(
+                &terms
+                    .iter()
+                    .map(|term| format!("({term},extended-matching)"))
+                    .collect::<Vec<_>>(),
+            );
+            (checks, standalone, *action)
+        })
+        .collect();
     let gated = |host: &str| {
         let host = host.split(':').next().unwrap();
         !host.starts_with('-')
@@ -1921,6 +1963,115 @@ mod tests {
         assert_eq!(actions[1].1, "REJECT-NO-DROP");
         assert_eq!(actions[2].1, "REJECT-DROP");
         assert!(pattern_actions("DOMAIN-KEYWORD,bad),REJECT-DROP", &BTreeSet::new()).is_err());
+    }
+
+    #[test]
+    fn action_layout_unions_only_deferred_tiers_and_preserves_precedence() {
+        use crate::promax::inline::studio_reference as reference;
+        let assigned = BTreeSet::from(["DOMAIN,explicit.test".to_owned()]);
+        let patterns = vec![
+            (vec!["DOMAIN-SUFFIX,first.test".into()], "REJECT-DROP"),
+            (vec!["DOMAIN,second.test".into()], "REJECT-NO-DROP"),
+            (vec!["DOMAIN-WILDCARD,x*.third.test".into()], "REJECT-DROP"),
+            (vec!["DOMAIN-KEYWORD,-last-".into()], "REJECT-NO-DROP"),
+        ];
+        let (groups, checks, ordinary) = action_layout(&assigned, &patterns);
+        assert_eq!(
+            checks[0],
+            format!("{},(NOT,({}))", reference(1), reference(0))
+        );
+        assert_eq!(
+            checks[1],
+            format!(
+                "{},(NOT,({})),(NOT,({}))",
+                reference(2),
+                reference(0),
+                reference(1)
+            )
+        );
+        assert_eq!(
+            checks[2],
+            format!(
+                "{},(NOT,({})),(NOT,({}))",
+                reference(3),
+                reference(0),
+                reference(7)
+            )
+        );
+        assert_eq!(
+            checks[3],
+            format!(
+                "{},(NOT,({})),(NOT,({}))",
+                reference(4),
+                reference(0),
+                reference(8)
+            )
+        );
+        assert_eq!(
+            ordinary,
+            format!(",(OR,({},(NOT,({}))))", reference(0), reference(5))
+        );
+        let contents = |id| {
+            let header = format!("[Ruleset Script Hub Studio action {id:02}]\n");
+            groups
+                .split_once(&header)
+                .unwrap()
+                .1
+                .split("\n[Ruleset ")
+                .next()
+                .unwrap()
+                .trim()
+        };
+        assert_eq!(contents(0), "DOMAIN,explicit.test");
+        assert_eq!(contents(7), "DOMAIN,second.test\nDOMAIN-SUFFIX,first.test");
+        assert_eq!(
+            contents(8),
+            "DOMAIN,second.test\nDOMAIN-SUFFIX,first.test\nDOMAIN-WILDCARD,x*.third.test"
+        );
+        assert_eq!(
+            contents(5),
+            "DOMAIN,second.test\nDOMAIN-KEYWORD,-last-\nDOMAIN-SUFFIX,first.test\nDOMAIN-WILDCARD,x*.third.test"
+        );
+        let (_, _, no_explicit) = action_layout(&BTreeSet::new(), &patterns);
+        assert_eq!(no_explicit, format!(",(NOT,({}))", reference(5)));
+        assert_eq!(
+            action_layout(&BTreeSet::new(), &[]),
+            (String::new(), Vec::new(), String::new())
+        );
+    }
+
+    #[test]
+    fn action_layout_keeps_original_guards_when_union_exceeds_bounds() {
+        use crate::promax::inline::studio_reference as reference;
+        let patterns = (0..3)
+            .map(|i| {
+                (
+                    (0..2049).map(|j| format!("DOMAIN,x{i}-{j}.test")).collect(),
+                    "REJECT-DROP",
+                )
+            })
+            .collect::<Vec<_>>();
+        let (groups, checks, guard) = action_layout(&BTreeSet::new(), &patterns);
+        assert!(!groups.contains("action 04]"));
+        assert!(!groups.contains("action 06]"));
+        assert_eq!(
+            checks[2],
+            format!(
+                "{},(NOT,({})),(NOT,({}))",
+                reference(3),
+                reference(1),
+                reference(2)
+            )
+        );
+        assert_eq!(
+            guard,
+            format!(
+                ",(NOT,((OR,({},{},{}))))",
+                reference(1),
+                reference(2),
+                reference(3)
+            )
+        );
     }
 
     #[test]

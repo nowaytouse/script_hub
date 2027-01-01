@@ -195,7 +195,7 @@ fn bundled_manual_selectors_match_the_linked_profile_and_precede_broad_rules() {
     .unwrap();
     assert!(render(Client::FlClash).contains("/rulesets/FlClash/ManualRouting.js"));
     let base: Vec<_> = crate::general_update::manual_routing::names().collect();
-    assert_eq!(base.len(), 7);
+    assert_eq!(base.len(), 8);
     let groups: Vec<_> = linked
         .lines()
         .filter_map(|l| l.split_once(" = select, "))
@@ -225,25 +225,38 @@ fn bundled_manual_selectors_match_the_linked_profile_and_precede_broad_rules() {
         .flat_map(|&(policy, stems)| stems.iter().map(move |&stem| (stem, policy)))
         .collect();
     assert_eq!(automatic, expected);
-    for count in [
-        shadow_rules
-            .iter()
-            .filter(|l| l.contains(MANUAL_BASE))
-            .count(),
-        mihomo_rules
-            .iter()
-            .filter(|r| r.as_str().unwrap().starts_with("RULE-SET,HubManual"))
-            .count(),
-        sing_rules
-            .iter()
-            .filter(|r| {
-                r["rule_set"][0]
-                    .as_str()
-                    .is_some_and(|s| s.starts_with("HubManual"))
-            })
-            .count(),
+    let frozen_count = groups
+        .iter()
+        .filter(|(name, _)| *name != "🧭 Bilibili")
+        .count();
+    for (count, expected_count) in [
+        (
+            shadow_rules
+                .iter()
+                .filter(|l| l.contains(MANUAL_BASE))
+                .count(),
+            frozen_count,
+        ),
+        (
+            mihomo_rules
+                .iter()
+                .filter(|r| r.as_str().unwrap().starts_with("RULE-SET,HubManual"))
+                .count(),
+            groups.len(),
+        ),
+        (
+            sing_rules
+                .iter()
+                .filter(|r| {
+                    r["rule_set"][0]
+                        .as_str()
+                        .is_some_and(|s| s.starts_with("HubManual"))
+                })
+                .count(),
+            frozen_count,
+        ),
     ] {
-        assert_eq!(count, groups.len(), "Missing or duplicated manual route");
+        assert_eq!(count, expected_count, "Missing or duplicated manual route");
     }
     let adblock = sing_rules
         .iter()
@@ -287,6 +300,30 @@ fn bundled_manual_selectors_match_the_linked_profile_and_precede_broad_rules() {
             .map(str::trim)
             .take_while(|p| !p.contains('='))
             .collect();
+        if name == "🧭 Bilibili" {
+            assert_eq!(choices, ["DIRECT", "⛵ HK-MO-TW"]);
+            let group = mihomo["proxy-groups"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|g| g["name"] == name)
+                .unwrap();
+            assert_eq!(group["type"], "select");
+            assert_eq!(group["proxies"], serde_json::json!(choices));
+            let pos = mihomo_rules
+                .iter()
+                .position(|r| r.as_str() == Some("RULE-SET,HubManualBilibili,🧭 Bilibili"))
+                .unwrap();
+            assert!(exceptions[1] < pos && sign_in[1] < pos && pos < apple[1]);
+            assert_eq!(
+                mihomo["rule-providers"][&tag]["url"],
+                format!("{MANUAL_BASE}{tag}.list")
+            );
+            manual_file(&format!("{MANUAL_BASE}{tag}.list"));
+            assert!(!shadow.contains(&tag));
+            assert!(!sing.to_string().contains(&tag));
+            continue;
+        }
         let sing_choices: Vec<_> = choices
             .iter()
             .map(|&p| if p == "DIRECT" { "direct" } else { p })
@@ -603,6 +640,102 @@ fn bundled_subscription_groups_extend_region_pools_without_storing_urls() {
     );
 }
 
+// Review the actual public module arguments, not just a duplicate list of
+// expected labels. The frozen sing-box sample does not install these modules.
+fn check_published_module_policy_defaults(client: Client, rendered: &str) {
+    use std::collections::BTreeSet;
+    let directory = match client {
+        Client::Surge => "surge",
+        Client::Shadowrocket => "shadowrocket",
+        Client::FlClash => "flclash-rs", // ordinary and RS use the same published module
+        _ => return,
+    };
+    let groups: BTreeSet<String> = if client == Client::FlClash {
+        let config: serde_json::Value = serde_saphyr::from_str(rendered).unwrap();
+        config["proxy-groups"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|group| group["name"].as_str().unwrap().to_owned())
+            .collect()
+    } else {
+        rendered
+            .split_once("[Proxy Group]")
+            .unwrap()
+            .1
+            .lines()
+            .map(str::trim)
+            .take_while(|line| !line.starts_with('['))
+            .filter(|line| !line.starts_with(['#', ';']) && !line.starts_with("//"))
+            .filter_map(|line| line.split_once('=').map(|(name, _)| name.trim().to_owned()))
+            .collect()
+    };
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../modules")
+        .join(directory);
+    let mut references = 0;
+    for entry in walkdir::WalkDir::new(root) {
+        let entry = entry.unwrap();
+        if !entry.file_type().is_file()
+            || !entry
+                .path()
+                .extension()
+                .is_some_and(|x| x == "sgmodule" || x == "module")
+        {
+            continue;
+        }
+        let header = crate::module_header::read(entry.path()).unwrap();
+        let metadata = crate::merge_bundles::module_metadata_pub(&header);
+        let Some(arguments) = metadata.get("arguments") else {
+            continue;
+        };
+        for argument in crate::smart_cleanup::split_script_parameters(arguments) {
+            let Some((key, value)) = argument.split_once(':') else {
+                continue;
+            };
+            let (key, value) = (key.trim(), value.trim());
+            // Fail closed for newly introduced policy-looking arguments until
+            // their semantics and supported template targets are reviewed.
+            let normalized = key.to_lowercase();
+            if !["proxy", "proxies", "policy", "group"].iter().any(|name| {
+                normalized == *name
+                    || normalized.starts_with(&format!("{name}."))
+                    || normalized.ends_with(name)
+            }) {
+                continue;
+            }
+            let expected = crate::merge_bundles::BILIBILI_GLOBAL_DEFAULTS
+                .iter()
+                .find(|(name, _)| *name == key && name.starts_with("Proxies."))
+                .map(|(_, value)| *value)
+                .unwrap_or_else(|| {
+                    panic!(
+                        "Review new module policy argument {key} in {}",
+                        entry.path().display()
+                    )
+                });
+            assert_eq!(
+                value,
+                expected,
+                "Drifted module policy {key} in {}",
+                entry.path().display()
+            );
+            let policy: String = serde_json::from_str(value).unwrap();
+            assert!(
+                policy == "DIRECT" || groups.contains(&policy),
+                "Unbound module policy {key} in {} for {directory}",
+                entry.path().display()
+            );
+            references += 1;
+        }
+    }
+    assert!(
+        references >= 4,
+        "Missing published video policy arguments for {directory}"
+    );
+    eprintln!("{directory}: verified {references} published module policy defaults");
+}
+
 #[test]
 fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
     const GEOIP_URL: &str = crate::pipeline::geo_rulesets::MMDB_URL;
@@ -753,19 +886,8 @@ fn documented_public_password_authenticates_the_sanitized_encrypted_sample() {
                 "inline profile override: {domain}"
             );
         }
+        check_published_module_policy_defaults(template.client, &rendered);
         if matches!(template.client, Client::Surge | Client::Shadowrocket) {
-            for &(key, value) in crate::merge_bundles::BILIBILI_GLOBAL_DEFAULTS {
-                if key.starts_with("Proxies.") {
-                    let group = value.trim_matches('"');
-                    assert!(
-                        group == "DIRECT"
-                            || rendered
-                                .lines()
-                                .any(|line| line.starts_with(&format!("{group} = "))),
-                        "Unbound video policy {key}"
-                    );
-                }
-            }
             for private_setting in [
                 "[MTProto]",
                 "DEVICE:",

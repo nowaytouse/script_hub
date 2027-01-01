@@ -12,6 +12,7 @@ pub(super) struct Form {
     pub same: bool,
     pub extra: Vec<Extra>,
     pub removed: Option<(usize, Extra)>,
+    pub removed_imports: Vec<usize>,
     pub password: Input,
     pub api: bool,
     pub tests: [Input; 6],
@@ -72,6 +73,7 @@ impl Form {
             same: false,
             extra: Vec::new(),
             removed: None,
+            removed_imports: Vec::new(),
             password: input("", key.as_deref().map_or("", String::as_str), true, cx),
             api: source.is_none() || key.is_some(),
             tests: std::array::from_fn(|i| input("https://…", &fields.tests[i], true, cx)),
@@ -173,14 +175,32 @@ impl Delivery {
             self.notice = Notice::Removed;
         }
     }
-    pub(super) fn undo_remove(&mut self, cx: &mut Context<Self>) {
-        if let Some(f) = self.form.as_mut()
-            && let Some((i, old)) = f.removed.take()
+    pub(super) fn remove_imported(&mut self, i: usize, cx: &mut Context<Self>) {
+        if self.file.is_some()
+            && let Some(f) = self.form.as_mut()
+            && i < f.urls.len()
+            && !f.removed_imports.contains(&i)
+            && f.urls.len() > f.removed_imports.len() + 1
         {
-            f.extra.insert(i, old);
+            // Keep the confidential input entity in the draft for undo; it is
+            // never bound into the output while marked removed.
+            f.removed = None;
+            f.removed_imports.push(i);
             self.changed(cx);
-            self.notice = Notice::UndoRemove;
+            self.notice = Notice::Removed;
         }
+    }
+    pub(super) fn undo_remove(&mut self, cx: &mut Context<Self>) {
+        let Some(f) = self.form.as_mut() else {
+            return;
+        };
+        if let Some((i, old)) = f.removed.take() {
+            f.extra.insert(i, old);
+        } else if f.removed_imports.pop().is_none() {
+            return;
+        }
+        self.changed(cx);
+        self.notice = Notice::UndoRemove;
     }
     pub(super) fn mt_key(&mut self, cx: &mut Context<Self>) {
         let Some(f) = self.form.as_ref() else {
@@ -253,6 +273,7 @@ impl Delivery {
             template,
             urls,
             additions,
+            removed_imports: f.removed_imports.clone(),
             origin,
             edits: (self.client == Client::Surge).then(|| f.settings(cx)),
             windows_dns: self.client == Client::FlClash && self.windows_dns,

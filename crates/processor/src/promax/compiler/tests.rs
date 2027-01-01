@@ -2748,6 +2748,76 @@ fn licensed_drop_is_bound_once_as_a_quiet_external_ip_ruleset_in_both_dialects()
 }
 
 #[test]
+fn icloud_storage_survives_ad_ingestion_without_a_routing_override() {
+    use crate::promax::validation::validate_apple_compatibility;
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut manager = AdBlockManager::new(root);
+    manager.load_whitelist().unwrap();
+    let nodes = [
+        "cu-cn-north00001.gala.convection.cn",
+        "cu-cn-north00002.gala.convection.cn",
+    ];
+    for host in nodes {
+        for action in ["REJECT", "REJECT-DROP", "REJECT-NO-DROP"] {
+            manager.add_rule_line(&format!("0.0.0.0 {host}"), action, "Advertising");
+            manager.add_rule_line(
+                &format!("DOMAIN,{host},{action},extended-matching,pre-matching"),
+                "REJECT",
+                "Privacy_CNAME",
+            );
+        }
+        let plain = format!("DOMAIN,{host}");
+        assert!(!validate_apple_compatibility(&plain, true).is_empty());
+        assert!(validate_apple_compatibility(&format!("[Rule]\n{plain},DIRECT"), false).is_empty());
+        assert!(
+            !validate_apple_compatibility(&format!("[Host]\n{host} = 0.0.0.0"), false).is_empty()
+        );
+        assert!(
+            !validate_apple_compatibility(&format!("[MITM]\nhostname = %APPEND% {host}"), false)
+                .is_empty()
+        );
+        assert!(crate::promax::safety::apple_mitm_exclusions().contains(&format!("-{host}")));
+    }
+    for broad in [
+        "DOMAIN-SUFFIX,convection.cn",
+        "DOMAIN-SUFFIX,gala.convection.cn",
+        "DOMAIN-WILDCARD,cu-cn-north*.gala.convection.cn",
+        "DOMAIN-KEYWORD,gala.convection",
+    ] {
+        manager.add_rule_line(broad, "REJECT", "Advertising");
+        assert!(
+            !validate_apple_compatibility(broad, true).is_empty(),
+            "{broad}"
+        );
+    }
+    for policy in ["REJECT", "REJECT-DROP", "REJECT-NO-DROP", "DIRECT"] {
+        assert!(
+            manager.rules[policy].values().all(HashSet::is_empty),
+            "{policy}"
+        );
+    }
+    for host in [
+        "cu-cn-north00003.gala.convection.cn",
+        "gala.convection.cn",
+        "ads.cu-cn-north00002.gala.convection.cn",
+        "cu-cn-north00001.gala.convection.cn.example",
+        "api-adservices.apple.com",
+        "iadsdk.apple.com",
+    ] {
+        let row = format!("DOMAIN,{host}");
+        manager.add_rule_line(&row, "REJECT", "Advertising");
+        assert!(
+            manager.rules["REJECT"]["Advertising"].contains(&row),
+            "{host}"
+        );
+        assert!(
+            validate_apple_compatibility(&row, true).is_empty(),
+            "{host}"
+        );
+    }
+}
+
+#[test]
 fn generated_modules_cannot_bypass_whitelist_with_live_upstream_rulesets() {
     let mut manager = AdBlockManager::new(std::env::temp_dir());
     manager.safety = crate::promax::safety::SafetyPolicy::from_lines([

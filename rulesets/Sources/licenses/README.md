@@ -57,6 +57,10 @@ The advertising compiler reads 217heidai's maintained `myblock.txt` supplement a
 
 The `compiled/geoip` snapshots select countries from the converted Country MMDB and aggregate only equivalent CIDRs. Each list records the Country MMDB's URL, build epoch and SHA-256; [release.json](../../GeoData/release.json) identifies the original input.
 
+[HaGeZi Samsung Tracker](https://github.com/hagezi/dns-blocklists/blob/main/adblock/native.samsung.txt) contributes reviewed exact Samsung telemetry hosts under [GPL-3.0](https://github.com/hagezi/dns-blocklists/blob/main/LICENSE).
+
+Additional reviewed sources include [HaGeZi TikTok Extended and Microsoft native trackers](https://github.com/hagezi/dns-blocklists/tree/main/adblock), [AdGuard French and German ad servers and mobile tracking](https://github.com/AdguardTeam/AdguardFilters), and [EasyPrivacy international and third-party tracking servers](https://github.com/easylist/easylist/tree/master/easyprivacy). The compiler projects only the exact reviewed hosts, honors exceptions, and retains service protection and deduplication. The Chinese ad-server feed was already registered and retains its existing policy. Protected hosts remain excluded. Terms are [HaGeZi GPL-3.0](https://github.com/hagezi/dns-blocklists/blob/main/LICENSE), [AdGuard GPL-3.0](https://github.com/AdguardTeam/AdguardFilters/blob/master/LICENSE), and [EasyPrivacy dual licensing](https://easylist.to/pages/licence.html), used under GPL-3.0.
+
 ## Brave browser selections
 
 The [Brave catalog](https://github.com/brave/adblock-resources/blob/master/filter_lists/list_catalog.json), [uBO catalog](https://github.com/gorhill/uBlock/blob/master/assets/assets.json), and [AdGuard DNS source inventory](https://github.com/AdguardTeam/AdGuardSDNSFilter#dns-filter-structure) describe browser/DNS products, not interchangeable proxy policies.

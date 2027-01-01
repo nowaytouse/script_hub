@@ -4,7 +4,11 @@ use super::super::{
     self as template, Client, Template, VaultError, derived, inline_comment, surge_api,
 };
 use super::{Invalid, MAX, Origin, Text};
-use std::{collections::BTreeMap, ops::Range, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    ops::Range,
+    path::Path,
+};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 const GENERAL: &str = "[General]";
@@ -342,6 +346,336 @@ impl Local {
             summary,
         })
     }
+}
+
+// An offline edit may drop direct callers of explicitly removed providers.
+// The summary is shown before the user copies or saves the resulting profile.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct RemovalSummary {
+    pub groups: usize,
+    pub updated_groups: usize,
+    pub rules: usize,
+}
+
+fn valid_removal_name(name: &str) -> bool {
+    !name.is_empty()
+        && !name.contains([',', '"', '=', '(', ')', '[', ']', '\\'])
+        && !name.chars().any(char::is_control)
+}
+
+fn is_removed(names: &BTreeSet<&str>, name: &str) -> bool {
+    names
+        .iter()
+        .any(|n| n.eq_ignore_ascii_case(unquote(name.trim())))
+}
+
+fn mentions_removed(names: &BTreeSet<&str>, line: &str) -> bool {
+    line.split([',', '=', '"', '(', ')', '[', ']'])
+        .any(|v| is_removed(names, v))
+}
+
+enum GroupEdit {
+    Keep,
+    Rewrite(Text),
+    Empty,
+}
+
+// Preserve all other members/options. An empty consumer is removed in the
+// dependency pass instead of inserting an implicit DIRECT fallback.
+fn clean_group(value: &str, names: &BTreeSet<&str>) -> Result<GroupEdit, Invalid> {
+    let mut fields = derived::fields(value);
+    let kind = fields.next().ok_or(Invalid::RemoveReference)?;
+    let mut next = vec![kind.to_owned()];
+    let mut changed = false;
+    let mut sources = false;
+    for f in fields {
+        if let Some((key, v)) = f.split_once('=') {
+            if key.trim().eq_ignore_ascii_case("include-other-group") {
+                let list = unquote(v.trim());
+                if list.split(',').any(|item| item.trim().is_empty()) {
+                    return Err(Invalid::RemoveReference);
+                }
+                let kept = list
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|n| !is_removed(names, n))
+                    .collect::<Vec<_>>();
+                if kept.len() != list.split(',').count() {
+                    changed = true;
+                    if !kept.is_empty() {
+                        next.push(format!("include-other-group=\"{}\"", kept.join(",")));
+                        sources = true;
+                    }
+                    continue;
+                }
+                sources |= !list.is_empty();
+            } else if key.trim().eq_ignore_ascii_case("policy-path") {
+                sources = true;
+            } else if key.trim().eq_ignore_ascii_case("include-all-proxies") {
+                sources |= matches!(v.trim(), "1" | "true");
+            } else if mentions_removed(names, v) {
+                // Unknown options are not rewritten by guessing their meaning.
+                return Err(Invalid::RemoveReference);
+            }
+        } else if is_removed(names, f) {
+            changed = true;
+            continue;
+        } else if !f.is_empty() {
+            sources = true;
+        }
+        next.push(f.to_owned());
+    }
+    Ok(if !changed {
+        GroupEdit::Keep
+    } else if sources {
+        GroupEdit::Rewrite(Zeroizing::new(next.join(", ")))
+    } else {
+        GroupEdit::Empty
+    })
+}
+
+// Return the actual policy field, never a matcher that merely happens to
+// contain the group's name. Logical clauses may contain nested commas.
+fn rule_policy(line: &str) -> Option<(String, bool)> {
+    use crate::promax::{
+        rule::{is_option, split_fields},
+        validation::take_logical_group,
+    };
+    let valid_policy = |fields: &[String], idx: usize| {
+        let policy = fields.get(idx)?;
+        if policy.is_empty()
+            || is_option(&policy.to_ascii_uppercase())
+            || !fields[idx + 1..]
+                .iter()
+                .all(|s| is_option(&s.to_ascii_uppercase()))
+        {
+            return None;
+        }
+        Some(policy.clone())
+    };
+    let (kind, rest) = line.split_once(',')?;
+    let kind = kind.trim().to_ascii_uppercase();
+    let final_rule = kind == "FINAL";
+    let fields = if matches!(kind.as_str(), "AND" | "OR" | "NOT") {
+        let (_, tail) = take_logical_group(rest)?;
+        split_fields(tail.trim_start().strip_prefix(',')?).ok()?
+    } else {
+        let fields = split_fields(line).ok()?;
+        // Ordinary Surge matchers have exactly one payload before policy.
+        // Unknown rule forms stay unchanged unless a reference is ambiguous.
+        if final_rule {
+            return valid_policy(&fields, 1).map(|p| (p, true));
+        }
+        if !matches!(
+            kind.as_str(),
+            "DOMAIN"
+                | "DOMAIN-SUFFIX"
+                | "DOMAIN-KEYWORD"
+                | "DOMAIN-WILDCARD"
+                | "DOMAIN-REGEX"
+                | "IP-CIDR"
+                | "IP-CIDR6"
+                | "IP-ASN"
+                | "GEOIP"
+                | "RULE-SET"
+                | "DOMAIN-SET"
+                | "USER-AGENT"
+                | "URL-REGEX"
+                | "PROCESS-NAME"
+                | "DEST-PORT"
+                | "SRC-PORT"
+                | "IN-PORT"
+                | "SRC-IP"
+                | "SUBNET"
+                | "CELLULAR-RADIO"
+                | "CELLULAR-CARRIER"
+                | "DEVICE-NAME"
+                | "MAC-ADDRESS"
+                | "PROTOCOL"
+                | "HOSTNAME-TYPE"
+                | "SCRIPT"
+        ) {
+            return None;
+        }
+        return valid_policy(&fields, 2).map(|p| (p, false));
+    };
+    valid_policy(&fields, 0).map(|p| (p, final_rule))
+}
+
+// Keep sparse slot IDs and compute the transitive closure of groups made
+// empty by this removal. Refuse external includes and a removed FINAL policy:
+// selecting a fallback on the user's behalf would change unrelated traffic.
+pub(crate) fn remove_imported(
+    t: &Template,
+    indices: &[usize],
+) -> Result<(Template, RemovalSummary), Invalid> {
+    if t.client != Client::Surge {
+        return Err(Invalid::RemoveReference);
+    }
+    let raw = t.content.as_str();
+    let parsed = Layout::parse(raw)?;
+    let mut names = BTreeSet::new();
+    for &i in indices {
+        let slot = format!("{{{{SUBSCRIPTION_{}}}}}", i + 1);
+        let mut matches = parsed.groups.iter().filter(|(_, value)| *value == slot);
+        let (name, _) = matches.next().ok_or(Invalid::RemoveReference)?;
+        if matches.next().is_some() || !valid_removal_name(name) {
+            return Err(Invalid::RemoveReference);
+        }
+        names.insert(*name);
+    }
+    let providers = names.clone();
+    let mut groups = BTreeMap::new();
+    let mut manual_linked = false;
+    let mut section = "";
+    for row in raw.split_inclusive('\n') {
+        let raw_line = row.trim_end_matches(['\r', '\n']);
+        let line = inline_comment(raw_line)
+            .0
+            .trim_start_matches('\u{feff}')
+            .trim();
+        if line.starts_with('[') {
+            section = line;
+            continue;
+        }
+        let directive = raw_line.trim_start_matches('\u{feff}').trim();
+        if directive.to_ascii_lowercase().starts_with("#!include")
+            && [GROUPS, "[Proxy]", "[Rule]", ""]
+                .iter()
+                .any(|s| section.eq_ignore_ascii_case(s))
+        {
+            // This exact first-party include is produced by Hub itself. Its
+            // group dependency contract is shared with the generator below.
+            // Arbitrary/local/modified include URLs remain unverifiable.
+            if (section.eq_ignore_ascii_case(GROUPS) || section.eq_ignore_ascii_case("[Rule]"))
+                && directive.strip_prefix("#!include ")
+                    == Some(crate::general_update::manual_routing::URL)
+            {
+                manual_linked = true;
+            } else {
+                return Err(Invalid::RemoveExternal);
+            }
+        }
+        if !section.eq_ignore_ascii_case(GROUPS)
+            || line.is_empty()
+            || line.starts_with(['#', ';'])
+            || line.starts_with("//")
+        {
+            continue;
+        }
+        let (name, value) = line.split_once('=').ok_or(Invalid::RemoveReference)?;
+        let name = name.trim();
+        if groups
+            .insert(name.to_ascii_lowercase(), (name, value))
+            .is_some()
+        {
+            return Err(Invalid::RemoveReference);
+        }
+        if is_removed(&providers, name) {
+            // Do not erase a mixed provider's manually configured choices.
+            let mixed = derived::fields(value)
+                .skip(1)
+                .any(|f| match f.split_once('=') {
+                    Some((key, _)) => {
+                        key.trim().eq_ignore_ascii_case("include-other-group")
+                            || key.trim().eq_ignore_ascii_case("include-all-proxies")
+                    }
+                    None => !f.is_empty(),
+                });
+            if mixed {
+                return Err(Invalid::RemoveMixed);
+            }
+        }
+    }
+    loop {
+        let mut empty = Vec::new();
+        for &(name, value) in groups.values() {
+            if !is_removed(&names, name) && matches!(clean_group(value, &names)?, GroupEdit::Empty)
+            {
+                if !valid_removal_name(name) {
+                    return Err(Invalid::RemoveReference);
+                }
+                empty.push(name);
+            }
+        }
+        if empty.is_empty() {
+            break;
+        }
+        names.extend(empty);
+    }
+    if manual_linked
+        && names
+            .iter()
+            .any(|name| crate::general_update::manual_routing::references_group(name))
+    {
+        return Err(Invalid::RemoveLinked);
+    }
+    let mut summary = RemovalSummary::default();
+    let mut out = Text::default();
+    section = "";
+    for row in raw.split_inclusive('\n') {
+        let end = row.trim_end_matches(['\r', '\n']).len();
+        let (body, comment) = inline_comment(&row[..end]);
+        let line = body.trim_start_matches('\u{feff}').trim();
+        if line.starts_with('[') {
+            section = line;
+        } else if !line.is_empty() && !line.starts_with(['#', ';']) && !line.starts_with("//") {
+            if section.eq_ignore_ascii_case(GROUPS) {
+                let (name, value) = line.split_once('=').ok_or(Invalid::RemoveReference)?;
+                if is_removed(&names, name) {
+                    summary.groups += 1;
+                    continue;
+                }
+                match clean_group(value, &names)? {
+                    GroupEdit::Keep => {}
+                    GroupEdit::Empty => return Err(Invalid::RemoveReference),
+                    GroupEdit::Rewrite(value) => {
+                        let (prefix, _) = body.split_once('=').ok_or(Invalid::RemoveReference)?;
+                        out.push_str(prefix);
+                        out.push_str("= ");
+                        out.push_str(&value);
+                        out.push_str(comment);
+                        out.push_str(&row[end..]);
+                        summary.updated_groups += 1;
+                        continue;
+                    }
+                }
+            } else if section.eq_ignore_ascii_case("[Rule]") {
+                if let Some((policy, final_rule)) = rule_policy(line) {
+                    if is_removed(&names, &policy) {
+                        if final_rule {
+                            return Err(Invalid::RemoveFinal);
+                        }
+                        summary.rules += 1;
+                        continue;
+                    }
+                } else if mentions_removed(&names, line) {
+                    return Err(Invalid::RemoveReference);
+                }
+            } else if mentions_removed(&names, line) {
+                // Unknown references and chained proxies need a separate edit.
+                return Err(Invalid::RemoveReference);
+            }
+        }
+        out.push_str(row);
+    }
+    if summary.groups != names.len() || out.len() > MAX {
+        return Err(Invalid::RemoveReference);
+    }
+    let after = Layout::parse(&out)?;
+    if after.groups.len() + providers.len() != parsed.groups.len()
+        || after.groups.iter().any(|(n, _)| is_removed(&names, n))
+    {
+        return Err(Invalid::RemoveReference);
+    }
+    Ok((
+        Template {
+            name: t.name.clone(),
+            client: t.client,
+            content: std::mem::take(&mut *out),
+        },
+        summary,
+    ))
 }
 
 // Replace only the value inside an existing assignment (including preserving
@@ -792,6 +1126,7 @@ mod tests {
             template: template(&local.slots.content),
             urls: local.urls.clone(),
             additions: vec![],
+            removed_imports: vec![],
             windows_dns: false,
             key_length: local.key.as_deref().map(String::len),
             origin: Origin::Local,
@@ -917,6 +1252,181 @@ mod tests {
             "[Rule]\nFINAL,DIRECT\n"
         ))
     }
+    #[test]
+    fn imported_subscription_removal_preserves_other_bindings_and_original() {
+        let input = fixture().replace("#!include local-test.dconf\r\n", "");
+        let source = Local::new(template(&input)).unwrap();
+        let mut task = draft(&source, settings(&input).unwrap().0);
+        task.removed_imports = vec![2];
+        // Even a cleared removed input must not invalidate the remaining draft.
+        task.urls[2].clear();
+        let ready = task.prepare().unwrap();
+        assert_eq!(ready.subscriptions, 2);
+        let out = ready
+            .output(source.key.as_deref().map(String::as_str))
+            .unwrap();
+        assert!(!out.contains("three.invalid") && !out.contains("Custom ="));
+        assert!(out.contains("include-other-group=\"Reserve\""));
+        assert!(
+            out.contains("https://one.invalid/list?p=1")
+                && out.contains("https://two.invalid/list")
+        );
+        assert!(out.contains("external-controller-access = fixture@127.0.0.1:6170"));
+        assert!(out.contains("\r\n") && out.starts_with('\u{feff}'));
+        // Undo is a new render from the untouched original slot list.
+        let undone = draft(&source, settings(&input).unwrap().0)
+            .prepare()
+            .unwrap();
+        assert!(undone.unchanged(&source, source.key.as_deref().map(String::as_str)));
+    }
+
+    #[test]
+    fn removed_imports_are_sparse_and_migration_and_additions_keep_routing() {
+        let input = fixture().replace("#!include local-test.dconf\r\n", "");
+        let source = Local::new(template(&input)).unwrap();
+        for migrate_mode in [false, true] {
+            let mut task = draft(&source, settings(&input).unwrap().0);
+            if migrate_mode {
+                (task.template, task.origin) = migrate(&latest(), &source).unwrap();
+            }
+            task.removed_imports = vec![1];
+            task.additions.push(super::super::Group {
+                name: "Replacement".into(),
+                secondary: true,
+                address: "https://replacement.invalid/list".into(),
+            });
+            let ready = task.prepare().unwrap();
+            let out = ready
+                .output(source.key.as_deref().map(String::as_str))
+                .unwrap();
+            assert_eq!(ready.subscriptions, 3);
+            assert!(!out.contains("two.invalid") && !out.contains("Reserve ="));
+            assert!(out.contains("three.invalid") && out.contains("replacement.invalid"));
+            assert!(out.contains("include-other-group=\"Custom,Replacement\""));
+        }
+    }
+
+    #[test]
+    fn imported_removal_cleans_direct_and_transitive_callers_and_reports_counts() {
+        let input = fixture()
+            .replace("#!include local-test.dconf\r\n", concat!(
+                "DOMAIN,example.invalid,Custom\r\n",
+                "RULE-SET,https://rules.invalid/list,Dependent,no-resolve,update-interval=86400\r\n",
+                "AND,((DOMAIN,logical.invalid),(DOMAIN-SUFFIX,example.invalid)),Leaf\r\n",
+                "DOMAIN-KEYWORD,Custom,DIRECT\r\n",
+                "DOMAIN,keep.example,Reserve\r\n",
+                "URL-REGEX,\"^x,Custom,y$\",DIRECT\r\n",
+            ))
+            .replace("[Testing]", concat!(
+                "Leaf = select, Custom\r\n",
+                "Dependent = select, include-other-group=\"Leaf\"\r\n",
+                "Keep = select, DIRECT, Leaf, Reserve # keep options\r\n",
+                "[Testing]",
+            ));
+        let local = Local::new(template(&input)).unwrap();
+        let mut task = draft(&local, settings(&input).unwrap().0);
+        task.removed_imports = vec![2];
+        let ready = task.prepare().unwrap();
+        let out = ready
+            .output(local.key.as_deref().map(String::as_str))
+            .unwrap();
+        assert_eq!(ready.subscriptions, 2);
+        assert_eq!(ready.removal.groups, 3);
+        assert_eq!(ready.removal.updated_groups, 2);
+        assert_eq!(ready.removal.rules, 3);
+        assert!(
+            !out.contains("Custom =") && !out.contains("Leaf =") && !out.contains("Dependent =")
+        );
+        assert!(
+            !out.contains("DOMAIN,example.invalid,Custom")
+                && !out.contains("https://rules.invalid/list")
+                && !out.contains("DOMAIN,logical.invalid")
+        );
+        assert!(
+            out.contains("DOMAIN-KEYWORD,Custom,DIRECT")
+                && out.contains("DOMAIN,keep.example,Reserve")
+                && out.contains("URL-REGEX,\"^x,Custom,y$\",DIRECT")
+        );
+        assert!(out.contains("Keep = select, DIRECT, Reserve # keep options"));
+        assert!(out.contains("FINAL,DIRECT"));
+        assert!(
+            draft(&local, settings(&input).unwrap().0)
+                .prepare()
+                .unwrap()
+                .unchanged(&local, local.key.as_deref().map(String::as_str))
+        );
+    }
+
+    #[test]
+    fn imported_removal_accepts_the_exact_hub_link_but_protects_linked_selectors() {
+        use crate::general_update::manual_routing::URL;
+        let link = format!("#!include {URL}");
+        let input = fixture()
+            .replace("#!include local-test.dconf", &link)
+            .replace("[Testing]", &format!("{link}\r\n[Testing]"))
+            .replace(
+                "Alt = select, include-other-group=\"Reserve,Custom\"",
+                "🇺🇸 United States = select, include-other-group=\"Reserve,Custom\"",
+            );
+        let local = Local::new(template(&input)).unwrap();
+        let mut task = draft(&local, settings(&input).unwrap().0);
+        task.removed_imports = vec![2];
+        let ready = task.prepare().unwrap();
+        let out = ready
+            .output(local.key.as_deref().map(String::as_str))
+            .unwrap();
+        assert_eq!(ready.subscriptions, 2);
+        assert_eq!(out.matches(&link).count(), 2);
+        assert!(out.contains("🇺🇸 United States = select, include-other-group=\"Reserve\""));
+        assert!(!out.contains("three.invalid") && !out.contains("Custom ="));
+        let mut task = draft(&local, settings(&input).unwrap().0);
+        task.removed_imports = vec![1, 2];
+        assert!(matches!(task.prepare(), Err(Invalid::RemoveLinked)));
+        let unfamiliar = input.replace(URL, "https://example.invalid/ManualRouting.dconf");
+        let local = Local::new(template(&unfamiliar)).unwrap();
+        let mut task = draft(&local, settings(&unfamiliar).unwrap().0);
+        task.removed_imports = vec![2];
+        assert!(matches!(task.prepare(), Err(Invalid::RemoveExternal)));
+    }
+
+    #[test]
+    fn imported_removal_refuses_unresolved_references_or_removed_final() {
+        for input in [
+            fixture().to_string(),
+            fixture().replace("#!include local-test.dconf", "  #!include local-test.dconf"),
+            fixture()
+                .replace("#!include local-test.dconf\r\n", "")
+                .replace("Custom = smart,", "Custom = smart,DIRECT,"),
+            fixture()
+                .replace("#!include local-test.dconf\r\n", "")
+                .replace("FINAL,DIRECT", "FINAL,Custom"),
+            fixture()
+                .replace("#!include local-test.dconf\r\n", "")
+                .replace("Reserve,Custom", "Custom")
+                .replace("FINAL,DIRECT", "FINAL,Alt"),
+            fixture().replace(
+                "#!include local-test.dconf\r\n",
+                "UNKNOWN,some,data,Custom\r\n",
+            ),
+            fixture().replace(
+                "#!include local-test.dconf\r\n",
+                "URL-REGEX,^bad,Custom,DIRECT\r\n",
+            ),
+        ] {
+            let local = Local::new(template(&input)).unwrap();
+            let mut task = draft(&local, settings(&input).unwrap().0);
+            task.removed_imports = vec![2];
+            assert!(matches!(
+                task.prepare(),
+                Err(Invalid::RemoveReference
+                    | Invalid::RemoveExternal
+                    | Invalid::RemoveLinked
+                    | Invalid::RemoveFinal
+                    | Invalid::RemoveMixed)
+            ));
+        }
+    }
+
     #[test]
     fn migration_respects_explicit_local_mcp_and_never_imports_other_controllers() {
         let public = latest();

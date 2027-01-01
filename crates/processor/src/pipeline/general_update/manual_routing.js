@@ -41,6 +41,8 @@ function main(config) {
     if (existing.has(name) && (!source || !bound.has(binding) || existing.get(name).type !== "select"))
       throw Error("Conflicting policy group: " + name);
     if (!exits.has(choices[0])) throw Error("Missing default exit: " + choices[0]);
+    if (name === "🧭 Bilibili" && !exits.has(choices[1]))
+      throw Error("Missing Bilibili exit: " + choices[1]);
     generated.push({ ...existing.get(name), name, type: "select", proxies: choices.filter(exit => exits.has(exit)) });
     providers[tag] = source || { type: "http", behavior: "classical", format: "text", url, interval: 86400 };
     bindings.set(tag, binding);

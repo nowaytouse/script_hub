@@ -576,6 +576,8 @@ impl Hub {
         });
         if page != Page::Templates {
             self.delivery.update(cx, |view, cx| view.conceal(cx));
+        } else {
+            self.delivery.update(cx, |view, cx| view.prefetch(cx));
         }
         if page == Page::Vault {
             let root = self.root.clone();
