@@ -22465,6 +22465,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Johnshall/Shadowrocket-ADBlock-Rules-Forever@release/sr_ad_only.conf",
+    "candidate": "DOMAIN-SUFFIX,notionsremene.com,Reject",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Johnshall/Shadowrocket-ADBlock-Rules-Forever@release/sr_ad_only.conf",
     "candidate": "DOMAIN-SUFFIX,novelty.media,Reject",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -23446,6 +23452,12 @@
     "candidate": "DOMAIN-SUFFIX,yab-adimages.s3.amazonaws.com,Reject",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Johnshall/Shadowrocket-ADBlock-Rules-Forever@release/sr_ad_only.conf",
+    "candidate": "DOMAIN-SUFFIX,yki7iye46vy1pngw58ev2jwx.cfd,Reject",
+    "reason": "broad-media-domain",
+    "risk": "broad-media"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Johnshall/Shadowrocket-ADBlock-Rules-Forever@release/sr_ad_only.conf",
@@ -36553,6 +36565,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".notionsremene.com",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".novelty.media",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -38110,6 +38128,12 @@
     "candidate": ".s-39.predictvideo.com",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".s-cdn.anthropic.com",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
@@ -43262,6 +43286,12 @@
   {
     "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
     "candidate": ".yjpgxf.svsound.com",
+    "reason": "broad-media-domain",
+    "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/Loyalsoldier/surge-rules@release/reject.txt",
+    "candidate": ".yki7iye46vy1pngw58ev2jwx.cfd",
     "reason": "broad-media-domain",
     "risk": "broad-media"
   },
@@ -101071,6 +101101,12 @@
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".notionsremene.com",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
     "candidate": ".novelty.media",
     "reason": "broad-media-domain",
     "risk": "broad-media"
@@ -101956,6 +101992,12 @@
     "candidate": ".rumstat.cdnvideo.ru",
     "reason": "broad-media-domain",
     "risk": "broad-media"
+  },
+  {
+    "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
+    "candidate": ".s-cdn.anthropic.com",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
   },
   {
     "source": "https://cdn.jsdelivr.net/gh/privacy-protection-tools/anti-AD@master/anti-ad-surge2.txt",
@@ -308449,7 +308491,7 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,198slotrtp2.pages.dev",
+    "candidate": "DOMAIN-SUFFIX,1a1pro.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -308485,7 +308527,7 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,202403.pages.dev",
+    "candidate": "DOMAIN-SUFFIX,20230902.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -308539,12 +308581,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,34347er72y874222.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,3d1d6f82.documentreviews.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -308576,6 +308612,12 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,4960230184-doradztwo.storage.googleapis.com",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,499klima12.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -309224,12 +309266,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,5eb23635.lodasaf228.workers.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,5gy45y54ys545.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -310016,12 +310052,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,6b27ec71a014686660997050--godsaeng-routine.netlify.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,6ye45yh45y4554y.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -311125,12 +311155,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,97582940-4ufn732hgn3k0.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,975b1fbf.1266b8dd0c622df28d9af103.workers.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -311324,6 +311348,12 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,abcde29y-10.shanipolk544309gwmvmno8.workers.dev",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,abrar.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -311552,6 +311582,12 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,ae0be76a.f27ae0085b7b841aecc4fa2f.workers.dev",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,aeroguard-click.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -311827,19 +311863,13 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,allixqwendeline.pages.dev",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,allure-gainvix-engine-com.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,alo-15.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,alo-833.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -311917,12 +311947,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,amanworks.github.io",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,amazingly-cuddly-eagle.edgecompute.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -311978,6 +312002,12 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,ampliocreditian-solution-sbs.pages.dev",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,amzn-uenitty-com.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -312271,12 +312301,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,atakoy.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,ataturkmirasfonu-digital.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -312289,13 +312313,7 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,atl4s13.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,atlas-40.pages.dev",
+    "candidate": "DOMAIN-SUFFIX,atlas-89.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -312313,31 +312331,19 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,atlastv17.pages.dev",
+    "candidate": "DOMAIN-SUFFIX,atlas-tv-41.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,atlastv44.pages.dev",
+    "candidate": "DOMAIN-SUFFIX,atlas-tv31.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,att-smi-outlines.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,attic0923.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,attic14.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -312817,12 +312823,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,beatware.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,belnor-vantix-biz-horvex-dralik-fdp1912.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -312865,19 +312865,7 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,betciotv1901.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,betroenvixmar-pro.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,betzula-t34.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -312974,12 +312962,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,birchra-23.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,bit-chaty.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -313147,12 +313129,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,blaster-layer2.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,blazeblend-hub-com.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -313172,6 +313148,12 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,blervost-tech-pro.pages.dev",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,blizzerdpro-digital.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -313399,37 +313381,13 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,booking-clone-lilac.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,booking-clone-murex.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,booking-clone-six.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,booking-com-clone-beryl.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,booking-dotcom.netlify.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,booking-zoom.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -313747,12 +313705,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,btdh-0x8t6v-awl75-p8wm-vfx.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,bundle-admin.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -313868,6 +313820,12 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,butterfly-z30w-6ucm.bidget3307.workers.dev",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,bvmrtax.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -314083,36 +314041,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,casinoroyal-1942.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,casinoroyal-33.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,casinoroyal-50.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,casinoroyal-556.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,casinoroyaltv.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,caspercrosteamworkscbeae.myclickfunnels.com",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -314138,24 +314066,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,caspianwilder.ordersdocumentation.workers.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,caztv66.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,cbonanza-1144.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,cbonanza-709.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -314203,6 +314113,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,cermes.pages.dev",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,ceyloninvest-pro.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -314222,12 +314138,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,chainatarax500-pro.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,chainaware.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -314288,12 +314198,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,chatgptinvestbot-click.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,cheatpencet.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -314455,12 +314359,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,cio-86.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,cipkaobywatel.netlify.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -314468,12 +314366,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,cirevontagpt-shop.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,cl-water-splash-box.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -314773,12 +314665,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,cmda92d-h30d.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,cobaltmoor-13.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -314923,12 +314809,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,congenial-booking-com.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,connect-captcha.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -314996,12 +314876,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,connect-trezorr-io-start-us.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,connect-wallet-adj.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -315481,12 +315355,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,cuoinomi.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,curly-cloud-3ab4.zellazora6071ym8.workers.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -315571,19 +315439,7 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,d0kt0rgeldi.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,d44087341-rgb.github.io",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,d6cic9580x-9224492516-h7si4guozo-2s0jo98d3.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -315632,12 +315488,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,dankeschnekybbsb.github.io",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,danyelmp.github.io",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -315734,12 +315584,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,dcv-h30v.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,ddd-bricks-and-tiles.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -315871,12 +315715,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,devanshnsut-ece.github.io",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,devyxlov-digital.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -315889,12 +315727,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,dfzr35i-h30i.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,dgsefghh.github.io",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -315902,12 +315734,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,dh1thwpqesshspfe92hkamiflnkitxqtqrs8-h06.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,dhi-ayurveda.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -315926,6 +315752,12 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,diamondfreefire-th.vercel.app",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,digital-delivery-guide.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -316045,6 +315877,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,dl-zoom.com",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,dm9sd-r5q-u0tx-ajjvb-01122026-hh.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -316106,18 +315944,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,doeusignsafe.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,doktor-12.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,doktor-1662.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -316237,12 +316063,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,dssr74h-h30h.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,dtrading-digital.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -316262,12 +316082,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,dune-vaultmere-shop.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,duses-34.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -316411,12 +316225,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,ei-us-exedos.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,eisenraflux-digital.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -316550,12 +316358,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,enlinea11.github.io",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,enlist-layer3xyz.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -316867,6 +316669,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,face-77h.pages.dev",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,facebook-ads-acc1.github.io",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -317083,30 +316891,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,favori-306.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,favori-65.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,favorisen37.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,favorisentv5.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,fbcheck-errorpages.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -317144,12 +316928,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,fedextrackinc.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,feedback-pomocowa.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -317384,12 +317162,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,fjordfinspirex-system-com.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,fkeb73j-h30j.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -317636,18 +317408,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,fortunorance-digital.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,forumbet-46.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,forumbet-67.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -318116,12 +317876,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,gestionlibnc.beneficios704.workers.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,get-mubi.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -318721,12 +318475,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,guqp84h-h30h.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,gweryxalvonsoft-com.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -318841,12 +318589,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,helance-ja7e3j3l-bobarliu7.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,helderwinstode-click.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -318866,12 +318608,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,helixvora-shop.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,hello-world-vietnamworks-zoom-kv.info-adc.workers.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -319063,12 +318799,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,hindrashtrasangh.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,hk-whatsapp-live.com",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -319117,12 +318847,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,home-bqg.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,home-suite-trezor-io.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -319130,12 +318854,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,homeworkidk.netlify.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,homnaylathumay.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -319160,12 +318878,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,hotlink-claim.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,hotmail-two.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -319399,12 +319111,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,incredible-desenrola.netlify.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,incredible-treacle-da8133.netlify.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -319543,12 +319249,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,instaaclone.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,instablogs.github.io",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -319652,12 +319352,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,instagrambusiness-supportcenter.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,instagramhelps.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -319915,6 +319609,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,iqoption-com-vn.pages.dev",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,issueaccount-help.github.io",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -319958,18 +319658,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,itquant-pro.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,iwearhats-com-103420-4pc.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,ixum46h-h30h.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -320041,12 +319729,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,jerinjohnyvadakkenathu.github.io",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,jezgravireon-pro.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -320108,12 +319790,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,joelosteen12645-creator.github.io",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,joire3.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -320287,12 +319963,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,kartal.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,karvynmarkholm-click.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -320396,12 +320066,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,kitradingplatform-com.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,kjdu06f-h30f.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -320557,19 +320221,7 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,kufv49d-h30d.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,kumbara-10.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,kumbara-48.pages.dev",
+    "candidate": "DOMAIN-SUFFIX,kumbara-746.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -321025,18 +320677,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,liyt25e-h30e.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,ljmu6tlinlvjpcni719.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,lkmw6-xzo-972r-xbhpg-23-09-2026-aa.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -321115,13 +320755,13 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,login.securitybank-secure.workers.dev",
+    "candidate": "DOMAIN-SUFFIX,login-zoom.com",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,logininstagram.vercel.app",
+    "candidate": "DOMAIN-SUFFIX,login.securitybank-secure.workers.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -321403,25 +321043,7 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,m0ipw-k0n-st1i-ah1hj-07122026-aa.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,m1ly0nnn1a.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,m5dropbox-e330.ilovegeniunes.workers.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,macbtv01991.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -321493,6 +321115,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,makegoogle.pages.dev",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,maksymilianwieczorek1783-ai.github.io",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -321500,12 +321128,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,mango-odut-5bxb.345fq3e7.workers.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,manjeet-yadav-07.github.io",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -321643,6 +321265,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,mega-whatsapp.hk.cn",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,meganelambert966cmp1-403.workers.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -321680,6 +321308,12 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,membership-spotify-premium.me",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,memorise-new.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -321871,18 +321505,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,mey-247.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,mey-51.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,mghomghd.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -321919,13 +321541,7 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,milyon-1884.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,milyon-70tv.pages.dev",
+    "candidate": "DOMAIN-SUFFIX,milyontv50.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -321991,25 +321607,7 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,mlyntv304.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,mlyntv9.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,moa-444.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,mobble.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -322058,12 +321656,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,monchis-drivers.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,monopotool.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -322136,6 +321728,12 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,mrqxb71dran-byktp55lpw-5g7e2d-kp294m.pages.dev",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,msft-wiredverse-com.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -322375,6 +321973,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,nawmk.pages.dev",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,naxuventad-shop.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -322447,12 +322051,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,nesine-91.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,net-actifvillepro-xyz.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -322495,19 +322093,7 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,netflix-clone-project-10.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,netflix-clown-blush.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,netflix-coral-zeta.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -322562,12 +322148,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,netflix-signin-update-payment-secured-billing-mainapp.8-219-97-148.cpanel.site",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,netflix-updateinfo.com",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -322634,12 +322214,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,netflixcasa.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,netflixclone-pratham.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -322850,6 +322424,12 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,nexquant-pro.pages.dev",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,nextjs-default.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -323173,36 +322753,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,nqyu07y-h30y.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,nsntv111.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,nsntv6.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,nsntvzz91.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,ntnx63w-h30w.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,nubank-emprestimo.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -323353,12 +322903,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,oiuy-7uc.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,okafintralis-click.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -323480,12 +323024,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,ondo-migrate.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,one-web-beta.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -323689,6 +323227,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,ouchiwork-zoom-monitor.pages.dev",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,ovi-apl-pl-01.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -323744,12 +323288,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,packages-global-tracking.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,padata-robinhood-chain.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -323977,7 +323515,7 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,paypal-flax-three.vercel.app",
+    "candidate": "DOMAIN-SUFFIX,paypal-kyrqn3xdoxecr3w.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -324139,12 +323677,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,pinksale-finances.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,pis-pasep.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -324194,18 +323726,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,plandeinversionpersonal-shop.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,play-1911.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,play-41.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -324278,12 +323798,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,plplatformsoftware-com.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,plslabel.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -324415,18 +323929,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,pop-15.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,portal-bigtime.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,portal-one-silk.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -324541,12 +324043,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,prestamo-santander-cliente.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,prestigevarvex-software-com.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -324596,6 +324092,12 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,proactivereliabilit.github.io",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,probable-meme12.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -324697,7 +324199,7 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,prompt-workshop.pages.dev",
+    "candidate": "DOMAIN-SUFFIX,promotionsacquire.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -324716,6 +324218,30 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,promptmanerixcap-digital.pages.dev",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,pronkli.vercel.app",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,pronoia-kkeeland-4878s-projects.vercel.app",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,propawauzitreu-6940.vercel.app",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,property-rental-seven.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -324776,12 +324302,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,pt-29-zxzl9z.ghozan-a3538a0a-sjf0ay4w.workers.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,pub-75.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -325315,12 +324835,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,rapk15h-h30h.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,rapyoie-2043.theanvoonkho.workers.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -325735,6 +325249,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,ridgetrust-xyz.pages.dev",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,rijpfondavento-app-com.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -325790,24 +325310,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,rivonexisapro-digital.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,riyaltv-13.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,riyaltv-608.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,riyaltv-63.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -325981,30 +325483,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,rtp-lmb138.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,rtp-paling-bagus.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,rtp-x500-gacor.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,rtpkastaslot.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,rtytry456vbnvbnb.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -326018,30 +325496,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,rustenkrestin-shop.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,ruya-14.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,ruya-16.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,ruya-24.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,ruya-49.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -326072,12 +325526,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,sabiarendaforte-digital.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,sabitri-trade.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -326701,12 +326149,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,sisli.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,sitemyasd.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -326744,6 +326186,12 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,skill-practice-hub-eiu.netlify.app",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,skipass.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -326839,12 +326287,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,smarttechiq9.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,snap-exelon-pip-pro.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -326924,12 +326366,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,sodstore.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,sofraplovdiv-com.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -327079,7 +326515,7 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,sonbahistv1.pages.dev",
+    "candidate": "DOMAIN-SUFFIX,sonbahis-61.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -327265,6 +326701,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,sp30ct-vemik-biz-qoral-zadex.pages.dev",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,sp30ct-zemal-biz-turik-novex.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -327385,12 +326827,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,spotify-clone-psi-seven-85.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,spotify-ggx2.onrender.com",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -327458,12 +326894,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,spotify.servernotification.events",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,spotify.wallet-live-ledger.com",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -327541,12 +326971,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,spt77-rtp-win.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,sptfiisteamworkspace.myclickfunnels.com",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -327572,12 +326996,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,stablevaultix-pro.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,staderlabs-53o.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -327644,12 +327062,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,stakemanerix6-pro.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,stalwart-bienenstitch-4b3b5f.netlify.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -328237,12 +327649,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,suzannwcory.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,sv-dm.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -328555,12 +327961,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,tam-33.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,tamicho740472gwx3s2xr-b17.workers.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -328657,12 +328057,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,tech-club.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,tedfdfd.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -328711,12 +328105,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,televizyon-8rf.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,telmita-gld-larquni-r8x3hp26.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -328753,6 +328141,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,tepl-production-tracker.pages.dev",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,termavisesolution-com.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -328777,19 +328171,19 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,test-apply-zoomer-icelend.icekredit.ai",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,test-namecheap.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,test20240412.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,testonline-7we.pages.dev",
+    "candidate": "DOMAIN-SUFFIX,test1-4w4.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -328813,19 +328207,7 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,tf-links.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,thalvoxboost-click.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,the-start-trade.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -328856,6 +328238,12 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,thetervinaxorium-com.pages.dev",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,thezoozoom-com.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -329000,12 +328388,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,tigrefundavanca-shop.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,timelessnudeart-static.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -329407,12 +328789,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,trust-wallet-eligibility.vercel.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,trustenixai-digital.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -329516,12 +328892,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,tuyethang001982-design.github.io",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,tvik06p-h30p.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -330079,12 +329449,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,vbucksmasterpiece.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,vdmisgood.github.io",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -330140,12 +329504,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,veltronziskvexon-digital.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,velvety-sable-2820f6.netlify.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -330301,6 +329659,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,vestmoldtransgazinvestment-shop.pages.dev",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,vestomartexapp-com.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -330344,6 +329708,12 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,victoriavalencia06.github.io",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,video-8-anow-78417-580voc.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -330763,6 +330133,12 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,web.web.whatsapp.com.nusaat.budisite.dpdns.org",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,webbeacon.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -330836,6 +330212,12 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,websitee001.github.io",
+    "reason": "protected-domain-intersection",
+    "risk": "protected-service"
+  },
+  {
+    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
+    "candidate": "DOMAIN-SUFFIX,websitetest-525.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -331051,12 +330433,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,whatsappsd.com",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,whatsappseprint.shop",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -331184,12 +330560,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,wordpress-ionos-validation10102908.netlify.app",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,work-4e4.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -331597,12 +330967,6 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,yfhfggxfhgffyt.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,yg4nz39gb67mardc4rsw00et23c2bvwylfs32-h06.vercel.app",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
@@ -331718,12 +331082,6 @@
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
     "candidate": "DOMAIN-SUFFIX,zemquni-kxt-felrani-c8x1hq95.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,zengenwebsite.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -331873,7 +331231,7 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,zoom-governance.de",
+    "candidate": "DOMAIN-SUFFIX,zoom-join.online",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
@@ -331951,13 +331309,7 @@
   },
   {
     "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,zula-17.pages.dev",
-    "reason": "protected-domain-intersection",
-    "risk": "protected-service"
-  },
-  {
-    "source": "https://ruleset.skk.moe/List/domainset/reject_phishing.conf",
-    "candidate": "DOMAIN-SUFFIX,zula-92.pages.dev",
+    "candidate": "DOMAIN-SUFFIX,zulmero-mavkari-zermelo.pages.dev",
     "reason": "protected-domain-intersection",
     "risk": "protected-service"
   },
